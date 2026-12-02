@@ -42,7 +42,7 @@ export function createUsgsProxy(store: RelayStore, fetcher: typeof fetch=fetch, 
  if(response.status>=300&&response.status<400) throw new UsgsError('UPSTREAM_REDIRECT',502,'USGS redirect was not followed');
  if(!response.ok) throw new UsgsError(response.status===429?'RATE_LIMIT':'UPSTREAM_OUTAGE',response.status===429?429:502,response.status===429?'USGS rate limit reached':'USGS is unavailable');
  let data:unknown;try { const text=await response.text(); if(key && text.includes(key)) throw new Error('unsafe response'); data=JSON.parse(text); }catch {throw new UsgsError('PARSE_FAILURE',502,'Invalid USGS response');}
- if(!data||typeof data!=='object'||!('type' in data)||data.type!=='FeatureCollection'||!('features' in data)||!Array.isArray(data.features)||data.features.length>Number(q.params.get('limit'))) throw new UsgsError('PARSE_FAILURE',502,'Invalid USGS collection');
+ if(!data||typeof data!=='object'||('error' in data && data.error)||!('type' in data)||data.type!=='FeatureCollection'||!('features' in data)||!Array.isArray(data.features)||data.features.length>Number(q.params.get('limit'))) throw new UsgsError('PARSE_FAILURE',502,'Invalid USGS collection');
  features.push(...data.features.map(projectFeature));
  const links='links' in data && Array.isArray(data.links)?data.links:[];
  const next=links.find(l=>l&&typeof l==='object'&&l.rel==='next');

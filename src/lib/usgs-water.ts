@@ -44,3 +44,28 @@ export function nearestWaterSites(features: UsFeature[], lat: number, lon: numbe
  const distance = (s: WaterSite) => {const dx=((s.lon-lon+540)%360)-180; return (dx*Math.cos(lat*Math.PI/180))**2+(s.lat-lat)**2;};
  return chosen.sort((a,b)=>distance(a)-distance(b)).slice(0,limit);
 }
+
+// Retain nearby coastal context, but do not hide available measurements at
+// stream/lake or other observed sites just because a closer estuary is silent.
+export function selectWaterSites(metadata: UsFeature[], water: UsFeature[], lat: number, lon: number): WaterSite[] {
+ const coastal = nearestWaterSites(metadata, lat, lon);
+ const byId = new Map(metadata.map(f => [String(f.properties['id'] ?? f.id ?? ''), f]));
+ const available = new Map<string, UsFeature>();
+ for (const f of water) {
+  const observation = mapObservation(f, '');
+  if (!observation || observation.value === null) continue;
+  const source = byId.get(observation.siteId) ?? f;
+  available.set(observation.siteId, {...source, id: observation.siteId, properties: {...source.properties, id: observation.siteId}});
+ }
+ const nearby = [...available.values()].flatMap(f => {
+  const p = f.properties, c = f.geometry?.coordinates;
+  if (!Array.isArray(c) || typeof c[0] !== 'number' || typeof c[1] !== 'number') return [];
+  const id = String(p['id']);
+  return [{id, name: String(p['monitoring_location_name'] ?? id), type: String(p['site_type_code'] ?? ''), lon: c[0], lat: c[1], url: `https://waterdata.usgs.gov/monitoring-location/${id}/`}];
+ });
+ const distance = (s: WaterSite) => {const dx=((s.lon-lon+540)%360)-180; return (dx*Math.cos(lat*Math.PI/180))**2+(s.lat-lat)**2;};
+ nearby.sort((a,b)=>distance(a)-distance(b));
+ const selected = new Map(coastal.map(s => [s.id, s]));
+ for (const s of nearby.filter(s => !selected.has(s.id)).slice(0,3)) selected.set(s.id,s);
+ return [...selected.values()];
+}
