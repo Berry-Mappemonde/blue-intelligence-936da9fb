@@ -26,7 +26,7 @@ The browser does not call `blueintelligence.online` or partner APIs. It calls sa
 
 Lovable's edge compresses responses. The relays return identity JSON and do not set `Content-Encoding`. The full project catalogue (`/api/projects`) is that identity JSON for all 4,463 features, with a 60-second cold-read budget on the server and in the browser. A ten-minute durable cache avoids repeating the large upstream read.
 
-Public third-party basemap styles are the only browser-facing map endpoints. `LOVABLE_API_KEY`, `USGS_API_KEY`, `ADS_API_TOKEN` and `SUPABASE_SERVICE_ROLE_KEY` are server environment names. They are not written into the client bundle, the repository, or exported MATLAB scripts.
+Public third-party basemap styles are the only browser-facing map endpoints. `LOVABLE_API_KEY`, `NVIDIA_API_KEY`, `USGS_API_KEY`, `ADS_API_TOKEN` and `SUPABASE_SERVICE_ROLE_KEY` are server environment names. They are not written into the client bundle, the repository, or exported MATLAB scripts.
 
 ## Methods and climatology periods
 
@@ -64,13 +64,15 @@ The project source is [MIT](LICENSE). Cite it with [CITATION.cff](CITATION.cff).
 
 ## AI disclosure
 
-The only model the running application calls is `google/gemini-3.8-flash`. The identifier is pinned. The application never sends the name `latest`.
+The primary model is `google/gemini-3.8-flash` on the Lovable AI Gateway. The identifier is pinned. The application never sends the name `latest`.
 
-Calls go to the Lovable AI Gateway at `https://ai.gateway.lovable.dev/v1/chat/completions`. The server reads `LOVABLE_API_KEY` from the environment. The key is not in the browser, this repository, or the MATLAB script. If the key is missing, nothing is called and no cached brief is served.
+Calls go to the Lovable AI Gateway at `https://ai.gateway.lovable.dev/v1/chat/completions`. The server reads `LOVABLE_API_KEY` from the environment. If that key is missing, or the gateway returns HTTP 402 or 429, a server error, a timeout, or a network error, and `NVIDIA_API_KEY` is set, the server calls NVIDIA NIM (Nemotron) at `https://integrate.api.nvidia.com/v1/chat/completions`. The NVIDIA model is `NVIDIA_NIM_MODEL` when set, otherwise `nvidia/llama-3.3-nemotron-super-49b-v1.5`. The same fail-closed grounding validator, including one repair retry, checks that draft. Keys stay on the server. They are not in the browser, this repository, or the MATLAB script. If neither key is set, nothing is called and no cached brief is served.
+
+The response names the provider and the model that produced the brief. The place card shows that model.
 
 The model receives a validated ledger of structured facts. A server-side validator rejects an invented number, an altered unit, an altered status, an unknown source id, or an instruction-shaped payload. Rejection returns no brief. Accepted sentences are rendered from the ledger. The rest of the place card stays usable. The brief is not peer-reviewed and it is not for navigation.
 
-Opening the map, loading place data, and downloading MATLAB do not call the gateway.
+Opening the map, loading place data, and downloading MATLAB do not call a model provider.
 
 ## Limitations
 

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PlaceExports from "../PlaceExports";
-import { AI_BRIEF_MODEL_ID } from "@/lib/ai-brief";
+import { AI_BRIEF_MODEL_ID, NVIDIA_NIM_MODEL_ID } from "@/lib/ai-brief";
 import { MATLAB_ONLINE_URL, matlabScriptIsRelayOnly } from "@/lib/matlab-export";
 
 const place = { id: "port:sanjuan", type: "port", name: "San Juan Harbor", lat: 18.4655, lon: -66.1057, bbox: [-66.2, 18.3, -66.0, 18.5], selectionSource: "map" };
@@ -25,6 +25,9 @@ describe("place AI brief and MATLAB export", () => {
     installFetch(() => { throw new Error("no click"); });
     render(<PlaceExports place={place} preset="world" lang="en" month={1} />);
     expect(screen.getByTestId("ai-brief-model").textContent).toContain(AI_BRIEF_MODEL_ID);
+    expect(screen.getByTestId("ai-brief-policy").textContent).toMatch(/Lovable AI Gateway/);
+    expect(screen.getByTestId("ai-brief-policy").textContent).toMatch(/NVIDIA NIM/);
+    expect(screen.getByTestId("ai-brief-policy").textContent).toMatch(/fail-closed/);
     const limits = screen.getByTestId("ai-brief-limits").textContent;
     expect(limits).toMatch(/hallucination/i);
     expect(limits).toMatch(/English bias/i);
@@ -114,5 +117,31 @@ describe("place AI brief and MATLAB export", () => {
       URL.revokeObjectURL = originalRevoke;
       HTMLAnchorElement.prototype.click = originalClick;
     }
+  });
+
+  it("shows the model returned by the brief route", async () => {
+    installFetch(() => new Response(JSON.stringify({
+      brief: "Blue Intelligence brief. Each sentence copies a sourced fact.",
+      provider: "nvidia-nim",
+      model: NVIDIA_NIM_MODEL_ID,
+      modelId: NVIDIA_NIM_MODEL_ID,
+      fallback_used: true,
+    }), { status: 200, headers: { "content-type": "application/json" } }));
+    render(<PlaceExports place={place} preset="world" lang="en" month={1} />);
+    expect(screen.getByTestId("ai-brief-model").textContent).toContain(AI_BRIEF_MODEL_ID);
+    fireEvent.click(screen.getByTestId("ai-brief-button"));
+    const text = await screen.findByTestId("ai-brief-text");
+    expect(text.textContent).toContain("sourced fact");
+    const model = screen.getByTestId("ai-brief-model");
+    expect(model.textContent).toContain(NVIDIA_NIM_MODEL_ID);
+    expect(model.textContent).toMatch(/NVIDIA NIM fallback/);
+    expect(model).toHaveAttribute("data-provider", "nvidia-nim");
+    expect(model).toHaveAttribute("data-fallback-used", "true");
+    expect(model.textContent).not.toContain(AI_BRIEF_MODEL_ID);
+    const calls = fetch.mock.calls.map((call) => String(call[0]));
+    expect(calls.every((url) => url.startsWith("/api/"))).toBe(true);
+    expect(calls).toContain("/api/ai-brief");
+    expect(calls.join("\n")).not.toContain("integrate.api.nvidia.com");
+    expect(calls.join("\n")).not.toContain("ai.gateway.lovable.dev");
   });
 });

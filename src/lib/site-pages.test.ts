@@ -4,7 +4,7 @@ import { Route as IndexRoute } from "@/routes/index";
 import { Route as RootRoute } from "@/routes/__root";
 import { SITE_ORIGIN } from "./site-config";
 import { robotsTxt, sitemapXml } from "./site-files";
-import { AI_BRIEF_MODEL_ID } from "./ai-brief";
+import { AI_BRIEF_MODEL_ID, NVIDIA_NIM_MODEL_ID, NVIDIA_NIM_URL } from "./ai-brief";
 import { FULL_CATALOGUE_COUNT, PUBLIC_PATHS, infoHead, pagePlainText, type PageId } from "./site-pages";
 
 const PAGES: PageId[] = ["about", "methods", "data-licences", "ai-disclosure"];
@@ -96,7 +96,14 @@ describe("public pages and own-domain metadata", () => {
     expect(ai).toContain("not peer-reviewed");
     expect(ai).toContain("English bias");
     expect(ai).toContain("Unit conversion risk");
+    expect(ai).toContain("NVIDIA NIM");
+    expect(ai).toContain(NVIDIA_NIM_MODEL_ID);
+    expect(ai).toContain(NVIDIA_NIM_URL);
+    expect(ai).toContain("NVIDIA_API_KEY");
+    expect(ai).toContain("fail-closed");
+    expect(ai).toContain("fallback");
     expect(ai).not.toMatch(APEX);
+    expect(pagePlainText("ai-disclosure", "fr")).toContain("NVIDIA NIM");
   });
 
   it("publishes sitemap and robots from the single production origin", () => {

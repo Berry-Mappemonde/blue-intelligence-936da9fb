@@ -16,7 +16,7 @@ const TEXT_SKIP = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".w
 const ADS_TOKEN_NAME = "ADS_" + "API_TOKEN";
 const ADS_HOST = "api.adsabs." + "harvard.edu";
 const SECRET_ASSIGNMENT = new RegExp(
-  `(USGS_API_KEY|${ADS_TOKEN_NAME}|LOVABLE_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\\s*[:=]\\s*['"]([^'"]+)['"]`,
+  `(USGS_API_KEY|${ADS_TOKEN_NAME}|LOVABLE_API_KEY|NVIDIA_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\\s*[:=]\\s*['"]([^'"]+)['"]`,
   "g",
 );
 const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
@@ -94,9 +94,10 @@ function upstreamExposure(text: string): string[] {
   for (const host of UPSTREAM_APIS) if (text.includes(host)) hits.push(host);
   if (mentionsApexUpstream(text)) hits.push("https://blueintelligence.online");
   if (/fetch\(\s*['"`]https:\/\/ai\.gateway\.lovable\.dev/.test(text)) hits.push("browser fetch of Lovable AI Gateway");
+  if (/fetch\(\s*['"`]https:\/\/integrate\.api\.nvidia\.com/.test(text)) hits.push("browser fetch of NVIDIA NIM");
   for (const match of text.matchAll(/(?:fetch|axios\.(?:get|post|put|patch|delete|request))\(\s*['"`](https?:\/\/[^'"`]+)/g)) {
     const url = match[1] ?? "";
-    if (mentionsApexUpstream(url) || url.includes("ai.gateway.lovable.dev") || UPSTREAM_APIS.some((host) => url.includes(host))) hits.push(url);
+    if (mentionsApexUpstream(url) || url.includes("ai.gateway.lovable.dev") || url.includes("integrate.api.nvidia.com") || UPSTREAM_APIS.some((host) => url.includes(host))) hits.push(url);
   }
   if (/baseURL\s*:\s*['"`]https?:\/\/(?!lovable\.blueintelligence\.online\b)/.test(text) && mentionsApexUpstream(text)) {
     hits.push("absolute axios baseURL");

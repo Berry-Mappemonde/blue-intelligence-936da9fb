@@ -1,7 +1,7 @@
 // English-default copy for the public Blue Intelligence pages. French is the toggle.
 import { CLIMATOLOGY_TTL_SECONDS } from "./bi-relay-policy";
 import { GNSS_CENTER, GNSS_FRAME, MIN_EPOCHS, MIN_SPAN_YEARS } from "./geo-seismic";
-import { AI_BRIEF_CACHE_SECONDS, AI_BRIEF_MAX_TOKENS, AI_BRIEF_MODEL_ID, AI_GATEWAY_URL } from "./ai-brief";
+import { AI_BRIEF_CACHE_SECONDS, AI_BRIEF_MAX_TOKENS, AI_BRIEF_MODEL_ID, AI_GATEWAY_URL, NVIDIA_NIM_MODEL_ID, NVIDIA_NIM_URL } from "./ai-brief";
 import { FT3S_TO_M3S, FT_TO_M, MATLAB_ONLINE_URL } from "./matlab-export";
 import { OG_IMAGE_PATH, SITE_ORIGIN } from "./site-config";
 
@@ -32,7 +32,7 @@ const aboutEn: PageCopy = {
     ] },
     { heading: "How it is built", paragraphs: [
       "Blue Intelligence is built with Lovable.",
-      `The optional place brief calls the pinned model ${AI_BRIEF_MODEL_ID} through the Lovable AI Gateway. No other model is called by the running application.`,
+      `The optional place brief calls the pinned model ${AI_BRIEF_MODEL_ID} through the Lovable AI Gateway first. If that gateway cannot answer, the server may call NVIDIA NIM (Nemotron) with the same fail-closed grounding checks.`,
       "Not for navigation. The map and the exported MATLAB script are decision-support views of sourced observations, not a chart.",
     ], links: [
       { href: "https://lovable.dev", label: "Lovable" },
@@ -54,7 +54,7 @@ const aboutFr: PageCopy = {
     ], links: aboutEn.sections[0]?.links ?? [] },
     { heading: "Comment c’est construit", paragraphs: [
       "Blue Intelligence est construit avec Lovable.",
-      `Le résumé de lieu, optionnel, appelle le modèle épinglé ${AI_BRIEF_MODEL_ID} via la passerelle IA de Lovable. L’application en fonctionnement n’appelle aucun autre modèle.`,
+      `Le résumé de lieu, optionnel, appelle d’abord le modèle épinglé ${AI_BRIEF_MODEL_ID} via la passerelle IA de Lovable. Si cette passerelle ne peut pas répondre, le serveur peut appeler NVIDIA NIM (Nemotron) avec les mêmes contrôles de grounding, fermés en cas d’échec.`,
       "Ce n’est pas fait pour naviguer. La carte et le script MATLAB exporté sont des vues d’observations sourcées, pas une carte marine.",
     ], links: aboutEn.sections[1]?.links ?? [] },
   ],
@@ -195,19 +195,20 @@ const dataFr: PageCopy = {
 
 const aiEn: PageCopy = {
   documentTitle: "AI disclosure — Blue Intelligence",
-  description: `Blue Intelligence AI disclosure for the pinned model ${AI_BRIEF_MODEL_ID}: server-side guardrails, known weaknesses, and the compute used by an optional brief.`,
+  description: `Blue Intelligence AI disclosure: Lovable AI Gateway (${AI_BRIEF_MODEL_ID}) is primary, NVIDIA NIM (Nemotron) is the automatic server-side fallback, with the same fail-closed grounding checks.`,
   title: "AI disclosure",
   sections: [
     { heading: "Model", paragraphs: [
-      `The only model the running application calls is ${AI_BRIEF_MODEL_ID}. The identifier is pinned in source. The application never sends the name latest.`,
+      `The primary model is ${AI_BRIEF_MODEL_ID} on the Lovable AI Gateway. The identifier is pinned in source. The application never sends the name latest.`,
       `Calls go to the Lovable AI Gateway at ${AI_GATEWAY_URL}. The server reads the environment name LOVABLE_API_KEY. The key is not in the browser, the repository, or the MATLAB script.`,
-      "Blue Intelligence is built with Lovable. Lovable’s builder is separate from this pinned runtime model and is not called when a place card opens.",
+      `If LOVABLE_API_KEY is missing, or the Lovable AI Gateway fails with HTTP 402, HTTP 429, a server error, a timeout, or a network error, and NVIDIA_API_KEY is configured, Blue Intelligence automatically calls NVIDIA NIM (Nemotron) at ${NVIDIA_NIM_URL}. The model is the optional environment name NVIDIA_NIM_MODEL, otherwise ${NVIDIA_NIM_MODEL_ID}. That call stays on the server. The same fail-closed grounding validator checks the NVIDIA NIM draft, including one repair retry when the draft does not match the ledger.`,
+      "The brief response names the provider and the model that produced it. The place card shows that model. Lovable’s builder is separate from these runtime models and is not called when a place card opens.",
     ] },
     { heading: "Guardrails", paragraphs: [
       "The model receives only a validated ledger: structured place facts with explicit source ids, plus upstream strings marked as untrusted data.",
-      "A server-side validator rejects an invented number, an altered unit, an altered status, an unknown source id, or an instruction-shaped payload. Rejection returns no brief. The rest of the place card stays usable.",
+      "A server-side validator rejects an invented number, an altered unit, an altered status, an unknown source id, or an instruction-shaped payload. Rejection returns no brief. The rest of the place card stays usable. NVIDIA NIM uses this same validator.",
       "Accepted sentences are rendered from the ledger, not from free model prose. Paper titles are never copied into the brief.",
-      `A validated selection may be cached for ${AI_BRIEF_CACHE_SECONDS} seconds (${briefCacheHours} hours). A rejection is not cached. If the gateway key is missing, nothing is called and no cached brief is served.`,
+      `A validated selection may be cached for ${AI_BRIEF_CACHE_SECONDS} seconds (${briefCacheHours} hours), separately for each provider and model. A rejection is not cached. If neither LOVABLE_API_KEY nor NVIDIA_API_KEY is configured, nothing is called and no cached brief is served.`,
     ] },
     { heading: "Weaknesses", paragraphs: [
       "The brief can still be wrong if the ledger itself is incomplete. It is not peer-reviewed and it is not for navigation.",
@@ -215,26 +216,27 @@ const aiEn: PageCopy = {
       "Unit conversion risk: the guardrail blocks a swapped unit, but a reader can still misread metres and feet. The card’s raw value remains the check.",
     ] },
     { heading: "Energy and compute", paragraphs: [
-      `One brief is a single short completion, capped at ${AI_BRIEF_MAX_TOKENS} output tokens. Blue Intelligence does not train or host a model.`,
-      "Opening the map, loading place data, and downloading MATLAB do not call the gateway. No request is sent until the AI brief button is clicked. If the key is absent, the handler returns before any network call, so no model compute is used.",
+      `One provider call is a single short completion, capped at ${AI_BRIEF_MAX_TOKENS} output tokens. A rejected draft may be repaired once. A fallback to NVIDIA NIM, when it happens, is another server call with the same cap. Blue Intelligence does not train or host a model.`,
+      "Opening the map, loading place data, and downloading MATLAB do not call a model provider. No request is sent until the AI brief button is clicked. If neither key is configured, the handler returns before any network call, so no model compute is used.",
     ] },
   ],
 };
 const aiFr: PageCopy = {
   documentTitle: "Déclaration IA — Blue Intelligence",
-  description: `Déclaration IA de Blue Intelligence pour le modèle épinglé ${AI_BRIEF_MODEL_ID} : garde-fous serveur, faiblesses connues et calcul d’un résumé optionnel.`,
+  description: `Déclaration IA de Blue Intelligence : Lovable AI Gateway (${AI_BRIEF_MODEL_ID}) est le fournisseur principal, NVIDIA NIM (Nemotron) est le repli automatique côté serveur, avec la même validation de grounding fermée en cas d’échec.`,
   title: "Déclaration IA",
   sections: [
     { heading: "Modèle", paragraphs: [
-      `Le seul modèle appelé par l’application en fonctionnement est ${AI_BRIEF_MODEL_ID}. L’identifiant est épinglé dans le code. L’application n’envoie jamais le nom latest.`,
+      `Le modèle principal est ${AI_BRIEF_MODEL_ID} sur la passerelle IA de Lovable. L’identifiant est épinglé dans le code. L’application n’envoie jamais le nom latest.`,
       `Les appels vont vers la passerelle IA de Lovable à ${AI_GATEWAY_URL}. Le serveur lit le nom d’environnement LOVABLE_API_KEY. La clé n’est ni dans le navigateur, ni dans le dépôt, ni dans le script MATLAB.`,
-      "Blue Intelligence est construit avec Lovable. Le constructeur Lovable est distinct de ce modèle d’exécution épinglé et n’est pas appelé à l’ouverture d’une fiche.",
+      `Si LOVABLE_API_KEY manque, ou si la passerelle IA de Lovable échoue avec HTTP 402, HTTP 429, une erreur serveur, un délai dépassé ou une erreur réseau, et que NVIDIA_API_KEY est configurée, Blue Intelligence appelle automatiquement NVIDIA NIM (Nemotron) à ${NVIDIA_NIM_URL}. Le modèle est le nom d’environnement optionnel NVIDIA_NIM_MODEL, sinon ${NVIDIA_NIM_MODEL_ID}. Cet appel reste sur le serveur. Le même validateur de grounding, fermé en cas d’échec, contrôle le brouillon NVIDIA NIM, y compris un seul essai de réparation si le brouillon ne correspond pas au registre.`,
+      "La réponse du résumé nomme le fournisseur et le modèle qui l’ont produit. La fiche affiche ce modèle. Le constructeur Lovable est distinct de ces modèles d’exécution et n’est pas appelé à l’ouverture d’une fiche.",
     ] },
     { heading: "Garde-fous", paragraphs: [
       "Le modèle ne reçoit qu’un registre validé : des faits structurés avec des identifiants de source explicites, plus des chaînes amont marquées comme données non fiables.",
-      "Un validateur côté serveur rejette un nombre inventé, une unité altérée, un statut altéré, un identifiant de source inconnu, ou une charge qui ressemble à une instruction. Le rejet ne renvoie aucun résumé. Le reste de la fiche reste utilisable.",
+      "Un validateur côté serveur rejette un nombre inventé, une unité altérée, un statut altéré, un identifiant de source inconnu, ou une charge qui ressemble à une instruction. Le rejet ne renvoie aucun résumé. Le reste de la fiche reste utilisable. NVIDIA NIM utilise ce même validateur.",
       "Les phrases acceptées sont rendues depuis le registre, pas depuis une prose libre du modèle. Les titres d’articles ne sont jamais copiés dans le résumé.",
-      `Une sélection validée peut être mise en cache ${AI_BRIEF_CACHE_SECONDS} secondes (${briefCacheHours} heures). Un rejet n’est pas mis en cache. Si la clé de passerelle manque, aucun appel n’est fait et aucun résumé en cache n’est servi.`,
+      `Une sélection validée peut être mise en cache ${AI_BRIEF_CACHE_SECONDS} secondes (${briefCacheHours} heures), séparément pour chaque fournisseur et chaque modèle. Un rejet n’est pas mis en cache. Si ni LOVABLE_API_KEY ni NVIDIA_API_KEY n’est configurée, aucun appel n’est fait et aucun résumé en cache n’est servi.`,
     ] },
     { heading: "Faiblesses", paragraphs: [
       "Le résumé peut rester faux si le registre lui-même est incomplet. Il n’est pas relu par des pairs et ce n’est pas fait pour naviguer.",
@@ -242,8 +244,8 @@ const aiFr: PageCopy = {
       "Risque de conversion d’unités : le garde-fou bloque une unité échangée, mais une lecture peut encore confondre mètres et pieds. La valeur brute de la fiche reste la vérification.",
     ] },
     { heading: "Énergie et calcul", paragraphs: [
-      `Un résumé est une seule complétion courte, plafonnée à ${AI_BRIEF_MAX_TOKENS} jetons de sortie. Blue Intelligence n’entraîne ni n’héberge de modèle.`,
-      "Ouvrir la carte, charger les données d’un lieu et télécharger MATLAB n’appelle pas la passerelle. Aucune requête n’est envoyée avant le clic sur le résumé IA. Si la clé est absente, le serveur répond avant tout appel réseau, donc aucun calcul de modèle n’est utilisé.",
+      `Un appel de fournisseur est une seule complétion courte, plafonnée à ${AI_BRIEF_MAX_TOKENS} jetons de sortie. Un brouillon rejeté peut être réparé une fois. Un repli vers NVIDIA NIM, lorsqu’il a lieu, est un autre appel serveur avec le même plafond. Blue Intelligence n’entraîne ni n’héberge de modèle.`,
+      "Ouvrir la carte, charger les données d’un lieu et télécharger MATLAB n’appelle pas de fournisseur de modèle. Aucune requête n’est envoyée avant le clic sur le résumé IA. Si aucune des deux clés n’est configurée, le serveur répond avant tout appel réseau, donc aucun calcul de modèle n’est utilisé.",
     ] },
   ],
 };
