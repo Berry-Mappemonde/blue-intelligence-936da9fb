@@ -1,7 +1,13 @@
 export const CLIMATOLOGY_TTL_SECONDS = 2_592_000;
 export const MARINA_LIMIT = 250;
 export const RELAY_TIMEOUT_MS = 25_000;
+/** Full /api/projects catalogue. Larger than a point read and slower on a cold miss. */
+export const CATALOGUE_TIMEOUT_MS = 60_000;
 export const RELAY_VERSION = "bi-relay-v1";
+
+export function relayReadTimeoutMs(path: string): number {
+  return path === "/api/projects" ? CATALOGUE_TIMEOUT_MS : RELAY_TIMEOUT_MS;
+}
 
 export class RelayError extends Error {
   constructor(public code: string, public status: number, message: string) {

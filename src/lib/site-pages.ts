@@ -1,10 +1,9 @@
 // English-default copy for the public Blue Intelligence pages. French is the toggle.
-import shareImage from "@/assets/blue-intelligence-map-share.jpg.asset.json";
 import { CLIMATOLOGY_TTL_SECONDS } from "./bi-relay-policy";
 import { GNSS_CENTER, GNSS_FRAME, MIN_EPOCHS, MIN_SPAN_YEARS } from "./geo-seismic";
 import { AI_BRIEF_CACHE_SECONDS, AI_BRIEF_MAX_TOKENS, AI_BRIEF_MODEL_ID, AI_GATEWAY_URL } from "./ai-brief";
 import { FT3S_TO_M3S, FT_TO_M, MATLAB_ONLINE_URL } from "./matlab-export";
-import { SITE_ORIGIN } from "./site-config";
+import { OG_IMAGE_PATH, SITE_ORIGIN } from "./site-config";
 
 export const FULL_CATALOGUE_COUNT = 4463;
 export const PUBLIC_PATHS = ["/", "/about", "/methods", "/data-licences", "/ai-disclosure"] as const;
@@ -272,7 +271,7 @@ export function infoHead(pageId: PageId, origin?: string) {
   const page = SITE_PAGES[pageId].en;
   const base = origin || SITE_ORIGIN;
   const url = `${base}${SITE_PAGES[pageId].path}`;
-  const image = `${base}${shareImage.url}`;
+  const image = `${base}${OG_IMAGE_PATH}`;
   return {
     meta: [
       { title: page.documentTitle },
@@ -284,6 +283,8 @@ export function infoHead(pageId: PageId, origin?: string) {
       { property: "og:site_name", content: "Blue Intelligence" },
       { property: "og:locale", content: "en_US" },
       { property: "og:image", content: image },
+      { property: "og:image:width", content: "1600" },
+      { property: "og:image:height", content: "900" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: page.documentTitle },
       { name: "twitter:description", content: page.description },

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import App from '../../App';
+import { CATALOGUE_TIMEOUT_MS } from '@/lib/bi-relay-policy';
 const { get, shell } = vi.hoisted(() => {
  const empty={type:'FeatureCollection',features:[]};
  return {get:vi.fn(),shell:{preset:'world',place:null,snapshots:{marina:empty,port:empty,mpa:empty},states:{marina:'ready',port:'ready',mpa:'ready'},select:()=>{},close:()=>{},retry:()=>{}}};
@@ -30,7 +31,7 @@ afterEach(cleanup);
 it('default view loads the complete /projects catalogue and agrees with funders without selecting a run',async()=>{
  const view=render(<App/>);
  await waitFor(()=>expect(view.getByTestId('map-project-count').textContent).toBe('4463'));
- expect(get).toHaveBeenCalledWith('/projects');
+ expect(get).toHaveBeenCalledWith('/projects', { timeout: CATALOGUE_TIMEOUT_MS });
  expect(get.mock.calls.some(([path])=>path.includes('/projects/runs'))).toBe(false);
  expect(view.getByTestId('selected-run').textContent).toBe('live');
  expect(view.getByTestId('projects-count').textContent).toBe('4463 projects');
