@@ -7,10 +7,11 @@ import {
 } from "../overlaySpec";
 
 describe("overlaySpec", () => {
-  test("URL: env or local nginx copy", () => {
+  test("URL: overrides cannot bypass the same-origin relay", () => {
     expect(overlayUrlFromEnv({})).toBe("/tiles/bi-overlay/current.pmtiles");
     expect(overlayUrlFromEnv({ VITE_BI_OVERLAY_URL: "https://example.test/w.pmtiles" }))
-      .toBe("https://example.test/w.pmtiles");
+      .toBe("/tiles/bi-overlay/current.pmtiles");
+    expect(() => absoluteOverlayUrl("https://blueintelligence.online/tiles/w.pmtiles", "https://bi.test")).toThrow();
   });
 
   test("pmtiles:// on an absolute URL", () => {

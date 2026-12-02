@@ -1,3 +1,4 @@
+import Legend from "./Legend";
 import { ChevronRight, Info, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LFP_COLORS } from "./map/constants";
@@ -83,11 +84,7 @@ export default function AmpPanel({ t, sites, sitesLoading, onFlyTo, lfpFilter = 
           ))}
         </div>
 
-        <details className="m-details mt-3 text-[12px] leading-4" data-testid="amp-legend" open>
-          <summary className="flex items-center gap-1.5 font-medium text-m-fg2 hover:text-m-fg">
-            <ChevronRight size={12} strokeWidth={1.75} className="m-disclosure shrink-0" aria-hidden="true" />
-            {t("legend")}
-          </summary>
+        <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="amp-legend">
           <div className="m-details-body mt-1.5 space-y-1">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: LFP_COLORS[5] }} />
@@ -102,7 +99,7 @@ export default function AmpPanel({ t, sites, sitesLoading, onFlyTo, lfpFilter = 
               <span className="text-[12px] leading-4 text-m-fg2">{t("lfp1")}</span>
             </div>
           </div>
-        </details>
+        </Legend>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]" data-testid="amp-list">

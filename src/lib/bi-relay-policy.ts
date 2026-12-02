@@ -1,0 +1,105 @@
+export const CLIMATOLOGY_TTL_SECONDS = 2_592_000;
+export const MARINA_LIMIT = 250;
+export const RELAY_TIMEOUT_MS = 25_000;
+export const RELAY_VERSION = "landfall-v1";
+
+export class RelayError extends Error {
+  constructor(public code: string, public status: number, message: string) {
+    super(message);
+  }
+}
+
+const published = new Set([
+  "/api/funders", "/api/categories", "/api/projects", "/api/marinas",
+  "/api/anchorages", "/api/capitaineries", "/api/science", "/api/science/count",
+  "/api/poe/zones", "/api/poe/zones/geojson", "/api/poe/ports", "/api/amp", "/api/route",
+  "/api/noaa/aids", "/api/climatology/meta", "/api/climatology/point",
+  "/api/climatology/crossings", "/api/climatology/wind.geojson",
+  "/api/climatology/wave.geojson", "/api/climatology/current.geojson",
+  "/api/climatology/cyclones.geojson", "/tiles/bi-overlay/current.pmtiles",
+]);
+const runList = /^\/api\/(projects|marinas|capitaineries|amp|poe)\/runs$/;
+const runData = /^\/api\/(projects|marinas|capitaineries|amp|poe)\/runs\/[a-zA-Z0-9_-]{1,96}\/(geojson|ports)$/;
+const zoneData = /^\/api\/poe\/zones\/\d{1,10}$/;
+const climateTile = /^\/api\/climatology\/(wind|wave|current|cyclones)\/tiles\/(\d{1,2})\/(\d{1,10})\/(\d{1,10})\.json$/;
+
+export const roundQuarterDegree = (value: number) => Math.round(value * 4) / 4 || 0;
+
+function numberParam(params: URLSearchParams, key: string, min: number, max: number, integer = false) {
+  const raw = params.get(key);
+  if (raw == null) return undefined;
+  if (!raw.trim() || !Number.isFinite(Number(raw))) throw new RelayError("INVALID_INPUT", 400, `Invalid ${key}`);
+  const n = Number(raw);
+  if (n < min || n > max || (integer && !Number.isInteger(n))) throw new RelayError("INVALID_INPUT", 400, `Invalid ${key}`);
+  params.set(key, String(n));
+  return n;
+}
+
+export function parseBbox(raw: string): [number, number, number, number] {
+  const values = raw.split(",");
+  if (values.length !== 4 || values.some((v) => !v.trim())) throw new RelayError("INVALID_INPUT", 400, "Invalid bbox");
+  const [west, south, east, north] = values.map(Number);
+  if (west == null || south == null || east == null || north == null ||
+      ![west, south, east, north].every(Number.isFinite) ||
+      west < -180 || west > 180 || east < -180 || east > 180 ||
+      south < -90 || north > 90 || south > north) throw new RelayError("INVALID_INPUT", 400, "Invalid bbox");
+  // west > east is a valid antimeridian-crossing viewport.
+  return [west, south, east, north];
+}
+
+export function normalizeRelayRequest(request: Request) {
+  if (!['GET', 'HEAD'].includes(request.method)) throw new RelayError("METHOD_NOT_ALLOWED", 405, "Read-only relay: GET and HEAD only");
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (!published.has(path) && !runList.test(path) && !runData.test(path) && !zoneData.test(path) && !climateTile.test(path)) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "This path is not published data");
+  }
+  if (/^\/api\/marinas\/runs\//.test(path)) throw new RelayError("PATH_NOT_ALLOWED", 403, "Use the bounded published marina snapshot");
+  const tile = path.match(climateTile);
+  if (tile) {
+    const z = Number(tile[2]), x = Number(tile[3]), y = Number(tile[4]);
+    if (z > 14 || x >= 2 ** z || y >= 2 ** z) throw new RelayError("INVALID_INPUT", 400, "Invalid tile coordinates");
+  }
+  const params = new URLSearchParams(url.search);
+  let allowed: string[] = [];
+  if (path.startsWith("/api/climatology/")) {
+    allowed = ["month", "product", "version", "stat", "spacing_deg"];
+    if (path.endsWith("/point")) allowed.push("lat", "lon");
+    if (path.endsWith("/crossings")) allowed.push("lat1", "lon1", "lat2", "lon2");
+  } else if (path === "/api/marinas") allowed = ["bbox", "limit", "q"];
+  else if (path === "/api/amp" || path === "/api/noaa/aids") allowed = ["bbox"];
+  else if (path === "/api/projects" || path === "/api/funders") allowed = ["visible"];
+  for (const key of params.keys()) {
+    if (!allowed.includes(key) || params.getAll(key).length !== 1) throw new RelayError("INVALID_INPUT", 400, `Unsupported parameter: ${key}`);
+  }
+  const month = numberParam(params, "month", 1, 12, true);
+  numberParam(params, "spacing_deg", 0.25, 30);
+  numberParam(params, "limit", 1, MARINA_LIMIT, true);
+  if (params.has("bbox")) parseBbox(params.get("bbox") || "");
+  if (path === "/api/noaa/aids" && !params.has("bbox")) throw new RelayError("INVALID_INPUT", 400, "bbox required");
+  if (params.has("visible") && params.get("visible") !== "false") throw new RelayError("INVALID_INPUT", 400, "Only published records are available");
+  if (params.has("stat") && !["mean", "p50", "p90", "average", "rose"].includes(params.get("stat") || "")) throw new RelayError("INVALID_INPUT", 400, "Invalid statistic");
+  for (const key of ["product", "version"]) {
+    if (params.has(key) && !/^[a-zA-Z0-9_.-]{1,80}$/.test(params.get(key) || "")) throw new RelayError("INVALID_INPUT", 400, `Invalid ${key}`);
+  }
+  if ((params.get("q") || "").length > 120) throw new RelayError("INVALID_INPUT", 400, "Search is too long");
+  let requested: { lat: number; lon: number } | undefined;
+  let sampled: { lat: number; lon: number } | undefined;
+  if (path.endsWith("/climatology/point")) {
+    const lat = numberParam(params, "lat", -90, 90), lon = numberParam(params, "lon", -180, 180);
+    if (lat == null || lon == null || month == null) throw new RelayError("INVALID_INPUT", 400, "lat, lon and month required");
+    requested = { lat, lon };
+    sampled = { lat: roundQuarterDegree(lat), lon: roundQuarterDegree(lon) };
+    params.set("lat", String(sampled.lat)); params.set("lon", String(sampled.lon));
+  }
+  if (path.endsWith("/climatology/crossings")) {
+    for (const key of ["lat1", "lon1", "lat2", "lon2"]) {
+      const value = numberParam(params, key, key.startsWith("lat") ? -90 : -180, key.startsWith("lat") ? 90 : 180);
+      if (value == null) throw new RelayError("INVALID_INPUT", 400, "Leg coordinates required");
+      params.set(key, String(roundQuarterDegree(value)));
+    }
+  }
+  params.sort();
+  return { path, params, requested, sampled, climatology: path.startsWith("/api/climatology/"),
+    key: `${RELAY_VERSION}:${path}?${params.toString()}` };
+}

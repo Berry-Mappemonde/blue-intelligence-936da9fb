@@ -31,10 +31,10 @@ const JSON_LD = JSON.stringify({
     },
     {
       "@type": "WebApplication",
-      "@id": "https://www.blueintelligence.online/#webapp",
+      "@id": "/#webapp",
       name: "Blue Intelligence by Berry-Mappemonde",
       alternateName: ["Blue Intelligence", "Blue Intelligence maritime Berry-Mappemonde"],
-      url: "https://www.blueintelligence.online/",
+      url: "/",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       inLanguage: "fr",
@@ -122,11 +122,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Blue Intelligence by Berry-Mappemonde" },
       { property: "og:locale", content: "fr_FR" },
-      { property: "og:url", content: "https://www.blueintelligence.online/" },
       { name: "twitter:card", content: "summary_large_image" },
           ],
     links: [
-      { rel: "canonical", href: "https://www.blueintelligence.online/" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -138,7 +136,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700;900&family=Inter:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700;900&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap",
       },
     ],
     scripts: [{ type: "application/ld+json", children: JSON_LD }],
@@ -151,7 +149,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="en">
       <head>
         <HeadContent />
       </head>

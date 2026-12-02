@@ -1,31 +1,41 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
+import { getSiteOrigin } from "@/lib/site-origin.functions";
+import { SITE_ORIGIN } from "@/lib/site-config";
+import shareImage from "@/assets/blue-intelligence-map-share.jpg.asset.json";
 
 // The map app touches window/localStorage at import time, so it loads in the browser only.
 const BiApp = lazy(() => import("../bi/BiApp.jsx"));
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  loader: () => getSiteOrigin(),
+  head: ({ loaderData }) => ({
     meta: [
       { title: "Blue Intelligence by Berry-Mappemonde — OSINT maritime" },
       {
         name: "description",
         content:
-          "Blue Intelligence by Berry-Mappemonde : plateforme d’exploration et d’analyse de données maritimes ouvertes (OSINT).",
+          "Blue Intelligence by Berry-Mappemonde: sourced maritime OSINT, ports, marinas, protected areas and historical climatology.",
       },
       { property: "og:title", content: "Blue Intelligence by Berry-Mappemonde — OSINT maritime" },
       {
         property: "og:description",
         content:
-          "Essaim d’analyse et carte interactive pour comprendre le littoral, les ports et les projets maritimes.",
+          "Explore coastal places and historical marine context with source-linked Blue Intelligence map data.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: `${loaderData?.origin || SITE_ORIGIN}${shareImage.url}` },
+      { name: "twitter:image", content: `${loaderData?.origin || SITE_ORIGIN}${shareImage.url}` },
+      { property: "og:url", content: `${loaderData?.origin || SITE_ORIGIN}/` },
     ],
+    links: [{ rel: "canonical", href: `${loaderData?.origin || SITE_ORIGIN}/` }],
   }),
   component: Index,
 });
 
 function Loading() {
-  return <div className="flex min-h-screen items-center justify-center bg-[#020617] text-slate-400">Blue Intelligence…</div>;
+  return <div className="flex min-h-screen items-center justify-center bg-abyss text-m-fg2">Blue Intelligence…</div>;
 }
 
 function Index() {

@@ -241,7 +241,7 @@ export default function useClimatologyLayer({
             .setContent(html)
             .openOn(map);
         })
-        .catch(() => {});
+        .catch(() => { if (onPoint) onPoint({ error: true }); });
     };
     clickRef.current = onClick;
     map.on("click", onClick);

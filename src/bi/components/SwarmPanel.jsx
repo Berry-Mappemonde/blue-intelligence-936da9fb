@@ -1,5 +1,7 @@
 import { ChevronRight, Flag, Search } from "lucide-react";
 import ProjectList from "./ProjectList";
+import Legend from "./Legend";
+import OrganizationFilter from "./OrganizationFilter";
 
 // Number of category groups served by /api/categories (fixed taxonomy).
 const LEGEND_PLACEHOLDER_ROWS = 9;
@@ -10,7 +12,7 @@ const LEGEND_PLACEHOLDER_ROWS = 9;
  * The clickable legend doubles as the category filter (the redundant
  * dropdown was removed).
  */
-export default function SwarmPanel({ t, projects, funders, funderFilter, setFunderFilter, searchQuery, setSearchQuery, categories, categoryFilter, setCategoryFilter, onReport, onFlyTo }) {
+export default function SwarmPanel({ t, lang, projects, funders, funderFilter, setFunderFilter, searchQuery, setSearchQuery, categories, categoryFilter, setCategoryFilter, onReport, onFlyTo }) {
   const legendCats = (categories || []).filter((c) => c.count > 0);
 
   return (
@@ -40,30 +42,10 @@ export default function SwarmPanel({ t, projects, funders, funderFilter, setFund
         </section>
 
         {/* Filter by organisation */}
-        <section className="px-4 py-3 border-b border-m-line">
-          <label className="text-[12px] leading-4 font-medium text-m-fg2 block mb-1.5" htmlFor="org-filter-select">
-            {t("orgFilter")}
-          </label>
-          <select
-            id="org-filter-select"
-            data-testid="org-filter-select"
-            value={funderFilter}
-            onChange={(e) => setFunderFilter(e.target.value)}
-            className="m-field m-select"
-          >
-            <option value="All">{t("allOrgs")} ({funders.total} {t("projects")})</option>
-            {funders.funders.map((f) => (
-              <option key={f.name} value={f.name}>{f.name} ({f.count})</option>
-            ))}
-          </select>
-        </section>
+        <OrganizationFilter t={t} lang={lang} funders={funders} value={funderFilter} onChange={setFunderFilter} />
 
         {/* Clickable legend = category filter */}
-        <details className="m-details px-4 py-3 border-b border-m-line text-[12px] leading-4" data-testid="map-legend" open>
-          <summary className="flex items-center gap-1.5 font-medium text-m-fg2 hover:text-m-fg">
-            <ChevronRight size={12} strokeWidth={1.75} className="m-disclosure shrink-0" aria-hidden="true" />
-            {t("legend")}
-          </summary>
+        <Legend t={t} className="px-4 py-3 border-b border-m-line text-[12px] leading-4" testId="map-legend">
           <div className="m-details-body mt-1.5 grid grid-cols-1 gap-0.5">
             {/* Perf 2026-10 (CLS): until /api/categories answers, reserve the
                 legend's height (9 fixed category groups) so the project list
@@ -87,7 +69,7 @@ export default function SwarmPanel({ t, projects, funders, funderFilter, setFund
               </button>
             ))}
           </div>
-        </details>
+        </Legend>
 
         <ProjectList t={t} projects={projects} funderFilter={funderFilter} searchQuery={searchQuery} categoryFilter={categoryFilter} onFlyTo={onFlyTo} />
       </div>

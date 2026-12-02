@@ -1,3 +1,4 @@
+import Legend from "./Legend";
 import { ArrowLeft, ChevronRight, Info, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { restoreFocus, zoneRowTestId } from "../lib/a11y";
@@ -132,11 +133,7 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
         </select>
 
         {/* Legend: marker, port tiers (status pattern), EEZ status */}
-        <details className="m-details mt-3 text-[12px] leading-4" data-testid="poe-legend" open={!selectedZone || undefined}>
-          <summary className="flex items-center gap-1.5 font-medium text-m-fg2 hover:text-m-fg">
-            <ChevronRight size={12} strokeWidth={1.75} className="m-disclosure shrink-0" aria-hidden="true" />
-            {t("legend")}
-          </summary>
+        <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="poe-legend">
           <div className="m-details-body">
           <div className="mt-1.5 flex items-center gap-2 text-m-fg2">
             <span className="legend-dot" aria-hidden="true" />
@@ -163,7 +160,7 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
             <span className="flex items-center gap-2"><span className="legend-swatch" style={ZONE_SWATCH.selected} aria-hidden="true" />{t("poeLegendSelected")}</span>
           </div>
           </div>
-        </details>
+        </Legend>
 
         {items.length > 0 && (
           <p className="mt-3 text-[12px] leading-4 text-m-fg3 m-num" data-testid="poe-summary">

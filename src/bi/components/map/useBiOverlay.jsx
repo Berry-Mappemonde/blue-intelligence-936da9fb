@@ -28,7 +28,7 @@ export default function useBiOverlay({ mapObj, enabled, url }) {
 
     const raw = url || overlayUrlFromEnv();
     const abs = absoluteOverlayUrl(raw);
-    const href = overlayPmtilesHref(abs);
+    const href = overlayPmtilesHref(raw);
 
     loadGl()
       .then(() => {

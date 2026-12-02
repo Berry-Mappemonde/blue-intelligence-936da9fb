@@ -12,9 +12,7 @@
  */
 import { TILE_URLS } from "./constants";
 
-export const SEAMAP_STYLE_URL =
-  import.meta.env.VITE_SEAMAP_STYLE_URL ||
-  "https://tiles.openwaters.io/seamap/style.json";
+export const SEAMAP_STYLE_URL = "https://tiles.openwaters.io/seamap/style.json";
 
 export const BASEMAPS = {
   dark: {

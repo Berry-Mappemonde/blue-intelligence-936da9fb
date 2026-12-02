@@ -1,6 +1,6 @@
+import Legend from "./Legend";
 import { ChevronRight, ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import api from "../api";
+import { useMemo, useState } from "react";
 
 const LIST_CAP = 250;
 const COLOR = "#a78bfa";
@@ -27,25 +27,6 @@ export default function SciencePanel({
   const [query, setQuery] = useState("");
   const setSourceFilter = onSourceFilter || (() => {});
   const features = science?.features || [];
-
-  // When a harvest finishes, refresh the map + the list.
-  useEffect(() => {
-    let live = true;
-    let wasRunning = false;
-    const check = async () => {
-      try {
-        const { data } = await api.get("/science/build/status");
-        if (!live) return;
-        if (wasRunning && !data.running) {
-          if (onRefresh) onRefresh();
-        }
-        wasRunning = data.running;
-      } catch (_) { /* transient */ }
-    };
-    check();
-    const iv = setInterval(check, 4000);
-    return () => { live = false; clearInterval(iv); };
-  }, [onRefresh]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -112,11 +93,7 @@ export default function SciencePanel({
             </button>
           ))}
         </div>
-        <details className="m-details mt-3 text-[12px] leading-4" data-testid="science-legend" open>
-          <summary className="flex items-center gap-1.5 font-medium text-m-fg2 hover:text-m-fg">
-            <ChevronRight size={12} strokeWidth={1.75} className="m-disclosure shrink-0" aria-hidden="true" />
-            {t("legend")}
-          </summary>
+        <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="science-legend">
           <div className="m-details-body mt-1.5 space-y-1">
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full shrink-0" style={{ background: COLOR }} />
@@ -134,7 +111,7 @@ export default function SciencePanel({
               <span className="ml-auto shrink-0 text-right text-m-fg3 m-num">{cruiseCount}</span>
             </div>
           </div>
-        </details>
+        </Legend>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]" data-testid="science-list">

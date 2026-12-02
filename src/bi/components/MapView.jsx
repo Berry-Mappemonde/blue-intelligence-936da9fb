@@ -11,6 +11,7 @@ import useAnchoragesLayer from "./map/useAnchoragesLayer";
 import useCapitaineriesLayer from "./map/useCapitaineriesLayer";
 import useFormalitiesLayers from "./map/useFormalitiesLayers";
 import useMarinasLayer from "./map/useMarinasLayer";
+import useMarinaViewport from "./map/useMarinaViewport";
 import useNauticalBasemap from "./map/useNauticalBasemap";
 import useProjectsLayer from "./map/useProjectsLayer";
 import useRouteLayer from "./map/useRouteLayer";
@@ -21,7 +22,7 @@ import useSafetyIsobath from "./map/useSafetyIsobath";
 import useNoaaAids from "./map/useNoaaAids";
 import useClimatologyLayer from "./map/useClimatologyLayer";
 import { DEFAULT_SAFETY_M } from "./map/safetyIsobathSpec";
-import { attachDepthOnPopup } from "./map/depthRow";
+
 import { applyPenRadii, makePointGroup, POPUP_OPTS } from "./map/points";
 
 /**
@@ -45,6 +46,7 @@ export default function MapView({
   climoFilters = { wind: true, wave: true, current: true, cyclones: true },
   climoWaveStat = "mean",
   onClimoPoint,
+  onMarinaViewport,
   ampLfpFilter = "All",
   anchorages,
   showAnchorages = true,
@@ -267,7 +269,6 @@ export default function MapView({
         fn();
       }
     });
-    attachDepthOnPopup(map, tRef);
     mapObj.current = map;
     clusterRef.current = cluster;
     if (typeof window !== "undefined") {
@@ -298,6 +299,7 @@ export default function MapView({
     return () => clearTimeout(id);
   }, [mapVisible]);
 
+  useMarinaViewport(mapObj, onMarinaViewport);
   useRouteLayer(mapObj, tRef, t);
   useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef });
   useCapitaineriesLayer({
@@ -377,8 +379,14 @@ export default function MapView({
     const map = mapObj.current;
     if (!map) return;
     const m = marinaMarkersById.current.get(flyToMarina.id);
-    map.flyTo([flyToMarina.lat, flyToMarina.lon], Math.max(map.getZoom(), 14), { duration: 0.8 });
-    setTimeout(() => { if (m) m.openPopup(); }, 900);
+    // Wait for the phone sheet resize; invalidateSize would otherwise cancel
+    // an in-flight fly animation and leave the selection in world view.
+    const timer = setTimeout(() => {
+      map.stop();
+      map.setView([flyToMarina.lat, flyToMarina.lon], Math.max(map.getZoom(), 14), { animate: false });
+      if (m) m.openPopup();
+    }, 180);
+    return () => clearTimeout(timer);
   }, [flyToMarina]);
 
   useEffect(() => {

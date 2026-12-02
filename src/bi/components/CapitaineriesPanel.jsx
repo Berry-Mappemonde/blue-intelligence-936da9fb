@@ -1,6 +1,6 @@
+import Legend from "./Legend";
 import { ChevronRight, Radio, ExternalLink, MapPin, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import api from "../api";
+import { useMemo, useState } from "react";
 import { formatCapitainerieSource } from "../lib/capitainerieSource";
 import { phoneQueryMatches } from "../lib/phoneMatch";
 
@@ -9,48 +9,7 @@ const COLOR = "#38bdf8";
 
 export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefresh }) {
   const [query, setQuery] = useState("");
-  const batchPollRef = useRef(null);
   const features = capitaineries?.features || [];
-
-  useEffect(() => {
-    let live = true;
-    let iv = null;
-    let wasRunning = false;
-    const check = async () => {
-      try {
-        const { data } = await api.get("/capitaineries/build/status");
-        if (!live) return;
-        if (wasRunning && !data.running) {
-          if (onRefresh) onRefresh();
-        }
-        wasRunning = data.running;
-      } catch (_) { /* transient */ }
-    };
-    check();
-    iv = setInterval(check, 4000);
-    return () => { live = false; if (iv) clearInterval(iv); };
-  }, [onRefresh]);
-
-  useEffect(() => {
-    let live = true;
-    let wasRunning = false;
-    const check = async () => {
-      try {
-        const { data } = await api.get("/capitaineries/enrich-batch/status");
-        if (!live) return;
-        if (wasRunning && !data.running) {
-          if (onRefresh) onRefresh();
-        }
-        wasRunning = data.running;
-      } catch (_) { /* transient */ }
-    };
-    check();
-    batchPollRef.current = setInterval(check, 3000);
-    return () => {
-      live = false;
-      if (batchPollRef.current) clearInterval(batchPollRef.current);
-    };
-  }, [onRefresh]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -92,11 +51,7 @@ export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefres
             className="m-field !pl-8"
           />
         </div>
-        <details className="m-details mt-3 text-[12px] leading-4" data-testid="capitaineries-legend" open>
-          <summary className="flex items-center gap-1.5 font-medium text-m-fg2 hover:text-m-fg">
-            <ChevronRight size={12} strokeWidth={1.75} className="m-disclosure shrink-0" aria-hidden="true" />
-            {t("legend")}
-          </summary>
+        <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="capitaineries-legend">
           <div className="m-details-body mt-1.5 space-y-1">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full shrink-0 opacity-70" style={{ background: COLOR }} />
@@ -108,7 +63,7 @@ export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefres
               <span className="ml-auto shrink-0 text-right text-m-fg3 m-num">{withContact}</span>
             </div>
           </div>
-        </details>
+        </Legend>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]" data-testid="capitaineries-list">

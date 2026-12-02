@@ -14,13 +14,13 @@ export const OVERLAY_LAYER_COLORS = {
   route: "#38bdf8",
 };
 
-export function overlayUrlFromEnv(env = import.meta.env) {
-  return env.VITE_BI_OVERLAY_URL || "/tiles/bi-overlay/current.pmtiles";
+export function overlayUrlFromEnv() {
+  return "/tiles/bi-overlay/current.pmtiles";
 }
 
 export function absoluteOverlayUrl(raw, origin) {
   const url = raw || overlayUrlFromEnv();
-  if (/^https?:\/\//i.test(url) || /^pmtiles:\/\//i.test(url)) return url;
+  if (!url.startsWith("/tiles/") || url.startsWith("//") || url.includes("\\")) throw new Error("BI overlays must use same-origin tile relays");
   const base = origin || (typeof window !== "undefined" ? window.location.origin : "");
   if (!base) return url;
   return new URL(url, `${base.replace(/\/$/, "")}/`).href;

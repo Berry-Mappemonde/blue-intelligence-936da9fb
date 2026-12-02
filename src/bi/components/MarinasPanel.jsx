@@ -1,6 +1,8 @@
+import Legend from "./Legend";
 import { ChevronRight, Anchor, ExternalLink, MapPin, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import api from "../api";
+import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
+
 
 const LIST_CAP = 250;
 
@@ -10,89 +12,9 @@ export default function MarinasPanel({
   onFlyTo,
   onRefresh,
   onRefreshAnchorages,
+  query = "", onQuery, loading = false, error = false,
 }) {
-  const [query, setQuery] = useState("");
-  const batchPollRef = useRef(null);
   const features = marinas?.features || [];
-
-  useEffect(() => {
-    let live = true;
-    let iv = null;
-    let wasRunning = false;
-    const check = async () => {
-      try {
-        const { data } = await api.get("/anchorages/build/status");
-        if (!live) return;
-        if (wasRunning && !data.running) {
-          if (onRefreshAnchorages) onRefreshAnchorages();
-        }
-        wasRunning = data.running;
-      } catch (_) { /* transient */ }
-    };
-    check();
-    iv = setInterval(check, 5000);
-    return () => { live = false; if (iv) clearInterval(iv); };
-  }, [onRefreshAnchorages]);
-
-  useEffect(() => {
-    let live = true;
-    let iv = null;
-    let wasRunning = false;
-    const check = async () => {
-      try {
-        const { data } = await api.get("/marinas/build/status");
-        if (!live) return;
-        if (wasRunning && !data.running) {
-          if (onRefresh) onRefresh();
-        }
-        wasRunning = data.running;
-      } catch (_) { /* transient */ }
-    };
-    check();
-    iv = setInterval(check, 4000);
-    return () => { live = false; if (iv) clearInterval(iv); };
-  }, [onRefresh]);
-
-  useEffect(() => {
-    let live = true;
-    let iv = null;
-    let wasRunning = false;
-    const check = async () => {
-      try {
-        const { data } = await api.get("/marinas/maps-place/status");
-        if (!live) return;
-        if (wasRunning && !data.running) {
-          if (onRefresh) onRefresh();
-        }
-        wasRunning = data.running;
-      } catch (_) { /* transient */ }
-    };
-    check();
-    iv = setInterval(check, 4000);
-    return () => { live = false; if (iv) clearInterval(iv); };
-  }, [onRefresh]);
-
-  useEffect(() => {
-    let live = true;
-    let wasRunning = false;
-    const check = async () => {
-      try {
-        const { data } = await api.get("/marinas/enrich-batch/status");
-        if (!live) return;
-        if (wasRunning && !data.running) {
-          if (onRefresh) onRefresh();
-        }
-        wasRunning = data.running;
-      } catch (_) { /* transient */ }
-    };
-    check();
-    batchPollRef.current = setInterval(check, 3000);
-    return () => {
-      live = false;
-      if (batchPollRef.current) clearInterval(batchPollRef.current);
-    };
-  }, [onRefresh]);
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return features;
@@ -114,7 +36,7 @@ export default function MarinasPanel({
         <div className="flex items-baseline justify-between gap-3 mb-3">
           <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeMarinas")}</h2>
           <span className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num" data-testid="marinas-count">
-            {features.length} {t("marinasCount")}
+            {marinas?.total ?? features.length} {t("marinasCount")}
           </span>
         </div>
         <div className="relative mb-3">
@@ -124,18 +46,14 @@ export default function MarinasPanel({
             type="text"
             name="marinas-search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => onQuery?.(e.target.value)}
             placeholder={t("marinasSearch")}
             aria-label={t("marinasSearch")}
             className="m-field !pl-8"
           />
         </div>
 
-        <details className="m-details mt-3 text-[12px] leading-4" data-testid="marinas-legend" open>
-          <summary className="flex items-center gap-1.5 font-medium text-m-fg2 hover:text-m-fg">
-            <ChevronRight size={12} strokeWidth={1.75} className="m-disclosure shrink-0" aria-hidden="true" />
-            {t("legend")}
-          </summary>
+        <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="marinas-legend">
           <div className="m-details-body mt-1.5 space-y-1">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full shrink-0 opacity-70" style={{ background: "#ff4a4a" }} />
@@ -150,9 +68,12 @@ export default function MarinasPanel({
               <span className="text-[12px] leading-4 text-m-fg2">{t("legendAnchorage")}</span>
             </div>
           </div>
-        </details>
+        </Legend>
       </div>
 
+      <div className="px-4 py-2 text-xs text-m-fg2" aria-live="polite">
+        {loading ? t("marinaLoading") : error ? <><span>{t("marinaError")}</span><Button variant="ghost" onClick={onRefresh} className="text-m-fg min-h-11">{t("retry")}</Button></> : t("marinaSubset").replace("{shown}", String(features.length)).replace("{matched}", String(marinas?.matched ?? features.length)).replace("{total}", String(marinas?.total ?? features.length))}
+      </div>
       <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]" data-testid="marinas-list">
         {features.length === 0 && (
           <div className="p-6 text-center text-[13px] leading-[18px] text-m-fg3">

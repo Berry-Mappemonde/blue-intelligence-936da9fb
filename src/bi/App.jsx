@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import api, { verifyZonePoe, hasAdminKey } from "./api";
+import api, { verifyZonePoe } from "./api";
+import { Button } from "@/components/ui/button";
+import { SlidersHorizontal, X } from "lucide-react";
 import { makeT } from "./i18n";
 import { mergeVerifyIntoFiche } from "./components/poeRegistry";
 import { applyDocumentLang, installDisclosureToggles, installInputModality } from "./lib/a11y";
@@ -49,7 +51,7 @@ function latLngsFromFc(fc) {
 
 // Heavy datasets displayed only by one mode — fetched when that mode opens.
 const MODE_DATASETS = {
-  marinas: ["marinas", "anchorages"],
+  marinas: ["anchorages"],
   capitaineries: ["capitaineries"],
   formalities: ["poeZones", "poePorts"],
   science: ["science"],
@@ -75,7 +77,7 @@ const readInitialLang = () => {
     const v = localStorage.getItem("bi.lang");
     if (v === "fr" || v === "en") return v;
   } catch (_) { /* disabled */ }
-  return "fr";
+  return "en";
 };
 
 const readInitialBasemap = () => {
@@ -98,6 +100,14 @@ export default function App() {
   const [adminChecked, setAdminChecked] = useState(false);
   const [mode, setModeRaw] = useState(readInitialMode());   // 7 modes incl. climatology
   const [showSettings, setShowSettings] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [marinaQuery, setMarinaQuery] = useState("");
+  const [marinaBbox, setMarinaBbox] = useState("-180,-85,180,85");
+  const [marinaLoading, setMarinaLoading] = useState(false);
+  const [marinaError, setMarinaError] = useState(false);
+  const marinaRequestRef = useRef(null);
+  const marinaParamsRef = useRef({ q: marinaQuery, bbox: marinaBbox });
+  marinaParamsRef.current = { q: marinaQuery, bbox: marinaBbox };
   const [status, setStatus] = useState(null);
   const [projects, setProjects] = useState({ type: "FeatureCollection", features: [] });
   const [funders, setFunders] = useState({ total: 0, funders: [] });
@@ -222,26 +232,8 @@ export default function App() {
   const viewRef = useRef(view);
   viewRef.current = view;
 
-  // Resolve admin status from /admin/check on boot: open by default locally
-  // (ADMIN_KEY unset → admin_required: false → Console/Review reachable),
-  // protected in prod (ADMIN_KEY set → key required).
-  useEffect(() => {
-    let alive = true;
-    const resolveAdmin = async () => {
-      try {
-        const { data } = await api.get("/admin/check");
-        if (!alive) return;
-        setIsAdmin(!data.admin_required || hasAdminKey());
-        setAdminChecked(true);
-      } catch (_) {
-        if (!alive) return;
-        setIsAdmin(false);
-        setAdminChecked(true);
-      }
-    };
-    resolveAdmin();
-    return () => { alive = false; };
-  }, []);
+  // This public draft is deliberately read-only. No upstream admin checks.
+  useEffect(() => { setIsAdmin(false); setAdminChecked(true); }, []);
 
   // Without admin rights, Console (audit) and Review views are unreachable.
   useEffect(() => {
@@ -264,12 +256,7 @@ export default function App() {
   useEffect(() => installInputModality(document), []);
   useEffect(() => installDisclosureToggles(document), []);
 
-  const fetchStatus = useCallback(async () => {
-    try {
-      const { data } = await api.get("/swarm/status");
-      setStatus(data);
-    } catch (e) { /* transient */ }
-  }, []);
+  const fetchStatus = useCallback(async () => {}, []);
 
   const fetchProjects = useCallback(async (force = false) => {
     try {
@@ -305,12 +292,7 @@ export default function App() {
     } catch (e) { /* transient */ }
   }, []);
 
-  const fetchSettings = useCallback(async () => {
-    try {
-      const { data } = await api.get("/settings");
-      setSettings(data);
-    } catch (e) { /* transient */ }
-  }, []);
+  const fetchSettings = useCallback(async () => {}, []);
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -325,30 +307,27 @@ export default function App() {
   const marinasRef = useRef(marinas);
   marinasRef.current = marinas;
 
-  const fetchMarinas = useCallback(async (force = false) => {
+  const fetchMarinas = useCallback(async () => {
+    marinaRequestRef.current?.abort();
+    const controller = new AbortController();
+    marinaRequestRef.current = controller;
+    setMarinaLoading(true); setMarinaError(false);
     try {
-      const run = mapRunsRef.current.marinas;
-      if (!force && !run?.id
-          && (marinasRef.current?.features?.length || 0) > 0) {
-        return;
-      }
-      const { data } = showReviewRef.current
-        ? await api.get("/marinas", { timeout: 300000, params: { visible: true } })
-        : run?.id
-          ? await api.get(`/marinas/runs/${run.id}/geojson`, { timeout: 300000 })
-          : await api.get("/marinas", { timeout: 300000 });
-      setMarinas(data);
-      if (run?.id) {
-        const n = data?.features?.length || 0;
-        const key = `marinas:${run.id}:${n}`;
-        if (n && lastFitKeyRef.current !== key) {
-          lastFitKeyRef.current = key;
-          const points = latLngsFromFc(data);
-          if (points.length) setFitRunBounds({ ts: Date.now(), points });
-        }
-      }
-    } catch (e) { /* transient */ }
+      const { data } = await api.get("/marinas", {
+        params: { ...marinaParamsRef.current, limit: 250 }, signal: controller.signal,
+      });
+      if (!controller.signal.aborted) setMarinas(data);
+    } catch (_) {
+      if (!controller.signal.aborted) setMarinaError(true);
+    } finally {
+      if (!controller.signal.aborted) setMarinaLoading(false);
+    }
   }, []);
+  useEffect(() => {
+    if (mode !== "marinas") return undefined;
+    const timer = setTimeout(fetchMarinas, 300);
+    return () => { clearTimeout(timer); marinaRequestRef.current?.abort(); };
+  }, [mode, marinaQuery, marinaBbox, fetchMarinas]);
 
   const capitaineriesRef = useRef(capitaineries);
   capitaineriesRef.current = capitaineries;
@@ -631,22 +610,7 @@ export default function App() {
       if (!isWanted(key)) return;
       fn();
     };
-    const fetchMarinasIfIdle = async () => {
-      if (viewRef.current === "review") return;
-      if (!isWanted("marinas")) return;
-      if (mapRunsRef.current.marinas?.id) {
-        await fetchMarinas(true);
-        return;
-      }
-      if ((marinasRef.current?.features?.length || 0) > 1000) return;
-      try {
-        const { data } = await api.get("/marinas/build/status", { timeout: 5000 });
-        if (data?.running) return;
-      } catch (_) {
-        return;
-      }
-      await fetchMarinas();
-    };
+    const fetchMarinasIfIdle = async () => { if (modeRef.current === "marinas") await fetchMarinas(); };
     // Staggered polls (keep the UI fluid): full GeoJSON payloads are heavy;
     // panels force a targeted refresh as soon as a build finishes.
     const s = setInterval(fetchStatus, 4000);
@@ -674,26 +638,13 @@ export default function App() {
 
   // Default Map layer = the mode's isolated run (contract §8). Formalities unchanged.
   useEffect(() => {
-    if (mode === "formalities" || mode === "science" || mode === "climatology") return undefined;
+    if (mode !== "projects") return undefined;
     const ep = RUNS_LIST_EP[mode];
     if (!ep) return undefined;
     let alive = true;
     const sync = async () => {
       try {
-        let runningId = null;
-        if (mode === "marinas") {
-          const { data } = await api.get("/marinas/build/status", { timeout: 5000 });
-          if (data?.run_id) runningId = data.run_id;
-        } else if (mode === "capitaineries") {
-          const { data } = await api.get("/capitaineries/build/status", { timeout: 5000 });
-          if (data?.run_id) runningId = data.run_id;
-        } else if (mode === "amp") {
-          const { data } = await api.get("/amp/discover-visit-urls/status", { timeout: 5000 });
-          if (data?.run_id) runningId = data.run_id;
-        } else if (mode === "projects") {
-          const { data } = await api.get("/swarm/status", { timeout: 5000 });
-          if (data?.run_id) runningId = data.run_id;
-        }
+        const runningId = null;
         const { data } = await api.get(ep);
         const items = (data?.items || []).filter((r) => !r.wrote_live);
         const worldItems = items.filter((r) => String(r.label || "").startsWith("test-world"));
@@ -841,7 +792,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
   }, [selectedZone, mapEpoch]);
 
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden bg-abyss" data-mode={mode}>
+    <div className="h-dvh w-full flex flex-col overflow-hidden bg-abyss" data-mode={mode}>
       <Header
         lang={lang} setLang={setLang} view={view} setView={setView}
         showSettings={showSettings} setShowSettings={setShowSettings}
@@ -856,10 +807,14 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
           refreshMapData();
         }}
       />
-      <div className="flex flex-1 min-h-0">
+      <div className="bi-workspace flex flex-1 min-h-0" data-panel-open={panelOpen}>
+        <Button variant="ghost" className="bi-panel-toggle text-m-fg bg-m-shell" aria-expanded={panelOpen} aria-controls="bi-sidebar" onClick={() => setPanelOpen(!panelOpen)}>
+          {panelOpen ? <X aria-hidden="true" /> : <SlidersHorizontal aria-hidden="true" />}{t(panelOpen ? "hidePanel" : "showPanel")}
+        </Button>
+        <div id="bi-sidebar" className="bi-sidebar">
         {view !== "review" && mode === "projects" && (
           <SwarmPanel
-            t={t} projects={projects} funders={funders}
+            t={t} lang={lang} projects={projects} funders={funders}
             funderFilter={funderFilter} setFunderFilter={setFunderFilter}
             searchQuery={searchQuery} setSearchQuery={setSearchQuery}
             categories={categories} categoryFilter={categoryFilter} setCategoryFilter={setCategoryFilter}
@@ -871,7 +826,9 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
           <MarinasPanel
             t={t}
             marinas={marinas}
-            onFlyTo={handleFlyToMarina}
+            query={marinaQuery} onQuery={setMarinaQuery}
+            loading={marinaLoading} error={marinaError}
+            onFlyTo={(...args) => { handleFlyToMarina(...args); setPanelOpen(false); }}
             onRefresh={fetchMarinas}
             onRefreshAnchorages={fetchAnchorages}
           />
@@ -932,6 +889,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             point={climoPoint}
           />
         )}
+        </div>
         <main className="flex-1 relative min-w-0">
           <div
             className={view === "map" ? "absolute inset-0" : "absolute inset-0 invisible pointer-events-none"}
@@ -956,6 +914,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               climoFilters={climoFilters}
               climoWaveStat={climoWaveStat}
               onClimoPoint={setClimoPoint}
+              onMarinaViewport={setMarinaBbox}
               ampLfpFilter={ampLfpFilter}
               anchorages={anchorages}
               showAnchorages={showAnchorages}

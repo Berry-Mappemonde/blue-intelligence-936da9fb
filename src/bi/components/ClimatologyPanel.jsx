@@ -1,3 +1,5 @@
+import Legend from "./Legend";
+import { productProvenance } from "../lib/climatologyProvenance";
 import { ChevronRight, Cloud, Waves, Wind } from "lucide-react";
 
 const MONTHS = [
@@ -106,11 +108,7 @@ export default function ClimatologyPanel({
           </div>
         )}
 
-        <details className="m-details mt-3 text-[12px] leading-4" data-testid="climatology-legend" open>
-          <summary className="flex items-center gap-1.5 font-medium text-m-fg2 hover:text-m-fg">
-            <ChevronRight size={12} strokeWidth={1.75} className="m-disclosure shrink-0" aria-hidden="true" />
-            {t("legend")}
-          </summary>
+        <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="climatology-legend">
           <div className="m-details-body mt-1.5 space-y-1">
             <div className="flex items-center gap-2">
               <Wind size={14} strokeWidth={1.75} className="text-accent shrink-0" aria-hidden="true" />
@@ -129,7 +127,7 @@ export default function ClimatologyPanel({
               <span className="text-[12px] leading-4 text-m-fg2">{t("climoLegendCyclones")}</span>
             </div>
           </div>
-        </details>
+        </Legend>
 
         <div className="text-[12px] leading-4 text-m-fg3 space-y-1 mt-3 mb-2" data-testid="climatology-snapshot-status">
           {["wind", "wave", "current", "cyclones"].map((k) => (
@@ -139,11 +137,21 @@ export default function ClimatologyPanel({
             </div>
           ))}
         </div>
+        <div className="space-y-3 mt-3 text-xs text-m-fg2" data-testid="climatology-product-provenance">
+          {["wind", "wave", "current", "cyclones"].map((key) => {
+            const product = productProvenance(meta, key);
+            return <div key={key}>
+              <p className="font-medium text-m-fg">{t(`climoFilter${key[0].toUpperCase()}${key.slice(1)}`)} · {product.period || t("climoUnknownPeriod")}</p>
+              {product.source && <p className="break-words mt-1">{product.source}</p>}
+              {product.doi && <a className="m-link" href={`https://doi.org/${product.doi}`} target="_blank" rel="noreferrer">DOI: {product.doi}</a>}
+            </div>;
+          })}
+        </div>
         <p className="text-[12px] leading-4 text-m-fg3 leading-relaxed">{t("climoHint")}</p>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent] p-4" data-testid="climatology-point">
-        {point ? (
+        {point?.error ? <p role="alert" className="text-m-danger-fg">{t("climoError")}</p> : point ? (
           <PointCard t={t} point={point} />
         ) : (
           <p className="text-[13px] leading-[18px] text-m-fg3">{t("climoClickHint")}</p>
@@ -170,6 +178,10 @@ function PointCard({ t, point }) {
   const cyc = point.cyclone;
   return (
     <div className="space-y-3" data-testid="climatology-point-card">
+      {point.relay && <div className="text-xs text-m-fg2 space-y-1 m-num">
+        <p>{t("climoRequested")}: {point.relay.requested.lat}°, {point.relay.requested.lon}°</p>
+        <p>{t("climoSampled")}: {point.relay.sampled.lat}°, {point.relay.sampled.lon}°</p>
+      </div>}
       <p className="text-[12px] leading-4 text-m-fg3 m-num">
         {Number(point.coordinates?.latitude).toFixed(2)}°, {Number(point.coordinates?.longitude).toFixed(2)}°
         {" · "}{land ? t("climoOnLand") : t("climoAtSea")}
@@ -182,6 +194,7 @@ function PointCard({ t, point }) {
         {w && (
           <>
             <Row k={t("climoStatistic")} v={w.stat || (w.most_likely ? "rose" : "average")} />
+            <Row k={t("climoPeriod")} v={productProvenance(point, w.stat === "average" ? "wind_average" : "wind").period || t("climoUnknownPeriod")} />
             {w.most_likely && (
               <Row k={t("climoMostLikely")} v={`${w.most_likely.speed_knots} kn / ${w.most_likely.dir_deg}°`} />
             )}
@@ -217,13 +230,13 @@ function PointCard({ t, point }) {
         )}
       </Block>
       <Block title={t("climoFilterCyclones")} empty={false}>
-        <Row k={t("climoTracks")} v={String(cyc?.tracks_in_month ?? 0)} />
+        <Row k={t("climoTracks")} v={cyc?.tracks_in_month == null ? t("climoNoValue") : String(cyc.tracks_in_month)} />
         {cyc?.crossings_if_leg && (
           <Row k={t("climoCrossings")} v={String(cyc.crossings_if_leg.count)} />
         )}
       </Block>
       <p className="text-[12px] leading-4 text-m-fg3 leading-relaxed">
-        {point.provenance?.wind}
+        {point.provenance?.[w?.stat === "average" ? "wind_average" : "wind"]}
       </p>
     </div>
   );

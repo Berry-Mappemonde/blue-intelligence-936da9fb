@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { Route as RootRoute } from "@/routes/__root";
 import { Route as IndexRoute } from "@/routes/index";
+import { SITE_ORIGIN } from "@/lib/site-config";
 
 // SEO contract of blueintelligence.online, now carried by the route head()
 // instead of the CRA index.html: brand, Google verification, canonical and
@@ -26,9 +27,9 @@ describe("contrat SEO blueintelligence.online", () => {
       name: "google-site-verification",
       content: "5QUxdIp_P9JBi-wgFUnp_1efTPnnVDYKQhIp6kTMyeA",
     });
-    expect(linksOf(RootRoute)).toContainEqual({
+    expect(linksOf(IndexRoute)).toContainEqual({
       rel: "canonical",
-      href: "https://www.blueintelligence.online/",
+      href: `${SITE_ORIGIN}/`,
     });
 
     const ld = scriptsOf(RootRoute).find((s) => s.type === "application/ld+json");
@@ -55,8 +56,8 @@ describe("contrat SEO blueintelligence.online", () => {
     expect(fs.existsSync(path.join(publicDir, "robots.txt"))).toBe(true);
     expect(fs.existsSync(path.join(publicDir, "sitemap.xml"))).toBe(true);
     const robots = fs.readFileSync(path.join(publicDir, "robots.txt"), "utf8");
-    expect(robots).toMatch(/www\.blueintelligence\.online\/sitemap\.xml/);
+    expect(robots).toContain(`${SITE_ORIGIN}/sitemap.xml`);
     const sitemap = fs.readFileSync(path.join(publicDir, "sitemap.xml"), "utf8");
-    expect(sitemap).toMatch(/<loc>https:\/\/www\.blueintelligence\.online\/<\/loc>/);
+    expect(sitemap).toContain(`<loc>${SITE_ORIGIN}/</loc>`);
   });
 });

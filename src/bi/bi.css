@@ -377,7 +377,7 @@ button { transition: background-color 0.15s ease, border-color 0.15s ease, color
   --m-success-fg: 134 210 166; /* #86d2a6 */
   --m-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --m-shadow-float: 0 0 0 1px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.6);
-  --m-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --m-font: Manrope, ui-sans-serif, system-ui, sans-serif;
   /* Tier status colours (shape + colour + label, always labelled). */
   --tier1: #4fb67f;
   --tier2: #3cb5a8;
@@ -631,3 +631,44 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
 /* Marker dot: amber edge, dark ring, amber fill, all painted inside its own box (no
    outer box-shadow, which Safari could leave behind as a sliver when the legend closed). */
 .legend-dot { display: inline-block; width: 12px; height: 12px; border-radius: 9999px; flex: none; background: var(--poe-marker); border: 1px solid var(--poe-marker); box-shadow: inset 0 0 0 1px #121212; }
+
+/* Host-safe map surfaces: Leaflet's lazy CSS cannot replace these colors. */
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip {
+  background: rgb(var(--m-overlay)) !important;
+  color: rgb(var(--m-fg)) !important;
+  border: 1px solid rgb(var(--m-line-strong));
+}
+.leaflet-container .leaflet-popup-content { color: rgb(var(--m-fg)); }
+.leaflet-container .leaflet-popup-content [style*="color:"] { color: rgb(var(--m-fg-2)) !important; }
+.leaflet-container .leaflet-popup-content a,
+.leaflet-container .leaflet-popup-content a[style] { color: rgb(var(--m-accent-fg)) !important; }
+.leaflet-container .leaflet-popup-close-button { color: rgb(var(--m-fg)) !important; }
+.leaflet-container .leaflet-popup-content [style*="font-weight:700"] { color: rgb(var(--m-fg)) !important; }
+
+.bi-sidebar { display: flex; min-height: 0; flex: none; }
+.bi-panel-toggle { display: none; }
+.bi-header { grid-template-columns: minmax(0, 1fr); }
+.bi-nav { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+.bi-nav > * { flex-shrink: 0; }
+.legend-toggle[aria-expanded="true"],
+[aria-label="Organization order"] button[aria-pressed="true"],
+[aria-label="Ordre des organisations"] button[aria-pressed="true"] { background: rgb(var(--m-selected)); color: rgb(var(--m-fg)); }
+@media (min-width: 1200px) {
+  .bi-header { display: grid; grid-template-columns: minmax(180px, 1fr) auto; }
+  .bi-nav { overflow: visible; }
+}
+@media (max-width: 767px) {
+  .bi-header { gap: 4px; padding: 8px 12px; }
+  .bi-header .brand { min-height: 28px; }
+  .bi-header .brand-sub { display: none; }
+  .bi-nav .nav-tab, .bi-nav .nav-icon-btn { min-height: 44px; min-width: 44px; }
+  .bi-nav [data-testid="run-selector-btn"] { min-height: 44px; }
+  .bi-workspace { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .bi-workspace > main { grid-column: 1; grid-row: 1; min-height: 0; }
+  .bi-panel-toggle { display: inline-flex; grid-column: 1; grid-row: 3; min-height: 44px; border-top: 1px solid rgb(var(--m-line)); border-radius: 0; }
+  .bi-sidebar { display: none; grid-column: 1; grid-row: 2; min-height: 0; height: min(42dvh, 360px); }
+  .bi-workspace[data-panel-open="true"] { grid-template-rows: minmax(0, 1fr) auto auto; }
+  .bi-workspace[data-panel-open="true"] .bi-sidebar { display: flex; }
+  .bi-sidebar > aside { width: 100%; max-width: 100%; border-right: 0; border-top: 1px solid rgb(var(--m-line)); }
+}

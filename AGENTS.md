@@ -31,6 +31,9 @@ use the editor.
 
 ## Blue Intelligence migration
 - The map app lives in src/bi/ as plain JSX ported from Create React App; it is loaded client-only from src/routes/index.tsx because it reads window/localStorage at import time.
-- Data comes from the existing Python/MongoDB service (default https://blueintelligence.online, override with BI_UPSTREAM_URL): src/routes/api/$.ts and src/routes/tiles/$.ts proxy same-origin requests through src/lib/upstream-proxy.server.ts, because the upstream sends no CORS headers for other origins.
+- BI reads use the fixed-origin allowlisted GET relay in src/lib/upstream-proxy.server.ts via same-origin /api and /tiles adapters; browser overrides are forbidden to keep upstream access read-only and server-side.
 - public/maplibre/ holds the MapLibre worker copied from node_modules; refresh it when upgrading maplibre-gl.
-- CRA env vars were renamed REACT_APP_* -> VITE_* (VITE_BACKEND_URL, VITE_SEAMAP_STYLE_URL, VITE_BI_OVERLAY_URL).
+- Only public third-party basemap settings may use VITE variables; BI backend and overlay environment overrides are removed to prevent browser bypasses.
+- Climatology caching is process-local with request coalescing in this draft; durable Cloud caching remains a release gate because draft work cannot enable Cloud or change schema.
+- Marina reads return a projected viewport/search snapshot of at most 250 features; cold source reads still download the full collection because the upstream offers no bounding query.
+- Page identity uses src/lib/site-config.ts; regenerate existing static sitemap/robots with scripts/generate-site-files.ts when changing the production origin.
