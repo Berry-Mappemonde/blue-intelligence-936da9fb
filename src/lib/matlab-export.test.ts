@@ -6,6 +6,8 @@ import {
   MATLAB_ONLINE_URL,
   buildMatlabScript,
   demoMatlabScript,
+  matlabDownloadName,
+  matlabPlaceSlug,
   matlabScriptIsRelayOnly,
   matlabUrlHosts,
 } from "./matlab-export";
@@ -62,6 +64,19 @@ describe("MATLAB export", () => {
     expect(line?.slice(0, -1)).not.toContain(";");
     expect(line?.slice("placeName = ".length)).not.toContain("\n");
     expect(matlabScriptIsRelayOnly(hostile)).toBe(true);
+  });
+
+  it("names the download from the place, including accented French names", () => {
+    expect(matlabDownloadName({ id: "marina:25", name: "Pier 25 Marina" })).toBe("blue-intelligence-pier-25-marina.m");
+    expect(matlabDownloadName({ id: "port:lr", name: "La Rochelle" })).toBe("blue-intelligence-la-rochelle.m");
+    expect(matlabDownloadName({ id: "mpa:999", name: "Île de Ré" })).toBe("blue-intelligence-ile-de-re.m");
+    expect(matlabDownloadName({ id: "port:la-rochelle", name: "   " })).toBe("blue-intelligence-port-la-rochelle.m");
+    expect(matlabDownloadName({ id: "", name: "" })).toBe("blue-intelligence-place.m");
+    expect(matlabPlaceSlug("Ærø — Côte d'Azur")).toBe("aero-cote-d-azur");
+    const long = matlabPlaceSlug(`${"Harbor ".repeat(20)}Basin`);
+    expect(long.length).toBeLessThanOrEqual(60);
+    expect(long.endsWith("-")).toBe(false);
+    expect(matlabDownloadName({ name: "Île de Ré", id: "mpa:999" })).not.toContain("999");
   });
 
   it("keeps EMODnet depth on the allowlist at four decimal degrees", () => {

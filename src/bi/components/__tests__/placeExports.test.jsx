@@ -109,8 +109,34 @@ describe("place AI brief and MATLAB export", () => {
       expect(script).toContain('getenv("USGS_API_KEY")');
       expect(script).toContain("https://lovable.blueintelligence.online");
       expect(script).toContain("Not for navigation.");
-      expect(downloaded).toMatch(/\.m$/);
+      expect(downloaded).toBe("blue-intelligence-san-juan-harbor.m");
       await vi.waitFor(() => expect(screen.getByTestId("matlab-download").textContent).toBe("Download .m"));
+    } finally {
+      globalThis.Blob = OriginalBlob;
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+      HTMLAnchorElement.prototype.click = originalClick;
+    }
+  });
+
+  it("names the MATLAB file from an accented place instead of its id", async () => {
+    installFetch(() => new Response("{}", { status: 200 }));
+    const OriginalBlob = globalThis.Blob;
+    globalThis.Blob = class RecordingBlob extends OriginalBlob {
+      constructor(parts, options) { super(parts, options); }
+    };
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = () => "blob:matlab";
+    URL.revokeObjectURL = () => undefined;
+    const originalClick = HTMLAnchorElement.prototype.click;
+    let downloaded = "";
+    HTMLAnchorElement.prototype.click = function click() { downloaded = this.download; };
+    try {
+      render(<PlaceExports place={{ ...place, id: "mpa:999", name: "Île de Ré" }} preset="world" lang="fr" month={6} />);
+      fireEvent.click(screen.getByTestId("matlab-download"));
+      await vi.waitFor(() => expect(downloaded).toBe("blue-intelligence-ile-de-re.m"));
+      expect(downloaded).not.toContain("999");
     } finally {
       globalThis.Blob = OriginalBlob;
       URL.createObjectURL = originalCreate;

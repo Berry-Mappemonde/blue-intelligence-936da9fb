@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AI_BRIEF_MODEL_ID, limitationsFor } from "@/lib/ai-brief";
 import { collectPlaceLedger } from "@/lib/ai-brief-ledger";
-import { buildMatlabScript, downloadMatlabScript, MATLAB_ONLINE_URL } from "@/lib/matlab-export";
+import { buildMatlabScript, downloadMatlabScript, matlabDownloadName, MATLAB_ONLINE_URL } from "@/lib/matlab-export";
 
 const COPY = {
   en: {
@@ -109,8 +109,7 @@ export default function PlaceExports({ place, preset, lang, month }) {
     try {
       const { ledger, onLand } = await collectPlaceLedger(place, preset, month, fetch);
       const script = buildMatlabScript({ place, preset, month, generatedAt: new Date().toISOString(), facts: ledger.facts, onLand });
-      const slug = String(place.id).replace(/[^a-z0-9_-]+/gi, "-").slice(0, 40) || place.type;
-      downloadMatlabScript(script, `blue-intelligence-${slug}.m`);
+      downloadMatlabScript(script, matlabDownloadName(place));
     } catch {
       if (mounted.current) { setRetryBrief(false); setMessage(s.downloadFailed); }
     }
