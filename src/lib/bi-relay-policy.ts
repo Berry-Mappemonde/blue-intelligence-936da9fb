@@ -1,7 +1,7 @@
 export const CLIMATOLOGY_TTL_SECONDS = 2_592_000;
 export const MARINA_LIMIT = 250;
 export const RELAY_TIMEOUT_MS = 25_000;
-export const RELAY_VERSION = "landfall-v1";
+export const RELAY_VERSION = "bi-relay-v1";
 
 export class RelayError extends Error {
   constructor(public code: string, public status: number, message: string) {

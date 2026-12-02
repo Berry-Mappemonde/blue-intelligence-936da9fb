@@ -6,7 +6,7 @@ import { buildPlaceSnapshot, SNAPSHOT_PATHS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERS
 import { createPlace, PRESETS, type PlaceType, type PresetId, type PlaceFeature } from "./places";
 
 const UPSTREAM = "https://blueintelligence.online";
-const USER_AGENT = "Blue-Intelligence-Landfall-Ledger/1.0 (read-only scientific relay; lovable.blueintelligence.online)";
+const USER_AGENT = "Blue-Intelligence/1.0 (read-only scientific relay; lovable.blueintelligence.online)";
 type Entry = RelayEntry;
 
 export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number = Date.now, store: RelayStore = createMemoryRelayStore()) {

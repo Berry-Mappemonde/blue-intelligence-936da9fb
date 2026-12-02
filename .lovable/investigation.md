@@ -1,4 +1,4 @@
-# Blue Intelligence — investigation and Landfall Ledger build plan
+# Blue Intelligence — investigation and build plan
 
 ## Decision and current status
 
@@ -17,21 +17,21 @@ The desktop preview works; the migration is not complete and the present compati
 - `VITE_BACKEND_URL` and absolute overlay/style overrides can bypass same-origin relaying. Default browser run did not make upstream-direct requests. Restrict BI URLs to same-origin; public third-party basemaps remain separate.
 - Phone preview at 390×844: toolbar overlaps the brand and fixed sidebar leaves only a narrow map strip. Desktop selected marina popup has poor contrast. These are visible defects, not compilation failures.
 - `App.jsx` is 1,040 lines and combines UI, polling, storage, fetching and enrichment. Empty catches mask outages; datasets are marked loaded before success; same-count project edits may miss refresh. Whole collections load before list caps: 31,780 marinas observed; the 250-row cap only limits display. Source comments estimate science near 8 MB, not a new byte measurement.
-- JSX is outside strict TS/lint coverage; wildcard declarations bridge rather than type its contracts. Existing tests do not cover real relay restrictions, cache policy, partner normalization or Ledger flows.
-- FR defaults and Inter remain in existing UI. Metadata/canonical/sitemap still identify the upstream website, not this separate app. Existing climatology text says 1994–2020; product knowledge says 1980–2020. Verify product-specific provenance before relabelling. A depth popup returned a non-null value during the audit despite knowledge reporting null elsewhere: exclude depth from Ledger, do not infer reliable coverage.
+- JSX is outside strict TS/lint coverage; wildcard declarations bridge rather than type its contracts. Existing tests do not cover real relay restrictions, cache policy, partner normalization or place card flows.
+- FR defaults and Inter remain in existing UI. Metadata/canonical/sitemap still identify the upstream website, not this separate app. Existing climatology text says 1994–2020; product knowledge says 1980–2020. Verify product-specific provenance before relabelling. A depth popup returned a non-null value during the audit despite knowledge reporting null elsewhere: exclude depth from place card, do not infer reliable coverage.
 - Security tool returned no findings in available scans, but no deep-scan result. Run a deep scan in the Security tab before release; this is not a security clearance.
 
 ## Reuse versus new work
 
 Reuse `MapView`, `Header`, `MarinasPanel`, `FormalitiesPanel`, `AmpPanel`, `SciencePanel`, `ClimatologyPanel`, layer hooks (`useMarinasLayer`, `usePoeLayer`, `useAmpLayer`, `useClimatologyLayer`, `useScienceWms`, `useRouteLayer`), popup fit/attribution/layer-order helpers, EN/FR dictionary, and BI tokens. The route layer shows an existing route; it is not a new itinerary engine. Keep Console/Review mutations outside this public read-only experience.
 
-Build place presets/selection, normalized sourced Ledger observations, partner adapters and layers, time-series/gauge bridge, research links, independent error/freshness states, constrained AI brief, reproducible exports, and About/Methods/AI-disclosure pages. Existing science/AMP data is context, not proof these partner integrations exist.
+Build place presets/selection, normalized sourced place card observations, partner adapters and layers, time-series/gauge bridge, research links, independent error/freshness states, constrained AI brief, reproducible exports, and About/Methods/AI-disclosure pages. Existing science/AMP data is context, not proof these partner integrations exist.
 
 ## Technical architecture
 
 **Platform adjustment:** this TanStack project supports Lovable-hosted server routes/functions with Cloud secrets and persistent cache, not separate Supabase Edge Functions. Use the logical relay names below inside that supported architecture. If standalone Edge Function deployments are mandatory, resolve that deployment requirement before implementation; do not silently claim equivalent deployment.
 
-Browser → same-origin typed adapters → Lovable-hosted server relays → allowed public GET endpoints. Cloud supplies cache/storage and AI execution; it does not replace MongoDB or upstream users. No new user-login system is needed for the public Ledger.
+Browser → same-origin typed adapters → Lovable-hosted server relays → allowed public GET endpoints. Cloud supplies cache/storage and AI execution; it does not replace MongoDB or upstream users. No new user-login system is needed for the public place card.
 
 `bi-relay`: fixed upstream origin and explicit published-data allowlist; no arbitrary URL, admin forwarding, mutations, or build/enrich endpoints, including GET endpoints with side effects. Reject other methods locally. Validate coordinates/bboxes/months/IDs; check every redirect destination or disallow redirects. Preserve required tile Range/206 semantics.
 
@@ -56,7 +56,7 @@ Provider schemas, live CORS, coverage, and quotas are implementation verificatio
 
 ### Data and UI contracts
 
-`Place`: ID/type/name, exact coordinates, query bbox, selection source. `Observation`: source ID/URL/provider, measurement/station ID, raw value/unit, normalized value/unit, observedAt, fetchedAt, approval status, provenance/method, coverage, dataKind. `ProviderResult`: loading/ok/no-data/error, retryable error code and cache metadata. `Ledger`: place, version, observations, research resources, attribution, reproducibility manifest. Store cache envelopes and versioned snapshots in Cloud; no upstream database copy.
+`Place`: ID/type/name, exact coordinates, query bbox, selection source. `Observation`: source ID/URL/provider, measurement/station ID, raw value/unit, normalized value/unit, observedAt, fetchedAt, approval status, provenance/method, coverage, dataKind. `ProviderResult`: loading/ok/no-data/error, retryable error code and cache metadata. `place card`: place, version, observations, research resources, attribution, reproducibility manifest. Store cache envelopes and versioned snapshots in Cloud; no upstream database copy.
 
 Separate observation age from fetch/cache age. Mark observations older than seven days stale using UTC and explicit boundary tests. Unknown timestamps stay unknown, never fresh. Historical climatology/research carries period/publication provenance rather than pretending to be live. Distinguish valid no-data from timeout, rate limit, upstream outage, parse failure and stale cached fallback. Each provider loads independently; card remains usable if another fails. Five seconds is a target for the first useful result, not a guaranteed all-provider deadline.
 
@@ -68,14 +68,14 @@ AI receives only validated observation facts and source IDs. Prefer structured f
 
 | Step | Build | Acceptance / risk |
 |---|---|---|
-| 1 | Enable Cloud; replace relay compatibility forwarding with read-only adapters, quarter-degree normalization, 30-day cache, timeout/errors; disable upstream mutation controls in Ledger | Tests assert no upstream fetch for rejected methods/paths; exact rounding/TTL; same-cell cache hit, different-month miss, expiry; browser has no upstream-direct requests; published relay GET verified. Risk: published data dependencies/GET side effects. |
+| 1 | Enable Cloud; replace relay compatibility forwarding with read-only adapters, quarter-degree normalization, 30-day cache, timeout/errors; disable upstream mutation controls in place card | Tests assert no upstream fetch for rejected methods/paths; exact rounding/TTL; same-cell cache hit, different-month miss, expiry; browser has no upstream-direct requests; published relay GET verified. Risk: published data dependencies/GET side effects. |
 | 2 | Map/place shell, light context snapshots, phone layout, readable popups, EN/FR | Select port/marina/MPA in PR, USVI, NYC and World; source popup and map remain usable on phone/desktop; old layer-order tests pass. Risk: snapshot volume and licensing. |
 | 3 | USGS card + provenance/stale handling | Known gauge reads back actual source values; concrete conversion and >7-day boundary tests; approved/provisional, stale, outage and no-data cases; measure first-card latency. Risk: API schema/coverage/quota. |
 | 4 | EarthScope stations, GNSS and earthquakes | Known stations/events match source; GNSS timestamp/frame/unit present or explicit no-data. Risk: GNSS endpoint/coverage. |
 | 5 | HydroShare resources | Current resource links open; spatial/subject query and pagination verified; zero matches honest. Risk: spatial metadata completeness. |
 | 6 | FieldKit/FloodNet bridge | Metadata-confirmed bridge to 01376562; both sourced series retain units/time; absence does not invent a link. Risk: public API access. |
 | 7 | SciX research | No more than five real papers, valid bibcode/DOI links; credential failure distinguished from no matches. Risk: token/quota. |
-| 8 | Guarded AI brief | Adversarial unsupported numbers/IDs rejected; every accepted fact maps back to Ledger; outage leaves usable data card. Risk: model variability/cost. |
+| 8 | Guarded AI brief | Adversarial unsupported numbers/IDs rejected; every accepted fact maps back to place card; outage leaves usable data card. Risk: model variability/cost. |
 | 9 | MATLAB export | Download and run `.m`; same inputs/units/provenance; no secret content; public GitHub file opens in MATLAB Online. Risk: repository access/API formats. |
 | 10 | About, Methods, AI disclosure; own-domain metadata | Distinct routes and titles; methods reproduce rounding/conversions/freshness; scientific limitations and AI use disclosed. Risk: unresolved climatology periods. |
 | 11 | Release gate | Ten-location suite: PR, USVI, NYC/FloodNet, stale gauge, no-data coast, land/null climatology, earthquake area, GNSS area, HydroShare area, World/antimeridian; test partial failures, EN/FR, phone/desktop; deep security scan; public demo and repo. Risk: remaining external blockers/deadline. |

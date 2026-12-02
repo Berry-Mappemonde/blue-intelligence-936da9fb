@@ -6,4 +6,4 @@ People understand what the land is sending into the coastal waters they care abo
 
 ## Metric
 
-Landfall ledgers opened for a coastal location each week
+Blue Intelligence place cards opened for a coastal location each week

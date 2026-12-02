@@ -19,3 +19,5 @@
 - [ ] Step 3 keyed verification — owner must enter USGS_API_KEY in Project Settings → Secrets; intentionally not run in this draft.
 - Steps 4–11 remain out of scope.
 - [ ] Publish and configure MATLAB repository link — blocked on end-to-end verification and public repository destination.
+- [x] Owner naming order: Blue Intelligence identity applied across source and project documents; generic migration bookkeeping filename retained.
+- [ ] Owner naming order: externally supplied project Knowledge still uses the retired identity; blocked because this session has no tool to edit Project Settings → Instructions. Local project files and saved memory are clean.

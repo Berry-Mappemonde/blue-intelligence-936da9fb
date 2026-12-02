@@ -25,7 +25,7 @@
   "source": "admin key via ?admin=<key>, X-Admin-Key header",
   "outcome": "preserve",
   "status": "preserved",
-  "next_action": "Outside the read-only Landfall Ledger scope: do not request an admin key or relay administrative mutations."
+  "next_action": "Outside the read-only Blue Intelligence scope: do not request an admin key or relay administrative mutations."
  },
  {
   "capability": "user accounts",
@@ -77,7 +77,7 @@
   "next_action": "Existing proxy allows write methods and has no 0.25-degree rounding or 30-day application cache. Cloud is not enabled."
  },
  {
-  "capability": "Landfall Ledger partner cards, AI brief and MATLAB export",
+  "capability": "Blue Intelligence partner cards, AI brief and MATLAB export",
   "source": "project product knowledge",
   "outcome": "build after investigation approval",
   "status": "pending approval",

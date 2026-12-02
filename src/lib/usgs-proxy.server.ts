@@ -30,7 +30,7 @@ export function createUsgsProxy(store: RelayStore, fetcher: typeof fetch=fetch, 
  try {
  // Only server request execution reads the private optional key. It is never returned or logged.
  const key=process.env['USGS_API_KEY'];
- const headers=new Headers({'Accept':'application/geo+json','User-Agent':'Blue-Intelligence-Landfall-Ledger/1.0 (read-only USGS water; lovable.blueintelligence.online)'});
+ const headers=new Headers({'Accept':'application/geo+json','User-Agent':'Blue-Intelligence/1.0 (read-only USGS water; lovable.blueintelligence.online)'});
  if(key) headers.set('X-Api-Key',key);
  const features:UsFeature[]=[]; let partial=false;
  const [w,s,e,n]=q.bbox;

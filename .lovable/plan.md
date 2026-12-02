@@ -1,4 +1,4 @@
-# Blue Intelligence — investigation and Landfall Ledger build plan
+# Blue Intelligence — investigation and build plan
 
 ## Decision and current status
 
@@ -14,20 +14,20 @@ Desktop preview works; current proxy does not satisfy relay policy. Investigatio
 - Imports resolve; worker/shared assets match installed MapLibre.
 - Relay permits writes and redirects; no application cache, 0.25° rounding, timeout, typed errors or User-Agent. Absolute VITE_BACKEND_URL/overlay overrides can bypass it; default observed calls were same-origin.
 - Phone: toolbar overlaps brand, sidebar obscures map. Desktop popup contrast poor. App.jsx (1,040 lines) mixes fetching/polling/UI; swallowed errors, pre-success loading flags and count-based freshness mask failures/edits. Whole collections transfer before row caps (31,780 marinas observed; 250 displayed). JSX lacks strict TS/lint coverage.
-- FR default/Inter and upstream canonical/sitemap remain. Existing climate copy 1994–2020 conflicts with knowledge 1980–2020; verify per-product provenance before relabelling. Depth coverage unreliable: exclude from Ledger.
+- FR default/Inter and upstream canonical/sitemap remain. Existing climate copy 1994–2020 conflicts with knowledge 1980–2020; verify per-product provenance before relabelling. Depth coverage unreliable: exclude from place card.
 - Security tool has no findings in available scans, but no deep-scan result. Run the Security tab deep scan; no security clearance claimed.
 
 ## Reuse versus new work
 
 Reuse domain panels (MapView, Marinas, Formalities/ports, AMP, Science, Climatology), corresponding layer hooks, nautical basemap/WMS/overlay, attribution/popup-fit/layer-order helpers, EN/FR dictionary and BI tokens. Route is display-only; Console/Review mutations remain out of scope.
 
-Build place presets, normalized sourced Ledger cards, partner layers/adapters, time series/bridge, research links, freshness/error states, constrained AI, reproducible exports and About/Methods/AI-disclosure pages. Existing science/AMP context does not implement these partners.
+Build place presets, normalized sourced place cards, partner layers/adapters, time series/bridge, research links, freshness/error states, constrained AI, reproducible exports and About/Methods/AI-disclosure pages. Existing science/AMP context does not implement these partners.
 
 ## Technical architecture
 
 **Platform adjustment:** this TanStack project supports Lovable-hosted server routes/functions with Cloud secrets and persistent cache, not separate Supabase Edge Functions. Use the logical relay names below inside that supported architecture. If standalone Edge Function deployments are mandatory, resolve that requirement before implementation.
 
-Browser → same-origin adapters → server relays → allowed public GETs. Cloud supplies cache/storage and AI, not a MongoDB/user migration. No new login needed for this public Ledger.
+Browser → same-origin adapters → server relays → allowed public GETs. Cloud supplies cache/storage and AI, not a MongoDB/user migration. No new login needed for this public place card.
 
 `bi-relay`: fixed origin, explicit published-data GET allowlist, no arbitrary URLs/admin forwarding/build/enrich/mutations, including GET side effects. Reject other methods locally; validate coordinates/bboxes/months/IDs; disallow or validate every redirect. Preserve tile Range/206 semantics. Add bounded timeout, typed errors, request coalescing and descriptive non-secret User-Agent.
 
@@ -52,7 +52,7 @@ Provider contracts/CORS/coverage remain unverified gates.
 
 ### Data and UI contracts
 
-Place: ID/type/name, exact coordinates, bbox and selection source. Observation: source ID/URL, station, raw/converted values and units, observedAt/fetchedAt, approval/method/coverage. ProviderResult: loading/ok/no-data/error and cache/retry metadata. Ledger: place/version, observations/resources and reproducibility manifest.
+Place: ID/type/name, exact coordinates, bbox and selection source. Observation: source ID/URL, station, raw/converted values and units, observedAt/fetchedAt, approval/method/coverage. ProviderResult: loading/ok/no-data/error and cache/retry metadata. place card: place/version, observations/resources and reproducibility manifest.
 
 Observation age is not cache age. **Older than seven days** is stale (UTC boundary tests); missing dates remain unknown. Historical climatology carries its period, not a live badge. Separate valid no-data from timeout/rate-limit/outage/parse failure and stale-cache fallback. Providers load independently; five seconds targets first useful results, not all-provider completion.
 
@@ -69,7 +69,7 @@ AI: validated facts/source IDs only. Prefer structured fact selection and determ
 5. **HydroShare.** Verify actual resource links, supported spatial/subject filters, bounded pagination and zero-result state. Risk: incomplete spatial metadata.
 6. **FieldKit/FloodNet bridge.** Link station 332 to 01376562 only on confirmed metadata; retain both sourced series/units/times. Risk: public endpoint access.
 7. **SciX.** At most five real papers, valid bibcode/DOI links; distinguish credential failure from no matches. Risk: token/quota.
-8. **Guarded AI brief.** Reject adversarial invented numbers/source IDs; accepted facts map to Ledger; model failure leaves data usable. Risk: variability/cost.
+8. **Guarded AI brief.** Reject adversarial invented numbers/source IDs; accepted facts map to place card; model failure leaves data usable. Risk: variability/cost.
 9. **MATLAB.** Run downloaded .m against same inputs/units/provenance; no secrets; committed public script opens in MATLAB Online. Risk: repo availability/API formats.
 10. **About/Methods/AI disclosure and own-domain metadata.** Distinct routes/titles; reproducible rounding/conversions/freshness, limitations and AI disclosure. Risk: unresolved scientific provenance.
 11. **Release gate.** Ten-location suite: PR, USVI, NYC/FloodNet, stale gauge, no-data coast, land/null climatology, earthquake area, GNSS area, HydroShare area, World/antimeridian. Test partial failures, phone/desktop, EN/FR; deep scan; public demo/repo. Risk: external blockers/deadline.

@@ -21,7 +21,7 @@ describe("read-only BI relay", () => {
     expect(response.status).toBe(200);
     expect(fetcher).toHaveBeenCalledWith("https://blueintelligence.online/api/route", expect.objectContaining({ method: "GET", redirect: "manual" }));
     const headers = new Headers(fetcher.mock.calls[0]?.[1]?.headers);
-    expect(headers.get("User-Agent")).toContain("read-only scientific relay");
+    expect(headers.get("User-Agent")).toBe("Blue-Intelligence/1.0 (read-only scientific relay; lovable.blueintelligence.online)");
     expect(headers.has("X-Admin-Key")).toBe(false);
   });
   it("rounds sample to 0.25° while retaining each exact place", async () => {
@@ -51,6 +51,7 @@ describe("read-only BI relay", () => {
   });
   it("keys include endpoint, product, version, statistic and normalized parameters", () => {
     const a = normalizeRelayRequest(new Request("https://app.test/api/climatology/wave.geojson?month=1&stat=p50&product=WAVERYS&version=1"));
+    expect(a.key.startsWith("bi-relay-v1:")).toBe(true);
     for (const query of ["month=2&stat=p50&product=WAVERYS&version=1", "month=1&stat=p90&product=WAVERYS&version=1", "month=1&stat=p50&product=WAVERYS&version=2", "month=1&stat=p50&product=other&version=1"]) {
       expect(normalizeRelayRequest(new Request(`https://app.test/api/climatology/wave.geojson?${query}`)).key).not.toBe(a.key);
     }
