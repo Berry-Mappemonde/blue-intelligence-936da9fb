@@ -7,6 +7,8 @@ export const FIELDKIT_PROJECT_ID = 174 as const;
 export const FIELDKIT_DEPTH_SENSOR = 44 as const;
 export const FIELDKIT_GAUGE = "01376562";
 export const FIELDKIT_ACTIVE_STATION = 332;
+/** Project 174 membership cached by the server. Not a visitor-supplied station list. */
+export const fieldKitProjectCacheKey = `fieldkit:v1:project:${FIELDKIT_PROJECT_ID}`;
 export const TIDAL_ATTRIBUTE = "Tidal Data Source";
 export const FIELDKIT_TAIL_TTL = 600;
 export const FIELDKIT_META_TTL = 86400;

@@ -3,12 +3,20 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createMemoryRelayStore } from './relay-store';
 import { createGnssRelay, createQuakeRelay, createStationRelay } from './geo-relays.server';
-import { parseFdsnStationText, parseGnssSites, parseGeoCsvPositions, parseQuakes, verticalVelocity, normalizeGnssRequest, normalizeQuakeRequest, normalizeStationRequest, haversineKm } from './geo-seismic';
+import { parseFdsnStationText, parseGnssSites, parseGeoCsvPositions, parseQuakes, verticalVelocity, gnssSitesCacheKey, normalizeGnssRequest, normalizeQuakeRequest, normalizeStationRequest, haversineKm } from './geo-seismic';
 
 const fx = (n: string) => readFileSync(`src/lib/fixtures/${n}`, 'utf8');
 const SJ = { lat: 18.458, lon: -66.095 }, STX = { lat: 17.75, lon: -64.7 }, NYC = { lat: 40.544, lon: -74.133 };
 const app = 'https://app.test';
 const text = (body: string, status = 200) => async () => new Response(body, { status });
+const GNSS = { lat: 17.75, lon: -64.7 };
+const gnssPosition = (site: string) => `${app}/api/gnss-relay?site=${site}&lat=${GNSS.lat}&lon=${GNSS.lon}`;
+async function allowGnss(store: ReturnType<typeof createMemoryRelayStore>, ids: string[]) {
+  await store.set(gnssSitesCacheKey(GNSS.lat, GNSS.lon), {
+    text: JSON.stringify({ kind: 'sites', sites: ids.map((id) => ({ id })) }),
+    status: 200, headers: [['Content-Type', 'application/json']], expires: Date.now() + 86_400_000,
+  });
+}
 
 describe('EarthScope FDSN station parsing (recorded live fixtures)', () => {
   it('San Juan: rows sorted by distance, within 100 km, capped at 25', () => {
@@ -83,7 +91,7 @@ describe('USGS earthquakes', () => {
 describe('request validation without upstream fetch', () => {
   it.each([
     `${app}/api/earthscope-stations?lat=91&lon=0`, `${app}/api/earthscope-stations?lat=1&lon=0&radiuskm=101`, `${app}/api/earthscope-stations?lat=1&lon=0&url=x`,
-    `${app}/api/gnss-relay?site=CRO`, `${app}/api/gnss-relay?site=../x`, `${app}/api/gnss-relay?site=CRO1&lat=1`, `${app}/api/gnss-relay?lat=1&lon=1&lat=2`,
+    `${app}/api/gnss-relay?site=CRO`, `${app}/api/gnss-relay?site=../x`, `${app}/api/gnss-relay?site=CRO1`, `${app}/api/gnss-relay?site=CRO1&lat=1`, `${app}/api/gnss-relay?lat=1&lon=1&lat=2`,
     `${app}/api/usgs-quakes?lat=1&lon=1&radiuskm=151`, `${app}/api/usgs-quakes?lat=1&lon=1&days=7`, `${app}/api/usgs-quakes?lat=x&lon=1`,
   ])('rejects %s', async url => {
     const f = vi.fn();
@@ -96,7 +104,7 @@ describe('request validation without upstream fetch', () => {
   });
   it('rejects other paths', async () => { const f = vi.fn(); expect((await createStationRelay(createMemoryRelayStore(), f)(new Request(`${app}/api/other?lat=1&lon=1`))).status).toBe(404); expect(f).not.toHaveBeenCalled(); });
   it('normalizes ids, radius and windows', () => {
-    expect(normalizeGnssRequest(new Request(`${app}/api/gnss-relay?site=cro1`))).toMatchObject({ site: 'CRO1' });
+    expect(normalizeGnssRequest(new Request(`${app}/api/gnss-relay?site=cro1&lat=17.7569&lon=-64.5843`))).toMatchObject({ site: 'CRO1', lat: 17.757, lon: -64.584 });
     expect(normalizeStationRequest(new Request(`${app}/api/earthscope-stations?lat=18.4581&lon=-66.0951`))).toMatchObject({ lat: 18.458, radiusKm: 100 });
     expect(normalizeQuakeRequest(new Request(`${app}/api/usgs-quakes?lat=1&lon=1&days=365`))).toMatchObject({ days: 365, radiusKm: 150 });
   });
@@ -121,12 +129,14 @@ describe('relay behaviour', () => {
     expect(d.source).toMatch(/^https:\/\/earthquake\.usgs\.gov\/fdsnws\/event\/1\/query/);
   });
   it('GNSS velocity relay returns a summary, never the raw series', async () => {
-    const d = await (await createGnssRelay(createMemoryRelayStore(), text(fx('gnss-position-CRO1.csv')))(new Request(`${app}/api/gnss-relay?site=CRO1`))).json();
+    const store = createMemoryRelayStore(); await allowGnss(store, ['CRO1']);
+    const d = await (await createGnssRelay(store, text(fx('gnss-position-CRO1.csv')))(new Request(gnssPosition('CRO1')))).json();
     expect(d).toMatchObject({ frame: 'NAM14', component: 'Up', method: 'linear fit, no seasonal model' });
     expect(JSON.stringify(d).length).toBeLessThan(3000);
   });
   it('GNSS site with no series is metadata-only', async () => {
-    const d = await (await createGnssRelay(createMemoryRelayStore(), text('{}', 404))(new Request(`${app}/api/gnss-relay?site=SA22`))).json();
+    const store = createMemoryRelayStore(); await allowGnss(store, ['SA22']);
+    const d = await (await createGnssRelay(store, text('{}', 404))(new Request(gnssPosition('SA22')))).json();
     expect(d).toMatchObject({ velocity: null, reason: 'NO_SERIES' });
   });
   it.each([[429, 'RATE_LIMIT', 429], [503, 'UPSTREAM_OUTAGE', 502], [301, 'UPSTREAM_REDIRECT', 502]] as const)('HTTP %s -> %s, not cached', async (status, code, out) => {
@@ -135,7 +145,8 @@ describe('relay behaviour', () => {
     expect(r.status).toBe(out); expect((await r.json()).error.code).toBe(code); expect(set).not.toHaveBeenCalled();
   });
   it('parse failure is typed', async () => {
-    const r = await createGnssRelay(createMemoryRelayStore(), text('garbage'))(new Request(`${app}/api/gnss-relay?site=CRO1`));
+    const store = createMemoryRelayStore(); await allowGnss(store, ['CRO1']);
+    const r = await createGnssRelay(store, text('garbage'))(new Request(gnssPosition('CRO1')));
     expect((await r.json()).error.code).toBe('PARSE_FAILURE');
   });
   it('timeout is typed, not no-data', async () => {

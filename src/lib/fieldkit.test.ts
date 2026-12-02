@@ -6,6 +6,7 @@ import {
   FIELDKIT_META_TTL,
   FIELDKIT_TAIL_TTL,
   assembleFieldKit,
+  fieldKitProjectCacheKey,
   depthUnit,
   projectStation,
   projectStationIds,
@@ -171,13 +172,11 @@ describe("FieldKit relay", () => {
           : (bodies.station ?? station332);
       return Response.json(payload);
     });
+    const store = createMemoryRelayStore();
     return {
       fetcher,
-      relay: createFieldKitRelay(
-        createMemoryRelayStore(),
-        fetcher as unknown as typeof fetch,
-        () => now,
-      ),
+      store,
+      relay: createFieldKitRelay(store, fetcher as unknown as typeof fetch, () => now),
     };
   }
   it("rejects unsafe requests before any upstream fetch", async () => {
@@ -232,7 +231,13 @@ describe("FieldKit relay", () => {
     expect(body.depth.value).toBe(0);
   });
   it("serves an inactive station with its last record date", async () => {
-    const { relay } = relayWith({ station: station331, tail: { data: [] } });
+    const { relay, store } = relayWith({ station: station331, tail: { data: [] } });
+    await store.set(fieldKitProjectCacheKey, {
+      text: JSON.stringify(projectStationIds(project174)),
+      status: 200,
+      headers: [["Content-Type", "application/json"]],
+      expires: NOW + FIELDKIT_META_TTL * 1000,
+    });
     const body = await (await relay(new Request(`${app}/api/fieldkit?station=331`))).json();
     expect(body.activity).toBe("inactive");
     expect(body.lastMeasurementDate).toBe("2023-06-01");

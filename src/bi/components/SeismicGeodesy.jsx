@@ -48,8 +48,8 @@ function Stations({ place, s, lang }) {
   </>}</Block>;
 }
 
-function Velocity({ site, s, lang }) {
-  const r = useRelay(`/api/gnss-relay?site=${site.id}`);
+function Velocity({ site, place, s, lang }) {
+  const r = useRelay(`/api/gnss-relay?site=${site.id}&lat=${place.lat}&lon=${place.lon}`);
   if (r.error) return <p className="text-xs text-m-danger-fg" role="alert">{ERR[lang]?.[r.error]} <Button variant="ghost" size="sm" onClick={r.retry} className="text-m-fg text-xs h-7"><RefreshCw />{s.retry}</Button></p>;
   if (!r.data) return <p className="text-xs text-m-fg2">{s.loading}</p>;
   const d = r.data, v = d.velocity;
@@ -68,7 +68,7 @@ function Gnss({ place, s, lang }) {
     {!r.data.sites.length ? <p className="text-xs text-m-fg2">{s.noGnss(r.data.query.radiusKm)}</p> :
       <ul className="space-y-3">{r.data.sites.map((x, i) => <li key={x.id} className="space-y-1" data-testid={`gnss-site-${x.id}`}>
         <p className="text-xs grid grid-cols-[minmax(0,1fr)_auto] gap-2"><span className="min-w-0 break-words"><a href={`https://www.unavco.org/instrumentation/networks/status/nota/overview/${x.id}`} target="_blank" rel="noreferrer" className="font-mono text-m-accent-fg">{x.id}</a> <span className="text-m-fg2">{x.name}</span><br /><span className="text-m-fg3 font-mono">{x.lat.toFixed(4)}, {x.lon.toFixed(4)} · {s.sessions} {x.firstSession?.slice(0, 10)} → {x.lastSession?.slice(0, 10)}</span></span><span className="font-mono text-m-fg2">{fmt(lang, x.distanceKm)} {s.km}</span></p>
-        {i < 3 && <Velocity site={x} s={s} lang={lang} />}
+        {i < 3 && <Velocity site={x} place={place} s={s} lang={lang} />}
       </li>)}</ul>}
     <p className="text-[11px] text-m-fg3">{s.notFdsn}</p>
   </>}</Block>;
