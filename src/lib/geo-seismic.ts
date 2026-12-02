@@ -1,6 +1,12 @@
 // Browser-safe, pure parsing and statistics for EarthScope stations, GNSS and USGS earthquakes.
 // Shared by the server relays and tests; never performs network requests.
-export class PartnerError extends Error { constructor(public code: string, public status: number, message: string) { super(message); } }
+export class PartnerError extends Error {
+  readonly searchUrl?: string;
+  constructor(public code: string, public status: number, message: string, searchUrl?: string) {
+    super(message);
+    if (searchUrl !== undefined) this.searchUrl = searchUrl;
+  }
+}
 
 export const STATION_MAX_KM = 100, STATION_MAX_ROWS = 25;
 export const GNSS_MAX_KM = 100, GNSS_MAX_SITES = 10, GNSS_VELOCITY_SITES = 3;

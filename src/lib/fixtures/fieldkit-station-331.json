@@ -1,0 +1,69 @@
+{
+  "id": 331,
+  "name": "SI - Hylan Blvd/ Jefferson Blvd",
+  "status": "",
+  "owner": {
+    "name": "Floodnet@FieldKit"
+  },
+  "attributes": {
+    "attributes": [
+      {
+        "name": "Sensor Name",
+        "stringValue": "SI - Hylan Blvd/ Jefferson Blvd"
+      },
+      {
+        "name": "Borough",
+        "stringValue": "Staten Island"
+      },
+      {
+        "name": "Neighborhood",
+        "stringValue": "Grant City"
+      },
+      {
+        "name": "Precipitation Data Source",
+        "stringValue": "NYC Micronet weather station (SIFKIL)"
+      },
+      {
+        "name": "Tidal Data Source",
+        "stringValue": "GREAT KILLS HARBOR AT GREAT KILLS NY (01376562)"
+      },
+      {
+        "name": "Mounted Over",
+        "stringValue": "Sidewalk"
+      },
+      {
+        "name": "Mounted To",
+        "stringValue": "Streetsign Post"
+      },
+      {
+        "name": "Deployment Date",
+        "stringValue": "2023-05-19T17:00:00-05:00"
+      },
+      {
+        "name": "Deployed By",
+        "stringValue": "FloodNet"
+      }
+    ]
+  },
+  "location": {
+    "precise": [
+      -74.0985182,
+      40.5810823
+    ]
+  },
+  "updatedAt": 1685652353000,
+  "configurations": {
+    "all": [
+      {
+        "id": 12158335,
+        "modules": [
+          {
+            "name": "wh.floodnet",
+            "fullKey": "wh.floodnet",
+            "sensors": []
+          }
+        ]
+      }
+    ]
+  }
+}

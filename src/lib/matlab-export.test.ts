@@ -28,7 +28,19 @@ describe("MATLAB export", () => {
     expect(script).toContain("fact:latitude");
     expect(script).toContain("unit = 'deg'");
     expect(script).toContain("source = 'place'");
+    expect(script).toContain('relay + "/api/scix?');
+    expect(script).toContain("outside the New York FloodNet coverage");
+    expect(script).not.toContain("/api/fieldkit");
+    expect(script).not.toMatch(/api\.adsabs\.harvard\.edu|api\.scixplorer\.org|api\.fieldkit\.org|ADS_API_TOKEN/);
     expect(script).not.toMatch(/Bearer\s|api_key=|token=|LOVABLE_API_KEY|sk-/i);
+    const nyc = buildMatlabScript({
+      ...DEMO_MATLAB_INPUT,
+      preset: "nyc",
+      place: { ...DEMO_MATLAB_INPUT.place, lat: 40.7, lon: -74.0 },
+    });
+    expect(nyc).toContain('relay + "/api/fieldkit?station=332"');
+    expect(nyc).toContain('relay + "/api/scix?preset=nyc"');
+    expect(matlabUrlHosts(nyc)).toEqual(["lovable.blueintelligence.online"]);
     expect(MATLAB_ONLINE_URL).toBe("https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m");
   });
 

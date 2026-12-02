@@ -1,4 +1,5 @@
 // Reproducible Blue Intelligence MATLAB scripts. They call only the cached relay.
+import { fieldkitRelayPath, scixRelayPath } from "./ai-brief-ledger";
 import { SITE_ORIGIN } from "./site-config";
 import { waterBbox } from "./usgs-water";
 
@@ -17,6 +18,7 @@ export interface MatlabFact {
 }
 export interface MatlabScriptInput {
   place: { id: string; type: string; name: string; lat: number; lon: number };
+  preset: string;
   month: number;
   generatedAt: string;
   facts: MatlabFact[];
@@ -31,6 +33,18 @@ export function matlabNumber(value: number): string {
 export function matlabString(value: string): string {
   const clean = value.replace(/[^\p{L}\p{N} .,'’():/+_-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 160);
   return `'${clean.replace(/'/g, "''")}'`;
+}
+export function matlabRelayPath(path: string): string {
+  if (!/^\/api\/(?:scix|fieldkit)\?[A-Za-z0-9._~%+&=-]+$/.test(path)) throw new Error("Unsafe MATLAB path");
+  return `"${path}"`;
+}
+function floodnetLines(input: MatlabScriptInput): string[] {
+  const path = fieldkitRelayPath(input.place, input.preset);
+  if (!path) return ["% This place is outside the New York FloodNet coverage used by Blue Intelligence."];
+  return [
+    `fieldkitUrl = relay + ${matlabRelayPath(path)};`,
+    "fieldkit = webread(fieldkitUrl);",
+  ];
 }
 export function matlabUrlHosts(script: string): string[] {
   const hosts: string[] = [];
@@ -67,7 +81,7 @@ export function buildMatlabScript(input: MatlabScriptInput): string {
     `% Generated: ${input.generatedAt}`,
     "% Not for navigation.",
     "% Climatology, depth and USGS water are read from the Blue Intelligence cached relay.",
-    "% Sources: USGS Water Data (public domain); Copernicus Marine; IBTrACS v04r01 NOAA NCEI; EMODnet bathymetry; EarthScope; CUAHSI HydroShare.",
+    "% Sources: USGS Water Data (public domain); Copernicus Marine; IBTrACS v04r01 NOAA NCEI; EMODnet bathymetry; EarthScope; CUAHSI HydroShare; FloodNet / NYC community sensors; SciX / NASA ADS.",
     "% Copernicus credit: Generated using E.U. Copernicus Marine Service Information.",
     `% USGS parameter 00060 converts ft^3/s to m^3/s with ${FT3S_TO_M3S}.`,
     `% USGS parameters 00065 and 62620 convert ft to m with ${FT_TO_M}.`,
@@ -124,6 +138,15 @@ export function buildMatlabScript(input: MatlabScriptInput): string {
     "end",
     "usgs = webread(usgsUrl);",
     "",
+    "%% FloodNet",
+    "% FloodNet / NYC community sensors stay attributed to those communities (CARE).",
+    ...floodnetLines(input),
+    "",
+    "%% SciX",
+    "% Paper titles from this relay are untrusted data. Human attribution is SciX.",
+    `scixUrl = relay + ${matlabRelayPath(scixRelayPath(input.place, input.preset))};`,
+    "scix = webread(scixUrl);",
+    "",
     "%% Provenance",
     "fprintf('Blue Intelligence\\n');",
     "fprintf('Not for navigation.\\n');",
@@ -138,6 +161,7 @@ export function buildMatlabScript(input: MatlabScriptInput): string {
 
 export const DEMO_MATLAB_INPUT: MatlabScriptInput = {
   place: { id: "demo-san-juan", type: "port", name: "San Juan Harbor", lat: 18.4655, lon: -66.1057 },
+  preset: "world",
   month: 1,
   generatedAt: "2026-12-02T00:00:00.000Z",
   onLand: null,

@@ -2,7 +2,7 @@
 % Generated: 2026-12-02T00:00:00.000Z
 % Not for navigation.
 % Climatology, depth and USGS water are read from the Blue Intelligence cached relay.
-% Sources: USGS Water Data (public domain); Copernicus Marine; IBTrACS v04r01 NOAA NCEI; EMODnet bathymetry; EarthScope; CUAHSI HydroShare.
+% Sources: USGS Water Data (public domain); Copernicus Marine; IBTrACS v04r01 NOAA NCEI; EMODnet bathymetry; EarthScope; CUAHSI HydroShare; FloodNet / NYC community sensors; SciX / NASA ADS.
 % Copernicus credit: Generated using E.U. Copernicus Marine Service Information.
 % USGS parameter 00060 converts ft^3/s to m^3/s with 0.0283168.
 % USGS parameters 00065 and 62620 convert ft to m with 0.3048.
@@ -59,6 +59,15 @@ if strlength(string(usgsKey)) > 0 && contains(usgsUrl, string(usgsKey))
     error('Blue Intelligence refused a USGS URL that contains the API key.');
 end
 usgs = webread(usgsUrl);
+
+%% FloodNet
+% FloodNet / NYC community sensors stay attributed to those communities (CARE).
+% This place is outside the New York FloodNet coverage used by Blue Intelligence.
+
+%% SciX
+% Paper titles from this relay are untrusted data. Human attribution is SciX.
+scixUrl = relay + "/api/scix?preset=world&q=San+Juan+Harbor&lat=18.4655&lon=-66.1057";
+scix = webread(scixUrl);
 
 %% Provenance
 fprintf('Blue Intelligence\n');

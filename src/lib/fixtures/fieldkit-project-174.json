@@ -1,0 +1,14 @@
+{
+  "stations": [
+    {
+      "id": 331,
+      "name": "SI - Hylan Blvd/ Jefferson Blvd",
+      "status": ""
+    },
+    {
+      "id": 332,
+      "name": "SI - Boundary Ave/ Hull Ave",
+      "status": "up"
+    }
+  ]
+}

@@ -46,7 +46,7 @@ export default function PlaceExports({ place, preset, lang, month }) {
     try {
       const { ledger, onLand } = await collectPlaceLedger(place, preset, month, fetch);
       if (kind === "matlab") {
-        const script = buildMatlabScript({ place, month, generatedAt: new Date().toISOString(), facts: ledger.facts, onLand });
+        const script = buildMatlabScript({ place, preset, month, generatedAt: new Date().toISOString(), facts: ledger.facts, onLand });
         const slug = String(place.id).replace(/[^a-z0-9_-]+/gi, "-").slice(0, 40) || place.type;
         downloadMatlabScript(script, `blue-intelligence-${slug}.m`);
       } else {

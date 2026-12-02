@@ -1,6 +1,7 @@
 // Builds a place ledger from same-origin relay JSON. No network and no secrets.
 import { observationFreshness, selectWaterSites, mapObservation, waterBbox, WATER_PARAMETERS, type UsFeature, type WaterObservation } from "./usgs-water";
-import type { Place } from "./places";
+import { containsPoint, PRESETS, type Place } from "./places";
+import { sanitizePlaceKeyword } from "./scix";
 import { LEDGER_SCHEMA, normalizeFactValue, type FactUnit, type LedgerFact, type PlaceLedger, type SourceId, type UntrustedText, FACT_UNITS } from "./ai-brief";
 
 const WATER_FACT: Record<string, string> = {
@@ -25,6 +26,22 @@ export interface RelayBodies {
   quakes30?: unknown;
   quakes365?: unknown;
   hydroshare?: unknown;
+  scix?: unknown;
+  fieldkit?: unknown;
+}
+
+const FIELDKIT_STATION = 332;
+
+export function fieldkitRelayPath(place: Pick<Place, "lat" | "lon">, preset: string): string | null {
+  const covered = preset === "nyc" || containsPoint(PRESETS.nyc.bbox, place.lon, place.lat);
+  return covered ? `/api/fieldkit?station=${FIELDKIT_STATION}` : null;
+}
+
+export function scixRelayPath(place: Pick<Place, "lat" | "lon" | "name">, preset: string): string {
+  if (preset === "nyc" || preset === "pr-usvi") return `/api/scix?${new URLSearchParams({ preset })}`;
+  const keyword = sanitizePlaceKeyword(place.name);
+  const q = keyword.length >= 2 ? keyword : "coast";
+  return `/api/scix?${new URLSearchParams({ preset: "world", q, lat: String(place.lat), lon: String(place.lon) })}`;
 }
 
 export function placeRelayPaths(place: Pick<Place, "lat" | "lon" | "name">, preset: string, month: number): string[] {
@@ -37,6 +54,7 @@ export function placeRelayPaths(place: Pick<Place, "lat" | "lon" | "name">, pres
     ? new URLSearchParams({ preset })
     : new URLSearchParams({ preset: "world", q: keyword, lat: String(place.lat), lon: String(place.lon) });
   const safeMonth = Number.isInteger(month) && month >= 1 && month <= 12 ? String(month) : "1";
+  const fieldkit = fieldkitRelayPath(place, preset);
   return [
     `/api/depth?${point}`,
     `/api/climatology/point?${point}&month=${safeMonth}`,
@@ -47,6 +65,8 @@ export function placeRelayPaths(place: Pick<Place, "lat" | "lon" | "name">, pres
     `/api/usgs-quakes?${point}&days=30`,
     `/api/usgs-quakes?${point}&days=365`,
     `/api/hydroshare?${hydro}`,
+    scixRelayPath(place, preset),
+    ...(fieldkit ? [fieldkit] : []),
   ];
 }
 
@@ -156,6 +176,26 @@ export function buildLedger(place: Place, bodies: RelayBodies): { ledger: PlaceL
     if (typeof title === "string") addText(index === 0 ? "text:hydro-title" : `text:hydro-title-${"abc"[index]}`, "hydroshare", title);
   }
 
+  const scix = record(bodies.scix);
+  const papers = Array.isArray(scix?.["papers"]) ? scix["papers"] : [];
+  const matches = num(scix?.["numFound"]);
+  if (matches !== null) add({ id: "fact:scix-matches", sourceId: "scix", label: "SciX matches", value: matches, unit: null, status: matches ? "observed" : "no-data" });
+  papers.slice(0, 3).forEach((item, index) => {
+    const title = record(item)?.["title"];
+    if (typeof title === "string") addText(index === 0 ? "text:scix-title" : `text:scix-title-${"abc"[index]}`, "scix", title);
+  });
+
+  const fieldkit = record(bodies.fieldkit);
+  const depthReading = record(fieldkit?.["depth"]);
+  const floodValue = num(depthReading?.["value"]);
+  const floodUnit = depthReading?.["unit"];
+  if (fieldkit && floodValue !== null && typeof floodUnit === "string" && (FACT_UNITS as readonly string[]).includes(floodUnit)) {
+    const freshness = FRESH[observationFreshness(typeof depthReading?.["observedAt"] === "string" ? depthReading["observedAt"] : null)] ?? "unknown";
+    add({ id: "fact:floodnet-depth", sourceId: "floodnet", label: `FloodNet depth, ${freshness}`, value: floodValue, unit: floodUnit as FactUnit, status: "observed" });
+  } else if (fieldkit) {
+    add({ id: "fact:floodnet-depth", sourceId: "floodnet", label: "FloodNet depth", value: null, unit: null, status: "no-data" });
+  }
+
   return {
     onLand,
     ledger: { schema: LEDGER_SCHEMA, place: { id: place.id, type: place.type, name: place.name, lat: place.lat, lon: place.lon }, facts, untrustedText },
@@ -197,6 +237,8 @@ export async function collectPlaceLedger(place: Place, preset: string, month: nu
     else if (path.includes("days=30")) byKey.quakes30 = body;
     else if (path.includes("days=365")) byKey.quakes365 = body;
     else if (path.startsWith("/api/hydroshare")) byKey.hydroshare = body;
+    else if (path.startsWith("/api/scix")) byKey.scix = body;
+    else if (path.startsWith("/api/fieldkit")) byKey.fieldkit = body;
   }));
   const sites = Array.isArray(record(byKey.gnssSites)?.["sites"]) ? record(byKey.gnssSites)?.["sites"] as unknown[] : [];
   const positions: unknown[] = [];

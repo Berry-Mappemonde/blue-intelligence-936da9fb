@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Globe2, MapPin, RefreshCw, X, Anchor, Shield, Waves, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PRESETS, SECTION_IDS, emptySection, sectionTransition } from "@/lib/places";
+import { PRESETS } from "@/lib/places";
 import api from "../api";
 import { PointCard } from "./ClimatologyPanel";
 import UsgsWater from "./UsgsWater";
 import SeismicGeodesy from "./SeismicGeodesy";
+import FloodNet from "./FloodNet";
 import HydroShare from "./HydroShare";
+import SciX from "./SciX";
 import PlaceExports from "./PlaceExports";
 
 export const PLACE_STRINGS = {
@@ -59,20 +61,7 @@ export default function PlaceCard({ place, preset, lang, t, onClose, month, onMo
   const [revisions, setRevisions] = useState({ depth: 0, climate: 0 });
   const depth = useContextRow("/depth", place, month, revisions.depth);
   const climate = useContextRow("/climatology/point", place, month, revisions.climate);
-  const [sections, setSections] = useState(() => Object.fromEntries(SECTION_IDS.map(id => [id, emptySection()])));
-  useEffect(() => {
-    // No partner calls in Step 2. Each slot completes independently with an honest empty result.
-    const requestId = Date.now();
-    setSections(Object.fromEntries(SECTION_IDS.map(id => [id, sectionTransition(emptySection(), { type: "load", requestId })])));
-    const timers = SECTION_IDS.map(id => setTimeout(() => setSections(prev => ({ ...prev, [id]: sectionTransition(prev[id], { type: "success", requestId, data: [] }) })), 0));
-    return () => timers.forEach(clearTimeout);
-  }, [place.id, place.type]);
   const Icon = icons[place.type];
-  const retry = id => {
-    const requestId = Date.now();
-    setSections(prev => ({ ...prev, [id]: sectionTransition(prev[id], { type: "load", requestId }) }));
-    Promise.resolve([]).then(data => setSections(prev => ({ ...prev, [id]: sectionTransition(prev[id], { type: "success", requestId, data }) })));
-  };
   return <aside className="bi-place-card bg-m-shell text-m-fg border-l border-m-line font-ui" aria-label={place.name} data-testid="place-card">
     <div className="bi-sheet-handle" aria-hidden="true" />
     <header className="p-4 border-b border-m-line flex items-start gap-3">
@@ -94,7 +83,7 @@ export default function PlaceCard({ place, preset, lang, t, onClose, month, onMo
         {climate.status === "ok" ? <PointCard t={t} point={climate.data} showCoordinates={false} /> : <p className="text-xs text-m-fg2">{s[climate.status]}{climate.status === "error" && <Button variant="ghost" onClick={() => setRevisions(p => ({ ...p, climate: p.climate + 1 }))} className="text-m-fg text-xs"><RefreshCw />{s.retry}</Button>}</p>}
         <p className="text-xs text-m-fg2 mt-3">{t("climoDisclaimer")}</p>
       </section>
-      <div className="divide-y divide-m-line border-y border-m-line"><UsgsWater place={place} lang={lang} /><SeismicGeodesy place={place} lang={lang} title={s.seismic} /><HydroShare place={place} preset={preset} lang={lang} />{SECTION_IDS.filter(id => id !== "water" && id !== "seismic" && id !== "datasets").map(id => <section key={id} className="py-3 flex items-center justify-between gap-3" data-testid={`place-section-${id}`} data-state={sections[id].status} aria-live="polite"><h3 className="text-sm font-medium">{s[id]}</h3><span className="text-xs text-m-fg2">{s[sections[id].status]}</span>{sections[id].status === "error" && <Button variant="ghost" size="icon" onClick={() => retry(id)} aria-label={`${s.retry} ${s[id]}`} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}</section>)}</div>
+      <div className="divide-y divide-m-line border-y border-m-line"><UsgsWater place={place} lang={lang} /><SeismicGeodesy place={place} lang={lang} title={s.seismic} /><FloodNet place={place} preset={preset} lang={lang} title={s.floods} /><HydroShare place={place} preset={preset} lang={lang} /><SciX place={place} preset={preset} lang={lang} title={s.papers} /></div>
       <PlaceExports place={place} preset={preset} lang={lang} month={month} />
     </div>
     <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>
