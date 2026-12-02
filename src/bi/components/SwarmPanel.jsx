@@ -28,11 +28,9 @@ export default function SwarmPanel({ t, lang, projects, funders, funderFilter, s
               {projectsState.status === "ready" ? `${displayed} ${t("projects")}` : "—"}
             </span>
           </div>
-          {projectsState.status === "ready" && total > 0 && total !== displayed && (
+          {projectsState.status === "ready" && projectsRun?.id && (
             <p className="-mt-2 mb-3 text-[12px] leading-4 text-m-fg2" data-testid="projects-dataset-note">
-              {projectsRun
-                ? t("projectsDatasetRun").replace("{run}", projectsRun.label || projectsRun.id).replace("{total}", String(total))
-                : t("projectsDatasetAll").replace("{total}", String(total))}
+              {t("projectsDatasetRun").replace("{run}", projectsRun.label || projectsRun.id).replace("{shown}", String(displayed)).replace("{total}", String(total))}
             </p>
           )}
           <div className="relative">

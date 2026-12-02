@@ -5,6 +5,7 @@ import usePlaces from "./lib/usePlaces";
 import PlaceCard, { PresetBar, PortPlaceList } from "./components/PlaceShell";
 import { createPlace, parsePlaceLink, PLACE_MODE, PRESETS, containsPoint } from "@/lib/places";
 import { projectsErrorCode } from "./lib/projectsState";
+import { loadProjectCatalogue } from "./lib/projectCatalogue";
 import { Button } from "@/components/ui/button";
 import { SlidersHorizontal, X } from "lucide-react";
 import { makeT } from "./i18n";
@@ -31,13 +32,6 @@ import {
   siteEntryNeedsAccept,
   writeNotForNavAccepted,
 } from "./components/map/notForNav";
-
-const RUNS_LIST_EP = {
-  projects: "/projects/runs",
-  marinas: "/marinas/runs",
-  capitaineries: "/capitaineries/runs",
-  amp: "/amp/runs",
-};
 
 function latLngsFromFc(fc) {
   const pts = [];
@@ -216,7 +210,6 @@ export default function App() {
   const [mapRuns, setMapRuns] = useState({});
   const mapRunsRef = useRef(mapRuns);
   mapRunsRef.current = mapRuns;
-  const userPickedRunRef = useRef({});
   const lastFitKeyRef = useRef("");
   const [fitRunBounds, setFitRunBounds] = useState(null);
   // Phase 7bis stabilisation — memoise `t` so its reference stays stable
@@ -231,7 +224,7 @@ export default function App() {
   }, [t]);
   const nauticalAllowed = notForNavOk;
   const notForNavOpen = siteEntryNeedsAccept(notForNavOk);
-  const lastTotalRef = useRef(-1);
+  const projectsRequestRef = useRef(0);
   const viewRef = useRef(view);
   viewRef.current = view;
 
@@ -272,42 +265,27 @@ export default function App() {
   const fetchStatus = useCallback(async () => {}, []);
 
   const fetchProjects = useCallback(async (force = false) => {
-    setProjectsState((prev) => (prev.status === "ready" ? prev : { status: "loading", error: null }));
+    const requestId = ++projectsRequestRef.current;
+    const run = mapRunsRef.current.projects;
+    setProjectsState((prev) => (force || prev.status !== "ready" ? { status: "loading", error: null } : prev));
     try {
-      if (showReviewRef.current) {
-        const f = await api.get("/funders", { params: { visible: true } });
-        setFunders(f.data);
-        const p = await api.get("/projects", { params: { visible: true } });
-        setProjects(p.data);
-        lastTotalRef.current = -1;
-        setProjectsState({ status: "ready", error: null });
-        return;
-      }
-      const run = mapRunsRef.current.projects;
+      const result = await loadProjectCatalogue(api, run);
+      // A delayed previous selection must never replace the currently selected data.
+      if (requestId !== projectsRequestRef.current || (run?.id || null) !== (mapRunsRef.current.projects?.id || null)) return;
+      setProjects(result.projects);
+      setFunders(result.funders);
       if (run?.id) {
-        const p = await api.get(`/projects/runs/${run.id}/geojson`);
-        setProjects(p.data);
-        lastTotalRef.current = -1;   // back to live => full refetch
-        const n = p.data?.features?.length || 0;
+        const n = result.projects.features.length;
         const key = `projects:${run.id}:${n}`;
         if (n && lastFitKeyRef.current !== key) {
           lastFitKeyRef.current = key;
-          const points = latLngsFromFc(p.data);
+          const points = latLngsFromFc(result.projects);
           if (points.length) setFitRunBounds({ ts: Date.now(), points });
         }
-        setProjectsState({ status: "ready", error: null });
-        return;
-      }
-      const f = await api.get("/funders");
-      setFunders(f.data);
-      if (force || f.data.total !== lastTotalRef.current) {
-        const p = await api.get("/projects");
-        setProjects(p.data);
-        lastTotalRef.current = f.data.total;
       }
       setProjectsState({ status: "ready", error: null });
     } catch (e) {
-      setProjectsState({ status: "error", error: projectsErrorCode(e) });
+      if (requestId === projectsRequestRef.current) setProjectsState({ status: "error", error: projectsErrorCode(e) });
     }
   }, []);
 
@@ -319,9 +297,6 @@ export default function App() {
       setCategories(data.groups);
     } catch (e) { /* transient */ }
   }, []);
-
-  const projectsRef = useRef(projects);
-  projectsRef.current = projects;
 
   const marinasRef = useRef(marinas);
   marinasRef.current = marinas;
@@ -573,30 +548,10 @@ export default function App() {
     fetchAnchorages();
   }, [view, fetchAnchorages]);
 
-  // Perf 2026-10: in projects mode the map shows the default isolated run
-  // (picked by the run sync below), so the live /api/projects dump (~3.5 MB)
-  // fetched at boot was parsed then immediately replaced. At boot we only
-  // load the funders; the live dump is fetched only if no run gets picked.
-  const fetchFundersOnly = useCallback(async () => {
-    try {
-      const f = await api.get("/funders");
-      setFunders(f.data);
-    } catch (e) { /* transient */ }
-  }, []);
-
+  // Start the full catalogue asynchronously; the map and loading skeleton paint immediately.
   useEffect(() => {
     fetchStatus();
-    let projectsFallback = null;
-    if (modeRef.current === "projects" && !showReviewRef.current) {
-      fetchFundersOnly();
-      projectsFallback = setTimeout(() => {
-        if (mapRunsRef.current.projects?.id) return;
-        if ((projectsRef.current?.features?.length || 0) > 0) return;
-        fetchProjects(true);
-      }, 6000);
-    } else {
-      fetchProjects();
-    }
+    fetchProjects();
     fetchSettings();
     fetchClimoMeta(new Date().getMonth() + 1);
     // Tiny payload, drives the projects legend: no longer delayed now that
@@ -623,49 +578,17 @@ export default function App() {
     const z = setInterval(unlessReview(ifWanted("poeZones", fetchPoeZones)), 60000);
     const pp = setInterval(unlessReview(ifWanted("poePorts", () => fetchPoePorts())), 60000);
     return () => {
-      if (projectsFallback) clearTimeout(projectsFallback);
       clearInterval(s); clearInterval(p); clearInterval(c); clearInterval(m);
       clearInterval(cap); clearInterval(a); clearInterval(sci); clearInterval(z); clearInterval(pp);
     };
-  }, [fetchStatus, fetchProjects, fetchFundersOnly, fetchSettings, fetchCategories, fetchMarinas, fetchCapitaineries, fetchAnchorages, fetchScience, fetchClimoMeta, fetchPoeZones, fetchPoePorts, isWanted]);
+  }, [fetchStatus, fetchProjects, fetchSettings, fetchCategories, fetchMarinas, fetchCapitaineries, fetchAnchorages, fetchScience, fetchClimoMeta, fetchPoeZones, fetchPoePorts, isWanted]);
 
   // Select a run to display (null = live map) for the current mode.
   const handleSelectMapRun = useCallback((run) => {
-    userPickedRunRef.current[mode] = true;
     lastFitKeyRef.current = "";
-    setMapRuns((prev) => ({ ...prev, [mode]: run || null }));
-  }, [mode]);
-
-  // Default Map layer = the mode's isolated run (contract §8). Formalities unchanged.
-  useEffect(() => {
-    if (mode !== "projects") return undefined;
-    const ep = RUNS_LIST_EP[mode];
-    if (!ep) return undefined;
-    let alive = true;
-    const sync = async () => {
-      try {
-        const runningId = null;
-        const { data } = await api.get(ep);
-        const items = (data?.items || []).filter((r) => !r.wrote_live);
-        const worldItems = items.filter((r) => String(r.label || "").startsWith("test-world"));
-        const testItems = items.filter((r) => String(r.label || "").startsWith("test-map-30"));
-        const pool = worldItems.length ? worldItems : (testItems.length ? testItems : items);
-        const running = runningId && pool.find((r) => r.id === runningId);
-        const pick = running || pool.find((r) => r.state === "running") || pool[0];
-        if (!alive) return;
-        setMapRuns((prev) => {
-          if (runningId && prev[mode]?.id !== runningId) {
-            return { ...prev, [mode]: { id: runningId, label: running?.label || runningId } };
-          }
-          if (mode in prev) return prev;
-          if (!pick) return prev;
-          return { ...prev, [mode]: { id: pick.id, label: pick.label || pick.id } };
-        });
-      } catch (_) { /* transient */ }
-    };
-    sync();
-    const tmr = setInterval(sync, 4000);
-    return () => { alive = false; clearInterval(tmr); };
+    const next = { ...mapRunsRef.current, [mode]: run || null };
+    mapRunsRef.current = next;
+    setMapRuns(next);
   }, [mode]);
 
   useEffect(() => {
@@ -820,7 +743,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
         <div id="bi-sidebar" className="bi-sidebar">
         {view !== "review" && mode === "projects" && (
           <SwarmPanel
-            t={t} lang={lang} projects={boundedFc(projects)} funders={funders}
+            t={t} lang={lang} projects={projects} funders={funders}
             projectsState={projectsState} onRetryProjects={() => fetchProjects(true)}
             projectsRun={mapRuns.projects || null}
             funderFilter={funderFilter} setFunderFilter={setFunderFilter}
@@ -911,7 +834,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               selectedPlace={shell.place}
               onSelectPlace={shell.select}
               ampData={presetMpas}
-              projects={boundedFc(projects)}
+              projects={projects}
               marinas={presetMarinas}
               capitaineries={capitaineries}
               flyToCapitainerie={flyToCapitainerie}

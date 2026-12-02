@@ -43,3 +43,5 @@ use the editor.
 - Cloud storage uses narrow server-only REST access for these not-yet-generated table types; additive draft migrations apply on acceptance, and browser roles receive no access to server-owned cache envelopes.
 - USGS water uses a dedicated GET-only same-origin server relay and the existing private Cloud store; only the server reads the optional partner key, bounded cursors never follow upstream URLs, and expired responses are labeled when used after an upstream failure.
 - Water conversions, freshness and source mapping live in a browser-safe domain module shared by tests and the independently loading place-card section, keeping raw observations and timestamps intact.
+
+- Projects load the full live catalogue asynchronously by default; only explicit picker choices use isolated runs, and selection request guards prevent late responses replacing current data. The full catalogue uses the existing durable relay cache with a ten-minute TTL to avoid repeated large upstream reads.

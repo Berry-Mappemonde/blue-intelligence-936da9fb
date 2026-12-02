@@ -123,7 +123,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
         const data = selectMarinas(marinaIndex || [], params);
         return request.method === "HEAD" ? new Response(null, { headers: { "Content-Type": "application/json" } }) : Response.json(data);
       }
-      const ttl = normalized.climatology || normalized.depth ? CLIMATOLOGY_TTL_SECONDS : 60;
+      const ttl = normalized.climatology || normalized.depth ? CLIMATOLOGY_TTL_SECONDS : path === "/api/projects" ? 600 : 60;
       const existing = await store.get(normalized.key);
       let entry: Entry;
       const hit = existing && existing.expires > now();
@@ -137,6 +137,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
             const { response, text } = await fetchUpstream(path, upstreamParams);
             let data: unknown; try { data = JSON.parse(text); } catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Blue Intelligence returned invalid JSON"); }
             if (data == null || typeof data !== "object" || ("error" in data && data.error)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Blue Intelligence returned an invalid data result");
+            if (path === "/api/projects" && (!("type" in data) || data.type !== "FeatureCollection" || !("features" in data) || !Array.isArray(data.features) || data.features.some((feature: unknown) => !feature || typeof feature !== "object" || !("properties" in feature) || !feature.properties || typeof feature.properties !== "object"))) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid project catalogue");
             if (normalized.climatology && !("features" in data) && !("kind" in data && data.kind === "climatology") && !("count" in data)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid climatology result");
             if (normalized.depth && !("depth_m" in data && "on_land" in data && typeof data.on_land === "boolean")) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid depth result");
             const result: Entry = { text, status: response.status, headers: [["Content-Type", "application/json"]], expires: now() + ttl * 1000 };
@@ -157,6 +158,17 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
       if (normalized.requested) text = JSON.stringify({ ...JSON.parse(text), relay: {
         requested: normalized.requested, sampled: normalized.sampled, gridDegrees: 0.25,
         ttlSeconds: CLIMATOLOGY_TTL_SECONDS, cacheScope: store.scope, attribution: "Blue Intelligence" } });
+      if (path === "/api/projects") {
+        headers.set("Vary", "Accept-Encoding");
+        const acceptsGzip = (request.headers.get("Accept-Encoding") || "").split(",").some(value => /^gzip(?:\s*;\s*q=(?:1(?:\.0*)?|0\.\d*[1-9]\d*))?$/i.test(value.trim()));
+        if (acceptsGzip && request.method !== "HEAD") {
+          headers.set("Content-Encoding", "gzip");
+          const source = new Response(text).body;
+          if (!source) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Missing project catalogue body");
+          const body = source.pipeThrough(new CompressionStream("gzip"));
+          return new Response(body, { status: entry.status, headers });
+        }
+      }
       return new Response(request.method === "HEAD" ? null : text, { status: entry.status, headers });
     } catch (error) { return errorResponse(error); }
   };
