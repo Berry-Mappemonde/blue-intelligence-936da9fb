@@ -14,7 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bi_relay_entries: {
+        Row: {
+          body: NonNullable<Json>
+          cache_key: string
+          expires_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: NonNullable<Json>
+          cache_key: string
+          expires_at: string
+        }
+        Update: {
+          body?: NonNullable<Json>
+          cache_key?: string
+          expires_at?: string
+        }
+        Relationships: []
+      }
+      bi_snapshots: {
+        Row: {
+          body: NonNullable<Json>
+          expires_at: string
+          id: string
+          snapshot_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: NonNullable<Json>
+          expires_at: string
+          id: string
+          snapshot_key: string
+        }
+        Update: {
+          body?: NonNullable<Json>
+          expires_at?: string
+          id?: string
+          snapshot_key?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
