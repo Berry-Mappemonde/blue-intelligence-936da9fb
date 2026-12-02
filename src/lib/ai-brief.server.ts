@@ -1,4 +1,4 @@
-// Server-only AI brief. LOVABLE_API_KEY is read from the environment and never logged or returned.
+// Server-only AI brief. LOVABLE_API_KEY and NVIDIA_API_KEY are read from the environment and never logged or returned.
 import { createHash } from "node:crypto";
 import { createCloudRelayStore } from "./relay-store.server";
 import type { RelayEntry, RelayStore } from "./relay-store";
@@ -7,6 +7,10 @@ import {
   AI_BRIEF_MAX_TOKENS,
   AI_BRIEF_MODEL_ID,
   AI_GATEWAY_URL,
+  AI_PROVIDER_LOVABLE,
+  AI_PROVIDER_NVIDIA,
+  NVIDIA_NIM_MODEL_ID,
+  NVIDIA_NIM_URL,
   buildGatewayMessages,
   buildRepairMessages,
   limitationsFor,
@@ -25,6 +29,21 @@ const PUBLIC = {
   VALIDATION_REJECTED: "The draft brief was rejected because it did not match the sourced facts. No brief was returned.",
 } as const;
 
+const MODEL_TOKEN = /^[A-Za-z0-9._:@/-]{1,160}$/;
+
+type ProviderId = typeof AI_PROVIDER_LOVABLE | typeof AI_PROVIDER_NVIDIA;
+interface ChatProvider {
+  provider: ProviderId;
+  model: string;
+  url: string;
+  secret: string;
+}
+type ProviderFailure = "fallback" | "terminal" | "rejected";
+type Draft =
+  | { ok: true; brief: string; factIds: string[]; source?: "sourced-fallback" }
+  | { ok: false; failure: "fallback" }
+  | { ok: false; failure: "terminal" | "rejected"; response: Response };
+
 function json(status: number, body: Record<string, unknown>, allow?: string) {
   const headers = new Headers({ "Cache-Control": "no-store", "Content-Type": "application/json" });
   if (allow) headers.set("Allow", allow);
@@ -33,15 +52,33 @@ function json(status: number, body: Record<string, unknown>, allow?: string) {
 function failed(status: number, code: keyof typeof PUBLIC, lang: "en" | "fr" = "en", allow?: string, reason?: RejectionCode) {
   return json(status, {
     brief: null,
+    provider: null,
+    model: null,
     modelId: AI_BRIEF_MODEL_ID,
+    fallback_used: false,
     factIds: [],
     limitations: limitationsFor(lang),
     cache: { hit: false, stored: false, ttlSeconds: AI_BRIEF_CACHE_SECONDS },
     error: { code, message: PUBLIC[code], ...(reason ? { reason } : {}) },
   }, allow);
 }
-function succeeded(brief: string, factIds: string[], lang: "en" | "fr", cache: { hit: boolean; stored: boolean }) {
-  return json(200, { brief, modelId: AI_BRIEF_MODEL_ID, factIds, limitations: limitationsFor(lang), cache: { ...cache, ttlSeconds: AI_BRIEF_CACHE_SECONDS } });
+function succeeded(
+  brief: string,
+  factIds: string[],
+  lang: "en" | "fr",
+  cache: { hit: boolean; stored: boolean },
+  meta: { provider: ProviderId; model: string; fallback_used: boolean },
+) {
+  return json(200, {
+    brief,
+    provider: meta.provider,
+    model: meta.model,
+    modelId: meta.model,
+    fallback_used: meta.fallback_used,
+    factIds,
+    limitations: limitationsFor(lang),
+    cache: { ...cache, ttlSeconds: AI_BRIEF_CACHE_SECONDS },
+  });
 }
 function canonical(ledger: PlaceLedger): string {
   return JSON.stringify({
@@ -66,6 +103,32 @@ function messageText(payload: unknown): string | null {
 }
 function containsKey(value: string, key: string): boolean {
   return key.length > 0 && value.includes(key);
+}
+function readKey(env: NodeJS.ProcessEnv, name: string): string | null {
+  const value = env[name];
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+function nimModel(env: NodeJS.ProcessEnv, secret: string): string {
+  const raw = env["NVIDIA_NIM_MODEL"];
+  if (typeof raw !== "string") return NVIDIA_NIM_MODEL_ID;
+  const model = raw.trim();
+  if (!MODEL_TOKEN.test(model) || /latest/i.test(model) || containsKey(model, secret)) return NVIDIA_NIM_MODEL_ID;
+  return model;
+}
+function pinnedChatUrl(url: string, origin: string): string | null {
+  try {
+    const endpoint = new URL(url);
+    if (endpoint.protocol !== "https:" || endpoint.origin !== origin || endpoint.pathname !== "/v1/chat/completions") return null;
+    if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return null;
+    return endpoint.toString();
+  } catch {
+    return null;
+  }
+}
+function discard(response: Response) {
+  void response.body?.cancel().catch(() => undefined);
 }
 
 let sharedStore: RelayStore | undefined;
@@ -93,66 +156,113 @@ export function createAiBriefHandler(options: {
     const parsed = parseBriefRequest(body);
     if (!parsed.ok) return failed(400, "INVALID_LEDGER");
     const { lang, ledger } = parsed.request;
-    const key = env["LOVABLE_API_KEY"];
-    if (typeof key !== "string" || !key.trim()) return failed(503, "GATEWAY_UNAVAILABLE", lang);
-    const secret = key.trim();
-    const endpoint = new URL(AI_GATEWAY_URL);
-    if (endpoint.origin !== "https://ai.gateway.lovable.dev" || endpoint.pathname !== "/v1/chat/completions") return failed(503, "GATEWAY_UNAVAILABLE", lang);
+    const lovableKey = readKey(env, "LOVABLE_API_KEY");
+    const nvidiaKey = readKey(env, "NVIDIA_API_KEY");
+    if (!lovableKey && !nvidiaKey) return failed(503, "GATEWAY_UNAVAILABLE", lang);
+    const lovableUrl = lovableKey ? pinnedChatUrl(AI_GATEWAY_URL, "https://ai.gateway.lovable.dev") : null;
+    const nvidiaUrl = nvidiaKey ? pinnedChatUrl(NVIDIA_NIM_URL, "https://integrate.api.nvidia.com") : null;
+    if ((lovableKey && !lovableUrl) || (nvidiaKey && !nvidiaUrl)) return failed(503, "GATEWAY_UNAVAILABLE", lang);
+    const lovable: ChatProvider | null = lovableKey && lovableUrl
+      ? { provider: AI_PROVIDER_LOVABLE, model: AI_BRIEF_MODEL_ID, url: lovableUrl, secret: lovableKey }
+      : null;
+    const nvidia: ChatProvider | null = nvidiaKey && nvidiaUrl
+      ? { provider: AI_PROVIDER_NVIDIA, model: nimModel(env, nvidiaKey), url: nvidiaUrl, secret: nvidiaKey }
+      : null;
+    const secrets = [lovable?.secret, nvidia?.secret].filter((item): item is string => Boolean(item));
+    const leaks = (value: string) => secrets.some((secret) => containsKey(value, secret));
+    const cacheKeyFor = (provider: ChatProvider) => `ai-brief:v1:${provider.provider}:${provider.model}:${digest(canonical(ledger))}`;
 
-    const cacheKey = `ai-brief:v1:${AI_BRIEF_MODEL_ID}:${digest(canonical(ledger))}`;
-    let cached: string[] | null = null;
-    let cachedKind: "model" | "sourced-fallback" = "model";
-    try {
-      const entry = await store.get(cacheKey);
-      if (entry && entry.expires > now()) {
-        const saved = JSON.parse(entry.text) as { factIds?: unknown; source?: unknown };
-        if (Array.isArray(saved.factIds) && saved.factIds.every((id) => typeof id === "string")) {
-          cached = saved.factIds;
-          cachedKind = saved.source === "sourced-fallback" ? "sourced-fallback" : "model";
-        }
+    const ask = async (provider: ChatProvider, messages: { role: "system" | "user"; content: string }[]): Promise<{ ok: true; content: string } | { ok: false; failure: ProviderFailure }> => {
+      let response: Response;
+      try {
+        response = await fetcher(provider.url, {
+          method: "POST",
+          redirect: "manual",
+          signal: AbortSignal.timeout(20_000),
+          headers: {
+            Authorization: `Bearer ${provider.secret}`,
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "Blue-Intelligence/1.0 (AI brief; lovable.blueintelligence.online)",
+          },
+          body: JSON.stringify({
+            model: provider.model,
+            stream: false,
+            max_tokens: AI_BRIEF_MAX_TOKENS,
+            ...(provider.provider === AI_PROVIDER_NVIDIA ? { temperature: 0.1 } : {}),
+            messages,
+          }),
+        });
+      } catch {
+        return { ok: false, failure: "fallback" };
       }
-    } catch { cached = null; }
-    if (cached) {
-      const rendered = renderAcceptedBrief(ledger, cached, lang, cachedKind);
-      if (rendered.ok && !containsKey(rendered.brief, secret)) return succeeded(rendered.brief, cached, lang, { hit: true, stored: true });
-    }
-
-    const askModel = async (messages: { role: "system" | "user"; content: string }[]) => {
-      const response = await fetcher(endpoint.toString(), {
-        method: "POST",
-        redirect: "manual",
-        signal: AbortSignal.timeout(20_000),
-        headers: {
-          Authorization: `Bearer ${secret}`,
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          "User-Agent": "Blue-Intelligence/1.0 (AI brief; lovable.blueintelligence.online)",
-        },
-        body: JSON.stringify({ model: AI_BRIEF_MODEL_ID, stream: false, max_tokens: AI_BRIEF_MAX_TOKENS, messages }),
-      });
-      if (response.status >= 300 && response.status < 400) return failed(503, "GATEWAY_UNAVAILABLE", lang);
-      if (!response.ok) return failed(503, "GATEWAY_UNAVAILABLE", lang);
-      const payload: unknown = await response.json();
+      if (response.status >= 300 && response.status < 400) {
+        discard(response);
+        return { ok: false, failure: "terminal" };
+      }
+      if (response.status === 402 || response.status === 429 || response.status >= 500) {
+        discard(response);
+        return { ok: false, failure: "fallback" };
+      }
+      if (!response.ok) {
+        discard(response);
+        return { ok: false, failure: "terminal" };
+      }
+      let payload: unknown;
+      try { payload = await response.json(); } catch { return { ok: false, failure: "fallback" }; }
       const content = messageText(payload);
-      if (!content || containsKey(content, secret)) return failed(422, "VALIDATION_REJECTED", lang, undefined, "INVALID_OUTPUT");
-      return content;
+      if (!content || leaks(content)) return { ok: false, failure: "rejected" };
+      return { ok: true, content };
     };
 
-    let verdict: ReturnType<typeof validateModelBrief>;
-    try {
-      const first = await askModel(buildGatewayMessages(ledger));
-      if (typeof first !== "string") return first;
-      verdict = validateModelBrief(ledger, first);
-      if (!verdict.ok && verdict.code !== "INJECTION") {
-        const repaired = await askModel(buildRepairMessages(ledger, verdict));
-        if (typeof repaired !== "string") return repaired;
-        verdict = validateModelBrief(ledger, repaired);
-      }
-    } catch {
-      return failed(503, "GATEWAY_UNAVAILABLE", lang);
-    }
+    const failureResult = (failure: ProviderFailure): Draft => {
+      if (failure === "fallback") return { ok: false, failure };
+      if (failure === "rejected") return { ok: false, failure, response: failed(422, "VALIDATION_REJECTED", lang, undefined, "INVALID_OUTPUT") };
+      return { ok: false, failure, response: failed(503, "GATEWAY_UNAVAILABLE", lang) };
+    };
 
-    const storeFacts = async (factIds: string[], source?: "sourced-fallback") => {
+    const draftFrom = async (provider: ChatProvider): Promise<Draft> => {
+      const first = await ask(provider, buildGatewayMessages(ledger));
+      if (!first.ok) return failureResult(first.failure);
+      let verdict = validateModelBrief(ledger, first.content);
+      if (!verdict.ok && verdict.code !== "INJECTION") {
+        const repaired = await ask(provider, buildRepairMessages(ledger, verdict));
+        if (!repaired.ok) return failureResult(repaired.failure);
+        verdict = validateModelBrief(ledger, repaired.content);
+      }
+      if (!verdict.ok && verdict.code === "INVALID_OUTPUT") {
+        const factIds = ledger.facts.map((fact) => fact.id);
+        const fallback = renderAcceptedBrief(ledger, factIds, lang, "sourced-fallback");
+        if (fallback.ok && !leaks(fallback.brief)) return { ok: true, brief: fallback.brief, factIds, source: "sourced-fallback" };
+      }
+      if (!verdict.ok) return { ok: false, failure: "rejected", response: failed(422, "VALIDATION_REJECTED", lang, undefined, verdict.code) };
+      const rendered = renderAcceptedBrief(ledger, verdict.factIds, lang);
+      if (!rendered.ok || leaks(rendered.brief)) {
+        return { ok: false, failure: "rejected", response: failed(422, "VALIDATION_REJECTED", lang, undefined, rendered.ok ? "INVALID_OUTPUT" : rendered.code) };
+      }
+      return { ok: true, brief: rendered.brief, factIds: verdict.factIds };
+    };
+
+    const readCached = async (provider: ChatProvider, fallbackUsed: boolean): Promise<Response | null> => {
+      try {
+        const entry = await store.get(cacheKeyFor(provider));
+        if (!entry || entry.expires <= now()) return null;
+        const saved = JSON.parse(entry.text) as { factIds?: unknown; source?: unknown };
+        if (!Array.isArray(saved.factIds) || !saved.factIds.every((id) => typeof id === "string")) return null;
+        const kind = saved.source === "sourced-fallback" ? "sourced-fallback" : "model";
+        const rendered = renderAcceptedBrief(ledger, saved.factIds, lang, kind);
+        if (!rendered.ok || leaks(rendered.brief)) return null;
+        return succeeded(rendered.brief, saved.factIds, lang, { hit: true, stored: true }, {
+          provider: provider.provider,
+          model: provider.model,
+          fallback_used: fallbackUsed,
+        });
+      } catch {
+        return null;
+      }
+    };
+
+    const storeFacts = async (provider: ChatProvider, factIds: string[], source?: "sourced-fallback") => {
       let stored = false;
       try {
         const entry: RelayEntry = {
@@ -161,25 +271,38 @@ export function createAiBriefHandler(options: {
           headers: [["Content-Type", "application/json"]],
           expires: now() + AI_BRIEF_CACHE_SECONDS * 1000,
         };
-        await store.set(cacheKey, entry);
+        await store.set(cacheKeyFor(provider), entry);
         stored = true;
       } catch { stored = false; }
       return stored;
     };
 
-    if (!verdict.ok && verdict.code === "INVALID_OUTPUT") {
-      const factIds = ledger.facts.map((fact) => fact.id);
-      const fallback = renderAcceptedBrief(ledger, factIds, lang, "sourced-fallback");
-      if (fallback.ok && !containsKey(fallback.brief, secret)) {
-        const stored = await storeFacts(factIds, "sourced-fallback");
-        return succeeded(fallback.brief, factIds, lang, { hit: false, stored });
+    const serve = async (provider: ChatProvider, fallbackUsed: boolean): Promise<Response | "fallback"> => {
+      const cached = await readCached(provider, fallbackUsed);
+      if (cached) return cached;
+      const draft = await draftFrom(provider);
+      if (draft.ok) {
+        const stored = await storeFacts(provider, draft.factIds, draft.source);
+        return succeeded(draft.brief, draft.factIds, lang, { hit: false, stored }, {
+          provider: provider.provider,
+          model: provider.model,
+          fallback_used: fallbackUsed,
+        });
       }
+      if (draft.failure === "fallback") return "fallback";
+      return draft.response;
+    };
+
+    if (lovable) {
+      const primary = await serve(lovable, false);
+      if (primary !== "fallback") return primary;
+      if (!nvidia) return failed(503, "GATEWAY_UNAVAILABLE", lang);
     }
-    if (!verdict.ok) return failed(422, "VALIDATION_REJECTED", lang, undefined, verdict.code);
-    const rendered = renderAcceptedBrief(ledger, verdict.factIds, lang);
-    if (!rendered.ok || containsKey(rendered.brief, secret)) return failed(422, "VALIDATION_REJECTED", lang, undefined, rendered.ok ? "INVALID_OUTPUT" : rendered.code);
-    const stored = await storeFacts(verdict.factIds);
-    return succeeded(rendered.brief, verdict.factIds, lang, { hit: false, stored });
+    if (nvidia) {
+      const secondary = await serve(nvidia, Boolean(lovable));
+      if (secondary !== "fallback") return secondary;
+    }
+    return failed(503, "GATEWAY_UNAVAILABLE", lang);
   };
 }
 

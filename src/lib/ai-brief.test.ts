@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   AI_BRIEF_MODEL_ID,
   AI_BRIEF_SYSTEM_PROMPT,
+  AI_PROVIDER_LOVABLE,
+  AI_PROVIDER_NVIDIA,
   LEDGER_SCHEMA,
+  NVIDIA_NIM_MODEL_ID,
+  NVIDIA_NIM_URL,
   buildGatewayMessages,
   numericTokens,
   parseBriefRequest,
@@ -227,9 +231,12 @@ describe("guarded AI brief", () => {
     });
     const ledger = sampleLedger();
     const first = await handler(post({ lang: "en", ledger }));
-    const english = await first.json() as { brief: string; modelId: string; cache: { hit: boolean; stored: boolean } };
+    const english = await first.json() as { brief: string; modelId: string; provider: string; model: string; fallback_used: boolean; cache: { hit: boolean; stored: boolean } };
     expect(first.status).toBe(200);
     expect(english.modelId).toBe(AI_BRIEF_MODEL_ID);
+    expect(english.provider).toBe(AI_PROVIDER_LOVABLE);
+    expect(english.model).toBe(AI_BRIEF_MODEL_ID);
+    expect(english.fallback_used).toBe(false);
     expect(english.brief).toContain("12.4");
     expect(english.brief).not.toContain(secret);
     expect(english.cache).toEqual({ hit: false, stored: true, ttlSeconds: 86400 });
@@ -247,6 +254,7 @@ describe("guarded AI brief", () => {
     const second = await handler(post({ lang: "fr", ledger }));
     const french = await second.json() as { brief: string; cache: { hit: boolean } };
     expect(calls).toHaveLength(1);
+    expect(calls.every((call) => call.url === "https://ai.gateway.lovable.dev/v1/chat/completions")).toBe(true);
     expect(french.cache.hit).toBe(true);
     expect(french.brief).toContain("Note Blue Intelligence");
     expect(french.brief).toContain("12.4");
@@ -345,9 +353,325 @@ describe("guarded AI brief", () => {
     expect(browser).not.toContain("Bearer ");
     expect(browser).not.toContain("sk-");
     expect(browser).not.toMatch(/LOVABLE_API_KEY\s*[:=]\s*["'][^"']+["']/);
+    expect(browser).not.toMatch(/NVIDIA_API_KEY\s*[:=]\s*["'][^"']+["']/);
+    expect(readFileSync("src/bi/components/PlaceExports.jsx", "utf8")).not.toContain("integrate.api.nvidia.com");
+    expect(readFileSync("src/bi/components/PlaceExports.jsx", "utf8")).not.toContain("NVIDIA_API_KEY");
     expect(readFileSync("src/lib/ai-brief.ts", "utf8")).toContain("google/gemini-3.8-flash");
+    expect(readFileSync("src/lib/ai-brief.ts", "utf8")).toContain(NVIDIA_NIM_MODEL_ID);
     const server = readFileSync("src/lib/ai-brief.server.ts", "utf8");
     expect(server).toContain("AI_BRIEF_MODEL_ID");
+    expect(server).toContain("NVIDIA_NIM_URL");
+    expect(server).toContain("https://integrate.api.nvidia.com");
+    expect(server).toContain("NVIDIA_NIM_MODEL");
+    expect(server).not.toMatch(/NVIDIA_API_KEY\s*[:=]\s*["'][^"']+["']/);
     expect(server).not.toMatch(/console\.(log|info|debug|warn|error)/);
+  });
+
+  function nimChoice(content: string, status = 200) {
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status, headers: { "content-type": "application/json" } });
+  }
+
+  it("does not call NVIDIA NIM when Lovable AI Gateway returns a grounded brief", async () => {
+    const lovableSecret = "lovable-gateway-test-key";
+    const nimSecret = "nvidia-nim-test-key";
+    const calls: string[] = [];
+    const handler = createAiBriefHandler({
+      env: { LOVABLE_API_KEY: lovableSecret, NVIDIA_API_KEY: nimSecret },
+      store: createMemoryRelayStore(),
+      fetcher: (async (url: string | URL) => {
+        calls.push(String(url));
+        if (String(url).includes("nvidia.com")) throw new Error("NIM should not be called");
+        return nimChoice(claim(12.4, "m"));
+      }) as typeof fetch,
+    });
+    const response = await handler(post({ ledger: sampleLedger() }));
+    const body = await response.json() as { brief: string; provider: string; model: string; fallback_used: boolean };
+    expect(response.status).toBe(200);
+    expect(calls).toEqual(["https://ai.gateway.lovable.dev/v1/chat/completions"]);
+    expect(body.provider).toBe(AI_PROVIDER_LOVABLE);
+    expect(body.model).toBe(AI_BRIEF_MODEL_ID);
+    expect(body.fallback_used).toBe(false);
+    expect(body.brief).toContain("12.4");
+    expect(JSON.stringify(body)).not.toContain(lovableSecret);
+    expect(JSON.stringify(body)).not.toContain(nimSecret);
+  });
+
+  it.each([402, 429, 503])("falls back to NVIDIA NIM when Lovable AI Gateway returns %s", async (status) => {
+    const lovableSecret = "lovable-gateway-test-key";
+    const nimSecret = "nvidia-nim-test-key";
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const handler = createAiBriefHandler({
+      env: { LOVABLE_API_KEY: lovableSecret, NVIDIA_API_KEY: nimSecret },
+      store: createMemoryRelayStore(),
+      fetcher: (async (url: string | URL, init?: RequestInit) => {
+        calls.push({ url: String(url), init });
+        if (String(url).includes("lovable.dev")) return new Response(lovableSecret, { status });
+        return nimChoice(claim(12.4, "m"));
+      }) as typeof fetch,
+    });
+    const response = await handler(post({ ledger: sampleLedger() }));
+    const text = await response.text();
+    const body = JSON.parse(text) as { brief: string; provider: string; model: string; modelId: string; fallback_used: boolean };
+    expect(response.status).toBe(200);
+    expect(calls.map((call) => call.url)).toEqual([
+      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      NVIDIA_NIM_URL,
+    ]);
+    const lovableBody = JSON.parse(String(calls[0]?.init?.body)) as { model: string; temperature?: number };
+    const nimBody = JSON.parse(String(calls[1]?.init?.body)) as { model: string; temperature?: number; max_tokens: number };
+    expect(lovableBody.model).toBe(AI_BRIEF_MODEL_ID);
+    expect(lovableBody.temperature).toBeUndefined();
+    expect(nimBody).toMatchObject({ model: NVIDIA_NIM_MODEL_ID, temperature: 0.1, max_tokens: 800 });
+    expect(calls[1]?.init?.redirect).toBe("manual");
+    expect(new Headers(calls[0]?.init?.headers).get("authorization")).toBe(`Bearer ${lovableSecret}`);
+    expect(new Headers(calls[1]?.init?.headers).get("authorization")).toBe(`Bearer ${nimSecret}`);
+    expect(body.provider).toBe(AI_PROVIDER_NVIDIA);
+    expect(body.model).toBe(NVIDIA_NIM_MODEL_ID);
+    expect(body.modelId).toBe(NVIDIA_NIM_MODEL_ID);
+    expect(body.fallback_used).toBe(true);
+    expect(body.brief).toContain("12.4");
+    expect(body.brief).toContain("emodnet-bathymetry");
+    expect(text).not.toContain(lovableSecret);
+    expect(text).not.toContain(nimSecret);
+    expect(text).not.toContain("Bearer ");
+  });
+
+  it.each([
+    ["timeout", () => { throw new DOMException("The operation was aborted", "TimeoutError"); }],
+    ["network", () => { throw new TypeError("fetch failed"); }],
+  ])("falls back to NVIDIA NIM when Lovable AI Gateway hits a %s", async (_label, fail) => {
+    const nimSecret = "nvidia-nim-test-key";
+    const calls: string[] = [];
+    const handler = createAiBriefHandler({
+      env: { LOVABLE_API_KEY: "lovable-gateway-test-key", NVIDIA_API_KEY: nimSecret },
+      store: createMemoryRelayStore(),
+      fetcher: (async (url: string | URL) => {
+        calls.push(String(url));
+        if (String(url).includes("lovable.dev")) fail();
+        return nimChoice(claim(12.4, "m"));
+      }) as typeof fetch,
+    });
+    const response = await handler(post({ ledger: sampleLedger() }));
+    const body = await response.json() as { provider: string; model: string; fallback_used: boolean; brief: string };
+    expect(response.status).toBe(200);
+    expect(calls).toEqual(["https://ai.gateway.lovable.dev/v1/chat/completions", NVIDIA_NIM_URL]);
+    expect(body.provider).toBe(AI_PROVIDER_NVIDIA);
+    expect(body.model).toBe(NVIDIA_NIM_MODEL_ID);
+    expect(body.fallback_used).toBe(true);
+    expect(body.brief).toContain("12.4");
+    expect(JSON.stringify(body)).not.toContain(nimSecret);
+  });
+
+  it("calls NVIDIA NIM directly when LOVABLE_API_KEY is missing and NVIDIA_API_KEY is set", async () => {
+    const nimSecret = "nvidia-nim-test-key";
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const handler = createAiBriefHandler({
+      env: { NVIDIA_API_KEY: nimSecret, NVIDIA_NIM_MODEL: "  nvidia/custom-nemotron  " },
+      store: createMemoryRelayStore(),
+      fetcher: (async (url: string | URL, init?: RequestInit) => {
+        calls.push({ url: String(url), init });
+        return nimChoice(claim(12.4, "m"));
+      }) as typeof fetch,
+    });
+    const response = await handler(post({ ledger: sampleLedger() }));
+    const body = await response.json() as { provider: string; model: string; modelId: string; fallback_used: boolean; brief: string };
+    expect(response.status).toBe(200);
+    expect(calls.map((call) => call.url)).toEqual([NVIDIA_NIM_URL]);
+    expect(JSON.parse(String(calls[0]?.init?.body)).model).toBe("nvidia/custom-nemotron");
+    expect(JSON.parse(String(calls[0]?.init?.body)).temperature).toBe(0.1);
+    expect(body.provider).toBe(AI_PROVIDER_NVIDIA);
+    expect(body.model).toBe("nvidia/custom-nemotron");
+    expect(body.modelId).toBe("nvidia/custom-nemotron");
+    expect(body.fallback_used).toBe(false);
+    expect(body.brief).toContain("12.4");
+    expect(JSON.stringify(body)).not.toContain(nimSecret);
+  });
+
+  it("never sends the name latest and ignores a model that copies the NVIDIA key", async () => {
+    const nimSecret = "nvidia-nim-test-key";
+    for (const configured of ["latest", nimSecret]) {
+      const calls: { init?: RequestInit }[] = [];
+      const handler = createAiBriefHandler({
+        env: { NVIDIA_API_KEY: nimSecret, NVIDIA_NIM_MODEL: configured },
+        store: createMemoryRelayStore(),
+        fetcher: (async (_url: string | URL, init?: RequestInit) => {
+          calls.push({ init });
+          return nimChoice(claim(12.4, "m"));
+        }) as typeof fetch,
+      });
+      const response = await handler(post({ ledger: sampleLedger() }));
+      const text = await response.text();
+      const sent = JSON.parse(String(calls[0]?.init?.body)) as { model: string };
+      expect(sent.model).toBe(NVIDIA_NIM_MODEL_ID);
+      expect(sent.model.toLowerCase()).not.toContain("latest");
+      expect(text).not.toContain(nimSecret);
+      expect(text).not.toContain("latest");
+    }
+  });
+
+  it("repairs one ungrounded NVIDIA NIM draft and rejects it when the repair stays ungrounded", async () => {
+    const nimSecret = "nvidia-nim-test-key";
+    const calls: { body: { messages: { content: string }[]; temperature?: number } }[] = [];
+    let sets = 0;
+    const handler = createAiBriefHandler({
+      env: { NVIDIA_API_KEY: nimSecret },
+      store: { scope: "test", async get() { return undefined; }, async set() { sets += 1; } },
+      fetcher: (async (_url: string | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body)) as { messages: { content: string }[]; temperature?: number };
+        calls.push({ body });
+        return nimChoice("The depth is 9999 ft.");
+      }) as typeof fetch,
+    });
+    const logs: unknown[][] = [];
+    const spy = vi.spyOn(console, "log").mockImplementation((...args) => { logs.push(args); });
+    const response = await handler(post({ ledger: sampleLedger() }));
+    const text = await response.text();
+    spy.mockRestore();
+    const body = JSON.parse(text) as { brief: null; error: { code: string; reason: string } };
+    expect(response.status).toBe(422);
+    expect(body.brief).toBeNull();
+    expect(body.error).toMatchObject({ code: "VALIDATION_REJECTED", reason: "INVENTED_NUMBER" });
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.body.temperature).toBe(0.1);
+    expect(calls[1]?.body.messages.at(-1)?.content).toContain("9999");
+    expect(sets).toBe(0);
+    expect(text).not.toContain(nimSecret);
+    expect(text).not.toContain("9999");
+    expect(text).not.toContain("Bearer ");
+    expect(JSON.stringify(logs)).not.toContain(nimSecret);
+  });
+
+  it("accepts a repaired NVIDIA NIM draft that copies the ledger", async () => {
+    const nimSecret = "nvidia-nim-test-key";
+    const calls: string[] = [];
+    const handler = createAiBriefHandler({
+      env: { NVIDIA_API_KEY: nimSecret },
+      store: createMemoryRelayStore(),
+      fetcher: (async (url: string | URL) => {
+        calls.push(String(url));
+        const content = calls.length === 1 ? "The depth is 9999 ft." : claim(12.4, "m");
+        return nimChoice(content);
+      }) as typeof fetch,
+    });
+    const response = await handler(post({ ledger: sampleLedger() }));
+    const body = await response.json() as { brief: string; provider: string; fallback_used: boolean; model: string };
+    expect(response.status).toBe(200);
+    expect(calls).toEqual([NVIDIA_NIM_URL, NVIDIA_NIM_URL]);
+    expect(body.provider).toBe(AI_PROVIDER_NVIDIA);
+    expect(body.model).toBe(NVIDIA_NIM_MODEL_ID);
+    expect(body.fallback_used).toBe(false);
+    expect(body.brief).toContain("12.4");
+    expect(body.brief).not.toContain("9999");
+    expect(JSON.stringify(body)).not.toContain(nimSecret);
+  });
+
+  it("does not fall back to NVIDIA NIM when Lovable returns an ungrounded draft or a non-fallback status", async () => {
+    const lovableSecret = "lovable-gateway-test-key";
+    const nimSecret = "nvidia-nim-test-key";
+    const calls: string[] = [];
+    const tracked = createAiBriefHandler({
+      env: { LOVABLE_API_KEY: lovableSecret, NVIDIA_API_KEY: nimSecret },
+      store: createMemoryRelayStore(),
+      fetcher: (async (url: string | URL) => {
+        calls.push(String(url));
+        return nimChoice("The depth is 9999 ft.");
+      }) as typeof fetch,
+    });
+    const rejected = await tracked(post({ ledger: sampleLedger() }));
+    const rejectedBody = await rejected.json() as { brief: null; error: { reason: string } };
+    expect(rejected.status).toBe(422);
+    expect(rejectedBody.brief).toBeNull();
+    expect(rejectedBody.error.reason).toBe("INVENTED_NUMBER");
+    expect(calls).toEqual([
+      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      "https://ai.gateway.lovable.dev/v1/chat/completions",
+    ]);
+    expect(JSON.stringify(rejectedBody)).not.toContain(lovableSecret);
+    expect(JSON.stringify(rejectedBody)).not.toContain(nimSecret);
+
+    for (const status of [302, 401]) {
+      const seen: string[] = [];
+      const handler = createAiBriefHandler({
+        env: { LOVABLE_API_KEY: lovableSecret, NVIDIA_API_KEY: nimSecret },
+        store: createMemoryRelayStore(),
+        fetcher: (async (url: string | URL) => {
+          seen.push(String(url));
+          return new Response(lovableSecret, { status, headers: status === 302 ? { Location: "https://evil.example/collect" } : undefined });
+        }) as typeof fetch,
+      });
+      const response = await handler(post({ ledger: sampleLedger() }));
+      const text = await response.text();
+      expect(response.status).toBe(503);
+      expect(seen).toEqual(["https://ai.gateway.lovable.dev/v1/chat/completions"]);
+      expect(text).not.toContain(lovableSecret);
+      expect(text).not.toContain(nimSecret);
+    }
+  });
+
+  it("returns a typed error when both providers fail and does not leak either key", async () => {
+    const lovableSecret = "lovable-gateway-test-key";
+    const nimSecret = "nvidia-nim-test-key";
+    let fetches = 0;
+    const handler = createAiBriefHandler({
+      env: { LOVABLE_API_KEY: lovableSecret, NVIDIA_API_KEY: nimSecret },
+      store: createMemoryRelayStore(),
+      fetcher: (async (url: string | URL) => {
+        fetches += 1;
+        if (String(url).includes("lovable.dev")) return new Response(lovableSecret, { status: 503 });
+        throw new Error(nimSecret);
+      }) as typeof fetch,
+    });
+    const logs: unknown[][] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...args) => { logs.push(args); });
+    const response = await handler(post({ ledger: sampleLedger() }));
+    const text = await response.text();
+    spy.mockRestore();
+    const body = JSON.parse(text) as { brief: null; error: { code: string; message: string }; fallback_used: boolean };
+    expect(response.status).toBe(503);
+    expect(fetches).toBe(2);
+    expect(body.brief).toBeNull();
+    expect(body.fallback_used).toBe(false);
+    expect(body.error.code).toBe("GATEWAY_UNAVAILABLE");
+    expect(body.error.message).toMatch(/unavailable/i);
+    expect(text).not.toContain(lovableSecret);
+    expect(text).not.toContain(nimSecret);
+    expect(text).not.toContain("Bearer ");
+    expect(JSON.stringify(logs)).not.toContain(nimSecret);
+  });
+
+  it("reuses a cached NVIDIA NIM selection after Lovable AI Gateway fails again", async () => {
+    const nimSecret = "nvidia-nim-test-key";
+    const calls: string[] = [];
+    const handler = createAiBriefHandler({
+      env: { LOVABLE_API_KEY: "lovable-gateway-test-key", NVIDIA_API_KEY: nimSecret },
+      store: createMemoryRelayStore(),
+      now: () => 1_700_000_000_000,
+      fetcher: (async (url: string | URL) => {
+        calls.push(String(url));
+        if (String(url).includes("lovable.dev")) return new Response("", { status: 402 });
+        return nimChoice(claim(12.4, "m"));
+      }) as typeof fetch,
+    });
+    const ledger = sampleLedger();
+    const first = await handler(post({ lang: "en", ledger }));
+    const english = await first.json() as { fallback_used: boolean; cache: { hit: boolean } };
+    expect(first.status).toBe(200);
+    expect(english.fallback_used).toBe(true);
+    expect(english.cache.hit).toBe(false);
+    const second = await handler(post({ lang: "fr", ledger }));
+    const french = await second.json() as { brief: string; provider: string; model: string; fallback_used: boolean; cache: { hit: boolean } };
+    expect(second.status).toBe(200);
+    expect(calls).toEqual([
+      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      NVIDIA_NIM_URL,
+      "https://ai.gateway.lovable.dev/v1/chat/completions",
+    ]);
+    expect(french.cache.hit).toBe(true);
+    expect(french.provider).toBe(AI_PROVIDER_NVIDIA);
+    expect(french.model).toBe(NVIDIA_NIM_MODEL_ID);
+    expect(french.fallback_used).toBe(true);
+    expect(french.brief).toContain("Note Blue Intelligence");
+    expect(french.brief).toContain("12.4");
+    expect(JSON.stringify(french)).not.toContain(nimSecret);
   });
 });

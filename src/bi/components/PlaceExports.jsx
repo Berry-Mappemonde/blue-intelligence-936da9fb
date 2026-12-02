@@ -16,6 +16,10 @@ const COPY = {
     invalid: "No AI brief was returned. The place facts could not be checked.",
     retry: "Retry",
     downloadFailed: "The .m script could not be prepared. The place data on this card is unchanged.",
+    policy: "Blue Intelligence uses Lovable AI Gateway (google/gemini-3.8-flash) as the primary provider. NVIDIA NIM (Nemotron) is the automatic server-side fallback when Lovable AI credits are unavailable. Both drafts go through the same fail-closed grounding validation.",
+    lovable: "Lovable AI Gateway",
+    nvidia: "NVIDIA NIM",
+    fallback: "NVIDIA NIM fallback",
   },
   fr: {
     brief: "Résumé IA",
@@ -28,8 +32,13 @@ const COPY = {
     invalid: "Aucun résumé IA n’a été renvoyé. Les faits du lieu n’ont pas pu être vérifiés.",
     retry: "Réessayer",
     downloadFailed: "Le script .m n’a pas pu être préparé. Les données du lieu sur cette fiche sont inchangées.",
+    policy: "Blue Intelligence utilise Lovable AI Gateway (google/gemini-3.8-flash) comme fournisseur principal. NVIDIA NIM (Nemotron) est le repli automatique côté serveur lorsque les crédits Lovable AI sont indisponibles. Les deux brouillons passent par la même validation de grounding, fermée en cas d’échec.",
+    lovable: "Lovable AI Gateway",
+    nvidia: "NVIDIA NIM",
+    fallback: "repli NVIDIA NIM",
   },
 };
+const SAFE_MODEL = /^[A-Za-z0-9._:@/-]{1,160}$/;
 const BY_CODE = { en: { GATEWAY_UNAVAILABLE: "unavailable", VALIDATION_REJECTED: "rejected", INVALID_LEDGER: "invalid", TOO_LARGE: "invalid" }, fr: { GATEWAY_UNAVAILABLE: "unavailable", VALIDATION_REJECTED: "rejected", INVALID_LEDGER: "invalid", TOO_LARGE: "invalid" } };
 
 export default function PlaceExports({ place, preset, lang, month }) {
@@ -39,16 +48,34 @@ export default function PlaceExports({ place, preset, lang, month }) {
   const [brief, setBrief] = useState("");
   const [message, setMessage] = useState("");
   const [retryBrief, setRetryBrief] = useState(false);
+  const [shownModel, setShownModel] = useState(AI_BRIEF_MODEL_ID);
+  const [usedProvider, setUsedProvider] = useState("");
+  const [usedFallback, setUsedFallback] = useState(false);
   const mounted = useRef(true);
   const briefRun = useRef(0);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
+  useEffect(() => {
+    briefRun.current += 1;
+    setBrief("");
+    setMessage("");
+    setRetryBrief(false);
+    setShownModel(AI_BRIEF_MODEL_ID);
+    setUsedProvider("");
+    setUsedFallback(false);
+  }, [place.id]);
+  const clearUsage = () => {
+    setShownModel(AI_BRIEF_MODEL_ID);
+    setUsedProvider("");
+    setUsedFallback(false);
+  };
   const failBrief = (code) => {
     const key = codes[code] ?? "unavailable";
     setBrief("");
     setRetryBrief(true);
+    clearUsage();
     setMessage(s[key]);
   };
   const runBrief = async () => {
@@ -63,7 +90,15 @@ export default function PlaceExports({ place, preset, lang, month }) {
       try { payload = await response.json(); } catch { payload = null; }
       if (briefRun.current !== run) return;
       if (!response.ok || !payload || typeof payload.brief !== "string" || !payload.brief) failBrief(payload?.error?.code);
-      else { setBrief(payload.brief); setMessage(""); setRetryBrief(false); }
+      else {
+        const reported = typeof payload.model === "string" ? payload.model.trim() : "";
+        setShownModel(SAFE_MODEL.test(reported) ? reported : AI_BRIEF_MODEL_ID);
+        setUsedProvider(payload.provider === "nvidia-nim" || payload.provider === "lovable-ai-gateway" ? payload.provider : "");
+        setUsedFallback(payload.fallback_used === true);
+        setBrief(payload.brief);
+        setMessage("");
+        setRetryBrief(false);
+      }
     } catch {
       if (briefRun.current === run) failBrief("GATEWAY_UNAVAILABLE");
     } finally {
@@ -82,7 +117,8 @@ export default function PlaceExports({ place, preset, lang, month }) {
   };
   return (
     <section className="border-t border-m-line pt-4 space-y-3" data-testid="place-ai-matlab">
-      <p className="text-xs text-m-fg2" data-testid="ai-brief-model">{s.model}: {AI_BRIEF_MODEL_ID}</p>
+      <p className="text-xs text-m-fg2" data-testid="ai-brief-model" data-provider={usedProvider} data-fallback-used={usedFallback ? "true" : "false"}>{s.model}: {shownModel}{usedFallback ? ` (${s.fallback})` : usedProvider === "nvidia-nim" ? ` (${s.nvidia})` : usedProvider === "lovable-ai-gateway" ? ` (${s.lovable})` : ""}</p>
+      <p className="text-xs text-m-fg2" data-testid="ai-brief-policy">{s.policy}</p>
       <ul className="text-xs text-m-fg2 space-y-1 list-disc pl-4" data-testid="ai-brief-limits">
         {limitationsFor(lang).map((item) => <li key={item}>{item}</li>)}
       </ul>

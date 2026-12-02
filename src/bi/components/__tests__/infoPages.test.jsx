@@ -35,6 +35,10 @@ describe("info pages navigation", () => {
     expect(document.title).toBe("AI disclosure — Blue Intelligence");
     expect(screen.getByTestId("ai-disclosure-limits").textContent).toMatch(/hallucination/i);
     expect(screen.getByTestId("ai-disclosure-limits").textContent).toMatch(/English/i);
+    expect(document.body.textContent).toContain("NVIDIA NIM");
+    expect(document.body.textContent).toContain("google/gemini-3.8-flash");
+    expect(document.body.textContent).toMatch(/fail-closed/);
+    expect(document.body.textContent).toContain("https://integrate.api.nvidia.com/v1/chat/completions");
     cleanup();
 
     render(<Header lang="en" setLang={() => undefined} view="map" setView={() => undefined} showSettings={false} setShowSettings={() => undefined} status={{}} t={makeT("en")} basemap="dark" setBasemap={() => undefined} mode="science" setMode={() => undefined} mapRun={null} onSelectMapRun={() => undefined} />);

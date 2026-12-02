@@ -4,6 +4,10 @@ import { QUAKE_MAX_KM, QUAKE_MIN_MAG, QUAKE_WINDOWS } from "./geo-seismic";
 
 export const AI_BRIEF_MODEL_ID = "google/gemini-3.8-flash";
 export const AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+export const AI_PROVIDER_LOVABLE = "lovable-ai-gateway";
+export const NVIDIA_NIM_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
+export const NVIDIA_NIM_MODEL_ID = "nvidia/llama-3.3-nemotron-super-49b-v1.5";
+export const AI_PROVIDER_NVIDIA = "nvidia-nim";
 export const AI_BRIEF_MAX_TOKENS = 800;
 export const AI_BRIEF_CACHE_SECONDS = 86_400;
 export const LEDGER_SCHEMA = "blue-intelligence-ledger-v1";

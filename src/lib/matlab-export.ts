@@ -55,7 +55,7 @@ export function matlabUrlHosts(script: string): string[] {
 }
 export function matlabScriptIsRelayOnly(script: string): boolean {
   const hosts = matlabUrlHosts(script);
-  const forbidden = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])|LOVABLE_API_KEY|Bearer\s|api_key=|token=|sk-[A-Za-z0-9]/i;
+  const forbidden = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])|LOVABLE_API_KEY|NVIDIA_API_KEY|NVIDIA_NIM_MODEL|Bearer\s|api_key=|token=|sk-[A-Za-z0-9]/i;
   return hosts.length > 0
     && hosts.every((host) => host === RELAY_HOST)
     && script.includes(`${SITE_ORIGIN}`)
