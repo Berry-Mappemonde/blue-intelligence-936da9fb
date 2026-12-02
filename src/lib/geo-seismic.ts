@@ -154,18 +154,22 @@ export function gnssBbox(lat: number, lon: number, km = GNSS_MAX_KM) {
   const f = (v: number) => Math.round(v * 1000) / 1000;
   return { minlatitude: f(Math.max(-90, lat - dLat)), maxlatitude: f(Math.min(90, lat + dLat)), minlongitude: f(Math.max(-180, lon - dLon)), maxlongitude: f(Math.min(180, lon + dLon)) };
 }
+export function gnssSitesCacheKey(lat: number, lon: number) {
+  return `gnss:sites:v1:${lat},${lon}`;
+}
 export function normalizeGnssRequest(request: Request) {
   const u = guard(request, '/api/gnss-relay');
   if (u.searchParams.has('site')) {
-    strictParams(u, ['site']);
+    strictParams(u, ['site', 'lat', 'lon']);
     const id = u.searchParams.get('site')!;
     if (!/^[A-Za-z0-9]{4}$/.test(id)) throw new PartnerError('INVALID_INPUT', 400, 'GNSS site ID must be 4 alphanumeric characters');
     const site = id.toUpperCase();
-    return { kind: 'position' as const, site, key: `gnss:position:v1:${site}:${GNSS_CENTER}:${GNSS_FRAME}` };
+    const p = point(u);
+    return { kind: 'position' as const, site, ...p, key: `gnss:position:v1:${site}:${GNSS_CENTER}:${GNSS_FRAME}` };
   }
   strictParams(u, ['lat', 'lon']);
   const p = point(u);
-  return { kind: 'sites' as const, ...p, bbox: gnssBbox(p.lat, p.lon), key: `gnss:sites:v1:${p.lat},${p.lon}` };
+  return { kind: 'sites' as const, ...p, bbox: gnssBbox(p.lat, p.lon), key: gnssSitesCacheKey(p.lat, p.lon) };
 }
 export function normalizeQuakeRequest(request: Request) {
   const u = guard(request, '/api/usgs-quakes'); strictParams(u, ['lat', 'lon', 'radiuskm', 'days']);

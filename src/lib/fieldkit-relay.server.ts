@@ -2,11 +2,12 @@ import { upstreamGet, sharedStore, type Fetcher } from "./partner-relay.server";
 import type { RelayEntry, RelayStore } from "./relay-store";
 import { PartnerError } from "./geo-seismic";
 import {
+  FIELDKIT_ACTIVE_STATION,
   FIELDKIT_META_TTL,
   FIELDKIT_ORIGIN,
-  FIELDKIT_PROJECT_ID,
   FIELDKIT_TAIL_TTL,
   assembleFieldKit,
+  fieldKitProjectCacheKey,
   fieldKitProjectUrl,
   fieldKitStationUrl,
   fieldKitTailUrl,
@@ -163,7 +164,7 @@ export function createFieldKitRelay(
     };
     const [project, meta, tail] = await Promise.all([
       readThrough(
-        `fieldkit:v1:project:${FIELDKIT_PROJECT_ID}`,
+        fieldKitProjectCacheKey,
         FIELDKIT_META_TTL,
         async (signal) => projectStationIds(await loadJson(fieldKitProjectUrl(), signal)),
         (value) => {
@@ -236,12 +237,55 @@ export function createFieldKitRelay(
       ...(warning ? { warning } : {}),
     };
   }
+  async function resolveStation(station: number): Promise<number> {
+    if (station === FIELDKIT_ACTIVE_STATION) return FIELDKIT_ACTIVE_STATION;
+    let entry: RelayEntry | undefined;
+    try {
+      entry = await store.get(fieldKitProjectCacheKey);
+    } catch {
+      throw new PartnerError("CACHE_UNAVAILABLE", 503, "Relay cache is unavailable");
+    }
+    if (!entry || entry.expires <= now()) {
+      throw new PartnerError(
+        "STATION_NOT_ALLOWED",
+        403,
+        "FieldKit station is not on the server allowlist",
+      );
+    }
+    let ids: unknown;
+    try {
+      ids = JSON.parse(entry.text);
+    } catch {
+      throw new PartnerError(
+        "STATION_NOT_ALLOWED",
+        403,
+        "FieldKit station is not on the server allowlist",
+      );
+    }
+    if (!isIds(ids)) {
+      throw new PartnerError(
+        "STATION_NOT_ALLOWED",
+        403,
+        "FieldKit station is not on the server allowlist",
+      );
+    }
+    const match = ids.find((id) => id === station);
+    if (match == null) {
+      throw new PartnerError(
+        "STATION_NOT_ALLOWED",
+        403,
+        "FieldKit station is not on the server allowlist",
+      );
+    }
+    return match;
+  }
   return async (request: Request): Promise<Response> => {
     try {
       const query = normalizeFieldKitRequest(request);
+      const station = await resolveStation(query.station);
       let job = pending.get(query.key);
       if (!job) {
-        job = build(query.station).finally(() => pending.delete(query.key));
+        job = build(station).finally(() => pending.delete(query.key));
         pending.set(query.key, job);
       }
       return Response.json(await job, {

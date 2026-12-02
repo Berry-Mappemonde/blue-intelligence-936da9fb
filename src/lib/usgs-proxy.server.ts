@@ -1,7 +1,9 @@
 import { createCloudRelayStore } from './relay-store.server';
 import type { RelayStore, RelayEntry } from './relay-store';
+import { createRequestBudget, type RequestBudget } from './relay-budget';
 import { normalizeUsgsRequest, UsgsError } from './usgs-policy';
 import type { UsFeature } from './usgs-water';
+import { rememberUsgsSites, resolveUsgsSite, usgsDiscoveryCell } from './usgs-site-guard.server';
 const ORIGIN='https://api.waterdata.usgs.gov';
 const TIMEOUT=4500;
 const fields=['id','monitoring_location_id','monitoring_location_name','site_type_code','parameter_code','time','value','unit_of_measure','approval_status','qualifier','time_series_id'];
@@ -13,15 +15,25 @@ function projectFeature(value: unknown): UsFeature {
  const c=f.geometry?.coordinates;
  return {id: typeof f.id==='string' ? f.id : '',properties,...(Array.isArray(c)&&c.length>=2&&c.slice(0,2).every(x=>typeof x==='number'&&Number.isFinite(x)) ? {geometry:{coordinates:c.slice(0,2)}} : {})};
 }
-export function createUsgsProxy(store: RelayStore, fetcher: typeof fetch=fetch, now:()=>number=Date.now) {
+export function createUsgsProxy(store: RelayStore, fetcher: typeof fetch=fetch, now:()=>number=Date.now, budget: RequestBudget=createRequestBudget(120, 60_000)) {
  const pending=new Map<string,Promise<RelayEntry>>();
  return async(request:Request):Promise<Response>=>{
  let existing:RelayEntry|undefined;
  try {
  const q=normalizeUsgsRequest(request), ttl=q.collection==='latest-continuous'?600:86400;
+ const requestedSite=q.params.get('monitoring_location_id');
+ if(requestedSite) {
+  const approved=await resolveUsgsSite(store, requestedSite, usgsDiscoveryCell(q.bbox), now());
+  if(!approved) {
+   if(!budget.take(request, now())) throw new UsgsError('RATE_LIMIT',429,'Request budget exceeded');
+   throw new UsgsError('SITE_NOT_ALLOWED',403,'USGS site was not discovered for this area');
+  }
+  q.params.set('monitoring_location_id', approved);
+ }
  try {existing=await store.get(q.key);} catch {throw new UsgsError('CACHE_UNAVAILABLE',503,'USGS cache is unavailable');}
  const respond=(entry:RelayEntry, stale:boolean, hit:boolean, error?:UsgsError)=>Response.json({...JSON.parse(entry.text),cache:{scope:store.scope,hit,stale,ttlSeconds:ttl},...(error?{warning:{code:error.code,message:error.message}}:{})},{headers:{'Cache-Control':'no-store','X-USGS-Cache-Scope':store.scope}});
  if(existing && existing.expires>now()) return respond(existing,false,true);
+ if(!budget.take(request, now())) throw new UsgsError('RATE_LIMIT',429,'Request budget exceeded');
  try {
  let job=pending.get(q.key);
  if(!job) {
@@ -57,6 +69,7 @@ export function createUsgsProxy(store: RelayStore, fetcher: typeof fetch=fetch, 
  }
  }
  const body={collection:q.collection,features,partial,fetchedAt:new Date(now()).toISOString(),attribution:'USGS Water Data',source:`${ORIGIN}/ogcapi/v0/collections/${q.collection}`};
+ if(q.collection==='monitoring-locations') await rememberUsgsSites(store, usgsDiscoveryCell(q.bbox), features, now()+ttl*1000);
  const entry:RelayEntry={text:JSON.stringify(body),status:200,headers:[['Content-Type','application/json']],expires:now()+ttl*1000};
  try {await store.set(q.key,entry);}catch {throw new UsgsError('CACHE_UNAVAILABLE',503,'USGS cache is unavailable');}
  return entry;

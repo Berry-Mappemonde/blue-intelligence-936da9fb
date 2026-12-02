@@ -246,7 +246,7 @@ export async function collectPlaceLedger(place: Place, preset: string, month: nu
     const id = record(site)?.["id"];
     if (typeof id !== "string" || !/^[A-Za-z0-9]{4}$/.test(id)) continue;
     try {
-      const response = await fetcher(`/api/gnss-relay?site=${id}`, requestInit(signal));
+      const response = await fetcher(`/api/gnss-relay?${new URLSearchParams({ site: id, lat: String(place.lat), lon: String(place.lon) })}`, requestInit(signal));
       if (response.ok) positions.push(await response.json());
     } catch { /* this site has no position series */ }
   }
