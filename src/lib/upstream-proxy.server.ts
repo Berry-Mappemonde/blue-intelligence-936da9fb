@@ -67,7 +67,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
         const data = selectMarinas(marinaIndex || [], params);
         return request.method === "HEAD" ? new Response(null, { headers: { "Content-Type": "application/json" } }) : Response.json(data);
       }
-      const ttl = normalized.climatology ? CLIMATOLOGY_TTL_SECONDS : 60;
+      const ttl = normalized.climatology || normalized.depth ? CLIMATOLOGY_TTL_SECONDS : 60;
       const existing = cache.get(normalized.key);
       let entry: Entry;
       const hit = existing && existing.expires > now();
@@ -82,6 +82,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
             let data: unknown; try { data = JSON.parse(text); } catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Blue Intelligence returned invalid JSON"); }
             if (data == null || typeof data !== "object" || ("error" in data && data.error)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Blue Intelligence returned an invalid data result");
             if (normalized.climatology && !("features" in data) && !("kind" in data && data.kind === "climatology") && !("count" in data)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid climatology result");
+            if (normalized.depth && !("depth_m" in data && "on_land" in data && typeof data.on_land === "boolean")) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid depth result");
             const result: Entry = { text, status: response.status, headers: [["Content-Type", "application/json"]], expires: now() + ttl * 1000 };
             if (cache.size >= 100) cache.delete(cache.keys().next().value || "");
             cache.set(normalized.key, result);

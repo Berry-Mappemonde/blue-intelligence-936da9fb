@@ -1,8 +1,9 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 // Per-project donate buttons were removed; membership happens via the HelloAsso
 // CTA in the header (Berry-Mappemonde association).
-export default function ProjectList({ t, projects, funderFilter, searchQuery, categoryFilter, onFlyTo }) {
+export default function ProjectList({ t, projects, funderFilter, searchQuery, categoryFilter, onFlyTo, state = { status: "ready" }, onRetry }) {
   const q = (searchQuery || "").toLowerCase();
   const features = (projects.features || []).filter(
     (f) => (funderFilter === "All" || (f.properties.funder || "").includes(funderFilter)) &&
@@ -11,12 +12,24 @@ export default function ProjectList({ t, projects, funderFilter, searchQuery, ca
   );
 
   return (
-    <section className="py-3" data-testid="project-list">
+    <section className="py-3" data-testid="project-list" aria-busy={state.status === "loading"}>
       <p className="flex items-baseline justify-between gap-3 px-4 mb-2 text-[12px] leading-4 font-medium text-m-fg2">
         {t("projectList")} <span className="text-m-fg3 m-num text-right">{features.length}</span>
       </p>
-      {features.length === 0 && (
-        <p className="px-4 py-3 text-[13px] leading-[18px] text-m-fg3">{t("noProjects")}</p>
+      {state.status === "loading" && features.length === 0 && (
+        <div className="px-4 py-3" role="status" data-testid="projects-loading">
+          <p className="flex items-center gap-2 text-[13px] leading-[18px] text-m-fg2"><Loader2 size={14} className="animate-spin" aria-hidden="true" />{t("projectsLoading")}</p>
+          {[0, 1, 2, 3].map((i) => <div key={i} aria-hidden="true" className="mt-3 h-9 rounded-md bg-m-raised animate-pulse" />)}
+        </div>
+      )}
+      {state.status === "error" && (
+        <div className="px-4 py-3" role="alert" data-testid="projects-error">
+          <p className="text-[13px] leading-[18px] text-m-fg">{t("projectsError")} <span className="text-m-fg2 m-num">({state.error || "UNKNOWN"})</span></p>
+          <Button variant="outline" className="mt-2 min-h-11" onClick={onRetry} data-testid="projects-retry">{t("retry")}</Button>
+        </div>
+      )}
+      {state.status === "ready" && features.length === 0 && (
+        <p className="px-4 py-3 text-[13px] leading-[18px] text-m-fg3" data-testid="projects-empty">{t("noProjects")}</p>
       )}
       <div className="divide-y divide-m-line-soft">
         {features.slice(0, 100).map((f) => (

@@ -13,7 +13,7 @@ const published = new Set([
   "/api/funders", "/api/categories", "/api/projects", "/api/marinas",
   "/api/anchorages", "/api/capitaineries", "/api/science", "/api/science/count",
   "/api/poe/zones", "/api/poe/zones/geojson", "/api/poe/ports", "/api/amp", "/api/route",
-  "/api/noaa/aids", "/api/climatology/meta", "/api/climatology/point",
+  "/api/noaa/aids", "/api/depth", "/api/climatology/meta", "/api/climatology/point",
   "/api/climatology/crossings", "/api/climatology/wind.geojson",
   "/api/climatology/wave.geojson", "/api/climatology/current.geojson",
   "/api/climatology/cyclones.geojson", "/tiles/bi-overlay/current.pmtiles",
@@ -66,7 +66,8 @@ export function normalizeRelayRequest(request: Request) {
     allowed = ["month", "product", "version", "stat", "spacing_deg"];
     if (path.endsWith("/point")) allowed.push("lat", "lon");
     if (path.endsWith("/crossings")) allowed.push("lat1", "lon1", "lat2", "lon2");
-  } else if (path === "/api/marinas") allowed = ["bbox", "limit", "q"];
+  } else if (path === "/api/depth") allowed = ["lat", "lon"];
+  else if (path === "/api/marinas") allowed = ["bbox", "limit", "q"];
   else if (path === "/api/amp" || path === "/api/noaa/aids") allowed = ["bbox"];
   else if (path === "/api/projects" || path === "/api/funders") allowed = ["visible"];
   for (const key of params.keys()) {
@@ -99,7 +100,15 @@ export function normalizeRelayRequest(request: Request) {
       params.set(key, String(roundQuarterDegree(value)));
     }
   }
+  const depth = path === "/api/depth";
+  if (depth) {
+    // Depth keeps the upstream's own 4-decimal precision: quarter-degree
+    // rounding would sample a different seabed point.
+    const lat = numberParam(params, "lat", -90, 90), lon = numberParam(params, "lon", -180, 180);
+    if (lat == null || lon == null) throw new RelayError("INVALID_INPUT", 400, "lat and lon required");
+    params.set("lat", String(Number(lat.toFixed(4)))); params.set("lon", String(Number(lon.toFixed(4))));
+  }
   params.sort();
-  return { path, params, requested, sampled, climatology: path.startsWith("/api/climatology/"),
+  return { path, params, requested, sampled, depth, climatology: path.startsWith("/api/climatology/"),
     key: `${RELAY_VERSION}:${path}?${params.toString()}` };
 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api, { verifyZonePoe } from "./api";
+import { readStoredLang } from "./lib/initialLang";
+import { projectsErrorCode } from "./lib/projectsState";
 import { Button } from "@/components/ui/button";
 import { SlidersHorizontal, X } from "lucide-react";
 import { makeT } from "./i18n";
@@ -72,13 +74,7 @@ const readInitialMode = () => {
   return "projects";
 };
 
-const readInitialLang = () => {
-  try {
-    const v = localStorage.getItem("bi.lang");
-    if (v === "fr" || v === "en") return v;
-  } catch (_) { /* disabled */ }
-  return "en";
-};
+const readInitialLang = () => readStoredLang();
 
 const readInitialBasemap = () => {
   try {
@@ -111,6 +107,8 @@ export default function App() {
   const [status, setStatus] = useState(null);
   const [projects, setProjects] = useState({ type: "FeatureCollection", features: [] });
   const [funders, setFunders] = useState({ total: 0, funders: [] });
+  // "loading" until the first successful response; "error" keeps the typed code.
+  const [projectsState, setProjectsState] = useState({ status: "loading", error: null });
   const [funderFilter, setFunderFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [basemap, setBasemapRaw] = useState(readInitialBasemap);
@@ -259,6 +257,7 @@ export default function App() {
   const fetchStatus = useCallback(async () => {}, []);
 
   const fetchProjects = useCallback(async (force = false) => {
+    setProjectsState((prev) => (prev.status === "ready" ? prev : { status: "loading", error: null }));
     try {
       if (showReviewRef.current) {
         const f = await api.get("/funders", { params: { visible: true } });
@@ -266,6 +265,7 @@ export default function App() {
         const p = await api.get("/projects", { params: { visible: true } });
         setProjects(p.data);
         lastTotalRef.current = -1;
+        setProjectsState({ status: "ready", error: null });
         return;
       }
       const run = mapRunsRef.current.projects;
@@ -280,6 +280,7 @@ export default function App() {
           const points = latLngsFromFc(p.data);
           if (points.length) setFitRunBounds({ ts: Date.now(), points });
         }
+        setProjectsState({ status: "ready", error: null });
         return;
       }
       const f = await api.get("/funders");
@@ -289,7 +290,10 @@ export default function App() {
         setProjects(p.data);
         lastTotalRef.current = f.data.total;
       }
-    } catch (e) { /* transient */ }
+      setProjectsState({ status: "ready", error: null });
+    } catch (e) {
+      setProjectsState({ status: "error", error: projectsErrorCode(e) });
+    }
   }, []);
 
   const fetchSettings = useCallback(async () => {}, []);
@@ -815,6 +819,8 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
         {view !== "review" && mode === "projects" && (
           <SwarmPanel
             t={t} lang={lang} projects={projects} funders={funders}
+            projectsState={projectsState} onRetryProjects={() => fetchProjects(true)}
+            projectsRun={mapRuns.projects || null}
             funderFilter={funderFilter} setFunderFilter={setFunderFilter}
             searchQuery={searchQuery} setSearchQuery={setSearchQuery}
             categories={categories} categoryFilter={categoryFilter} setCategoryFilter={setCategoryFilter}

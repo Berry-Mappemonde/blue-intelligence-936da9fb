@@ -12,7 +12,9 @@ const LEGEND_PLACEHOLDER_ROWS = 9;
  * The clickable legend doubles as the category filter (the redundant
  * dropdown was removed).
  */
-export default function SwarmPanel({ t, lang, projects, funders, funderFilter, setFunderFilter, searchQuery, setSearchQuery, categories, categoryFilter, setCategoryFilter, onReport, onFlyTo }) {
+export default function SwarmPanel({ t, lang, projects, funders, funderFilter, setFunderFilter, searchQuery, setSearchQuery, categories, categoryFilter, setCategoryFilter, onReport, onFlyTo, projectsState = { status: "ready" }, onRetryProjects, projectsRun = null }) {
+  const displayed = (projects?.features || []).length;
+  const total = Number(funders?.total) || 0;
   const legendCats = (categories || []).filter((c) => c.count > 0);
 
   return (
@@ -23,9 +25,16 @@ export default function SwarmPanel({ t, lang, projects, funders, funderFilter, s
           <div className="flex items-baseline justify-between gap-3 mb-3">
             <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeProjects")}</h2>
             <span className="shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num" data-testid="projects-count">
-              {funders.total} {t("projects")}
+              {projectsState.status === "ready" ? `${displayed} ${t("projects")}` : "—"}
             </span>
           </div>
+          {projectsState.status === "ready" && total > 0 && total !== displayed && (
+            <p className="-mt-2 mb-3 text-[12px] leading-4 text-m-fg2" data-testid="projects-dataset-note">
+              {projectsRun
+                ? t("projectsDatasetRun").replace("{run}", projectsRun.label || projectsRun.id).replace("{total}", String(total))
+                : t("projectsDatasetAll").replace("{total}", String(total))}
+            </p>
+          )}
           <div className="relative">
             <Search size={14} strokeWidth={1.75} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none" aria-hidden="true" />
             <input
@@ -71,7 +80,7 @@ export default function SwarmPanel({ t, lang, projects, funders, funderFilter, s
           </div>
         </Legend>
 
-        <ProjectList t={t} projects={projects} funderFilter={funderFilter} searchQuery={searchQuery} categoryFilter={categoryFilter} onFlyTo={onFlyTo} />
+        <ProjectList t={t} projects={projects} state={projectsState} onRetry={onRetryProjects} funderFilter={funderFilter} searchQuery={searchQuery} categoryFilter={categoryFilter} onFlyTo={onFlyTo} />
       </div>
 
       {/* Action de pied — signaler un projet manquant */}

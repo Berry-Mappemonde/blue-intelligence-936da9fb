@@ -37,3 +37,4 @@ use the editor.
 - Climatology caching is process-local with request coalescing in this draft; durable Cloud caching remains a release gate because draft work cannot enable Cloud or change schema.
 - Marina reads return a projected viewport/search snapshot of at most 250 features; cold source reads still download the full collection because the upstream offers no bounding query.
 - Page identity uses src/lib/site-config.ts; regenerate existing static sitemap/robots with scripts/generate-site-files.ts when changing the production origin.
+- /api/depth is relayed GET-only with lat/lon kept at 4 decimals (never 0.25° rounding, which would sample the wrong seabed) and a 30-day cache; depth shows only when upstream returns on_land=false.

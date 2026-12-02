@@ -16,6 +16,7 @@ export function depthRowHtml(lat, lon, t) {
   return `<div class="bi-depth-row" data-testid="popup-depth" data-lat="${Number(lat)}" data-lon="${Number(lon)}" style="font-size:11px;margin-top:6px;">
     <span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("marinasApproachDepth"))}</span>
     <span class="bi-depth-value" style="color:#94a3b8;"> …</span>
+    <span style="display:block;color:#64748b;font-size:10px;">${esc(t("marinasDepthCaveat"))}</span>
   </div>`;
 }
 
@@ -42,12 +43,13 @@ async function fillDepthRow(row, tRef) {
   const key = `${lon.toFixed(4)}:${lat.toFixed(4)}`;
   const apply = (data) => {
     const t = tRef && tRef.current ? tRef.current : (k) => k;
-    if (!data || data.depth_m == null) {
+    // Only show a depth when the upstream explicitly says the point is at sea.
+    if (!data || data.on_land !== false || data.depth_m == null || !Number.isFinite(Number(data.depth_m))) {
       valueEl.textContent = " —";
       return;
     }
     const n = Number(data.depth_m);
-    if (data.on_land || n < 0.3) {
+    if (n < 0.3) {
       valueEl.textContent = ` ${t("marinasApproachDry")} · EMODnet`;
     } else {
       valueEl.textContent = ` ≈ ${n.toFixed(1)} m · EMODnet`;

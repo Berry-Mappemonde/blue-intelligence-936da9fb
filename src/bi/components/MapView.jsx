@@ -12,6 +12,7 @@ import useCapitaineriesLayer from "./map/useCapitaineriesLayer";
 import useFormalitiesLayers from "./map/useFormalitiesLayers";
 import useMarinasLayer from "./map/useMarinasLayer";
 import useMarinaViewport from "./map/useMarinaViewport";
+import { attachDepthOnPopup } from "./map/depthRow";
 import useNauticalBasemap from "./map/useNauticalBasemap";
 import useProjectsLayer from "./map/useProjectsLayer";
 import useRouteLayer from "./map/useRouteLayer";
@@ -269,6 +270,7 @@ export default function MapView({
         fn();
       }
     });
+    attachDepthOnPopup(map, tRef);
     mapObj.current = map;
     clusterRef.current = cluster;
     if (typeof window !== "undefined") {
