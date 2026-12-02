@@ -10,5 +10,7 @@
 - [x] Step 1: dedicated site metadata and desktop/phone verification.
 - [ ] Persistent Cloud cache/storage — blocked: Cloud must be enabled in main project chat, not this draft.
 - [ ] Durable marina snapshot — blocked on Cloud storage in main; cold relay still reads the full public source collection.
-- Steps 2–11 are deliberately out of scope until separately requested.
+- [ ] Step 2: Place model, presets/deep links, light versioned snapshots, place card, EN/FR, tests and one desktop/phone check — paused at the user's STOP gate: enable Cloud and provision durable snapshot/cache storage from the main project chat first; this draft cannot enable Cloud or change schema.
+- Step 2: do not restore manual downloads; preserve EMODnet depth, hidden-by-default legend and organization sorting.
+- Steps 3–11 remain out of scope; do not start Step 3.
 - [ ] Publish and configure MATLAB repository link — blocked on end-to-end verification and public repository destination.
