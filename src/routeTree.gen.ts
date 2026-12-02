@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthscope-stations'
+import { Route as ApiGnssRelayRouteImport } from './routes/api/gnss-relay'
 import { Route as ApiUsgsProxyRouteImport } from './routes/api/usgs-proxy'
+import { Route as ApiUsgsQuakesRouteImport } from './routes/api/usgs-quakes'
 import { Route as TilesSplatRouteImport } from './routes/tiles/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -24,9 +27,24 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEarthscopeStationsRoute = ApiEarthscopeStationsRouteImport.update({
+  id: '/api/earthscope-stations',
+  path: '/api/earthscope-stations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGnssRelayRoute = ApiGnssRelayRouteImport.update({
+  id: '/api/gnss-relay',
+  path: '/api/gnss-relay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUsgsProxyRoute = ApiUsgsProxyRouteImport.update({
   id: '/api/usgs-proxy',
   path: '/api/usgs-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUsgsQuakesRoute = ApiUsgsQuakesRouteImport.update({
+  id: '/api/usgs-quakes',
+  path: '/api/usgs-quakes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TilesSplatRoute = TilesSplatRouteImport.update({
@@ -38,34 +56,68 @@ const TilesSplatRoute = TilesSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
+  '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
+  '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
   '/tiles/$': typeof TilesSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
+  '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
+  '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
   '/tiles/$': typeof TilesSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
+  '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
+  '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
   '/tiles/$': typeof TilesSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/$' | '/api/usgs-proxy' | '/tiles/$'
+  fullPaths:
+    | '/'
+    | '/api/$'
+    | '/api/earthscope-stations'
+    | '/api/gnss-relay'
+    | '/api/usgs-proxy'
+    | '/api/usgs-quakes'
+    | '/tiles/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$' | '/api/usgs-proxy' | '/tiles/$'
-  id: '__root__' | '/' | '/api/$' | '/api/usgs-proxy' | '/tiles/$'
+  to:
+    | '/'
+    | '/api/$'
+    | '/api/earthscope-stations'
+    | '/api/gnss-relay'
+    | '/api/usgs-proxy'
+    | '/api/usgs-quakes'
+    | '/tiles/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/$'
+    | '/api/earthscope-stations'
+    | '/api/gnss-relay'
+    | '/api/usgs-proxy'
+    | '/api/usgs-quakes'
+    | '/tiles/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  ApiEarthscopeStationsRoute: typeof ApiEarthscopeStationsRoute
+  ApiGnssRelayRoute: typeof ApiGnssRelayRoute
   ApiUsgsProxyRoute: typeof ApiUsgsProxyRoute
+  ApiUsgsQuakesRoute: typeof ApiUsgsQuakesRoute
   TilesSplatRoute: typeof TilesSplatRoute
 }
 
@@ -85,11 +137,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/earthscope-stations': {
+      id: '/api/earthscope-stations'
+      path: '/api/earthscope-stations'
+      fullPath: '/api/earthscope-stations'
+      preLoaderRoute: typeof ApiEarthscopeStationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/gnss-relay': {
+      id: '/api/gnss-relay'
+      path: '/api/gnss-relay'
+      fullPath: '/api/gnss-relay'
+      preLoaderRoute: typeof ApiGnssRelayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/usgs-proxy': {
       id: '/api/usgs-proxy'
       path: '/api/usgs-proxy'
       fullPath: '/api/usgs-proxy'
       preLoaderRoute: typeof ApiUsgsProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/usgs-quakes': {
+      id: '/api/usgs-quakes'
+      path: '/api/usgs-quakes'
+      fullPath: '/api/usgs-quakes'
+      preLoaderRoute: typeof ApiUsgsQuakesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tiles/$': {
@@ -105,7 +178,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiSplatRoute: ApiSplatRoute,
+  ApiEarthscopeStationsRoute: ApiEarthscopeStationsRoute,
+  ApiGnssRelayRoute: ApiGnssRelayRoute,
   ApiUsgsProxyRoute: ApiUsgsProxyRoute,
+  ApiUsgsQuakesRoute: ApiUsgsQuakesRoute,
   TilesSplatRoute: TilesSplatRoute,
 }
 export const routeTree = rootRouteImport
