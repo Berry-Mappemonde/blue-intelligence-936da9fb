@@ -82,6 +82,6 @@ export default function SciX({ place, preset, lang, title }) {
       </li>;
     })}</ul>}
     <a href={result.searchUrl || fallback} target="_blank" rel="noreferrer" data-testid="scix-search" className="text-xs text-m-accent-fg inline-flex items-center">{s.search}<ExternalLink className="size-3 ml-0.5" /></a>
-    {result.data?.fetchedAt && <p className="text-[11px] text-m-fg3 break-words">{s.fetched}: {result.data.fetchedAt} UTC · <a href={result.data.source} target="_blank" rel="noreferrer" className="text-m-accent-fg">{s.source}</a> · {result.data.attribution}</p>}
+    {result.data?.fetchedAt && <p className="text-[11px] text-m-fg3 break-words">{s.fetched}: {result.data.fetchedAt} UTC · <a href="https://scixplorer.org" target="_blank" rel="noreferrer" className="text-m-accent-fg" data-testid="scix-source">{s.source}</a> · {result.data.attribution}</p>}
   </section>;
 }

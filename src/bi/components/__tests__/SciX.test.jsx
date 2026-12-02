@@ -23,6 +23,7 @@ it('renders at most the returned papers with SciX and DOI links', async () => {
   expect(view.getByTestId('place-section-papers').dataset.outcome).toBe('ok');
   expect(String(fetcher.mock.calls[0][0]).startsWith('/api/scix?')).toBe(true);
   expect(String(fetcher.mock.calls[0][0])).not.toContain('adsabs');
+  expect(view.getByTestId('scix-source').getAttribute('href')).toBe('https://scixplorer.org');
 });
 
 it('keeps an empty match distinct from a missing token and a rate limit', async () => {

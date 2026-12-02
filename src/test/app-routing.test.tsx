@@ -14,4 +14,13 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches the public pages and keeps the AI brief route off the catch-all", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    for (const path of ["/about", "/methods", "/data-licences", "/ai-disclosure"]) {
+      expect(router.matchRoutes(path).at(-1)?.routeId).toBe(path);
+    }
+    expect(router.matchRoutes("/api/ai-brief").at(-1)?.routeId).toBe("/api/ai-brief");
+    expect(router.matchRoutes("/api/ai-brief").at(-1)?.routeId).not.toBe("/api/$");
+  });
 });

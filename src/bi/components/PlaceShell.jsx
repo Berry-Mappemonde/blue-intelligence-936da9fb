@@ -9,6 +9,7 @@ import SeismicGeodesy from "./SeismicGeodesy";
 import FloodNet from "./FloodNet";
 import HydroShare from "./HydroShare";
 import SciX from "./SciX";
+import PlaceExports from "./PlaceExports";
 
 export const PLACE_STRINGS = {
   en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month" },
@@ -83,6 +84,7 @@ export default function PlaceCard({ place, preset, lang, t, onClose, month, onMo
         <p className="text-xs text-m-fg2 mt-3">{t("climoDisclaimer")}</p>
       </section>
       <div className="divide-y divide-m-line border-y border-m-line"><UsgsWater place={place} lang={lang} /><SeismicGeodesy place={place} lang={lang} title={s.seismic} /><FloodNet place={place} preset={preset} lang={lang} title={s.floods} /><HydroShare place={place} preset={preset} lang={lang} /><SciX place={place} preset={preset} lang={lang} title={s.papers} /></div>
+      <PlaceExports place={place} preset={preset} lang={lang} month={month} />
     </div>
     <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>
   </aside>;

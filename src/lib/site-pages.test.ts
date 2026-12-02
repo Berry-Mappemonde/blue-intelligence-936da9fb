@@ -1,0 +1,122 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { Route as IndexRoute } from "@/routes/index";
+import { Route as RootRoute } from "@/routes/__root";
+import { SITE_ORIGIN } from "./site-config";
+import { robotsTxt, sitemapXml } from "./site-files";
+import { AI_BRIEF_MODEL_ID } from "./ai-brief";
+import { FULL_CATALOGUE_COUNT, PUBLIC_PATHS, infoHead, pagePlainText, type PageId } from "./site-pages";
+
+const PAGES: PageId[] = ["about", "methods", "data-licences", "ai-disclosure"];
+const APEX = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])/i;
+
+function hostsOf(text: string): string[] {
+  return [...text.matchAll(/https?:\/\/[^\s"'<>]+/g)].map((match) => new URL(match[0].replace(/[),.;]+$/g, "")).hostname.toLowerCase());
+}
+function assertOwnDomain(text: string) {
+  const hosts = hostsOf(text);
+  expect(hosts.length).toBeGreaterThan(0);
+  expect(hosts).not.toContain("blueintelligence.online");
+  expect(hosts).not.toContain("www.blueintelligence.online");
+  expect(text).not.toMatch(APEX);
+}
+
+describe("public pages and own-domain metadata", () => {
+  it("gives each page a distinct English title on the production origin", () => {
+    const titles = PAGES.map((page) => {
+      const head = infoHead(page);
+      const blob = JSON.stringify(head);
+      assertOwnDomain(blob);
+      expect(blob).toContain(`${SITE_ORIGIN}/${page}`);
+      expect(blob).toContain("en_US");
+      expect(blob).toContain("summary_large_image");
+      const title = pagePlainText(page, "en").split("\n")[0] ?? "";
+      expect(blob).toContain(title);
+      expect(title).toContain("Blue Intelligence");
+      return title;
+    });
+    expect(new Set(titles).size).toBe(PAGES.length);
+    const preview = JSON.stringify(infoHead("methods", "https://preview.lovable.app"));
+    expect(hostsOf(preview)).toContain("preview.lovable.app");
+    expect(hostsOf(preview)).not.toContain("blueintelligence.online");
+  });
+
+  it("states the audited methods, licences and disclosure", () => {
+    const about = pagePlainText("about", "en");
+    expect(about).toContain("Clément Filisetti");
+    expect(about).toContain("Association Berry-Mappemonde");
+    expect(about).toContain("clementfilisetti@berrymappemonde.org");
+    expect(about).toContain("No external funding.");
+    expect(about).toContain("MIT open-source licence");
+    expect(about).toContain("Blue Intelligence is built with Lovable.");
+    expect(about).toContain(AI_BRIEF_MODEL_ID);
+    expect(pagePlainText("about", "fr")).toContain("No external funding.");
+
+    const methods = pagePlainText("methods", "en");
+    expect(methods).toContain("0.25");
+    expect(methods).toContain("2592000");
+    expect(methods).toContain("30 days");
+    expect(methods).toContain("/api/depth");
+    expect(methods).toContain("4 decimal");
+    expect(methods).toContain("600");
+    expect(methods).toContain("86400");
+    expect(methods).toContain("7 days");
+    expect(methods).toContain("0.0283168");
+    expect(methods).toContain("0.3048");
+    expect(methods).toContain("NAM14");
+    expect(methods).toContain("cwu");
+    expect(methods).toContain("no seasonal model");
+    expect(methods).toContain("FDSN station metadata is not a source of GNSS positions");
+    expect(methods).toContain("wind 1994–2020, waves 1993–2019, currents 1993–2016");
+    expect(methods).toContain("reliable mainly in Europe");
+    expect(methods).toContain(`4,463 (${FULL_CATALOGUE_COUNT})`);
+    expect(pagePlainText("methods", "fr")).toContain(String(FULL_CATALOGUE_COUNT));
+
+    const data = pagePlainText("data-licences", "en");
+    expect(data).toContain("public domain");
+    expect(data).toContain("Generated using E.U. Copernicus Marine Service Information");
+    expect(data).toContain("IBTrACS v04r01, NOAA NCEI");
+    expect(data).toContain("EarthScope");
+    expect(data).toContain("FloodNet / NYC community sensors");
+    expect(data).toContain("CARE");
+    expect(data).toContain("CUAHSI HydroShare");
+    expect(data).toContain("DOI");
+    expect(data).toContain("SciX / NASA ADS");
+    expect(data).toContain("ADS_API_TOKEN");
+    expect(data).toContain("EMODnet");
+    expect(data).toContain("/api/depth");
+    expect(data).toContain("reliable mainly in Europe");
+
+    const ai = pagePlainText("ai-disclosure", "en");
+    expect(ai).toContain(AI_BRIEF_MODEL_ID);
+    expect(ai).toContain("never sends the name latest");
+    expect(ai).toContain("https://ai.gateway.lovable.dev/v1/chat/completions");
+    expect(ai).toContain("LOVABLE_API_KEY");
+    expect(ai).toContain("800");
+    expect(ai).toContain("not peer-reviewed");
+    expect(ai).toContain("English bias");
+    expect(ai).toContain("Unit conversion risk");
+    expect(ai).not.toMatch(APEX);
+  });
+
+  it("publishes sitemap and robots from the single production origin", () => {
+    expect(readFileSync("public/sitemap.xml", "utf8")).toBe(sitemapXml());
+    expect(readFileSync("public/robots.txt", "utf8")).toBe(robotsTxt());
+    const sitemap = sitemapXml();
+    const robots = robotsTxt();
+    assertOwnDomain(`${sitemap}\n${robots}`);
+    for (const path of PUBLIC_PATHS) expect(sitemap).toContain(`<loc>${SITE_ORIGIN}${path}</loc>`);
+    expect(robots).toContain(`${SITE_ORIGIN}/sitemap.xml`);
+    const rootHead = RootRoute.options.head?.({} as never) as { meta?: { property?: string; content?: string }[]; scripts?: { type?: string; children?: string }[] } | undefined;
+    const homeHead = IndexRoute.options.head?.({} as never);
+    const root = JSON.stringify(rootHead);
+    const home = JSON.stringify(homeHead);
+    assertOwnDomain(`${root}\n${home}`);
+    const graph = JSON.parse(rootHead?.scripts?.find((script) => script.type === "application/ld+json")?.children ?? "{}") as { "@graph": { "@type": string; url?: string; inLanguage?: string }[] };
+    const app = graph["@graph"].find((node) => node["@type"] === "WebApplication");
+    expect(app?.url).toBe(`${SITE_ORIGIN}/`);
+    expect(app?.inLanguage).toBe("en");
+    expect(rootHead?.meta?.some((item) => item.property === "og:locale" && item.content === "en_US")).toBe(true);
+    expect(home).toContain(`${SITE_ORIGIN}/`);
+  });
+});

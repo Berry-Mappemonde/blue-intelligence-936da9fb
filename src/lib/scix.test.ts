@@ -186,11 +186,12 @@ describe("SciX relay", () => {
         !path.includes(".test.") &&
         !path.includes("__tests__"),
     );
-    const leaked = client.filter((path) =>
-      /ADS_API_TOKEN|api\.adsabs\.harvard\.edu|api\.scixplorer\.org/.test(
-        readFileSync(path, "utf8"),
-      ),
-    );
+    const leaked = client.filter((path) => {
+      const text = readFileSync(path, "utf8");
+      if (/api\.adsabs\.harvard\.edu|api\.scixplorer\.org/.test(text)) return true;
+      if (path === "src/lib/site-pages.ts") return /ADS_API_TOKEN\s*[:=]\s*["'][^"']+["']/.test(text);
+      return text.includes("ADS_API_TOKEN");
+    });
     expect(leaked).toEqual([]);
     expect(readFileSync("src/bi/components/SciX.jsx", "utf8")).toContain("/api/scix?");
     expect(readFileSync("src/routes/api/scix.ts", "utf8")).toContain("await import");
