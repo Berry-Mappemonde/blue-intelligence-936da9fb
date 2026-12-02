@@ -222,6 +222,18 @@ describe("ten-location release gate", () => {
     expect(shown.view.getByTestId("place-depth").textContent).toContain("EMODnet");
   });
 
+  it("labels EMODnet depth outside Europe in English and French", async () => {
+    const pier = place({ id: "pier-25", type: "marina", name: "Pier 25 Marina", lat: 40.72, lon: -74.01 });
+    const outside = { available: false, reason: "outside_europe_coverage", depth_m: null };
+    const english = await renderPlace({ ...emptyPartners(), place: pier, preset: "world", depth: outside });
+    expect(english.view.getByTestId("place-depth").textContent).toContain("Outside EMODnet Europe coverage");
+    expect(english.view.getByTestId("place-depth").textContent).not.toMatch(/Unavailable/);
+    cleanup();
+    const french = await renderPlace({ ...emptyPartners(), place: pier, preset: "world", lang: "fr", depth: outside });
+    expect(french.view.getByTestId("place-depth").textContent).toContain("Hors couverture EMODnet Europe");
+    expect(french.view.getByTestId("place-depth").textContent).not.toMatch(/Indisponible/);
+  });
+
   it("7. an earthquake area lists USGS events from the relay", async () => {
     const where = place({ id: "mona", name: "Mona Passage", lat: 19, lon: -67 });
     const { view, calls } = await renderPlace({

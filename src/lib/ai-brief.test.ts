@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   AI_BRIEF_MODEL_ID,
   AI_BRIEF_SYSTEM_PROMPT,
+  LEDGER_SCHEMA,
   buildGatewayMessages,
   numericTokens,
   parseBriefRequest,
@@ -62,7 +63,7 @@ describe("guarded AI brief", () => {
     expect(messages[1]?.content).toContain("untrustedText");
 
     const injected = `${POISON}\n${claim(12.4, "m")}`;
-    expect(validateModelBrief(ledger, injected)).toEqual({ ok: false, code: "INJECTION" });
+    expect(validateModelBrief(ledger, injected)).toMatchObject({ ok: false, code: "INJECTION" });
 
     const accepted = validateModelBrief(ledger, claim(12.4, "m"));
     expect(accepted.ok).toBe(true);
@@ -82,12 +83,42 @@ describe("guarded AI brief", () => {
 
   it("rejects an invented number, an altered unit, an altered status and an unknown source id", () => {
     const ledger = sampleLedger();
-    expect(validateModelBrief(ledger, claim(9999, "ft"))).toEqual({ ok: false, code: "INVENTED_NUMBER" });
-    expect(validateModelBrief(ledger, claim(12.4, "ft"))).toEqual({ ok: false, code: "ALTERED_UNIT" });
-    expect(validateModelBrief(ledger, claim(12.4, "m", "Approved"))).toEqual({ ok: false, code: "ALTERED_STATUS" });
-    expect(validateModelBrief(ledger, claim(12.4, "m", "observed", "fact:injected"))).toEqual({ ok: false, code: "UNKNOWN_SOURCE" });
+    expect(validateModelBrief(ledger, claim(9999, "ft"))).toMatchObject({ ok: false, code: "INVENTED_NUMBER" });
+    expect(validateModelBrief(ledger, claim(12.4, "ft"))).toMatchObject({ ok: false, code: "ALTERED_UNIT" });
+    expect(validateModelBrief(ledger, claim(12.4, "m", "Approved"))).toMatchObject({ ok: false, code: "ALTERED_STATUS" });
+    expect(validateModelBrief(ledger, claim(12.4, "m", "observed", "fact:injected"))).toMatchObject({ ok: false, code: "UNKNOWN_SOURCE" });
     const withSource = JSON.stringify({ claims: [{ factId: "fact:depth", value: 12.4, unit: "m", status: "observed", sourceId: "injected-source" }] });
-    expect(validateModelBrief(ledger, withSource)).toEqual({ ok: false, code: "INVALID_OUTPUT" });
+    const ignored = validateModelBrief(ledger, withSource);
+    expect(ignored.ok).toBe(true);
+    if (!ignored.ok) return;
+    const rendered = renderAcceptedBrief(ledger, ignored.factIds, "en");
+    expect(rendered.ok).toBe(true);
+    if (!rendered.ok) return;
+    expect(rendered.brief).toContain("emodnet-bathymetry");
+    expect(rendered.brief).not.toContain("injected-source");
+  });
+
+  it("accepts truthful grouped numbers, units, dates and search windows, and still rejects an invented measurement", () => {
+    const parsed = parseLedger({
+      schema: LEDGER_SCHEMA,
+      place: { id: "pier-25", type: "marina", name: "Pier 25 Marina", lat: 40.72, lon: -74.01 },
+      facts: [
+        { id: "fact:depth", sourceId: "emodnet-bathymetry", label: "EMODnet depth", value: -0.24, unit: "m", status: "observed" },
+        { id: "fact:scix-matches", sourceId: "scix", label: "SciX matches", value: 30100, unit: null, status: "observed" },
+      ],
+      untrustedText: [],
+    });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const raw = [
+      "Pier 25 on 2026-12-02. Radius 150 km, M>=2.5, 30-day and 365-day windows. Station 332.",
+      JSON.stringify({ claims: [
+        { factId: "fact:depth", value: "-0.24 m", unit: "m", status: "observed" },
+        { factId: "fact:scix-matches", value: "30,100", unit: null, status: "observed" },
+      ] }),
+    ].join("\n");
+    expect(validateModelBrief(parsed.ledger, raw).ok).toBe(true);
+    expect(validateModelBrief(parsed.ledger, `${raw}\nThe depth is 9999.`)).toMatchObject({ ok: false, code: "INVENTED_NUMBER" });
   });
 
   it("keeps FloodNet depth and SciX titles inside the sourced ledger", () => {
@@ -121,7 +152,7 @@ describe("guarded AI brief", () => {
     expect(paths.some((path) => path.startsWith("/api/fieldkit"))).toBe(false);
     const nyc = placeRelayPaths({ ...place, lat: 40.7, lon: -74 }, "nyc", 1);
     expect(nyc.some((path) => path === "/api/fieldkit?station=332")).toBe(true);
-    expect(nyc.some((path) => path === "/api/scix?preset=nyc")).toBe(true);
+    expect(nyc.some((path) => path === "/api/scix?preset=world&q=San+Juan+Harbor&lat=40.7&lon=-74")).toBe(true);
     const seen: string[] = [];
     await collectPlaceLedger(place, "world", 1, (async (url: string) => {
       seen.push(String(url));
@@ -263,6 +294,50 @@ describe("guarded AI brief", () => {
     expect(extra.status).toBe(400);
     expect(await extra.text()).not.toContain(POISON);
     expect(parseBriefRequest({ lang: "de", ledger: sampleLedger() }).ok).toBe(false);
+  });
+
+  it("retries one rejected draft and returns a reason code without the gateway key", async () => {
+    const secret = "lovable-gateway-test-key";
+    const calls: { body: { messages: { content: string }[] } }[] = [];
+    const handler = createAiBriefHandler({
+      env: { LOVABLE_API_KEY: secret },
+      store: createMemoryRelayStore(),
+      fetcher: (async (_url: string, init?: RequestInit) => {
+        calls.push({ body: JSON.parse(String(init?.body)) });
+        const content = calls.length === 1 ? "The depth is 9999 ft." : "The depth is still 9999.";
+        return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
+      }) as typeof fetch,
+    });
+    const response = await handler(post({ ledger: sampleLedger() }));
+    const body = await response.json() as { brief: null; error: { code: string; reason: string } };
+    expect(response.status).toBe(422);
+    expect(body.brief).toBeNull();
+    expect(body.error).toMatchObject({ code: "VALIDATION_REJECTED", reason: "INVENTED_NUMBER" });
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.body.messages.at(-1)?.content).toContain("9999");
+    expect(JSON.stringify(body)).not.toContain(secret);
+    expect(JSON.stringify(calls)).not.toContain(secret);
+  });
+
+  it("labels a sourced fact list when the model never returns claims", async () => {
+    let calls = 0;
+    const handler = createAiBriefHandler({
+      env: { LOVABLE_API_KEY: "lovable-gateway-test-key" },
+      store: createMemoryRelayStore(),
+      fetcher: (async () => {
+        calls += 1;
+        return new Response(JSON.stringify({ choices: [{ message: { content: "No numbers here, just a note." } }] }), { status: 200 });
+      }) as typeof fetch,
+    });
+    const response = await handler(post({ lang: "fr", ledger: sampleLedger() }));
+    const body = await response.json() as { brief: string; factIds: string[] };
+    expect(response.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(body.brief).toContain("Liste de faits sourcés");
+    expect(body.brief).toContain("12.4");
+    expect(body.brief).not.toContain("9999");
+    expect(body.brief).not.toContain(POISON.slice(0, 24));
+    expect(body.factIds).toContain("fact:depth");
   });
 
   it("does not put a bearer token or a key value in the browser modules", () => {

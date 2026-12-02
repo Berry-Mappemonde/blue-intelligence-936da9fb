@@ -31,6 +31,15 @@ const climateTile = /^\/api\/climatology\/(wind|wave|current|cyclones)\/tiles\/(
 
 export const roundQuarterDegree = (value: number) => Math.round(value * 4) / 4 || 0;
 
+/** EMODnet Bathymetry covers European seas, roughly 15°N–82°N and 36°W–43°E. */
+export const EMODNET_EUROPE = { latMin: 15, latMax: 82, lonMin: -36, lonMax: 43 } as const;
+
+export function emodnetEuropeCovers(lat: number, lon: number): boolean {
+  return Number.isFinite(lat) && Number.isFinite(lon)
+    && lat >= EMODNET_EUROPE.latMin && lat <= EMODNET_EUROPE.latMax
+    && lon >= EMODNET_EUROPE.lonMin && lon <= EMODNET_EUROPE.lonMax;
+}
+
 function numberParam(params: URLSearchParams, key: string, min: number, max: number, integer = false) {
   const raw = params.get(key);
   if (raw == null) return undefined;

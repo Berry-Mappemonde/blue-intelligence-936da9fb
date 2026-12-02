@@ -1,10 +1,12 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { createMemoryRelayStore } from "./relay-store";
-import { createSciXRelay, scixUpstreamUrl } from "./scix-relay.server";
+import { createSciXRelay, scixAdsUrl, scixUpstreamUrl } from "./scix-relay.server";
 import {
   SCIX_ROWS,
+  SCIX_SORT,
   SCIX_TTL_SECONDS,
+  buildScixAdsPlan,
   normalizeSciXRequest,
   parseSciX,
   scixAbsUrl,
@@ -59,6 +61,39 @@ describe("SciX parsing", () => {
     expect(parseSciX(ads([], 0))).toEqual({ numFound: 0, papers: [] });
     expect(() => parseSciX({ message: "nope" })).toThrow();
     expect(() => parseSciX(ads([{ title: "missing bibcode" }], 3))).toThrow();
+  });
+});
+
+function expectMarineQuery(query: string, place: string) {
+  expect(query).toContain("database:earthscience");
+  expect(query).toContain(place);
+  expect(query).toMatch(/marine|coastal|ocean/);
+  expect(query).not.toMatch(/database:(?:astronomy|physics|general)/);
+  expect(query).not.toContain("citation_count");
+}
+
+describe("SciX place queries", () => {
+  it("scopes Pier 25, La Rochelle and San Juan to earth and marine science", () => {
+    const pier = buildScixAdsPlan({ keyword: "Pier 25 Marina", lat: 40.72, lon: -74.01 });
+    const rochelle = buildScixAdsPlan({ keyword: "La Rochelle", lat: 46.16, lon: -1.15 });
+    const sanJuan = buildScixAdsPlan({ keyword: "San Juan Harbor", lat: 18.4655, lon: -66.1057 });
+    expect(pier.length).toBeGreaterThan(1);
+    expectMarineQuery(pier[0]!, "Pier 25 Marina");
+    expectMarineQuery(pier[1]!, "New York");
+    expect(pier[1]).toContain("New York Harbor");
+    expectMarineQuery(rochelle[0]!, "La Rochelle");
+    expectMarineQuery(rochelle[1]!, "Bay of Biscay");
+    expectMarineQuery(sanJuan[0]!, "San Juan Harbor");
+    expectMarineQuery(sanJuan[1]!, "Puerto Rico");
+    for (const query of [...pier, ...rochelle, ...sanJuan]) {
+      const url = new URL(scixAdsUrl(query));
+      expect(url.searchParams.get("sort")).toBe(SCIX_SORT);
+      expect(url.searchParams.get("q")).toBe(query);
+      expect(url.toString()).not.toContain("citation_count+desc");
+      expect(url.toString()).not.toContain("citation_count desc");
+    }
+    expect(new URL(scixUpstreamUrl("New York")).searchParams.get("sort")).toBe("score desc");
+    expect(buildScixAdsPlan({ keyword: "Brest", lat: 48.39, lon: -4.49 })).toHaveLength(1);
   });
 });
 
@@ -156,6 +191,32 @@ describe("SciX relay", () => {
     expect(scixUpstreamUrl("New York")).toContain(
       "https://api.adsabs.harvard.edu/v1/search/query?",
     );
+  });
+  it("widens a small marina to its coast and never sorts by citation count", async () => {
+    vi.stubEnv("ADS_API_TOKEN", TOKEN);
+    const urls: string[] = [];
+    const fetcher = vi.fn(async (url: string) => {
+      urls.push(String(url));
+      const params = new URL(String(url)).searchParams;
+      const q = params.get("q") ?? "";
+      expect(params.get("sort")).toBe("score desc");
+      expect(q).toContain("database:earthscience");
+      expect(q).toMatch(/marine|coastal|ocean/);
+      expect(q).not.toMatch(/database:(?:astronomy|physics)/);
+      if (q.includes("Pier 25")) return Response.json(ads([], 0));
+      expect(q).toContain("New York");
+      return Response.json(ads([paper("2020NatGe..13..123A")], 1));
+    });
+    const response = await createSciXRelay(createMemoryRelayStore(), fetcher as unknown as typeof fetch)(
+      request("/api/scix?preset=world&q=Pier%2025%20Marina&lat=40.72&lon=-74.01"),
+    );
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.outcome).toBe("ok");
+    expect(body.papers).toHaveLength(1);
+    expect(urls).toHaveLength(2);
+    expect(urls.join("\n")).not.toContain("citation_count+desc");
+    expect(urls.join("\n")).not.toContain("citation_count desc");
   });
   it("does not follow redirects", async () => {
     vi.stubEnv("ADS_API_TOKEN", TOKEN);

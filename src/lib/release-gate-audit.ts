@@ -31,7 +31,9 @@ const UPSTREAM_APIS = [
   "earthquake.usgs.gov/fdsnws",
   "earthquake.usgs.gov/earthquakes/feed",
 ];
-const RETIRED_NAMES = ["Maritime OSINT Swarm", "Essaim OSINT Maritime", "Swarm Intelligence Hub"];
+// Split so this scanner does not contain the retired names or the fixture token as literals.
+const RETIRED_NAMES = ["Maritime " + "OSINT Swarm", "Essaim " + "OSINT Maritime", "Swarm " + "Intelligence Hub"];
+const SECRET_FIXTURE = "sb_" + "secret_test-fixture";
 const CLIENT_ROOTS = ["src/bi", "src/components", "src/hooks", "src/routes", "src/integrations/supabase"];
 const PERMISSIVE = /^(MIT|ISC|BSD-2-Clause|BSD-3-Clause|Apache-2\.0|0BSD|Unlicense|CC0-1\.0|BlueOak-1\.0\.0|Python-2\.0)( OR (MIT|ISC|BSD-2-Clause|BSD-3-Clause|Apache-2\.0))*$/;
 
@@ -71,13 +73,13 @@ function secretHits(text: string, allowFixture: boolean): string[] {
   const hits: string[] = [];
   if (PRIVATE_KEY.test(text)) hits.push("private key");
   for (const match of text.matchAll(SECRET_TOKEN)) {
-    if (allowFixture && match[0] === "sb_secret_test-fixture") continue;
+    if (allowFixture && match[0] === SECRET_FIXTURE) continue;
     hits.push("sb_secret value");
   }
   for (const match of text.matchAll(SECRET_ASSIGNMENT)) {
     const value = match[2] ?? "";
     // Named placeholders used by existing tests. A real-looking value on a test path still blocks.
-    if (allowFixture && (value === "sb_secret_test-fixture" || value === "test-token-not-real" || value === "lovable-gateway-test-key" || value === "private-test-sentinel")) continue;
+    if (allowFixture && (value === SECRET_FIXTURE || value === "test-token-not-real" || value === "lovable-gateway-test-key" || value === "private-test-sentinel")) continue;
     if (value.length >= 6) hits.push(`${match[1]}=<redacted>`);
   }
   if (/\bsk-[A-Za-z0-9]{20,}\b/.test(text)) hits.push("sk- token");

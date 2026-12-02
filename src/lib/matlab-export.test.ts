@@ -39,7 +39,7 @@ describe("MATLAB export", () => {
       place: { ...DEMO_MATLAB_INPUT.place, lat: 40.7, lon: -74.0 },
     });
     expect(nyc).toContain('relay + "/api/fieldkit?station=332"');
-    expect(nyc).toContain('relay + "/api/scix?preset=nyc"');
+    expect(nyc).toContain('relay + "/api/scix?preset=world&q=San+Juan+Harbor&lat=40.7&lon=-74"');
     expect(matlabUrlHosts(nyc)).toEqual(["lovable.blueintelligence.online"]);
     expect(MATLAB_ONLINE_URL).toBe("https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m");
   });

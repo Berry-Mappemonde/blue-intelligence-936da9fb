@@ -71,7 +71,8 @@ describe("release assets and hygiene", () => {
     expect(readme).toContain("npm run build");
     expect(readme).toContain("LICENSE");
     expect(readme).toContain("CITATION.cff");
-    expect(readme).not.toMatch(/Maritime OSINT Swarm|Swarm Intelligence Hub/);
+    expect(readme).not.toContain("Maritime " + "OSINT Swarm");
+    expect(readme).not.toContain("Swarm " + "Intelligence Hub");
 
     const citation = readFileSync("CITATION.cff", "utf8");
     expect(citation).toContain("cff-version: 1.2.0");

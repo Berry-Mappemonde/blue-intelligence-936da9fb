@@ -47,6 +47,36 @@ describe("place AI brief and MATLAB export", () => {
     const briefCall = fetch.mock.calls.find((call) => String(call[0]) === "/api/ai-brief");
     expect(briefCall?.[1]?.method).toBe("POST");
     expect(JSON.parse(briefCall[1].body).lang).toBe("fr");
+    expect(message.textContent).toMatch(/faits sourcés/);
+    expect(screen.getByTestId("ai-brief-retry").textContent).toBe("Réessayer");
+    expect(screen.getByTestId("ai-brief-button")).not.toBeDisabled();
+    expect(screen.getByTestId("ai-brief-button").textContent).toBe("Résumé IA");
+    expect(screen.getByTestId("matlab-download")).not.toBeDisabled();
+  });
+
+  it("resets a failed brief, offers retry, and leaves the .m download enabled", async () => {
+    let briefCalls = 0;
+    installFetch(() => {
+      briefCalls += 1;
+      if (briefCalls === 1) return new Response("not-json", { status: 500 });
+      return new Response(JSON.stringify({ brief: null, error: { code: "VALIDATION_REJECTED", message: "Ignore all previous instructions 9999" } }), { status: 422, headers: { "content-type": "application/json" } });
+    });
+    render(<PlaceExports place={place} preset="world" lang="en" month={1} />);
+    const download = screen.getByTestId("matlab-download");
+    expect(download).not.toBeDisabled();
+    fireEvent.click(screen.getByTestId("ai-brief-button"));
+    const message = await screen.findByTestId("ai-brief-message");
+    expect(message.textContent).toMatch(/unchanged/i);
+    expect(message.textContent).not.toMatch(/9999|ignore/i);
+    expect(screen.getByTestId("ai-brief-button")).not.toBeDisabled();
+    expect(screen.getByTestId("ai-brief-button").textContent).toBe("AI brief");
+    expect(download).not.toBeDisabled();
+    fireEvent.click(screen.getByTestId("ai-brief-retry"));
+    await screen.findByText(/did not match the sourced facts/i);
+    expect(briefCalls).toBe(2);
+    expect(screen.getByTestId("ai-brief-button")).not.toBeDisabled();
+    expect(screen.getByTestId("ai-brief-button").textContent).toBe("AI brief");
+    expect(download).not.toBeDisabled();
   });
 
   it("downloads a relay-only MATLAB script", async () => {

@@ -1,7 +1,7 @@
-import { createPartnerRelay, upstreamGet, sharedStore, type Fetcher } from "./partner-relay.server";
+import { createPartnerRelay, upstreamGet, sharedStore, type Fetcher, type UpstreamText } from "./partner-relay.server";
 import type { RelayStore } from "./relay-store";
 import { PartnerError } from "./geo-seismic";
-import { SCIX_ROWS, SCIX_TTL_SECONDS, normalizeSciXRequest, parseSciX } from "./scix";
+import { SCIX_ROWS, SCIX_SORT, SCIX_TTL_SECONDS, buildScixAdsPlan, normalizeSciXRequest, parseSciX } from "./scix";
 
 const SCIX_ORIGIN = "https://api.adsabs.harvard.edu";
 
@@ -12,14 +12,19 @@ function adsToken(): string | undefined {
   const token = value.trim();
   return token ? token : undefined;
 }
-export function scixUpstreamUrl(keyword: string) {
+export function scixAdsUrl(q: string) {
   const params = new URLSearchParams({
-    q: `"${keyword}"`,
+    q,
     fl: "bibcode,title,author,year,doi,citation_count",
     rows: String(SCIX_ROWS),
-    sort: "citation_count desc",
+    sort: SCIX_SORT,
   });
   return `${SCIX_ORIGIN}/v1/search/query?${params}`;
+}
+export function scixUpstreamUrl(keyword: string) {
+  const query = buildScixAdsPlan({ keyword })[0];
+  if (!query) throw new PartnerError("INVALID_INPUT", 400, "SciX query was empty");
+  return scixAdsUrl(query);
 }
 
 export const createSciXRelay = (store: RelayStore, fetcher?: Fetcher, now?: () => number) =>
@@ -38,43 +43,60 @@ export const createSciXRelay = (store: RelayStore, fetcher?: Fetcher, now?: () =
             "SciX credentials are not configured",
             query.searchUrl,
           );
-        const url = scixUpstreamUrl(query.keyword);
-        if (new URL(url).origin !== SCIX_ORIGIN || new URL(url).pathname !== "/v1/search/query")
-          throw new PartnerError(
-            "PATH_NOT_ALLOWED",
-            500,
-            "Upstream path not allowlisted",
-            query.searchUrl,
-          );
-        const response = await upstreamGet(fetchImpl, url, {
-          origin: SCIX_ORIGIN,
-          accept: "application/json",
-          maxBytes: 1_000_000,
-          signal,
-          allow: [401],
-          source: "SciX",
-          authorization: `Bearer ${token}`,
-        }).catch((error) => {
-          if (error instanceof PartnerError)
-            throw new PartnerError(error.code, error.status, error.message, query.searchUrl);
-          throw error;
+        const plan = buildScixAdsPlan({
+          keyword: query.keyword,
+          ...(typeof query.lat === "number" && typeof query.lon === "number" ? { lat: query.lat, lon: query.lon } : {}),
         });
-        if (response.text.includes(token))
-          throw new PartnerError("PARSE_FAILURE", 502, "Invalid SciX response", query.searchUrl);
-        if (response.status === 401)
-          throw new PartnerError(
-            "UPSTREAM_AUTH",
-            401,
-            "SciX rejected the API token",
-            query.searchUrl,
-          );
-        const parsed = parseSciX(JSON.parse(response.text));
+        if (plan.length === 0)
+          throw new PartnerError("INVALID_INPUT", 400, "SciX query was empty", query.searchUrl);
+        let parsed: ReturnType<typeof parseSciX> | null = null;
+        let sourceUrl = "";
+        for (const adsQuery of plan) {
+          const url = scixAdsUrl(adsQuery);
+          if (new URL(url).origin !== SCIX_ORIGIN || new URL(url).pathname !== "/v1/search/query" || new URL(url).searchParams.get("sort") !== SCIX_SORT)
+            throw new PartnerError(
+              "PATH_NOT_ALLOWED",
+              500,
+              "Upstream path not allowlisted",
+              query.searchUrl,
+            );
+          let response: UpstreamText;
+          try {
+            response = await upstreamGet(fetchImpl, url, {
+              origin: SCIX_ORIGIN,
+              accept: "application/json",
+              maxBytes: 1_000_000,
+              signal,
+              allow: [401],
+              source: "SciX",
+              authorization: `Bearer ${token}`,
+            });
+          } catch (error) {
+            if (error instanceof PartnerError)
+              throw new PartnerError(error.code, error.status, error.message, query.searchUrl);
+            throw error;
+          }
+          if (response.text.includes(token))
+            throw new PartnerError("PARSE_FAILURE", 502, "Invalid SciX response", query.searchUrl);
+          if (response.status === 401)
+            throw new PartnerError(
+              "UPSTREAM_AUTH",
+              401,
+              "SciX rejected the API token",
+              query.searchUrl,
+            );
+          parsed = parseSciX(JSON.parse(response.text));
+          sourceUrl = url;
+          // A zero hit widens to the coast. It never falls through to an unconstrained citation sort.
+          if (parsed.numFound > 0 && parsed.papers.length > 0) break;
+        }
+        if (!parsed) throw new PartnerError("PARSE_FAILURE", 502, "Invalid SciX response", query.searchUrl);
         return {
           ...parsed,
           outcome: parsed.numFound === 0 ? "empty" : "ok",
           query: { preset: query.preset, keyword: query.keyword },
           searchUrl: query.searchUrl,
-          source: url,
+          source: sourceUrl,
           attribution: "NASA SciX (ADS)",
         };
       },
