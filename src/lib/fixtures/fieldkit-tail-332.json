@@ -1,0 +1,36 @@
+{
+  "stations": {
+    "332": {
+      "bucketSize": 172800
+    }
+  },
+  "data": [
+    {
+      "time": 1796040000000,
+      "stationId": 332,
+      "sensorId": 44,
+      "last": 0,
+      "avg": 0,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "time": 1796211936000,
+      "stationId": 332,
+      "sensorId": 44,
+      "last": 0,
+      "avg": 0,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "time": 1796212800000,
+      "stationId": 332,
+      "sensorId": 44,
+      "last": 0,
+      "avg": 0,
+      "min": 0,
+      "max": 0
+    }
+  ]
+}

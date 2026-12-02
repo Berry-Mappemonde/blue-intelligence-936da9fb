@@ -1,0 +1,81 @@
+{
+  "id": 332,
+  "name": "SI - Boundary Ave/ Hull Ave",
+  "status": "up",
+  "owner": {
+    "name": "Floodnet@FieldKit"
+  },
+  "attributes": {
+    "attributes": [
+      {
+        "name": "Sensor Name",
+        "stringValue": "SI - Boundary Ave/ Hull Ave"
+      },
+      {
+        "name": "Borough",
+        "stringValue": "Staten Island"
+      },
+      {
+        "name": "Neighborhood",
+        "stringValue": "Midland Beach"
+      },
+      {
+        "name": "Precipitation Data Source",
+        "stringValue": "NYC Micronet weather station (nyc-micronet-sifkil)"
+      },
+      {
+        "name": "Tidal Data Source",
+        "stringValue": "GREAT KILLS HARBOR AT GREAT KILLS NY (01376562)"
+      },
+      {
+        "name": "Mounted Over",
+        "stringValue": "sidewalk"
+      },
+      {
+        "name": "Mounted To",
+        "stringValue": "streetsign post"
+      },
+      {
+        "name": "Deployment Date",
+        "stringValue": "5/19/2023"
+      },
+      {
+        "name": "Deployed By",
+        "stringValue": "floodnet"
+      }
+    ]
+  },
+  "location": {
+    "precise": [
+      -74.09835820323904,
+      40.580027491357136
+    ]
+  },
+  "updatedAt": 1796212859000,
+  "configurations": {
+    "all": [
+      {
+        "id": 12158346,
+        "modules": [
+          {
+            "name": "wh.floodnet",
+            "fullKey": "wh.floodnet",
+            "sensors": [
+              {
+                "name": "depth",
+                "key": "depth",
+                "fullKey": "wh.floodnet.depth",
+                "unitOfMeasure": "",
+                "reading": {
+                  "last": 0,
+                  "time": 1796212919000
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "lastReadingAt": 1796212919000
+}
