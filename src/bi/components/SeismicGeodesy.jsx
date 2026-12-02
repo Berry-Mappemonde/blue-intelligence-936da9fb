@@ -11,7 +11,7 @@ export const ERR = { en: { RATE_LIMIT: 'Rate limit reached', TIMEOUT: 'Timed out
 export function useRelay(url) {
   const [rev, setRev] = useState(0), [state, setState] = useState({ data: null, error: null });
   useEffect(() => {
-    if (!url) return;
+    if (!url) { setState({ data: null, error: null }); return; }
     const c = new AbortController(); setState({ data: null, error: null });
     fetch(url, { signal: c.signal }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error?.code ?? 'UPSTREAM_OUTAGE'); return d; })
       .then(data => { if (!c.signal.aborted) setState({ data, error: null }); })
