@@ -3,6 +3,7 @@
 Cloud is enabled and healthy. There are currently no public application tables.
 This draft stages schema changes for acceptance, without changing the live database. The map continues through a deliberately
 labeled `process-local-schema-pending` adapter, not a claim of durable storage.
+If `SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY` is missing, or Cloud returns an error or times out, the adapter uses `process-local-fallback` and still serves the upstream read. Neither label is reported as `cloud`.
 
 Accept this draft to create the staged additive, private application tables:
 

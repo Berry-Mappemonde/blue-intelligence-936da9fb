@@ -23,6 +23,13 @@ describe("project list states", () => {
     expect(html).toContain("projects-retry");
     expect(html).toContain("HTTP_502");
     expect(html).not.toContain("projects-empty");
+    // Raised surface (#1f1f1f) with foreground text (#ededed): readable at rest,
+    // on hover (selected #252525), and with the accent focus outline.
+    expect(html).toContain("m-btn-secondary");
+    expect(html).toContain("text-m-fg");
+    expect(html).toContain("hover:text-m-fg");
+    expect(html).toContain("focus-visible:outline-m-accent");
+    expect(html).not.toContain("bg-background");
   });
   it("empty only after a successful empty response", () => {
     expect(render({ status: "ready" })).toContain("projects-empty");
