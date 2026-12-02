@@ -40,6 +40,7 @@ export function createUsgsProxy(store: RelayStore, fetcher: typeof fetch=fetch, 
  for(let page=0;page<q.pages;page++) {
  const response=await fetcher(`${ORIGIN}/ogcapi/v0/collections/${q.collection}/items?${params}`,{method:'GET',headers,redirect:'manual',signal:controller.signal});
  if(response.status>=300&&response.status<400) throw new UsgsError('UPSTREAM_REDIRECT',502,'USGS redirect was not followed');
+ if(response.status===401||response.status===403) throw new UsgsError(key?'UPSTREAM_KEY_REJECTED':'UPSTREAM_AUTH',502,key?'USGS rejected the configured API key':'USGS refused the keyless request');
  if(!response.ok) throw new UsgsError(response.status===429?'RATE_LIMIT':'UPSTREAM_OUTAGE',response.status===429?429:502,response.status===429?'USGS rate limit reached':'USGS is unavailable');
  let data:unknown;try { const text=await response.text(); if(key && text.includes(key)) throw new Error('unsafe response'); data=JSON.parse(text); }catch {throw new UsgsError('PARSE_FAILURE',502,'Invalid USGS response');}
  if(!data||typeof data!=='object'||('error' in data && data.error)||!('type' in data)||data.type!=='FeatureCollection'||!('features' in data)||!Array.isArray(data.features)||data.features.length>Number(q.params.get('limit'))) throw new UsgsError('PARSE_FAILURE',502,'Invalid USGS collection');
