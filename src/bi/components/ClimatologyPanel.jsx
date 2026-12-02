@@ -170,7 +170,7 @@ export default function ClimatologyPanel({
   );
 }
 
-function PointCard({ t, point }) {
+export function PointCard({ t, point, showCoordinates = true }) {
   const land = point.coordinates?.cell_selection === "land";
   const w = point.wind_atlas;
   const wave = point.wave;
@@ -178,15 +178,15 @@ function PointCard({ t, point }) {
   const cyc = point.cyclone;
   return (
     <div className="space-y-3" data-testid="climatology-point-card">
-      {point.relay && <div className="text-xs text-m-fg2 space-y-1 m-num">
+      {showCoordinates && point.relay && <div className="text-xs text-m-fg2 space-y-1 m-num">
         <p>{t("climoRequested")}: {point.relay.requested.lat}°, {point.relay.requested.lon}°</p>
         <p>{t("climoSampled")}: {point.relay.sampled.lat}°, {point.relay.sampled.lon}°</p>
       </div>}
-      <p className="text-[12px] leading-4 text-m-fg3 m-num">
+      {showCoordinates && <p className="text-[12px] leading-4 text-m-fg3 m-num">
         {Number(point.coordinates?.latitude).toFixed(2)}°, {Number(point.coordinates?.longitude).toFixed(2)}°
         {" · "}{land ? t("climoOnLand") : t("climoAtSea")}
         {" · "}{t("climoKind")} {point.kind}
-      </p>
+      </p>}
       {land && (
         <p className="text-[13px] leading-[18px] text-m-fg2">{t("climoLandNull")}</p>
       )}

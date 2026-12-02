@@ -59,6 +59,7 @@ function matchesLfp(feat, lfpFilter) {
 export default function useAmpLayer({
   mapObj, ampLayerRef, ampLayersById, mode, tRef, onSites, flyToAmp,
   runId = null, lfpFilter = "All", visible = false,
+  data: snapshotData,
 }) {
   const timerRef = useRef(null);
   const lastKeyRef = useRef("");
@@ -78,6 +79,7 @@ export default function useAmpLayer({
     const map = mapObj.current;
     const layer = ampLayerRef.current;
     if (!map || !layer || mode !== "amp") return undefined;
+    if (snapshotData) { rawRef.current = snapshotData; paint(snapshotData); return undefined; }
 
     const load = async () => {
       if (runId) {
@@ -132,7 +134,7 @@ export default function useAmpLayer({
       map.off("zoomend", schedule);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [mode, mapObj, ampLayerRef, ampLayersById, onSites, tRef, runId, lfpFilter, visible]);
+  }, [mode, mapObj, ampLayerRef, ampLayersById, onSites, tRef, runId, lfpFilter, visible, snapshotData]);
 
   useEffect(() => {
     if (rawRef.current) paint(rawRef.current);

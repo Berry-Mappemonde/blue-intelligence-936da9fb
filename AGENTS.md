@@ -34,7 +34,10 @@ use the editor.
 - BI reads use the fixed-origin allowlisted GET relay in src/lib/upstream-proxy.server.ts via same-origin /api and /tiles adapters; browser overrides are forbidden to keep upstream access read-only and server-side.
 - public/maplibre/ holds the MapLibre worker copied from node_modules; refresh it when upgrading maplibre-gl.
 - Only public third-party basemap settings may use VITE variables; BI backend and overlay environment overrides are removed to prevent browser bypasses.
-- Climatology caching is process-local with request coalescing in this draft; durable Cloud caching remains a release gate because draft work cannot enable Cloud or change schema.
+- Relay storage uses a server-only Cloud adapter over private cache/snapshot tables; only missing-table errors use the explicitly labeled draft memory adapter, so outages are not disguised as successful durable writes.
 - Marina reads return a projected viewport/search snapshot of at most 250 features; cold source reads still download the full collection because the upstream offers no bounding query.
 - Page identity uses src/lib/site-config.ts; regenerate existing static sitemap/robots with scripts/generate-site-files.ts when changing the production origin.
 - /api/depth is relayed GET-only with lat/lon kept at 4 decimals (never 0.25° rounding, which would sample the wrong seabed) and a 30-day cache; depth shows only when upstream returns on_land=false.
+- Place identity and preset/section rules live in browser-safe src/lib/places.ts; URL state is validated by TanStack Router, so back/forward and shared links preserve exact selections.
+- Light snapshot generation lives inside the existing GET relay and projects source MPA anchors with original bounds; capped World results are labeled partial to avoid implying complete coverage.
+- Cloud storage uses narrow server-only REST access for these not-yet-generated table types; additive draft migrations apply on acceptance, and browser roles receive no access to server-owned cache envelopes.

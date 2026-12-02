@@ -12,7 +12,7 @@ const esc = (value) => String(value ?? "")
 /**
  * Marinas layer: worldwide OSM dump, canvas dots, no clustering.
  */
-export default function useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef }) {
+export default function useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef, onSelectPlaceRef }) {
   const marinaSigRef = useRef("");
 
   useEffect(() => {
@@ -40,6 +40,7 @@ export default function useMarinasLayer({ mapObj, marinaClusterRef, marinaMarker
         fillOpacity: hasPlace ? 0.92 : 0.7, renderer,
       }));
       m._biBump = hasPlace ? 0.4 : 0;
+      m.on("click", e => onSelectPlaceRef?.current?.(f, "marina", "map", e.latlng));
       m.bindPopup(
         () => {
           const t = tRef.current;

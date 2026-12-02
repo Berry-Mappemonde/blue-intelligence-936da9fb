@@ -1,0 +1,35 @@
+import { containsPoint, createPlace, PRESETS, type PlaceFeature, type PlaceType, type PresetId } from "./places";
+export const SNAPSHOT_VERSION = "places-v1";
+export const SNAPSHOT_MAX_BYTES = 500_000;
+export const SNAPSHOT_TTL_SECONDS = 300;
+export const SNAPSHOT_PATHS = { port: "/api/poe/ports", marina: "/api/marinas", mpa: "/api/amp" };
+export interface PlaceSnapshot {
+  type: "FeatureCollection"; features: PlaceFeature[];
+  snapshot: { version: string; generatedAt: string; source: string; preset: PresetId; placeType: PlaceType; total: number; returned: number; truncated: boolean; bytes: number; storageScope?: string };
+}
+const propertyKeys = ["id", "site_id", "osm_id", "name", "lat", "lon", "mrgid", "zone_name", "city", "validated", "confidence", "source_urls", "extracted_at", "website", "maps_url", "maps_place_url", "has_google_place", "svc", "lfp", "designation", "country", "managing_authority", "manager_url", "visit_url"];
+export function buildPlaceSnapshot(data: unknown, type: PlaceType, preset: PresetId, generatedAt: string): PlaceSnapshot {
+  if (!data || typeof data !== "object" || !("features" in data) || !Array.isArray(data.features)) throw new Error("Invalid source feature collection");
+  const projected = (data.features as PlaceFeature[]).flatMap(f => {
+    if (!f?.geometry || !f.properties) return [];
+    const place = createPlace(f, type, "list");
+    if (!place || !containsPoint(PRESETS[preset].bbox, place.lon, place.lat)) return [];
+    const properties: Record<string, unknown> = { id: place.id, lat: place.lat, lon: place.lon };
+    for (const key of propertyKeys) if (f.properties[key] != null) properties[key] = f.properties[key];
+    // Light MPA snapshots carry exact source anchors rather than expensive polygon rings.
+    properties['source_bbox'] = place.bbox;
+    return [{ type: "Feature" as const, geometry: { type: "Point", coordinates: [place.lon, place.lat] }, properties }];
+  }).sort((a, b) => String(a.properties['id']).localeCompare(String(b.properties['id'])));
+  const result: PlaceSnapshot = { type: "FeatureCollection", features: [], snapshot: { version: SNAPSHOT_VERSION, generatedAt, source: "Blue Intelligence published data", preset, placeType: type, total: projected.length, returned: 0, truncated: false, bytes: 0 } };
+  // Include envelope overhead. A partial snapshot is labeled; never pretend it is the complete World collection.
+  let size = new TextEncoder().encode(JSON.stringify(result)).length + 600;
+  for (const f of projected) {
+    const next = new TextEncoder().encode(JSON.stringify(f)).length + 1;
+    if (size + next > SNAPSHOT_MAX_BYTES) break;
+    result.features.push(f); size += next;
+  }
+  result.snapshot.returned = result.features.length;
+  result.snapshot.truncated = result.features.length < projected.length;
+  for (let i = 0; i < 3; i++) result.snapshot.bytes = new TextEncoder().encode(JSON.stringify(result)).length;
+  return result;
+}

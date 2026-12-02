@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api, { verifyZonePoe } from "./api";
 import { readStoredLang } from "./lib/initialLang";
+import usePlaces from "./lib/usePlaces";
+import PlaceCard, { PresetBar, PortPlaceList } from "./components/PlaceShell";
+import { createPlace, parsePlaceLink, PLACE_MODE, PRESETS, containsPoint } from "@/lib/places";
 import { projectsErrorCode } from "./lib/projectsState";
 import { Button } from "@/components/ui/button";
 import { SlidersHorizontal, X } from "lucide-react";
@@ -64,6 +67,8 @@ const MODES = ["projects", "marinas", "capitaineries", "formalities", "amp", "sc
 // Read the persisted mode on boot. Default = "projects". (7 modes)
 const readInitialMode = () => {
   try {
+    const place = parsePlaceLink(new URLSearchParams(window.location.search).get("place") || undefined);
+    if (place) return PLACE_MODE[place.type];
     const fromUrl = new URLSearchParams(window.location.search).get("mode");
     if (MODES.includes(fromUrl)) return fromUrl;
     const v = localStorage.getItem("bi.mode");
@@ -246,6 +251,16 @@ export default function App() {
     if ((m === "science" || m === "climatology") && viewRef.current === "review") setView("map");
   }, []);
 
+  const shell = usePlaces(setMode);
+  const presetMarinas = shell.snapshots.marina;
+  const presetPorts = shell.snapshots.port;
+  const presetMpas = shell.snapshots.mpa;
+  const boundedFc = (fc) => ({ ...fc, features: (fc?.features || []).filter(f => {
+    const c = f.geometry?.coordinates;
+    return f.geometry?.type !== "Point" || (Array.isArray(c) && containsPoint(PRESETS[shell.preset].bbox, c[0], c[1]));
+  }) });
+  const selectListFeature = (feature, type) => { shell.select(feature, type, "list"); setPanelOpen(false); };
+
   useEffect(() => {
     // Set data-mode on <html> so [data-mode="..."] CSS vars kick in globally
     document.documentElement.setAttribute("data-mode", mode);
@@ -312,21 +327,10 @@ export default function App() {
   marinasRef.current = marinas;
 
   const fetchMarinas = useCallback(async () => {
-    marinaRequestRef.current?.abort();
-    const controller = new AbortController();
-    marinaRequestRef.current = controller;
-    setMarinaLoading(true); setMarinaError(false);
-    try {
-      const { data } = await api.get("/marinas", {
-        params: { ...marinaParamsRef.current, limit: 250 }, signal: controller.signal,
-      });
-      if (!controller.signal.aborted) setMarinas(data);
-    } catch (_) {
-      if (!controller.signal.aborted) setMarinaError(true);
-    } finally {
-      if (!controller.signal.aborted) setMarinaLoading(false);
-    }
-  }, []);
+    setMarinas(presetMarinas);
+    setMarinaLoading(shell.states.marina === "loading");
+    setMarinaError(shell.states.marina === "error");
+  }, [presetMarinas, shell.states.marina]);
   useEffect(() => {
     if (mode !== "marinas") return undefined;
     const timer = setTimeout(fetchMarinas, 300);
@@ -401,17 +405,9 @@ export default function App() {
   poePortsRef.current = poePorts;
 
   const fetchPoePorts = useCallback(async (force = false) => {
-    try {
-      const run = mapRunsRef.current.formalities;
-      if (!force && !run?.id && (poePortsRef.current?.features?.length || 0) > 0) return;
-      const { data } = showReviewRef.current
-        ? await api.get("/poe/ports", { params: { visible: true } })
-        : run?.id
-          ? await api.get(`/poe/runs/${run.id}/ports`)
-          : await api.get("/poe/ports");
-      setPoePorts(data);
-    } catch (e) { /* transient */ }
-  }, []);
+    setPoePorts(presetPorts);
+  }, [presetPorts]);
+  useEffect(() => { setPoePorts(presetPorts); setAmpSites(presetMpas); }, [presetPorts, presetMpas]);
 
   // Lazy per-mode datasets (perf 2026-10): a dataset is "wanted" once
   // loaded, or when the current mode displays it.
@@ -703,8 +699,9 @@ export default function App() {
 
   // Handler passed to MarinasPanel — sets a one-shot fly target consumed by MapView
   const handleFlyToMarina = useCallback((id, lat, lon) => {
-    setFlyToMarina({ id, lat, lon, ts: Date.now() });
-  }, []);
+    const feature = presetMarinas.features.find(f => createPlace(f, "marina", "list")?.id === String(id));
+    if (feature) shell.select(feature, "marina", "list");
+  }, [presetMarinas, shell.select]);
 
   const handleFlyToCapitainerie = useCallback((id, lat, lon) => {
     setFlyToCapitainerie({ id, lat, lon, ts: Date.now() });
@@ -776,13 +773,17 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
 
   const handleFlyToPoe = useCallback((port) => {
     if (!port || port.lat == null || port.lon == null) return;
-    setFlyToPoe({ ...port, ts: Date.now() });
-  }, []);
+    const feature = presetPorts.features.find(f => String(f.properties.id) === String(port.id) || f.properties.name === port.name);
+    if (feature) shell.select(feature, "port", "list");
+    setPanelOpen(false);
+  }, [presetPorts, shell.select]);
 
   const handleFlyToAmp = useCallback((id, lat, lon) => {
     if (lat == null || lon == null) return;
-    setFlyToAmp({ id, lat, lon, ts: Date.now() });
-  }, []);
+    const feature = presetMpas.features.find(f => createPlace(f, "mpa", "list")?.id === String(id));
+    if (feature) shell.select(feature, "mpa", "list");
+    setPanelOpen(false);
+  }, [presetMpas, shell.select]);
 
   useEffect(() => {
     if (!selectedZone) {
@@ -811,14 +812,15 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
           refreshMapData();
         }}
       />
-      <div className="bi-workspace flex flex-1 min-h-0" data-panel-open={panelOpen}>
+      <PresetBar shell={shell} lang={lang} />
+      <div className="bi-workspace flex flex-1 min-h-0" data-panel-open={panelOpen} data-place-open={Boolean(shell.place)}>
         <Button variant="ghost" className="bi-panel-toggle text-m-fg bg-m-shell" aria-expanded={panelOpen} aria-controls="bi-sidebar" onClick={() => setPanelOpen(!panelOpen)}>
           {panelOpen ? <X aria-hidden="true" /> : <SlidersHorizontal aria-hidden="true" />}{t(panelOpen ? "hidePanel" : "showPanel")}
         </Button>
         <div id="bi-sidebar" className="bi-sidebar">
         {view !== "review" && mode === "projects" && (
           <SwarmPanel
-            t={t} lang={lang} projects={projects} funders={funders}
+            t={t} lang={lang} projects={boundedFc(projects)} funders={funders}
             projectsState={projectsState} onRetryProjects={() => fetchProjects(true)}
             projectsRun={mapRuns.projects || null}
             funderFilter={funderFilter} setFunderFilter={setFunderFilter}
@@ -831,11 +833,11 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
         {view !== "review" && mode === "marinas" && (
           <MarinasPanel
             t={t}
-            marinas={marinas}
+            marinas={presetMarinas}
             query={marinaQuery} onQuery={setMarinaQuery}
-            loading={marinaLoading} error={marinaError}
+            loading={shell.states.marina === "loading"} error={shell.states.marina === "error"}
             onFlyTo={(...args) => { handleFlyToMarina(...args); setPanelOpen(false); }}
-            onRefresh={fetchMarinas}
+            onRefresh={shell.retry}
             onRefreshAnchorages={fetchAnchorages}
           />
         )}
@@ -847,7 +849,8 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             onRefresh={fetchCapitaineries}
           />
         )}
-        {view !== "review" && mode === "formalities" && (
+        {view !== "review" && mode === "formalities" && !selectedZone && <PortPlaceList data={presetPorts} status={shell.states.port} onSelect={f => selectListFeature(f, "port")} onRetry={shell.retry} lang={lang} />}
+        {view !== "review" && mode === "formalities" && selectedZone && (
           <FormalitiesPanel
             t={t}
             lang={lang}
@@ -865,7 +868,8 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
         {view !== "review" && mode === "amp" && (
           <AmpPanel
             t={t}
-            sites={ampSites}
+            sites={presetMpas}
+            sitesLoading={shell.states.mpa === "loading"}
             lfpFilter={ampLfpFilter}
             onLfpFilter={setAmpLfpFilter}
             onFlyTo={handleFlyToAmp}
@@ -903,8 +907,12 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
           >
             <MapView
               mode={mode}
-              projects={projects}
-              marinas={marinas}
+              preset={shell.preset}
+              selectedPlace={shell.place}
+              onSelectPlace={shell.select}
+              ampData={presetMpas}
+              projects={boundedFc(projects)}
+              marinas={presetMarinas}
               capitaineries={capitaineries}
               flyToCapitainerie={flyToCapitainerie}
               science={science}
@@ -922,10 +930,10 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               onClimoPoint={setClimoPoint}
               onMarinaViewport={setMarinaBbox}
               ampLfpFilter={ampLfpFilter}
-              anchorages={anchorages}
+              anchorages={boundedFc(anchorages)}
               showAnchorages={showAnchorages}
               poeZones={poeZones.items}
-              poePorts={poePorts}
+              poePorts={presetPorts}
               selectedZone={selectedZone}
               lang={lang}
               onSelectZone={handleSelectZone}
@@ -942,6 +950,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               basemap={basemap} categories={categories} categoryFilter={categoryFilter}
               minZoom={settings?.min_zoom || 2}
               mapVisible={view === "map"}
+              layoutKey={`${panelOpen}:${Boolean(shell.place)}`}
               mapRun={mapRuns[mode] || null} />
           </div>
           {view === "audit" ? (
@@ -962,6 +971,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             )
           ) : null}
         </main>
+        {shell.place && view === "map" && <PlaceCard key={`${shell.place.type}:${shell.place.id}`} place={shell.place} preset={shell.preset} lang={lang} t={t} onClose={shell.close} month={climoMonth} onMonth={setClimoMonth} />}
           {showSettings && (
           <SettingsPanel t={t} lang={lang} mode={mode} settings={settings}
             isAdmin={isAdmin}

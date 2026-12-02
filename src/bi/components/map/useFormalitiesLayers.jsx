@@ -27,6 +27,7 @@ export default function useFormalitiesLayers({
   poeMarkersById,
   mode, poeZones, poePorts, flyToZone, tRef, zoneFicheRef,
   selectedZone, selectedZoneRef, langRef,
+  onSelectPlaceRef,
 }) {
   const eezSigRef = useRef("");
   const poeSigRef = useRef("");
@@ -139,6 +140,7 @@ export default function useFormalitiesLayers({
         pane: "poe-ports",
       });
       m._biZoomStyle = poeMarkerStyle;
+      m.on("click", e => onSelectPlaceRef?.current?.(f, "port", "map", e.latlng));
       m.bindPopup(() => {
         const t = tRef.current;
         // Same look as the sidebar card: name, tier chip, score, verdict in words.

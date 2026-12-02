@@ -1,15 +1,17 @@
 import { CLIMATOLOGY_TTL_SECONDS, normalizeRelayRequest, RELAY_TIMEOUT_MS, RelayError } from "./bi-relay-policy";
 import { projectMarinas, selectMarinas } from "./marina-snapshot";
+import { createMemoryRelayStore, type RelayEntry, type RelayStore } from "./relay-store";
+import { createCloudRelayStore } from "./relay-store.server";
+import { buildPlaceSnapshot, SNAPSHOT_PATHS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION } from "./place-snapshots";
+import { createPlace, PRESETS, type PlaceType, type PresetId, type PlaceFeature } from "./places";
 
 const UPSTREAM = "https://blueintelligence.online";
 const USER_AGENT = "Blue-Intelligence-Landfall-Ledger/1.0 (read-only scientific relay; lovable.blueintelligence.online)";
-type Entry = { text: string; headers: [string, string][]; status: number; expires: number };
+type Entry = RelayEntry;
 
-// Bounded process-local cache. It is not durable Cloud storage: main-project
-// Cloud activation and a persistent cache adapter remain an explicit release gate.
-export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number = Date.now) {
-  const cache = new Map<string, Entry>();
+export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number = Date.now, store: RelayStore = createMemoryRelayStore()) {
   const pending = new Map<string, Promise<Entry>>();
+  const sourcePending = new Map<string, Promise<Entry>>();
   let marinaIndex: ReturnType<typeof projectMarinas> | undefined;
   let marinaExpires = 0;
   let marinaPending: Promise<void> | undefined;
@@ -18,9 +20,9 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
     return Response.json({ error: { code: e.code, message: e.message, source: "Blue Intelligence", retryable: e.status >= 500 } },
       { status: e.status, headers: { "Cache-Control": "no-store", ...(e.status === 405 ? { Allow: "GET, HEAD" } : {}) } });
   };
-  const fetchUpstream = async (path: string, params: URLSearchParams, range?: string | null, binary = false) => {
+  const fetchUpstream = async (path: string, params: URLSearchParams, range?: string | null, binary = false, timeout = RELAY_TIMEOUT_MS) => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), RELAY_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeout);
     try {
       const headers = new Headers({ Accept: range ? "application/octet-stream" : "application/json", "User-Agent": USER_AGENT });
       if (range) {
@@ -43,6 +45,60 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
     try {
       const normalized = normalizeRelayRequest(request);
       const { path, params } = normalized;
+      if (path === "/api/place-snapshot") {
+        const preset = params.get("preset") as PresetId, type = params.get("type") as PlaceType;
+        const key = `${SNAPSHOT_VERSION}:${preset}:${type}:${params.get("place") || ""}`;
+        let entry = await store.get(key, "snapshot");
+        const hit = entry && entry.expires > now();
+        if (!hit) {
+          let job = pending.get(key);
+          if (!job) {
+            job = (async () => {
+              const sourceParams = new URLSearchParams();
+              if (type === "mpa") sourceParams.set("bbox", PRESETS[preset].bbox.join(","));
+              // Fixed, allowlisted published GET only; never a browser/upstream bypass.
+              const sourcePath = SNAPSHOT_PATHS[type];
+              normalizeRelayRequest(new Request(`https://relay.invalid${sourcePath}?${sourceParams}`));
+              const sourceKey = `${SNAPSHOT_VERSION}:source:${sourcePath}?${sourceParams}`;
+              let source = await store.get(sourceKey);
+              if (!source || source.expires <= now()) {
+                let sourceJob = sourcePending.get(sourceKey);
+                if (!sourceJob) {
+                  sourceJob = (async () => {
+                    const { text } = await fetchUpstream(sourcePath, sourceParams, undefined, false, 60_000);
+                    const result: Entry = { text, status: 200, headers: [["Content-Type", "application/json"]], expires: now() + SNAPSHOT_TTL_SECONDS * 1000 };
+                    // Validate before caching; invalid data must be retried, not preserved.
+                    const parsed = JSON.parse(text);
+                    if (!Array.isArray(parsed?.features)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place collection");
+                    await store.set(sourceKey, result);
+                    return result;
+                  })().finally(() => sourcePending.delete(sourceKey));
+                  sourcePending.set(sourceKey, sourceJob);
+                }
+                source = await sourceJob;
+              }
+              const text = source.text;
+              let data: unknown; try { data = JSON.parse(text); } catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place snapshot"); }
+              const selectedId = params.get("place");
+              if (selectedId && data && typeof data === "object" && "features" in data && Array.isArray(data.features)) {
+                data = { ...data, features: (data.features as PlaceFeature[]).filter(f => createPlace(f, type, "deep-link")?.id === selectedId) };
+              }
+              let snapshot; try { snapshot = buildPlaceSnapshot(data, type, preset, new Date(now()).toISOString()); }
+              catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place snapshot"); }
+              const result: Entry = { text: JSON.stringify(snapshot), status: 200, headers: [["Content-Type", "application/geo+json"]], expires: now() + SNAPSHOT_TTL_SECONDS * 1000 };
+              await store.set(key, result, "snapshot");
+              return result;
+            })().finally(() => pending.delete(key));
+            pending.set(key, job);
+          }
+          entry = await job;
+        }
+        if (!entry) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Missing snapshot");
+        const snapshot = JSON.parse(entry.text);
+        snapshot.snapshot.storageScope = store.scope;
+        for (let i = 0; i < 3; i++) snapshot.snapshot.bytes = new TextEncoder().encode(JSON.stringify(snapshot)).length;
+        return request.method === "HEAD" ? new Response(null, { headers: { "X-BI-Cache-Scope": store.scope } }) : Response.json(snapshot, { headers: { "X-BI-Cache": hit ? "hit" : "miss", "X-BI-Cache-Scope": store.scope, "Cache-Control": "no-store" } });
+      }
       if (path.startsWith("/tiles/")) {
         const range = request.headers.get("range");
         const { response, bytes } = await fetchUpstream(path, params, range, true);
@@ -68,7 +124,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
         return request.method === "HEAD" ? new Response(null, { headers: { "Content-Type": "application/json" } }) : Response.json(data);
       }
       const ttl = normalized.climatology || normalized.depth ? CLIMATOLOGY_TTL_SECONDS : 60;
-      const existing = cache.get(normalized.key);
+      const existing = await store.get(normalized.key);
       let entry: Entry;
       const hit = existing && existing.expires > now();
       if (hit) entry = existing;
@@ -84,8 +140,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
             if (normalized.climatology && !("features" in data) && !("kind" in data && data.kind === "climatology") && !("count" in data)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid climatology result");
             if (normalized.depth && !("depth_m" in data && "on_land" in data && typeof data.on_land === "boolean")) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid depth result");
             const result: Entry = { text, status: response.status, headers: [["Content-Type", "application/json"]], expires: now() + ttl * 1000 };
-            if (cache.size >= 100) cache.delete(cache.keys().next().value || "");
-            cache.set(normalized.key, result);
+            await store.set(normalized.key, result);
             return result;
           })().finally(() => { pending.delete(normalized.key); });
           pending.set(normalized.key, job);
@@ -94,18 +149,18 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
       }
       const headers = new Headers(entry.headers);
       headers.set("X-BI-Cache", hit ? "hit" : "miss");
-      headers.set("X-BI-Cache-Scope", "process-local");
+      headers.set("X-BI-Cache-Scope", store.scope);
       headers.set("X-BI-Cache-TTL", String(ttl));
       // Never cache the request-specific exact location in a shared browser cache.
       headers.set("Cache-Control", normalized.requested ? "no-store" : `public, max-age=${Math.min(ttl, 300)}`);
       let text = entry.text;
       if (normalized.requested) text = JSON.stringify({ ...JSON.parse(text), relay: {
         requested: normalized.requested, sampled: normalized.sampled, gridDegrees: 0.25,
-        ttlSeconds: CLIMATOLOGY_TTL_SECONDS, cacheScope: "process-local", attribution: "Blue Intelligence" } });
+        ttlSeconds: CLIMATOLOGY_TTL_SECONDS, cacheScope: store.scope, attribution: "Blue Intelligence" } });
       return new Response(request.method === "HEAD" ? null : text, { status: entry.status, headers });
     } catch (error) { return errorResponse(error); }
   };
 }
 
-const relay = createBiRelay();
+const relay = createBiRelay(fetch, Date.now, createCloudRelayStore());
 export const proxyToUpstream = (request: Request) => relay(request);

@@ -23,6 +23,7 @@ import useSafetyIsobath from "./map/useSafetyIsobath";
 import useNoaaAids from "./map/useNoaaAids";
 import useClimatologyLayer from "./map/useClimatologyLayer";
 import { DEFAULT_SAFETY_M } from "./map/safetyIsobathSpec";
+import { PRESETS } from "@/lib/places";
 
 import { applyPenRadii, makePointGroup, POPUP_OPTS } from "./map/points";
 
@@ -31,6 +32,7 @@ import { applyPenRadii, makePointGroup, POPUP_OPTS } from "./map/points";
  */
 export default function MapView({
   mode = "projects",
+  preset = "world", selectedPlace, onSelectPlace, ampData,
   projects,
   marinas,
   capitaineries,
@@ -74,6 +76,7 @@ export default function MapView({
   categories,
   categoryFilter,
   mapVisible = true,
+  layoutKey,
   mapRun = null,
   showReview = false,
 }) {
@@ -112,6 +115,8 @@ export default function MapView({
   basemapRef.current = basemap;
 
   const tRef = useRef(t);
+  const onSelectPlaceRef = useRef(onSelectPlace);
+  onSelectPlaceRef.current = onSelectPlace;
   tRef.current = t;
   const onSelectZoneRef = useRef(onSelectZone);
   onSelectZoneRef.current = onSelectZone;
@@ -239,6 +244,7 @@ export default function MapView({
       pointToLayer: (feat, latlng) => ampPointToLayer(feat, latlng, map.getZoom()),
       onEachFeature: (feat, lyr) => {
         const id = feat.properties?.site_id || feat.properties?.id;
+        lyr.on("click", e => onSelectPlaceRef.current?.(feat, "mpa", "map", e.latlng));
         if (id) ampLayersById.current.set(id, lyr);
         lyr.bindPopup(() => ampPopupHtml(feat.properties || {}, tRef.current), {
           ...POPUP_OPTS, maxWidth: 340, minWidth: 240, maxHeight: 420,
@@ -299,11 +305,11 @@ export default function MapView({
       try { mapObj.current.invalidateSize({ pan: false }); } catch (_) { /* noop */ }
     }, 80);
     return () => clearTimeout(id);
-  }, [mapVisible]);
+  }, [mapVisible, layoutKey]);
 
   useMarinaViewport(mapObj, onMarinaViewport);
   useRouteLayer(mapObj, tRef, t);
-  useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef });
+  useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef, onSelectPlaceRef });
   useCapitaineriesLayer({
     mapObj, clusterRef: capitainerieClusterRef, markersById: capitainerieMarkersById,
     capitaineries, tRef,
@@ -325,6 +331,7 @@ export default function MapView({
     poeMarkersById,
     mode, poeZones, poePorts, flyToZone, tRef, zoneFicheRef,
     selectedZone, selectedZoneRef, langRef,
+    onSelectPlaceRef,
   });
   useProjectsLayer({
     mapObj, clusterRef, zoomingRef, pendingRef, markersById: projectMarkersById,
@@ -335,7 +342,26 @@ export default function MapView({
     runId: ampRunId,
     lfpFilter: ampLfpFilter,
     visible: showReview,
+    data: ampData,
   });
+
+  useEffect(() => {
+    const map = mapObj.current;
+    if (!map) return;
+    const [w, s, e, n] = PRESETS[preset].bbox;
+    const bounds = L.latLngBounds([s, w], [n, e]);
+    map.stop(); map.setMaxBounds(bounds);
+    map.fitBounds(bounds, { padding: [16, 16], animate: false });
+  }, [preset]);
+  useEffect(() => {
+    const map = mapObj.current;
+    if (!map || !selectedPlace || selectedPlace.selectionSource === "map") return;
+    const timer = setTimeout(() => {
+      map.invalidateSize({ pan: false });
+      map.setView([selectedPlace.lat, selectedPlace.lon], selectedPlace.type === "marina" ? 12 : 10, { animate: false });
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [selectedPlace]);
 
   useEffect(() => {
     const map = mapObj.current;

@@ -10,7 +10,7 @@ export class RelayError extends Error {
 }
 
 const published = new Set([
-  "/api/funders", "/api/categories", "/api/projects", "/api/marinas",
+  "/api/place-snapshot", "/api/funders", "/api/categories", "/api/projects", "/api/marinas",
   "/api/anchorages", "/api/capitaineries", "/api/science", "/api/science/count",
   "/api/poe/zones", "/api/poe/zones/geojson", "/api/poe/ports", "/api/amp", "/api/route",
   "/api/noaa/aids", "/api/depth", "/api/climatology/meta", "/api/climatology/point",
@@ -66,7 +66,8 @@ export function normalizeRelayRequest(request: Request) {
     allowed = ["month", "product", "version", "stat", "spacing_deg"];
     if (path.endsWith("/point")) allowed.push("lat", "lon");
     if (path.endsWith("/crossings")) allowed.push("lat1", "lon1", "lat2", "lon2");
-  } else if (path === "/api/depth") allowed = ["lat", "lon"];
+  } else if (path === "/api/place-snapshot") allowed = ["preset", "type", "place"];
+  else if (path === "/api/depth") allowed = ["lat", "lon"];
   else if (path === "/api/marinas") allowed = ["bbox", "limit", "q"];
   else if (path === "/api/amp" || path === "/api/noaa/aids") allowed = ["bbox"];
   else if (path === "/api/projects" || path === "/api/funders") allowed = ["visible"];
@@ -74,6 +75,12 @@ export function normalizeRelayRequest(request: Request) {
     if (!allowed.includes(key) || params.getAll(key).length !== 1) throw new RelayError("INVALID_INPUT", 400, `Unsupported parameter: ${key}`);
   }
   const month = numberParam(params, "month", 1, 12, true);
+  if (path === "/api/place-snapshot" &&
+      (!["pr-usvi", "nyc", "world"].includes(params.get("preset") || "") ||
+       !["port", "marina", "mpa"].includes(params.get("type") || "") ||
+       (params.has("place") && !/^[^\x00-\x1f]{1,160}$/.test(params.get("place") || "")))) {
+    throw new RelayError("INVALID_INPUT", 400, "Invalid place snapshot parameters");
+  }
   numberParam(params, "spacing_deg", 0.25, 30);
   numberParam(params, "limit", 1, MARINA_LIMIT, true);
   if (params.has("bbox")) parseBbox(params.get("bbox") || "");

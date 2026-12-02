@@ -3,11 +3,14 @@ import { lazy, Suspense } from "react";
 import { getSiteOrigin } from "@/lib/site-origin.functions";
 import { SITE_ORIGIN } from "@/lib/site-config";
 import shareImage from "@/assets/blue-intelligence-map-share.jpg.asset.json";
+import { zodValidator } from "@tanstack/zod-adapter";
+import { placeSearchSchema } from "@/lib/place-search";
 
 // The map app touches window/localStorage at import time, so it loads in the browser only.
 const BiApp = lazy(() => import("../bi/BiApp.jsx"));
 
 export const Route = createFileRoute("/")({
+  validateSearch: zodValidator(placeSearchSchema),
   loader: () => getSiteOrigin(),
   head: ({ loaderData }) => ({
     meta: [
