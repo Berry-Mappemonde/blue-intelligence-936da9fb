@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthscope-stations'
 import { Route as ApiGnssRelayRouteImport } from './routes/api/gnss-relay'
+import { Route as ApiHydroshareRouteImport } from './routes/api/hydroshare'
 import { Route as ApiUsgsProxyRouteImport } from './routes/api/usgs-proxy'
 import { Route as ApiUsgsQuakesRouteImport } from './routes/api/usgs-quakes'
 import { Route as TilesSplatRouteImport } from './routes/tiles/$'
@@ -37,6 +38,11 @@ const ApiGnssRelayRoute = ApiGnssRelayRouteImport.update({
   path: '/api/gnss-relay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHydroshareRoute = ApiHydroshareRouteImport.update({
+  id: '/api/hydroshare',
+  path: '/api/hydroshare',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUsgsProxyRoute = ApiUsgsProxyRouteImport.update({
   id: '/api/usgs-proxy',
   path: '/api/usgs-proxy',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof ApiSplatRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
+  '/api/hydroshare': typeof ApiHydroshareRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
   '/tiles/$': typeof TilesSplatRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/api/$': typeof ApiSplatRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
+  '/api/hydroshare': typeof ApiHydroshareRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
   '/tiles/$': typeof TilesSplatRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/api/$': typeof ApiSplatRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
+  '/api/hydroshare': typeof ApiHydroshareRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
   '/tiles/$': typeof TilesSplatRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/api/earthscope-stations'
     | '/api/gnss-relay'
+    | '/api/hydroshare'
     | '/api/usgs-proxy'
     | '/api/usgs-quakes'
     | '/tiles/$'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/api/earthscope-stations'
     | '/api/gnss-relay'
+    | '/api/hydroshare'
     | '/api/usgs-proxy'
     | '/api/usgs-quakes'
     | '/tiles/$'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/api/earthscope-stations'
     | '/api/gnss-relay'
+    | '/api/hydroshare'
     | '/api/usgs-proxy'
     | '/api/usgs-quakes'
     | '/tiles/$'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   ApiSplatRoute: typeof ApiSplatRoute
   ApiEarthscopeStationsRoute: typeof ApiEarthscopeStationsRoute
   ApiGnssRelayRoute: typeof ApiGnssRelayRoute
+  ApiHydroshareRoute: typeof ApiHydroshareRoute
   ApiUsgsProxyRoute: typeof ApiUsgsProxyRoute
   ApiUsgsQuakesRoute: typeof ApiUsgsQuakesRoute
   TilesSplatRoute: typeof TilesSplatRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGnssRelayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/hydroshare': {
+      id: '/api/hydroshare'
+      path: '/api/hydroshare'
+      fullPath: '/api/hydroshare'
+      preLoaderRoute: typeof ApiHydroshareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/usgs-proxy': {
       id: '/api/usgs-proxy'
       path: '/api/usgs-proxy'
@@ -180,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSplatRoute: ApiSplatRoute,
   ApiEarthscopeStationsRoute: ApiEarthscopeStationsRoute,
   ApiGnssRelayRoute: ApiGnssRelayRoute,
+  ApiHydroshareRoute: ApiHydroshareRoute,
   ApiUsgsProxyRoute: ApiUsgsProxyRoute,
   ApiUsgsQuakesRoute: ApiUsgsQuakesRoute,
   TilesSplatRoute: TilesSplatRoute,
