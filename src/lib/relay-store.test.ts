@@ -28,9 +28,45 @@ describe("Cloud cache boundary", () => {
     const store = createCloudRelayStore(); await store.set("climo", entry); expect(await store.get("climo")).toEqual(entry);
     expect(store.scope).toBe("process-local-schema-pending");
   });
-  it("does not disguise Cloud outages as durable success", async () => {
+  it("keeps a Cloud outage off the durable scope and still round-trips in memory", async () => {
     configure(); vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async () => Response.json({ code: "unavailable" }, { status: 503 })));
-    await expect(createCloudRelayStore().get("climo")).rejects.toThrow("Cloud relay storage is unavailable");
+    const store = createCloudRelayStore();
+    await store.set("climo", entry);
+    expect(await store.get("climo")).toEqual(entry);
+    expect(store.scope).toBe("process-local-fallback");
+  });
+  it("treats a Cloud timeout as the same labeled memory fallback", async () => {
+    configure();
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new DOMException("timed out", "TimeoutError")));
+    const store = createCloudRelayStore();
+    await store.set("climo", entry);
+    expect(await store.get("climo")).toEqual(entry);
+    expect(store.scope).toBe("process-local-fallback");
+  });
+  it.each(["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const)("uses memory and skips storage when %s is unset", async (name) => {
+    configure(); vi.stubEnv(name, "");
+    const fetcher = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetcher);
+    const store = createCloudRelayStore();
+    await store.set("climo", entry);
+    expect(await store.get("climo")).toEqual(entry);
+    expect(store.scope).toBe("process-local-fallback");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("returns to cloud after storage recovers", async () => {
+    configure();
+    let fail = true;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_url, init) => {
+      if (fail) return Response.json({ code: "unavailable" }, { status: 503 });
+      if (init?.method === "POST") return new Response(null, { status: 201 });
+      return Response.json([{ body: entry }]);
+    }));
+    const store = createCloudRelayStore();
+    await store.set("climo", entry);
+    expect(store.scope).toBe("process-local-fallback");
+    fail = false;
+    expect(await store.get("climo")).toEqual(entry);
+    expect(store.scope).toBe("cloud");
   });
   it.each(["climatology/point?lat=18.412345&lon=-66.123456&month=12", "depth?lat=18.412345&lon=-66.123456"])("%s survives relay recreation with exactly 2,592,000 seconds", async path => {
     const store = createMemoryRelayStore();

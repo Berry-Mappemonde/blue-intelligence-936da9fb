@@ -1,5 +1,4 @@
 import { ExternalLink, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 // Per-project donate buttons were removed; membership happens via the HelloAsso
 // CTA in the header (Berry-Mappemonde association).
@@ -25,7 +24,12 @@ export default function ProjectList({ t, projects, funderFilter, searchQuery, ca
       {state.status === "error" && (
         <div className="px-4 py-3" role="alert" data-testid="projects-error">
           <p className="text-[13px] leading-[18px] text-m-fg">{t("projectsError")} <span className="text-m-fg2 m-num">({state.error || "UNKNOWN"})</span></p>
-          <Button variant="outline" className="mt-2 min-h-11" onClick={onRetry} data-testid="projects-retry">{t("retry")}</Button>
+          <button
+            type="button"
+            className="m-btn m-btn-secondary mt-2 h-auto min-h-11 px-4 text-m-fg hover:bg-m-selected hover:text-m-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m-accent"
+            onClick={onRetry}
+            data-testid="projects-retry"
+          >{t("retry")}</button>
         </div>
       )}
       {state.status === "ready" && features.length === 0 && (
