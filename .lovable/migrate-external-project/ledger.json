@@ -51,9 +51,9 @@
  {
   "capability": "frontend jest tests",
   "source": "src/**/__tests__",
-  "outcome": "not ported",
+  "outcome": "migrate",
   "status": "verified",
-  "next_action": "none; preview loads 4463 projects from live service"
+  "next_action": "none; 19 vitest files (86 tests) ported under src/bi/**/__tests__ and passing"
  },
  {
   "capability": "cutover",
@@ -61,5 +61,12 @@
   "outcome": "pending",
   "status": "pending",
   "next_action": "user publishes and points domain when ready"
+ },
+ {
+  "capability": "SEO metadata (canonical, verification, JSON-LD)",
+  "source": "frontend/public/index.html",
+  "outcome": "migrate",
+  "status": "verified",
+  "next_action": "none; canonical + google-site-verification + og:site_name/locale/url + JSON-LD now in route head, checked in the live page"
  }
 ]

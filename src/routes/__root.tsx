@@ -13,6 +13,38 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
+// Structured data carried over from the previous site's index.html.
+const JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "NGO",
+      "@id": "https://berrymappemonde.org/#organization",
+      name: "Berry-Mappemonde",
+      url: "https://berrymappemonde.org/fr/",
+      sameAs: [
+        "https://www.youtube.com/@Berry-Mappemonde",
+        "https://github.com/Berry-Mappemonde",
+        "https://devpost.com/Berry-Mappemonde",
+        "https://lablab.ai/u/@Berry-Mappemonde",
+      ],
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://www.blueintelligence.online/#webapp",
+      name: "Blue Intelligence by Berry-Mappemonde",
+      alternateName: ["Blue Intelligence", "Blue Intelligence maritime Berry-Mappemonde"],
+      url: "https://www.blueintelligence.online/",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      inLanguage: "fr",
+      description:
+        "Plateforme d’exploration et d’analyse de données maritimes ouvertes (OSINT).",
+      publisher: { "@id": "https://berrymappemonde.org/#organization" },
+    },
+  ],
+});
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -84,12 +116,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Blue Intelligence by Berry-Mappemonde" },
       { name: "description", content: "Plateforme maritime ouverte de l’association Berry-Mappemonde." },
       { name: "theme-color", content: "#020617" },
+      { name: "google-site-verification", content: "5QUxdIp_P9JBi-wgFUnp_1efTPnnVDYKQhIp6kTMyeA" },
       { property: "og:title", content: "Blue Intelligence by Berry-Mappemonde" },
       { property: "og:description", content: "Plateforme maritime ouverte de l’association Berry-Mappemonde." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Blue Intelligence by Berry-Mappemonde" },
+      { property: "og:locale", content: "fr_FR" },
+      { property: "og:url", content: "https://www.blueintelligence.online/" },
       { name: "twitter:card", content: "summary_large_image" },
           ],
     links: [
+      { rel: "canonical", href: "https://www.blueintelligence.online/" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -104,6 +141,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700;900&family=Inter:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap",
       },
     ],
+    scripts: [{ type: "application/ld+json", children: JSON_LD }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
