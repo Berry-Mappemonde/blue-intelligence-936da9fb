@@ -1,4 +1,5 @@
 export const SITE_ORIGIN = "https://lovable.blueintelligence.online";
+export const OG_IMAGE_PATH = "/og-blue-intelligence.png";
 
 export function siteOriginFor(requestUrl?: string, forwardedHost?: string | null): string {
   if (!requestUrl) return SITE_ORIGIN;

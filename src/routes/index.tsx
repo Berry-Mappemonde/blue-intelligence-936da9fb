@@ -1,8 +1,7 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { getSiteOrigin } from "@/lib/site-origin.functions";
-import { SITE_ORIGIN } from "@/lib/site-config";
-import shareImage from "@/assets/blue-intelligence-map-share.jpg.asset.json";
+import { OG_IMAGE_PATH, SITE_ORIGIN } from "@/lib/site-config";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { placeSearchSchema } from "@/lib/place-search";
 
@@ -28,8 +27,10 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: `${loaderData?.origin || SITE_ORIGIN}${shareImage.url}` },
-      { name: "twitter:image", content: `${loaderData?.origin || SITE_ORIGIN}${shareImage.url}` },
+      { property: "og:image", content: `${loaderData?.origin || SITE_ORIGIN}${OG_IMAGE_PATH}` },
+      { property: "og:image:width", content: "1600" },
+      { property: "og:image:height", content: "900" },
+      { name: "twitter:image", content: `${loaderData?.origin || SITE_ORIGIN}${OG_IMAGE_PATH}` },
       { property: "og:url", content: `${loaderData?.origin || SITE_ORIGIN}/` },
     ],
     links: [{ rel: "canonical", href: `${loaderData?.origin || SITE_ORIGIN}/` }],

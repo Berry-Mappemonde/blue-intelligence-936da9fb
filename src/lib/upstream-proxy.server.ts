@@ -1,4 +1,4 @@
-import { CLIMATOLOGY_TTL_SECONDS, normalizeRelayRequest, RELAY_TIMEOUT_MS, RelayError } from "./bi-relay-policy";
+import { CLIMATOLOGY_TTL_SECONDS, normalizeRelayRequest, RELAY_TIMEOUT_MS, relayReadTimeoutMs, RelayError } from "./bi-relay-policy";
 import { projectMarinas, selectMarinas } from "./marina-snapshot";
 import { createMemoryRelayStore, type RelayEntry, type RelayStore } from "./relay-store";
 import { createCloudRelayStore } from "./relay-store.server";
@@ -135,7 +135,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
           job = (async () => {
             const upstreamParams = new URLSearchParams(params);
             upstreamParams.delete("product"); upstreamParams.delete("version");
-            const { response, text } = await fetchUpstream(path, upstreamParams);
+            const { response, text } = await fetchUpstream(path, upstreamParams, undefined, false, relayReadTimeoutMs(path));
             let data: unknown; try { data = JSON.parse(text); } catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Blue Intelligence returned invalid JSON"); }
             if (data == null || typeof data !== "object" || ("error" in data && data.error)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Blue Intelligence returned an invalid data result");
             if (path === "/api/projects" && (!("type" in data) || data.type !== "FeatureCollection" || !("features" in data) || !Array.isArray(data.features) || data.features.some((feature: unknown) => !feature || typeof feature !== "object" || !("properties" in feature) || !feature.properties || typeof feature.properties !== "object"))) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid project catalogue");
@@ -159,17 +159,11 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
       if (normalized.requested) text = JSON.stringify({ ...JSON.parse(text), relay: {
         requested: normalized.requested, sampled: normalized.sampled, gridDegrees: 0.25,
         ttlSeconds: CLIMATOLOGY_TTL_SECONDS, cacheScope: store.scope, attribution: "Blue Intelligence" } });
-      if (path === "/api/projects") {
-        headers.set("Vary", "Accept-Encoding");
-        const acceptsGzip = (request.headers.get("Accept-Encoding") || "").split(",").some(value => /^gzip(?:\s*;\s*q=(?:1(?:\.0*)?|0\.\d*[1-9]\d*))?$/i.test(value.trim()));
-        if (acceptsGzip && request.method !== "HEAD") {
-          headers.set("Content-Encoding", "gzip");
-          const source = new Response(text).body;
-          if (!source) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Missing project catalogue body");
-          const body = source.pipeThrough(new CompressionStream("gzip"));
-          return new Response(body, { status: entry.status, headers });
-        }
-      }
+      // Identity JSON only. Lovable's edge already compresses every response (see server.ts
+      // and vite.config.ts). Setting Content-Encoding: gzip here, or piping the body through
+      // CompressionStream, makes Chrome and Safari report ERR_CONTENT_DECODING_FAILED.
+      // The browser surfaces that as a fetch TypeError, which the projects panel shows as NETWORK.
+      if (path === "/api/projects") headers.delete("Content-Encoding");
       return new Response(request.method === "HEAD" ? null : text, { status: entry.status, headers });
     } catch (error) { return errorResponse(error); }
   };

@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: If you use Blue Intelligence, please cite it using this metadata.
+title: Blue Intelligence
+type: software
+authors:
+  - given-names: Clément
+    family-names: Filisetti
+    affiliation: Association Berry-Mappemonde
+license: MIT
+repository-code: https://github.com/Berry-Mappemonde/blue-intelligence-936da9fb
+url: https://lovable.blueintelligence.online
+abstract: >-
+  Blue Intelligence is an open maritime map of sourced places, water,
+  geodesy and historical climatology. Browser reads go through same-origin
+  GET relays. It is not for navigation.
+keywords:
+  - oceanography
+  - hydrology
+  - geodesy
+  - climatology

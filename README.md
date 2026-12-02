@@ -1,24 +1,106 @@
 # Blue Intelligence
 
-/skill:migrate-external-project Source: code archive. Migrate the attached project into Lovable.
+[![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m)
 
-This project was built with [Lovable](https://lovable.dev).
+Blue Intelligence is an open maritime map by Clément Filisetti and Association Berry-Mappemonde. It shows sourced places, a 4,463-project catalogue, water, geodesy and historical climatology. It is not for navigation.
 
-## Build with Lovable
+**Live app:** https://lovable.blueintelligence.online
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/aaaeac1b-e99f-4348-bc76-25dc8a86970e).
+![Blue Intelligence](public/og-blue-intelligence.png)
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Overview
 
-## Development
+The map opens on the full live project catalogue (4,463 projects; audited count 4463). A place card can be a port of entry, a marina, or a marine protected area, in Puerto Rico and the US Virgin Islands, New York / FloodNet, or the world. The default language is English. French is a toggle on the map and on the public pages.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Each partner panel loads on its own. If one panel fails, the rest of the card stays usable.
+
+## Architecture
+
+The browser does not call `blueintelligence.online` or partner APIs. It calls same-origin `/api/...` routes. Those routes are GET-only relays:
+
+- fixed upstream origins and an allowlist
+- manual redirect handling (redirects are not followed)
+- bounded bodies and query parameters
+- coalesced in-flight reads
+- a server-side cache of validated successes only
+
+Lovable's edge compresses responses. The relays return identity JSON and do not set `Content-Encoding`. The full project catalogue (`/api/projects`) is that identity JSON for all 4,463 features, with a 60-second cold-read budget on the server and in the browser. A ten-minute durable cache avoids repeating the large upstream read.
+
+Public third-party basemap styles are the only browser-facing map endpoints. `LOVABLE_API_KEY`, `USGS_API_KEY`, `ADS_API_TOKEN` and `SUPABASE_SERVICE_ROLE_KEY` are server environment names. They are not written into the client bundle, the repository, or exported MATLAB scripts.
+
+## Methods and climatology periods
+
+Climatology point reads are rounded to the nearest 0.25 degree. The card still shows the exact selected coordinates beside the sampled cell. Successful climatology and depth responses are cached for 30 days (2,592,000 seconds).
+
+EMODnet depth (`/api/depth`) keeps four decimal degrees. Rounding depth to 0.25 degree would sample a different seabed. Depth is shown only when the relay returns `on_land = false`.
+
+Audited product periods, kept per product rather than replaced by one global label:
+
+| Product | Period |
+| --- | --- |
+| Wind | 1994–2020 |
+| Waves | 1993–2019 |
+| Currents | 1993–2016 |
+| IBTrACS cyclones | 1980–present |
+
+USGS discharge (00060) in cubic feet per second is shown in cubic metres per second using × 0.0283168. Gage height (00065) and tidal elevation (62620) in feet are shown in metres using × 0.3048. The raw value and unit stay available. An observation older than 7 days is stale. A missing time is unknown, not fresh.
+
+GNSS vertical velocity is an ordinary least-squares line on the Up component, only when the series spans at least 3 years and 100 epochs. The frame is NAM14 and the analysis centre is cwu. There is no seasonal model and no offsets. The one-sigma value is a white-noise formal uncertainty, so the true uncertainty is larger. FDSN station metadata is not a source of GNSS positions.
+
+## Data sources and licences
+
+| Source | How it is used | Licence / credit |
+| --- | --- | --- |
+| USGS water and USGS earthquakes | Read-only relay | United States government work, public domain |
+| Copernicus Marine | Climatology products | Generated using E.U. Copernicus Marine Service Information |
+| IBTrACS v04r01, NOAA NCEI | Cyclone tracks | NOAA NCEI |
+| EarthScope | FDSN station metadata and GNSS web services | EarthScope attribution. Rates are computed in Blue Intelligence |
+| CUAHSI HydroShare | At most 3 pages of 50, then a local coverage filter | Authors, dates and links kept. A DOI is shown only when the resource is published. Upstream spatial search is disabled, so a resource without coverage is labeled a regional keyword match |
+| FieldKit / FloodNet | New York community sensors. Station 332 links to USGS `01376562` only when that station's metadata confirms the tidal source | CARE: collective benefit, authority to control, responsibility, ethics. Observations stay attributed to FloodNet and New York communities |
+| SciX / NASA ADS | At most the papers the relay returns for the place | Optional server secret `ADS_API_TOKEN`. Paper titles are untrusted text |
+| EMODnet bathymetry | `/api/depth`, shown when `on_land` is false | Reliable mainly in Europe. Not for navigation |
+
+The project source is [MIT](LICENSE). Cite it with [CITATION.cff](CITATION.cff).
+
+## AI disclosure
+
+The only model the running application calls is `google/gemini-3.8-flash`. The identifier is pinned. The application never sends the name `latest`.
+
+Calls go to the Lovable AI Gateway at `https://ai.gateway.lovable.dev/v1/chat/completions`. The server reads `LOVABLE_API_KEY` from the environment. The key is not in the browser, this repository, or the MATLAB script. If the key is missing, nothing is called and no cached brief is served.
+
+The model receives a validated ledger of structured facts. A server-side validator rejects an invented number, an altered unit, an altered status, an unknown source id, or an instruction-shaped payload. Rejection returns no brief. Accepted sentences are rendered from the ledger. The rest of the place card stays usable. The brief is not peer-reviewed and it is not for navigation.
+
+Opening the map, loading place data, and downloading MATLAB do not call the gateway.
+
+## Limitations
+
+- Not a nautical chart. Depths, marks and climatology can be wrong or incomplete.
+- EMODnet depth is hidden on land and is reliable mainly in Europe.
+- FloodNet coverage in this app is the New York community network.
+- HydroShare results can be regional keyword matches when a resource has no spatial coverage. The page limit can make a result incomplete.
+- GNSS uncertainty shown on the card is a white-noise formal uncertainty.
+- A partner panel can be empty, stale, or unavailable without implying that the other panels failed.
+- The optional AI brief can still be wrong if the ledger is incomplete. English labels are stronger than the French template around them.
+- The full catalogue depends on the published upstream collection. The audited count is 4,463 projects.
+
+## Local development
+
+Requires Node.js and npm.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
 npm run dev
+npm test
+npm run build
 ```
+
+`.npmrc` sets `legacy-peer-deps` so `npm install` succeeds. `@tanstack/zod-adapter` still declares a Zod 3 peer, and this app uses Zod 4.
+
+`npm test` runs the Vitest suite, including the ten-location release gate and the repository hygiene audit. `npm run build` writes the production client. When `dist/client` exists, the same audit scans that bundle for secrets and partner-API calls.
+
+The reproducible MATLAB script is `matlab/blue_intelligence_demo.m`. It reads the cached relay on `https://lovable.blueintelligence.online` and takes `USGS_API_KEY` only from `getenv`, never from a URL.
+
+## Licence and citation
+
+- [MIT LICENSE](LICENSE)
+- [CITATION.cff](CITATION.cff)
