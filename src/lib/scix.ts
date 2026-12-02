@@ -2,16 +2,40 @@
 import { PartnerError } from "./geo-seismic";
 
 export const SCIX_KEYWORDS = { "pr-usvi": "Puerto Rico", nyc: "New York" } as const;
-export const SCIX_ROWS = 5;
+export const SCIX_ROWS = 20;
+export const SCIX_PREVIEW = 5;
 export const SCIX_TTL_SECONDS = 7 * 86400;
-export const SCIX_SORT = "score desc";
+export const SCIX_SORTS = {
+  relevance: "score desc",
+  newest: "date desc",
+  cited: "citation_count desc",
+} as const;
+export type SciXSort = keyof typeof SCIX_SORTS;
+export const SCIX_SORT = SCIX_SORTS.relevance;
+export const SCIX_THEMES = ["all", "ocean", "tides", "sediments", "biodiversity"] as const;
+export type SciXTheme = (typeof SCIX_THEMES)[number];
+export const SCIX_SCOPES = ["exact", "region"] as const;
+export type SciXScope = (typeof SCIX_SCOPES)[number];
+/** `auto` keeps the exact query, then widens to the coast only when that query is empty. */
+export type SciXScopeMode = SciXScope | "auto";
 const MARINE_TERMS = ["marine", "coastal", "ocean", "oceanography", "hydrology", "estuary", "tidal", "bathymetry", "shoreline", "harbor", "harbour", "sea level"];
+const THEME_CLAUSES: Record<Exclude<SciXTheme, "all">, string> = {
+  ocean: '(ocean OR marine OR "sea surface" OR climate OR coastal)',
+  tides: '(tide OR tidal OR "storm surge" OR hurricane OR wave)',
+  sediments: '(sediment OR pollution OR contaminant OR "water quality" OR microplastic)',
+  biodiversity: '(biodiversity OR "marine protected" OR habitat OR ecosystem OR fisheries)',
+};
 const KEYWORD = /^[\p{L}\p{N} .,'()-]{2,60}$/u;
 const BIBCODE = /^[0-9]{4}[A-Za-z0-9.&]{15}$/;
+const SCIX_PARAMS = ["preset", "q", "lat", "lon", "sort", "theme", "scope", "keyword"];
 
 export interface SciXQuery {
   preset: "pr-usvi" | "nyc" | "world";
   keyword: string;
+  userKeyword: string | null;
+  scope: SciXScopeMode;
+  theme: SciXTheme;
+  sort: SciXSort;
   searchUrl: string;
   key: string;
   lat?: number;
@@ -33,10 +57,14 @@ function placeClause(phrase: string): string {
 function marineClause(): string {
   return `(${MARINE_TERMS.map((term) => (term.includes(" ") ? quotePhrase(term) : term)).join(" OR ")})`;
 }
-export function scixPlaceQuery(phrases: string[]): string {
+export function scixPlaceQuery(phrases: string[], extra?: { userKeyword?: string | null; theme?: SciXTheme }): string {
   const unique = [...new Set(phrases.map((phrase) => phrase.trim()).filter((phrase) => phrase.length >= 2))];
   const places = unique.map(placeClause).join(" OR ");
-  return `database:earthscience AND (${places}) AND ${marineClause()}`;
+  const parts = [`database:earthscience AND (${places}) AND ${marineClause()}`];
+  const theme = extra?.theme ?? "all";
+  if (theme !== "all") parts.push(THEME_CLAUSES[theme]);
+  if (extra?.userKeyword) parts.push(placeClause(extra.userKeyword));
+  return parts.join(" AND ");
 }
 function marineRegionFor(keyword: string, lat?: number, lon?: number): MarineRegion | undefined {
   if (typeof lat === "number" && typeof lon === "number") {
@@ -45,17 +73,27 @@ function marineRegionFor(keyword: string, lat?: number, lon?: number): MarineReg
   }
   return MARINE_REGIONS.find((region) => region.names.test(keyword));
 }
-/** Place-scoped Earth/marine queries. The second entry, when present, widens a small name to its coast and never drops the domain filter. */
-export function buildScixAdsPlan(input: { keyword: string; lat?: number; lon?: number }): string[] {
+/** Place-scoped Earth/marine queries. `auto` widens an empty exact name to its coast and never drops the domain filter. */
+export function buildScixAdsPlan(input: {
+  keyword: string;
+  lat?: number;
+  lon?: number;
+  scope?: SciXScopeMode;
+  theme?: SciXTheme;
+  userKeyword?: string | null;
+}): string[] {
   const keyword = input.keyword.trim();
   if (keyword.length < 2) return [];
-  const primary = scixPlaceQuery([keyword]);
+  const extra = { theme: input.theme ?? "all" as const, userKeyword: input.userKeyword ?? null };
+  const primary = scixPlaceQuery([keyword], extra);
   const region = marineRegionFor(keyword, input.lat, input.lon);
+  const broader = region ? scixPlaceQuery(region.phrases, extra) : null;
+  const widened = broader && broader !== primary ? broader : null;
+  const scope = input.scope ?? "auto";
+  if (scope === "exact") return [primary];
+  if (scope === "region") return [widened ?? primary];
   const plan = [primary];
-  if (region) {
-    const broader = scixPlaceQuery(region.phrases);
-    if (broader !== primary) plan.push(broader);
-  }
+  if (widened) plan.push(widened);
   return plan;
 }
 export function scixSearchUrl(keyword: string) {
@@ -71,6 +109,33 @@ export function sanitizePlaceKeyword(name: string) {
     .trim()
     .slice(0, 60);
 }
+function choice<T extends string>(value: string | null, allowed: readonly T[], fallback: T, label: string): T {
+  if (value == null || value.trim() === "") return fallback;
+  if ((allowed as readonly string[]).includes(value)) return value as T;
+  throw new PartnerError("INVALID_INPUT", 400, `${label} is not supported`);
+}
+function optionalKeyword(value: string | null): string | null {
+  if (value == null) return null;
+  const text = value.trim();
+  if (!text) return null;
+  if (!KEYWORD.test(text))
+    throw new PartnerError("INVALID_INPUT", 400, "keyword must be 2-60 plain characters");
+  return text;
+}
+function finishSciX(
+  query: Omit<SciXQuery, "searchUrl" | "key">,
+): SciXQuery {
+  const plan = buildScixAdsPlan(query);
+  const where =
+    query.preset === "world" && typeof query.lat === "number" && typeof query.lon === "number"
+      ? `:${Math.round(query.lat * 4) / 4},${Math.round(query.lon * 4) / 4}`
+      : "";
+  return {
+    ...query,
+    searchUrl: scixSearchUrl(plan[0] ?? query.keyword),
+    key: `scix:v3:${query.preset}:${query.scope}:${query.theme}:${query.sort}:${query.keyword.toLowerCase()}:${(query.userKeyword ?? "").toLowerCase()}${where}`,
+  };
+}
 export function normalizeSciXRequest(request: Request): SciXQuery {
   if (request.method !== "GET")
     throw new PartnerError("METHOD_NOT_ALLOWED", 405, "Only GET is allowed");
@@ -78,14 +143,24 @@ export function normalizeSciXRequest(request: Request): SciXQuery {
   if (url.pathname !== "/api/scix")
     throw new PartnerError("PATH_NOT_ALLOWED", 404, "Unknown route");
   for (const key of url.searchParams.keys())
-    if (!["preset", "q", "lat", "lon"].includes(key))
+    if (!SCIX_PARAMS.includes(key))
       throw new PartnerError("INVALID_INPUT", 400, `Unknown parameter ${key}`);
+  const sort = choice(url.searchParams.get("sort"), ["relevance", "newest", "cited"] as const, "relevance", "sort");
+  const theme = choice(url.searchParams.get("theme"), SCIX_THEMES, "all", "theme");
+  const scope = choice(url.searchParams.get("scope"), ["exact", "region", "auto"] as const, "auto", "scope");
+  const userKeyword = optionalKeyword(url.searchParams.get("keyword"));
   const preset = url.searchParams.get("preset");
   if (preset === "pr-usvi" || preset === "nyc") {
     if (url.searchParams.has("q") || url.searchParams.has("lat") || url.searchParams.has("lon"))
       throw new PartnerError("INVALID_INPUT", 400, "Preset searches take no q/lat/lon");
-    const keyword = SCIX_KEYWORDS[preset];
-    return { preset, keyword, searchUrl: scixSearchUrl(keyword), key: `scix:v2:${preset}` };
+    return finishSciX({
+      preset,
+      keyword: SCIX_KEYWORDS[preset],
+      userKeyword,
+      scope,
+      theme,
+      sort,
+    });
   }
   if (preset !== "world")
     throw new PartnerError("INVALID_INPUT", 400, "preset must be pr-usvi, nyc or world");
@@ -103,16 +178,7 @@ export function normalizeSciXRequest(request: Request): SciXQuery {
     Math.abs(lon) > 180
   )
     throw new PartnerError("INVALID_INPUT", 400, "lat/lon required");
-  const la = Math.round(lat * 4) / 4,
-    lo = Math.round(lon * 4) / 4;
-  return {
-    preset: "world",
-    keyword,
-    lat,
-    lon,
-    searchUrl: scixSearchUrl(keyword),
-    key: `scix:v2:world:${keyword.toLowerCase()}:${la},${lo}`,
-  };
+  return finishSciX({ preset: "world", keyword, userKeyword, scope, theme, sort, lat, lon });
 }
 
 export interface SciXPaper {
@@ -202,4 +268,56 @@ export function parseSciX(body: unknown): { numFound: number; papers: SciXPaper[
   if (page.numFound > 0 && papers.length === 0)
     throw new PartnerError("PARSE_FAILURE", 502, "Invalid SciX response");
   return { numFound: page.numFound, papers };
+}
+
+export function scixUserKeyword(value: string): string | null {
+  const text = sanitizePlaceKeyword(value);
+  return KEYWORD.test(text) ? text : null;
+}
+
+/** Same-origin panel request. `q` stays the place; `keyword` is the optional submitted term. */
+export function scixBrowserPath(input: {
+  placeName: string;
+  lat: number;
+  lon: number;
+  scope: SciXScope;
+  theme: SciXTheme;
+  sort: SciXSort;
+  userKeyword?: string;
+}): string {
+  const name = sanitizePlaceKeyword(input.placeName);
+  const params = new URLSearchParams({
+    preset: "world",
+    q: name.length >= 2 ? name : "coast",
+    lat: String(input.lat),
+    lon: String(input.lon),
+    scope: input.scope,
+    theme: input.theme,
+    sort: input.sort,
+  });
+  if (input.userKeyword) params.set("keyword", input.userKeyword);
+  return `/api/scix?${params}`;
+}
+
+export function filterSciXPapers<T extends Pick<SciXPaper, "title" | "authors" | "bibcode" | "year">>(papers: T[], raw: string): T[] {
+  const needle = raw.trim().toLowerCase();
+  if (!needle) return papers;
+  return papers.filter((paper) => {
+    const haystack = [paper.title, paper.bibcode, paper.year == null ? "" : String(paper.year), ...paper.authors]
+      .join("\n")
+      .toLowerCase();
+    return haystack.includes(needle);
+  });
+}
+
+export function sortSciXPapersByTitle<T extends Pick<SciXPaper, "title">>(papers: T[]): T[] {
+  return [...papers].sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base", numeric: true }));
+}
+
+export function formatSciXCitation(paper: Pick<SciXPaper, "authors" | "year" | "title" | "doi" | "bibcode">): string {
+  const authors = paper.authors.length ? paper.authors.join(", ") : "";
+  const year = paper.year == null ? "" : String(paper.year);
+  const who = [authors, year && `(${year})`].filter(Boolean).join(" ");
+  const locator = paper.doi ? `https://doi.org/${paper.doi}` : paper.bibcode;
+  return [who && `${who}.`, `${paper.title}.`, locator].filter(Boolean).join(" ");
 }

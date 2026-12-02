@@ -3,14 +3,19 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createMemoryRelayStore } from "./relay-store";
 import { createSciXRelay, scixAdsUrl, scixUpstreamUrl } from "./scix-relay.server";
 import {
+  SCIX_PREVIEW,
   SCIX_ROWS,
   SCIX_SORT,
   SCIX_TTL_SECONDS,
   buildScixAdsPlan,
+  filterSciXPapers,
+  formatSciXCitation,
   normalizeSciXRequest,
   parseSciX,
   scixAbsUrl,
+  scixBrowserPath,
   scixSearchUrl,
+  sortSciXPapersByTitle,
 } from "./scix";
 
 const app = "https://app.test";
@@ -25,25 +30,28 @@ const paper = (bibcode: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 const ads = (docs: unknown[], numFound = docs.length) => ({ response: { numFound, docs } });
+const bibcode = (index: number) => `2020NatGe..13.${String(index).padStart(4, "0")}A`;
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
 describe("SciX parsing", () => {
-  it("keeps five papers, real fields, and does not invent a missing citation or DOI", () => {
+  it("keeps twenty papers, real fields, and does not invent a missing citation or DOI", () => {
     const docs = [
       paper("not a bibcode"),
-      ...Array.from({ length: 6 }, (_, index) =>
+      ...Array.from({ length: 21 }, (_, index) =>
         paper(
-          `2020NatGe..13..12${index}A`,
-          index === 5 ? { citation_count: undefined, doi: undefined, title: "Sixth paper" } : {},
+          bibcode(index),
+          index === 20 ? { citation_count: undefined, doi: undefined, title: "Overflow paper" } : {},
         ),
       ),
     ];
     const parsed = parseSciX(ads(docs, 40));
+    expect(SCIX_ROWS).toBe(20);
+    expect(SCIX_PREVIEW).toBe(5);
     expect(parsed.papers).toHaveLength(SCIX_ROWS);
-    expect(parsed.papers.map((item) => item.bibcode)).not.toContain("2020NatGe..13..125A");
+    expect(parsed.papers.map((item) => item.bibcode)).not.toContain(bibcode(20));
     expect(parsed.papers[0]).toMatchObject({
       year: 2020,
       doi: "10.1038/s41561-020-1234-5",
@@ -88,12 +96,49 @@ describe("SciX place queries", () => {
     for (const query of [...pier, ...rochelle, ...sanJuan]) {
       const url = new URL(scixAdsUrl(query));
       expect(url.searchParams.get("sort")).toBe(SCIX_SORT);
+      expect(url.searchParams.get("rows")).toBe("20");
       expect(url.searchParams.get("q")).toBe(query);
       expect(url.toString()).not.toContain("citation_count+desc");
       expect(url.toString()).not.toContain("citation_count desc");
     }
     expect(new URL(scixUpstreamUrl("New York")).searchParams.get("sort")).toBe("score desc");
     expect(buildScixAdsPlan({ keyword: "Brest", lat: 48.39, lon: -4.49 })).toHaveLength(1);
+  });
+  it("keeps exact, coastal, theme and cited sorts inside earthscience", () => {
+    const exact = buildScixAdsPlan({ keyword: "Pier 25 Marina", lat: 40.72, lon: -74.01, scope: "exact" });
+    expect(exact).toHaveLength(1);
+    expectMarineQuery(exact[0]!, "Pier 25 Marina");
+    expect(exact[0]).not.toContain("New York Harbor");
+    const region = buildScixAdsPlan({
+      keyword: "Pier 25 Marina",
+      lat: 40.72,
+      lon: -74.01,
+      scope: "region",
+      theme: "tides",
+      userKeyword: "microplastic",
+    });
+    expect(region).toHaveLength(1);
+    expectMarineQuery(region[0]!, "New York");
+    expect(region[0]).toContain("New York Harbor");
+    expect(region[0]).toContain("tide");
+    expect(region[0]).toContain('"microplastic"');
+    expect(region[0]).not.toContain("Pier 25");
+    const cited = new URL(scixAdsUrl(region[0]!, "cited"));
+    expect(cited.searchParams.get("rows")).toBe("20");
+    expect(cited.searchParams.get("sort")).toBe("citation_count desc");
+    expect(cited.searchParams.get("q")).toContain("database:earthscience");
+    expect(cited.searchParams.get("q")).not.toMatch(/database:(?:astronomy|physics|general)/);
+    expect(new URL(scixAdsUrl(exact[0]!, "newest")).searchParams.get("sort")).toBe("date desc");
+    const trapped = buildScixAdsPlan({
+      keyword: "Brest",
+      lat: 48.39,
+      lon: -4.49,
+      scope: "exact",
+      userKeyword: "a) OR (astronomy",
+    })[0]!;
+    expect(trapped).toContain('title:"a) OR (astronomy"');
+    expect(trapped.startsWith("database:earthscience AND")).toBe(true);
+    expect(trapped).toContain("Brest");
   });
 });
 
@@ -110,7 +155,8 @@ describe("SciX relay", () => {
     expect(missing.status).toBe(401);
     const body = await missing.json();
     expect(body.error.code).toBe("AUTH_UNCONFIGURED");
-    expect(body.searchUrl).toBe(scixSearchUrl("New York"));
+    expect(body.searchUrl).toBe(scixSearchUrl(buildScixAdsPlan({ keyword: "New York" })[0]!));
+    expect(new URL(body.searchUrl).searchParams.get("q")).toContain("database:earthscience");
     expect(JSON.stringify(body)).not.toContain("ADS_API_TOKEN");
     expect(fetcher).not.toHaveBeenCalled();
     expect(normalizeSciXRequest(request("/api/scix?preset=pr-usvi")).keyword).toBe("Puerto Rico");
@@ -120,7 +166,7 @@ describe("SciX relay", () => {
     const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
       expect(new URL(String(url)).origin).toBe("https://api.adsabs.harvard.edu");
       expect(new URL(String(url)).pathname).toBe("/v1/search/query");
-      expect(new URL(String(url)).searchParams.get("rows")).toBe("5");
+      expect(new URL(String(url)).searchParams.get("rows")).toBe("20");
       expect(init?.method).toBe("GET");
       expect(init?.redirect).toBe("manual");
       expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${TOKEN}`);
@@ -145,7 +191,7 @@ describe("SciX relay", () => {
     expect(limited.status).toBe(429);
     const limitedBody = await limited.json();
     expect(limitedBody.error.code).toBe("RATE_LIMIT");
-    expect(limitedBody.searchUrl).toBe("https://scixplorer.org/search?q=Puerto+Rico");
+    expect(limitedBody.searchUrl).toBe(scixSearchUrl(buildScixAdsPlan({ keyword: "Puerto Rico" })[0]!));
     const empty = await relay(request("/api/scix?preset=world&q=Brest&lat=48.39&lon=-4.49"));
     const emptyBody = await empty.json();
     expect(empty.status).toBe(200);
@@ -153,13 +199,13 @@ describe("SciX relay", () => {
     expect(emptyBody.papers).toEqual([]);
     expect(emptyBody.numFound).toBe(0);
     expect(emptyBody.cache.ttlSeconds).toBe(SCIX_TTL_SECONDS);
-    expect(emptyBody.searchUrl).toBe(scixSearchUrl("Brest"));
+    expect(emptyBody.searchUrl).toBe(scixSearchUrl(buildScixAdsPlan({ keyword: "Brest", lat: 48.39, lon: -4.49 })[0]!));
     await relay(request("/api/scix?preset=world&q=Brest&lat=48.39&lon=-4.49"));
     expect(fetcher).toHaveBeenCalledTimes(4);
   });
-  it("returns five deep links and never echoes the token", async () => {
+  it("returns twenty deep links and never echoes the token", async () => {
     vi.stubEnv("ADS_API_TOKEN", TOKEN);
-    const docs = Array.from({ length: 6 }, (_, index) => paper(`2020NatGe..13..12${index}A`));
+    const docs = Array.from({ length: 21 }, (_, index) => paper(bibcode(index)));
     const fetcher = vi.fn(async () => Response.json(ads(docs, 11)));
     const body = await (
       await createSciXRelay(
@@ -168,7 +214,8 @@ describe("SciX relay", () => {
       )(request("/api/scix?preset=nyc"))
     ).json();
     expect(body.outcome).toBe("ok");
-    expect(body.papers).toHaveLength(5);
+    expect(body.papers).toHaveLength(20);
+    expect(body.papers.map((item: { bibcode: string }) => item.bibcode)).not.toContain(bibcode(20));
     expect(
       body.papers.every(
         (item: { url: string; bibcode: string }) =>
@@ -218,6 +265,41 @@ describe("SciX relay", () => {
     expect(urls.join("\n")).not.toContain("citation_count+desc");
     expect(urls.join("\n")).not.toContain("citation_count desc");
   });
+  it("cites and filters only inside the earthscience place query", async () => {
+    vi.stubEnv("ADS_API_TOKEN", TOKEN);
+    const urls: string[] = [];
+    const fetcher = vi.fn(async (url: string) => {
+      urls.push(String(url));
+      return Response.json(ads([], 0));
+    });
+    const relay = createSciXRelay(createMemoryRelayStore(), fetcher as unknown as typeof fetch);
+    const cited = await relay(request("/api/scix?preset=world&q=Pier%2025%20Marina&lat=40.72&lon=-74.01&scope=exact&sort=cited&theme=sediments&keyword=microplastic"));
+    expect(cited.status).toBe(200);
+    expect(urls).toHaveLength(1);
+    const params = new URL(urls[0]!).searchParams;
+    const q = params.get("q") ?? "";
+    expect(params.get("rows")).toBe("20");
+    expect(params.get("sort")).toBe("citation_count desc");
+    expect(q).toContain("database:earthscience");
+    expect(q).toContain("Pier 25 Marina");
+    expect(q).toContain("sediment");
+    expect(q).toContain('"microplastic"');
+    expect(q).toMatch(/marine|coastal|ocean/);
+    expect(q).not.toMatch(/database:(?:astronomy|physics|general)/);
+    expect(q).not.toContain("New York Harbor");
+    const newest = await relay(request("/api/scix?preset=world&q=La%20Rochelle&lat=46.16&lon=-1.15&scope=region&sort=newest"));
+    expect(newest.status).toBe(200);
+    const coast = new URL(urls[1]!).searchParams;
+    expect(coast.get("sort")).toBe("date desc");
+    expect(coast.get("q")).toContain("database:earthscience");
+    expect(coast.get("q")).toContain("Bay of Biscay");
+    expect(coast.get("q")).toContain("Golfe de Gascogne");
+    expect((await relay(request("/api/scix?preset=nyc&keyword=a"))).status).toBe(400);
+    expect((await relay(request("/api/scix?preset=nyc&sort=title"))).status).toBe(400);
+    expect((await relay(request("/api/scix?preset=nyc&keyword=%22astronomy%22"))).status).toBe(400);
+    expect(normalizeSciXRequest(request("/api/scix?preset=nyc&keyword=tidal")).userKeyword).toBe("tidal");
+    expect(normalizeSciXRequest(request("/api/scix?preset=nyc&keyword=tidal")).keyword).toBe("New York");
+  });
   it("does not follow redirects", async () => {
     vi.stubEnv("ADS_API_TOKEN", TOKEN);
     const fetcher = vi.fn(
@@ -256,5 +338,48 @@ describe("SciX relay", () => {
     expect(leaked).toEqual([]);
     expect(readFileSync("src/bi/components/SciX.jsx", "utf8")).toContain("/api/scix?");
     expect(readFileSync("src/routes/api/scix.ts", "utf8")).toContain("await import");
+  });
+});
+
+describe("SciX panel helpers", () => {
+  const papers = [
+    { bibcode: "2020NatGe..13..123A", title: "Zebra tides", authors: ["Rivera, A."], year: 2020, doi: "10.1038/s41561-020-1234-5", citation_count: 4, url: "https://scixplorer.org/abs/2020NatGe..13..123A" },
+    { bibcode: "2021JGRC..126..456B", title: "Alpha harbor", authors: ["Chen, B."], year: 2019, doi: null, citation_count: null, url: "https://scixplorer.org/abs/2021JGRC..126..456B" },
+  ];
+  it("filters loaded titles, authors, bibcodes and years on the client", () => {
+    expect(filterSciXPapers(papers, "  ")).toHaveLength(2);
+    expect(filterSciXPapers(papers, "zebra").map((item) => item.bibcode)).toEqual(["2020NatGe..13..123A"]);
+    expect(filterSciXPapers(papers, "chen").map((item) => item.title)).toEqual(["Alpha harbor"]);
+    expect(filterSciXPapers(papers, "2021JGRC").map((item) => item.year)).toEqual([2019]);
+    expect(filterSciXPapers(papers, "2019").map((item) => item.title)).toEqual(["Alpha harbor"]);
+    expect(filterSciXPapers(papers, "nope")).toEqual([]);
+  });
+  it("sorts titles alphabetically without a server request", () => {
+    expect(sortSciXPapersByTitle(papers).map((item) => item.title)).toEqual(["Alpha harbor", "Zebra tides"]);
+    expect(papers.map((item) => item.title)).toEqual(["Zebra tides", "Alpha harbor"]);
+  });
+  it("formats a copyable citation from authors, year, title and DOI or bibcode", () => {
+    expect(formatSciXCitation(papers[0]!)).toBe("Rivera, A. (2020). Zebra tides. https://doi.org/10.1038/s41561-020-1234-5");
+    expect(formatSciXCitation(papers[1]!)).toBe("Chen, B. (2019). Alpha harbor. 2021JGRC..126..456B");
+  });
+  it("builds a same-origin query that keeps the place in q", () => {
+    const path = scixBrowserPath({
+      placeName: "Great Kills Harbor",
+      lat: 40.58,
+      lon: -74.1,
+      scope: "region",
+      theme: "biodiversity",
+      sort: "newest",
+      userKeyword: "eelgrass",
+    });
+    expect(path.startsWith("/api/scix?")).toBe(true);
+    const params = new URLSearchParams(path.slice(path.indexOf("?")));
+    expect(params.get("preset")).toBe("world");
+    expect(params.get("q")).toBe("Great Kills Harbor");
+    expect(params.get("keyword")).toBe("eelgrass");
+    expect(params.get("scope")).toBe("region");
+    expect(params.get("theme")).toBe("biodiversity");
+    expect(params.get("sort")).toBe("newest");
+    expect(path).not.toContain("adsabs");
   });
 });

@@ -172,6 +172,24 @@ export const DEMO_MATLAB_INPUT: MatlabScriptInput = {
 };
 export const demoMatlabScript = () => buildMatlabScript(DEMO_MATLAB_INPUT);
 
+export function matlabPlaceSlug(value: string, max = 60): string {
+  const folded = value
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .replace(/œ/gi, "oe")
+    .replace(/æ/gi, "ae")
+    .replace(/ø/gi, "o")
+    .replace(/ł/gi, "l")
+    .replace(/đ/gi, "d")
+    .replace(/ß/g, "ss")
+    .toLowerCase();
+  return folded.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, max).replace(/-+$/g, "");
+}
+export function matlabDownloadName(place: { id?: string; name?: string }): string {
+  const fromName = matlabPlaceSlug(place.name ?? "");
+  const fromId = matlabPlaceSlug(place.id ?? "");
+  return `blue-intelligence-${fromName || fromId || "place"}.m`;
+}
 export function downloadMatlabScript(script: string, filename: string, doc: Document = document) {
   const blob = new Blob([script], { type: "text/x-matlab" });
   const url = URL.createObjectURL(blob);

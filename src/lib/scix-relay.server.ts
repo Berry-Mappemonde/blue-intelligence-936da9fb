@@ -1,7 +1,7 @@
 import { createPartnerRelay, upstreamGet, sharedStore, type Fetcher, type UpstreamText } from "./partner-relay.server";
 import type { RelayStore } from "./relay-store";
 import { PartnerError } from "./geo-seismic";
-import { SCIX_ROWS, SCIX_SORT, SCIX_TTL_SECONDS, buildScixAdsPlan, normalizeSciXRequest, parseSciX } from "./scix";
+import { SCIX_ROWS, SCIX_SORTS, SCIX_TTL_SECONDS, buildScixAdsPlan, normalizeSciXRequest, parseSciX, type SciXSort } from "./scix";
 
 const SCIX_ORIGIN = "https://api.adsabs.harvard.edu";
 
@@ -12,12 +12,12 @@ function adsToken(): string | undefined {
   const token = value.trim();
   return token ? token : undefined;
 }
-export function scixAdsUrl(q: string) {
+export function scixAdsUrl(q: string, sort: SciXSort = "relevance") {
   const params = new URLSearchParams({
     q,
     fl: "bibcode,title,author,year,doi,citation_count",
     rows: String(SCIX_ROWS),
-    sort: SCIX_SORT,
+    sort: SCIX_SORTS[sort],
   });
   return `${SCIX_ORIGIN}/v1/search/query?${params}`;
 }
@@ -46,14 +46,17 @@ export const createSciXRelay = (store: RelayStore, fetcher?: Fetcher, now?: () =
         const plan = buildScixAdsPlan({
           keyword: query.keyword,
           ...(typeof query.lat === "number" && typeof query.lon === "number" ? { lat: query.lat, lon: query.lon } : {}),
+          scope: query.scope,
+          theme: query.theme,
+          userKeyword: query.userKeyword,
         });
         if (plan.length === 0)
           throw new PartnerError("INVALID_INPUT", 400, "SciX query was empty", query.searchUrl);
         let parsed: ReturnType<typeof parseSciX> | null = null;
         let sourceUrl = "";
         for (const adsQuery of plan) {
-          const url = scixAdsUrl(adsQuery);
-          if (new URL(url).origin !== SCIX_ORIGIN || new URL(url).pathname !== "/v1/search/query" || new URL(url).searchParams.get("sort") !== SCIX_SORT)
+          const url = scixAdsUrl(adsQuery, query.sort);
+          if (new URL(url).origin !== SCIX_ORIGIN || new URL(url).pathname !== "/v1/search/query" || new URL(url).searchParams.get("sort") !== SCIX_SORTS[query.sort])
             throw new PartnerError(
               "PATH_NOT_ALLOWED",
               500,
@@ -94,7 +97,14 @@ export const createSciXRelay = (store: RelayStore, fetcher?: Fetcher, now?: () =
         return {
           ...parsed,
           outcome: parsed.numFound === 0 ? "empty" : "ok",
-          query: { preset: query.preset, keyword: query.keyword },
+          query: {
+            preset: query.preset,
+            keyword: query.keyword,
+            userKeyword: query.userKeyword,
+            scope: query.scope,
+            theme: query.theme,
+            sort: query.sort,
+          },
           searchUrl: query.searchUrl,
           source: sourceUrl,
           attribution: "NASA SciX (ADS)",

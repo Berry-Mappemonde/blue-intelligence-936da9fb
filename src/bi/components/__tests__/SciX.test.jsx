@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import SciX from '../SciX';
 
 const place = { lat: 40.58, lon: -74.1, name: 'Great Kills Harbor' };
@@ -49,4 +49,82 @@ it('keeps an empty match distinct from a missing token and a rate limit', async 
   await waitFor(() => expect(limited.getByTestId('place-section-papers').dataset.outcome).toBe('rate-limit'));
   expect(limited.getByText(/rate limit reached/)).toBeTruthy();
   expect(limited.getByTestId('scix-search')).toBeTruthy();
+});
+
+function papers(count) {
+  return Array.from({ length: count }, (_, index) => ({
+    bibcode: `2020NatGe..13.${String(index).padStart(4, '0')}A`,
+    title: index === 0 ? 'Zebra tides' : index === 1 ? 'Alpha harbor' : `Paper ${index}`,
+    authors: index === 1 ? ['Chen, B.'] : ['Rivera, A.'],
+    year: 2000 + index,
+    doi: index === 0 ? '10.1038/s41561-020-1234-5' : null,
+    citation_count: index,
+    url: `https://scixplorer.org/abs/2020NatGe..13.${String(index).padStart(4, '0')}A`,
+  }));
+}
+
+it('shows five papers, then all, and filters without leaving the relay', async () => {
+  const fetcher = mock({ outcome: 'ok', papers: papers(6), searchUrl: 'https://scixplorer.org/search?q=Great+Kills+Harbor', fetchedAt: '2026-12-02T12:00:00.000Z', attribution: 'NASA SciX (ADS)', cache: { stale: false } });
+  const view = render(<SciX place={place} preset="nyc" lang="en" title="Papers" />);
+  await waitFor(() => expect(view.getAllByTestId('scix-paper')).toHaveLength(5));
+  const toggle = view.getByTestId('scix-toggle');
+  expect(toggle.textContent).toBe('Show all (6)');
+  fireEvent.click(toggle);
+  expect(view.getAllByTestId('scix-paper')).toHaveLength(6);
+  expect(toggle.textContent).toBe('Show fewer');
+  fireEvent.click(toggle);
+  expect(view.getAllByTestId('scix-paper')).toHaveLength(5);
+  fireEvent.change(view.getByTestId('scix-search-input'), { target: { value: 'Alpha' } });
+  expect(view.getAllByTestId('scix-paper')).toHaveLength(1);
+  expect(view.getByText(/Alpha harbor/)).toBeTruthy();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(String(fetcher.mock.calls[0][0])).toContain('scope=exact');
+  expect(String(fetcher.mock.calls[0][0])).toContain('q=Great+Kills+Harbor');
+  expect(String(fetcher.mock.calls[0][0])).not.toContain('adsabs');
+});
+
+it('re-queries through /api/scix for scope, theme, sort and a submitted keyword', async () => {
+  const fetcher = mock({ outcome: 'ok', papers: papers(2), searchUrl: 'https://scixplorer.org/search?q=Great+Kills+Harbor', fetchedAt: '2026-12-02T12:00:00.000Z', attribution: 'NASA SciX (ADS)', cache: { stale: false } });
+  const view = render(<SciX place={place} preset="world" lang="fr" title="Publications" />);
+  await waitFor(() => expect(view.getAllByTestId('scix-paper')).toHaveLength(2));
+  expect(view.getByTestId('scix-scope-exact').textContent).toBe('Lieu exact');
+  expect(view.getByTestId('scix-search').textContent).toContain('Ouvrir la recherche complète sur SciX');
+  fireEvent.click(view.getByTestId('scix-scope-region'));
+  fireEvent.click(view.getByTestId('scix-theme-tides'));
+  fireEvent.change(view.getByTestId('scix-sort'), { target: { value: 'cited' } });
+  fireEvent.change(view.getByTestId('scix-search-input'), { target: { value: 'microplastic' } });
+  fireEvent.click(view.getByTestId('scix-search-submit'));
+  await waitFor(() => {
+    const latest = String(fetcher.mock.calls.at(-1)[0]);
+    expect(latest).toContain('scope=region');
+    expect(latest).toContain('theme=tides');
+    expect(latest).toContain('sort=cited');
+    expect(latest).toContain('keyword=microplastic');
+    expect(latest).toContain('q=Great+Kills+Harbor');
+    expect(latest.startsWith('/api/scix?')).toBe(true);
+    expect(latest).not.toContain('adsabs');
+  });
+  fireEvent.change(view.getByTestId('scix-search-input'), { target: { value: '' } });
+  await waitFor(() => expect(view.getAllByTestId('scix-paper')).toHaveLength(2));
+  const beforeTitle = fetcher.mock.calls.length;
+  fireEvent.change(view.getByTestId('scix-sort'), { target: { value: 'title' } });
+  expect(fetcher.mock.calls.length).toBe(beforeTitle);
+  const titles = view.getAllByTestId('scix-paper').map(item => item.textContent);
+  expect(titles[0]).toContain('Alpha harbor');
+  expect(titles[1]).toContain('Zebra tides');
+  fireEvent.change(view.getByTestId('scix-sort'), { target: { value: 'newest' } });
+  await waitFor(() => expect(String(fetcher.mock.calls.at(-1)[0])).toContain('sort=newest'));
+});
+
+it('copies a citation and confirms it in French', async () => {
+  const writeText = vi.fn(async () => undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  mock({ outcome: 'ok', papers: papers(1), searchUrl: 'https://scixplorer.org/search?q=Great+Kills+Harbor', fetchedAt: '2026-12-02T12:00:00.000Z', attribution: 'NASA SciX (ADS)', cache: { stale: false } });
+  const view = render(<SciX place={place} preset="nyc" lang="fr" title="Publications" />);
+  await waitFor(() => expect(view.getByTestId('scix-copy')).toBeTruthy());
+  expect(view.getByTestId('scix-copy').textContent).toContain('Copier la citation');
+  fireEvent.click(view.getByTestId('scix-copy'));
+  await waitFor(() => expect(view.getByTestId('scix-copy').textContent).toContain('Copié'));
+  expect(writeText).toHaveBeenCalledWith('Rivera, A. (2000). Zebra tides. https://doi.org/10.1038/s41561-020-1234-5');
+  expect(view.getByText(/citations : 0/)).toBeTruthy();
 });
