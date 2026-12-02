@@ -73,8 +73,8 @@ export default function PlaceCard({ place, preset, lang, t, onClose, month, onMo
       <div className="text-xs space-y-2 text-m-fg2"><p>{s.exact}<br /><span className="font-mono text-m-fg" data-testid="place-exact">{place.lat}°, {place.lon}°</span></p>
         {climate.data?.relay && <p>{s.sampled}<br /><span className="font-mono text-m-fg" data-testid="place-sampled">{climate.data.relay.sampled.lat}°, {climate.data.relay.sampled.lon}°</span></p>}
       </div>
-      {(depth.status !== "ok" || depth.data?.on_land === false) && <section className="text-xs space-y-1" data-testid="place-depth">
-        <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s['no-data'] : s[depth.status]}</span></p>
+      {(depth.status !== "ok" || depth.data?.on_land === false || depth.data?.reason === "outside_europe_coverage") && <section className="text-xs space-y-1" data-testid="place-depth">
+        <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.data?.reason === "outside_europe_coverage" ? t("marinasDepthOutside") : depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s['no-data'] : s[depth.status]}</span></p>
         <p className="text-m-fg2">{t("marinasDepthCaveat")}</p>
         {depth.status === "error" && <Button variant="ghost" onClick={() => setRevisions(p => ({ ...p, depth: p.depth + 1 }))} className="text-m-fg text-xs"><RefreshCw />{s.retry}</Button>}
       </section>}

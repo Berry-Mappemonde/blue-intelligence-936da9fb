@@ -4,6 +4,8 @@ import { PartnerError } from "./geo-seismic";
 export const SCIX_KEYWORDS = { "pr-usvi": "Puerto Rico", nyc: "New York" } as const;
 export const SCIX_ROWS = 5;
 export const SCIX_TTL_SECONDS = 7 * 86400;
+export const SCIX_SORT = "score desc";
+const MARINE_TERMS = ["marine", "coastal", "ocean", "oceanography", "hydrology", "estuary", "tidal", "bathymetry", "shoreline", "harbor", "harbour", "sea level"];
 const KEYWORD = /^[\p{L}\p{N} .,'()-]{2,60}$/u;
 const BIBCODE = /^[0-9]{4}[A-Za-z0-9.&]{15}$/;
 
@@ -12,6 +14,49 @@ export interface SciXQuery {
   keyword: string;
   searchUrl: string;
   key: string;
+  lat?: number;
+  lon?: number;
+}
+interface MarineRegion { phrases: string[]; latMin: number; latMax: number; lonMin: number; lonMax: number; names: RegExp }
+const MARINE_REGIONS: MarineRegion[] = [
+  { phrases: ["New York", "New York Harbor", "Hudson River"], latMin: 40.4, latMax: 41.0, lonMin: -74.3, lonMax: -73.6, names: /\b(?:new york|pier\s*25|hudson|manhattan)\b/i },
+  { phrases: ["La Rochelle", "Bay of Biscay", "Golfe de Gascogne"], latMin: 45.9, latMax: 46.5, lonMin: -1.6, lonMax: -0.9, names: /\b(?:la rochelle|rochelle|charente|biscay|gascogne)\b/i },
+  { phrases: ["San Juan", "Puerto Rico", "Caribbean Sea"], latMin: 17.8, latMax: 18.6, lonMin: -67.3, lonMax: -65.2, names: /\b(?:san juan|puerto rico|caribbean)\b/i },
+];
+function quotePhrase(value: string): string {
+  return `"${value.replace(/["\\]/g, " ").replace(/\s+/g, " ").trim()}"`;
+}
+function placeClause(phrase: string): string {
+  const quoted = quotePhrase(phrase);
+  return `(title:${quoted} OR abs:${quoted} OR keyword:${quoted})`;
+}
+function marineClause(): string {
+  return `(${MARINE_TERMS.map((term) => (term.includes(" ") ? quotePhrase(term) : term)).join(" OR ")})`;
+}
+export function scixPlaceQuery(phrases: string[]): string {
+  const unique = [...new Set(phrases.map((phrase) => phrase.trim()).filter((phrase) => phrase.length >= 2))];
+  const places = unique.map(placeClause).join(" OR ");
+  return `database:earthscience AND (${places}) AND ${marineClause()}`;
+}
+function marineRegionFor(keyword: string, lat?: number, lon?: number): MarineRegion | undefined {
+  if (typeof lat === "number" && typeof lon === "number") {
+    const byBox = MARINE_REGIONS.find((region) => lat >= region.latMin && lat <= region.latMax && lon >= region.lonMin && lon <= region.lonMax);
+    if (byBox) return byBox;
+  }
+  return MARINE_REGIONS.find((region) => region.names.test(keyword));
+}
+/** Place-scoped Earth/marine queries. The second entry, when present, widens a small name to its coast and never drops the domain filter. */
+export function buildScixAdsPlan(input: { keyword: string; lat?: number; lon?: number }): string[] {
+  const keyword = input.keyword.trim();
+  if (keyword.length < 2) return [];
+  const primary = scixPlaceQuery([keyword]);
+  const region = marineRegionFor(keyword, input.lat, input.lon);
+  const plan = [primary];
+  if (region) {
+    const broader = scixPlaceQuery(region.phrases);
+    if (broader !== primary) plan.push(broader);
+  }
+  return plan;
 }
 export function scixSearchUrl(keyword: string) {
   return `https://scixplorer.org/search?${new URLSearchParams({ q: keyword })}`;
@@ -40,7 +85,7 @@ export function normalizeSciXRequest(request: Request): SciXQuery {
     if (url.searchParams.has("q") || url.searchParams.has("lat") || url.searchParams.has("lon"))
       throw new PartnerError("INVALID_INPUT", 400, "Preset searches take no q/lat/lon");
     const keyword = SCIX_KEYWORDS[preset];
-    return { preset, keyword, searchUrl: scixSearchUrl(keyword), key: `scix:v1:${preset}` };
+    return { preset, keyword, searchUrl: scixSearchUrl(keyword), key: `scix:v2:${preset}` };
   }
   if (preset !== "world")
     throw new PartnerError("INVALID_INPUT", 400, "preset must be pr-usvi, nyc or world");
@@ -63,8 +108,10 @@ export function normalizeSciXRequest(request: Request): SciXQuery {
   return {
     preset: "world",
     keyword,
+    lat,
+    lon,
     searchUrl: scixSearchUrl(keyword),
-    key: `scix:v1:world:${keyword.toLowerCase()}:${la},${lo}`,
+    key: `scix:v2:world:${keyword.toLowerCase()}:${la},${lo}`,
   };
 }
 

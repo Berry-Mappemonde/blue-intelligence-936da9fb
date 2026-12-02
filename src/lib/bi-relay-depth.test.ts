@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createBiRelay } from "./upstream-proxy.server";
-import { CLIMATOLOGY_TTL_SECONDS, normalizeRelayRequest } from "./bi-relay-policy";
+import { CLIMATOLOGY_TTL_SECONDS, emodnetEuropeCovers, normalizeRelayRequest } from "./bi-relay-policy";
 
 const depthReq = (q: string, method = "GET") => new Request(`https://app.test/api/depth?${q}`, { method });
 const depthFetch = (body: unknown = { depth_m: 4.2, on_land: false }) =>
@@ -37,6 +37,32 @@ describe("EMODnet depth relay", () => {
     time = CLIMATOLOGY_TTL_SECONDS * 1000 + 1;
     await relay(depthReq("lat=43&lon=5"));
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it("returns outside-Europe coverage without calling upstream", async () => {
+    const fetcher = depthFetch();
+    const relay = createBiRelay(fetcher);
+    const pier = await relay(depthReq("lat=40.72&lon=-74.01"));
+    expect(pier.status).toBe(200);
+    expect(await pier.json()).toEqual({ available: false, reason: "outside_europe_coverage", depth_m: null });
+    const again = await relay(depthReq("lat=40.72001&lon=-74.01001"));
+    expect(again.status).toBe(200);
+    expect(again.headers.get("X-BI-Cache")).toBe("hit");
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(emodnetEuropeCovers(40.72, -74.01)).toBe(false);
+    expect(emodnetEuropeCovers(46.16, -1.15)).toBe(true);
+    expect(emodnetEuropeCovers(15, -36)).toBe(true);
+    expect(emodnetEuropeCovers(82, 43)).toBe(true);
+    expect(emodnetEuropeCovers(14.9, 0)).toBe(false);
+  });
+  it("still reads EMODnet on the European coverage edge", async () => {
+    const fetcher = depthFetch();
+    const res = await createBiRelay(fetcher)(depthReq("lat=15&lon=-36"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ depth_m: 4.2, on_land: false });
+    expect(String(fetcher.mock.calls[0]?.[0])).toBe("https://blueintelligence.online/api/depth?lat=15&lon=-36");
+    const outside = depthFetch();
+    expect((await createBiRelay(outside)(depthReq("lat=14.9&lon=5"))).status).toBe(200);
+    expect(outside).not.toHaveBeenCalled();
   });
   it("does not cache invalid depth results", async () => {
     const fetcher = depthFetch({ unexpected: true }); const relay = createBiRelay(fetcher);

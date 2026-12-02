@@ -28,9 +28,10 @@ const S = {
 };
 const CODES = new Set(['AUTH_UNCONFIGURED', 'UPSTREAM_AUTH', 'RATE_LIMIT', 'TIMEOUT', 'UPSTREAM_OUTAGE', 'PARSE_FAILURE', 'CACHE_UNAVAILABLE', 'UPSTREAM_REDIRECT']);
 function keywordFor(preset, place) {
-  if (preset === 'nyc' || preset === 'pr-usvi') return SCIX_KEYWORDS[preset];
   const keyword = sanitizePlaceKeyword(place?.name ?? '');
-  return keyword.length >= 2 ? keyword : 'coast';
+  if (keyword.length >= 2) return keyword;
+  if (preset === 'nyc' || preset === 'pr-usvi') return SCIX_KEYWORDS[preset];
+  return 'coast';
 }
 function useScix(url, fallback) {
   const [rev, setRev] = useState(0);
@@ -57,7 +58,7 @@ export default function SciX({ place, preset, lang, title }) {
   const s = S[lang] ?? S.en;
   const keyword = keywordFor(preset, place);
   const fallback = scixSearchUrl(keyword);
-  const params = preset === 'world' ? new URLSearchParams({ preset, q: keyword, lat: String(place.lat), lon: String(place.lon) }) : new URLSearchParams({ preset });
+  const params = new URLSearchParams({ preset: 'world', q: keyword, lat: String(place.lat), lon: String(place.lon) });
   const result = useScix(`/api/scix?${params}`, fallback);
   const outcome = result.error === 'AUTH_UNCONFIGURED' ? 'unconfigured'
     : result.error === 'UPSTREAM_AUTH' ? 'unauthorized'

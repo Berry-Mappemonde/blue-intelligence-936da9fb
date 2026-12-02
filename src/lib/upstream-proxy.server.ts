@@ -1,4 +1,4 @@
-import { CLIMATOLOGY_TTL_SECONDS, normalizeRelayRequest, RELAY_TIMEOUT_MS, relayReadTimeoutMs, RelayError } from "./bi-relay-policy";
+import { CLIMATOLOGY_TTL_SECONDS, emodnetEuropeCovers, normalizeRelayRequest, RELAY_TIMEOUT_MS, relayReadTimeoutMs, RelayError } from "./bi-relay-policy";
 import { projectMarinas, selectMarinas } from "./marina-snapshot";
 import { createMemoryRelayStore, type RelayEntry, type RelayStore } from "./relay-store";
 import { createCloudRelayStore } from "./relay-store.server";
@@ -123,6 +123,27 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
         }
         const data = selectMarinas(marinaIndex || [], params);
         return request.method === "HEAD" ? new Response(null, { headers: { "Content-Type": "application/json" } }) : Response.json(data);
+      }
+      if (normalized.depth && !emodnetEuropeCovers(Number(params.get("lat")), Number(params.get("lon")))) {
+        const coverageTtl = CLIMATOLOGY_TTL_SECONDS;
+        const coverageText = JSON.stringify({ available: false, reason: "outside_europe_coverage", depth_m: null });
+        const existingCoverage = await store.get(normalized.key);
+        const coverageHit = Boolean(existingCoverage && existingCoverage.expires > now());
+        const coverageEntry: Entry = coverageHit && existingCoverage ? existingCoverage : {
+          text: coverageText,
+          status: 200,
+          headers: [["Content-Type", "application/json"]],
+          expires: now() + coverageTtl * 1000,
+        };
+        if (!coverageHit) {
+          try { await store.set(normalized.key, coverageEntry); } catch { /* the coverage answer does not depend on the cache */ }
+        }
+        const coverageHeaders = new Headers(coverageEntry.headers);
+        coverageHeaders.set("X-BI-Cache", coverageHit ? "hit" : "miss");
+        coverageHeaders.set("X-BI-Cache-Scope", store.scope);
+        coverageHeaders.set("X-BI-Cache-TTL", String(coverageTtl));
+        coverageHeaders.set("Cache-Control", `public, max-age=${Math.min(coverageTtl, 300)}`);
+        return new Response(request.method === "HEAD" ? null : coverageEntry.text, { status: 200, headers: coverageHeaders });
       }
       const ttl = normalized.climatology || normalized.depth ? CLIMATOLOGY_TTL_SECONDS : path === "/api/projects" ? 600 : 60;
       const existing = await store.get(normalized.key);

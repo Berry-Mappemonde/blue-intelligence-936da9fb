@@ -12,6 +12,18 @@ const cache = new Map();
  * "Approach depth" row (EMODnet DTM) injected into marina / anchorage
  * popups. Fetch happens on `popupopen` via attachDepthOnPopup.
  */
+export function formatDepthValue(data, t) {
+  const text = (key) => {
+    const value = typeof t === "function" ? t(key) : key;
+    return value == null || value === "" ? key : value;
+  };
+  if (data && data.reason === "outside_europe_coverage") return text("marinasDepthOutside");
+  if (!data || data.on_land !== false || data.depth_m == null || !Number.isFinite(Number(data.depth_m))) return "—";
+  const n = Number(data.depth_m);
+  if (n < 0.3) return `${text("marinasApproachDry")} · EMODnet`;
+  return `≈ ${n.toFixed(1)} m · EMODnet`;
+}
+
 export function depthRowHtml(lat, lon, t) {
   return `<div class="bi-depth-row" data-testid="popup-depth" data-lat="${Number(lat)}" data-lon="${Number(lon)}" style="font-size:11px;margin-top:6px;">
     <span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("marinasApproachDepth"))}</span>
@@ -43,17 +55,8 @@ async function fillDepthRow(row, tRef) {
   const key = `${lon.toFixed(4)}:${lat.toFixed(4)}`;
   const apply = (data) => {
     const t = tRef && tRef.current ? tRef.current : (k) => k;
-    // Only show a depth when the upstream explicitly says the point is at sea.
-    if (!data || data.on_land !== false || data.depth_m == null || !Number.isFinite(Number(data.depth_m))) {
-      valueEl.textContent = " —";
-      return;
-    }
-    const n = Number(data.depth_m);
-    if (n < 0.3) {
-      valueEl.textContent = ` ${t("marinasApproachDry")} · EMODnet`;
-    } else {
-      valueEl.textContent = ` ≈ ${n.toFixed(1)} m · EMODnet`;
-    }
+    const label = formatDepthValue(data, t);
+    valueEl.textContent = label === "—" ? " —" : ` ${label}`;
   };
   if (cache.has(key)) {
     apply(cache.get(key));

@@ -68,7 +68,7 @@ describe("Cloud cache boundary", () => {
     expect(await store.get("climo")).toEqual(entry);
     expect(store.scope).toBe("cloud");
   });
-  it.each(["climatology/point?lat=18.412345&lon=-66.123456&month=12", "depth?lat=18.412345&lon=-66.123456"])("%s survives relay recreation with exactly 2,592,000 seconds", async path => {
+  it.each(["climatology/point?lat=18.412345&lon=-66.123456&month=12", "depth?lat=48.390123&lon=-4.486123"])("%s survives relay recreation with exactly 2,592,000 seconds", async path => {
     const store = createMemoryRelayStore();
     const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => Response.json(path.startsWith("depth") ? { depth_m: 5, on_land: false } : { kind: "climatology" }));
     const request = new Request(`https://app.test/api/${path}`);

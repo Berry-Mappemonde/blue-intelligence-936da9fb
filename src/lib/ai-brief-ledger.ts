@@ -38,9 +38,9 @@ export function fieldkitRelayPath(place: Pick<Place, "lat" | "lon">, preset: str
 }
 
 export function scixRelayPath(place: Pick<Place, "lat" | "lon" | "name">, preset: string): string {
-  if (preset === "nyc" || preset === "pr-usvi") return `/api/scix?${new URLSearchParams({ preset })}`;
   const keyword = sanitizePlaceKeyword(place.name);
-  const q = keyword.length >= 2 ? keyword : "coast";
+  const fallback = preset === "nyc" ? "New York" : preset === "pr-usvi" ? "Puerto Rico" : "coast";
+  const q = keyword.length >= 2 ? keyword : fallback;
   return `/api/scix?${new URLSearchParams({ preset: "world", q, lat: String(place.lat), lon: String(place.lon) })}`;
 }
 

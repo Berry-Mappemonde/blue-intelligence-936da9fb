@@ -8,11 +8,13 @@ import {
   AI_BRIEF_MODEL_ID,
   AI_GATEWAY_URL,
   buildGatewayMessages,
+  buildRepairMessages,
   limitationsFor,
   parseBriefRequest,
   renderAcceptedBrief,
   validateModelBrief,
   type PlaceLedger,
+  type RejectionCode,
 } from "./ai-brief";
 
 const PUBLIC = {
@@ -28,14 +30,14 @@ function json(status: number, body: Record<string, unknown>, allow?: string) {
   if (allow) headers.set("Allow", allow);
   return new Response(JSON.stringify(body), { status, headers });
 }
-function failed(status: number, code: keyof typeof PUBLIC, lang: "en" | "fr" = "en", allow?: string) {
+function failed(status: number, code: keyof typeof PUBLIC, lang: "en" | "fr" = "en", allow?: string, reason?: RejectionCode) {
   return json(status, {
     brief: null,
     modelId: AI_BRIEF_MODEL_ID,
     factIds: [],
     limitations: limitationsFor(lang),
     cache: { hit: false, stored: false, ttlSeconds: AI_BRIEF_CACHE_SECONDS },
-    error: { code, message: PUBLIC[code] },
+    error: { code, message: PUBLIC[code], ...(reason ? { reason } : {}) },
   }, allow);
 }
 function succeeded(brief: string, factIds: string[], lang: "en" | "fr", cache: { hit: boolean; stored: boolean }) {
@@ -99,20 +101,23 @@ export function createAiBriefHandler(options: {
 
     const cacheKey = `ai-brief:v1:${AI_BRIEF_MODEL_ID}:${digest(canonical(ledger))}`;
     let cached: string[] | null = null;
+    let cachedKind: "model" | "sourced-fallback" = "model";
     try {
       const entry = await store.get(cacheKey);
       if (entry && entry.expires > now()) {
-        const saved = JSON.parse(entry.text) as { factIds?: unknown };
-        if (Array.isArray(saved.factIds) && saved.factIds.every((id) => typeof id === "string")) cached = saved.factIds;
+        const saved = JSON.parse(entry.text) as { factIds?: unknown; source?: unknown };
+        if (Array.isArray(saved.factIds) && saved.factIds.every((id) => typeof id === "string")) {
+          cached = saved.factIds;
+          cachedKind = saved.source === "sourced-fallback" ? "sourced-fallback" : "model";
+        }
       }
     } catch { cached = null; }
     if (cached) {
-      const rendered = renderAcceptedBrief(ledger, cached, lang);
+      const rendered = renderAcceptedBrief(ledger, cached, lang, cachedKind);
       if (rendered.ok && !containsKey(rendered.brief, secret)) return succeeded(rendered.brief, cached, lang, { hit: true, stored: true });
     }
 
-    let raw: string;
-    try {
+    const askModel = async (messages: { role: "system" | "user"; content: string }[]) => {
       const response = await fetcher(endpoint.toString(), {
         method: "POST",
         redirect: "manual",
@@ -123,33 +128,57 @@ export function createAiBriefHandler(options: {
           "Content-Type": "application/json",
           "User-Agent": "Blue-Intelligence/1.0 (AI brief; lovable.blueintelligence.online)",
         },
-        body: JSON.stringify({ model: AI_BRIEF_MODEL_ID, stream: false, max_tokens: AI_BRIEF_MAX_TOKENS, messages: buildGatewayMessages(ledger) }),
+        body: JSON.stringify({ model: AI_BRIEF_MODEL_ID, stream: false, max_tokens: AI_BRIEF_MAX_TOKENS, messages }),
       });
       if (response.status >= 300 && response.status < 400) return failed(503, "GATEWAY_UNAVAILABLE", lang);
       if (!response.ok) return failed(503, "GATEWAY_UNAVAILABLE", lang);
       const payload: unknown = await response.json();
       const content = messageText(payload);
-      if (!content || containsKey(content, secret)) return failed(422, "VALIDATION_REJECTED", lang);
-      raw = content;
+      if (!content || containsKey(content, secret)) return failed(422, "VALIDATION_REJECTED", lang, undefined, "INVALID_OUTPUT");
+      return content;
+    };
+
+    let verdict: ReturnType<typeof validateModelBrief>;
+    try {
+      const first = await askModel(buildGatewayMessages(ledger));
+      if (typeof first !== "string") return first;
+      verdict = validateModelBrief(ledger, first);
+      if (!verdict.ok && verdict.code !== "INJECTION") {
+        const repaired = await askModel(buildRepairMessages(ledger, verdict));
+        if (typeof repaired !== "string") return repaired;
+        verdict = validateModelBrief(ledger, repaired);
+      }
     } catch {
       return failed(503, "GATEWAY_UNAVAILABLE", lang);
     }
 
-    const verdict = validateModelBrief(ledger, raw);
-    if (!verdict.ok) return failed(422, "VALIDATION_REJECTED", lang);
+    const storeFacts = async (factIds: string[], source?: "sourced-fallback") => {
+      let stored = false;
+      try {
+        const entry: RelayEntry = {
+          text: JSON.stringify(source ? { factIds, source } : { factIds }),
+          status: 200,
+          headers: [["Content-Type", "application/json"]],
+          expires: now() + AI_BRIEF_CACHE_SECONDS * 1000,
+        };
+        await store.set(cacheKey, entry);
+        stored = true;
+      } catch { stored = false; }
+      return stored;
+    };
+
+    if (!verdict.ok && verdict.code === "INVALID_OUTPUT") {
+      const factIds = ledger.facts.map((fact) => fact.id);
+      const fallback = renderAcceptedBrief(ledger, factIds, lang, "sourced-fallback");
+      if (fallback.ok && !containsKey(fallback.brief, secret)) {
+        const stored = await storeFacts(factIds, "sourced-fallback");
+        return succeeded(fallback.brief, factIds, lang, { hit: false, stored });
+      }
+    }
+    if (!verdict.ok) return failed(422, "VALIDATION_REJECTED", lang, undefined, verdict.code);
     const rendered = renderAcceptedBrief(ledger, verdict.factIds, lang);
-    if (!rendered.ok || containsKey(rendered.brief, secret)) return failed(422, "VALIDATION_REJECTED", lang);
-    let stored = false;
-    try {
-      const entry: RelayEntry = {
-        text: JSON.stringify({ factIds: verdict.factIds }),
-        status: 200,
-        headers: [["Content-Type", "application/json"]],
-        expires: now() + AI_BRIEF_CACHE_SECONDS * 1000,
-      };
-      await store.set(cacheKey, entry);
-      stored = true;
-    } catch { stored = false; }
+    if (!rendered.ok || containsKey(rendered.brief, secret)) return failed(422, "VALIDATION_REJECTED", lang, undefined, rendered.ok ? "INVALID_OUTPUT" : rendered.code);
+    const stored = await storeFacts(verdict.factIds);
     return succeeded(rendered.brief, verdict.factIds, lang, { hit: false, stored });
   };
 }
