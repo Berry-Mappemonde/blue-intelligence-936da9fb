@@ -1,0 +1,56 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { InfoPage } from "@/components/InfoPage";
+import { SiteFooter } from "@/components/SiteMenu";
+import Header from "../Header";
+import { makeT } from "../../i18n";
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  document.title = "";
+  document.documentElement.lang = "en";
+});
+
+describe("info pages navigation", () => {
+  it("starts in English, switches to French, and keeps header and footer links", () => {
+    localStorage.clear();
+    render(<InfoPage pageId="about" />);
+    expect(document.documentElement.lang).toBe("en");
+    expect(document.title).toBe("About — Blue Intelligence");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("About");
+    expect(screen.getByRole("link", { name: "clementfilisetti@berrymappemonde.org" })).toHaveAttribute("href", "mailto:clementfilisetti@berrymappemonde.org");
+    expect(screen.getAllByRole("link", { name: "Methods" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Data & licences" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "AI disclosure" }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "fr" }));
+    expect(document.documentElement.lang).toBe("fr");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("À propos");
+    expect(localStorage.getItem("bi.lang")).toBe("fr");
+    expect(screen.getByTestId("site-footer").textContent).toContain("Blue Intelligence");
+    cleanup();
+
+    localStorage.clear();
+    render(<InfoPage pageId="ai-disclosure" />);
+    expect(document.title).toBe("AI disclosure — Blue Intelligence");
+    expect(screen.getByTestId("ai-disclosure-limits").textContent).toMatch(/hallucination/i);
+    expect(screen.getByTestId("ai-disclosure-limits").textContent).toMatch(/English/i);
+    cleanup();
+
+    render(<Header lang="en" setLang={() => undefined} view="map" setView={() => undefined} showSettings={false} setShowSettings={() => undefined} status={{}} t={makeT("en")} basemap="dark" setBasemap={() => undefined} mode="science" setMode={() => undefined} mapRun={null} onSelectMapRun={() => undefined} />);
+    expect(screen.getByTestId("lang-toggle-en")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("lang-toggle-fr").textContent).toBe("FR");
+    expect(screen.getByTestId("site-menu-header").querySelector('a[href="/about"]')).toBeTruthy();
+    expect(screen.getByTestId("site-menu-header").querySelector('a[href="/methods"]')).toBeTruthy();
+    expect(screen.getByTestId("site-menu-header").querySelector('a[href="/data-licences"]')).toBeTruthy();
+    expect(screen.getByTestId("site-menu-header").querySelector('a[href="/ai-disclosure"]')).toBeTruthy();
+    cleanup();
+
+    render(<SiteFooter lang="fr" />);
+    const footer = screen.getByTestId("site-menu-footer");
+    expect(footer.querySelector('a[href="/about"]')?.textContent).toContain("À propos");
+    expect(footer.querySelector('a[href="/methods"]')?.textContent).toContain("Méthodes");
+    expect(footer.querySelector('a[href="/data-licences"]')?.textContent).toContain("Données");
+    expect(footer.querySelector('a[href="/ai-disclosure"]')?.textContent).toContain("Déclaration");
+  });
+});

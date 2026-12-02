@@ -10,7 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AiDisclosureRouteImport } from './routes/ai-disclosure'
+import { Route as DataLicencesRouteImport } from './routes/data-licences'
+import { Route as MethodsRouteImport } from './routes/methods'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as ApiAiBriefRouteImport } from './routes/api/ai-brief'
 import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthscope-stations'
 import { Route as ApiGnssRelayRouteImport } from './routes/api/gnss-relay'
 import { Route as ApiHydroshareRouteImport } from './routes/api/hydroshare'
@@ -23,9 +28,34 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiDisclosureRoute = AiDisclosureRouteImport.update({
+  id: '/ai-disclosure',
+  path: '/ai-disclosure',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataLicencesRoute = DataLicencesRouteImport.update({
+  id: '/data-licences',
+  path: '/data-licences',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MethodsRoute = MethodsRouteImport.update({
+  id: '/methods',
+  path: '/methods',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAiBriefRoute = ApiAiBriefRouteImport.update({
+  id: '/api/ai-brief',
+  path: '/api/ai-brief',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiEarthscopeStationsRoute = ApiEarthscopeStationsRouteImport.update({
@@ -61,7 +91,12 @@ const TilesSplatRoute = TilesSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/ai-disclosure': typeof AiDisclosureRoute
+  '/data-licences': typeof DataLicencesRoute
+  '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/ai-brief': typeof ApiAiBriefRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
@@ -71,7 +106,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/ai-disclosure': typeof AiDisclosureRoute
+  '/data-licences': typeof DataLicencesRoute
+  '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/ai-brief': typeof ApiAiBriefRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
@@ -82,7 +122,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/ai-disclosure': typeof AiDisclosureRoute
+  '/data-licences': typeof DataLicencesRoute
+  '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/ai-brief': typeof ApiAiBriefRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
@@ -94,7 +139,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
+    | '/ai-disclosure'
+    | '/data-licences'
+    | '/methods'
     | '/api/$'
+    | '/api/ai-brief'
     | '/api/earthscope-stations'
     | '/api/gnss-relay'
     | '/api/hydroshare'
@@ -104,7 +154,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
+    | '/ai-disclosure'
+    | '/data-licences'
+    | '/methods'
     | '/api/$'
+    | '/api/ai-brief'
     | '/api/earthscope-stations'
     | '/api/gnss-relay'
     | '/api/hydroshare'
@@ -114,7 +169,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/about'
+    | '/ai-disclosure'
+    | '/data-licences'
+    | '/methods'
     | '/api/$'
+    | '/api/ai-brief'
     | '/api/earthscope-stations'
     | '/api/gnss-relay'
     | '/api/hydroshare'
@@ -125,7 +185,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
+  AiDisclosureRoute: typeof AiDisclosureRoute
+  DataLicencesRoute: typeof DataLicencesRoute
+  MethodsRoute: typeof MethodsRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  ApiAiBriefRoute: typeof ApiAiBriefRoute
   ApiEarthscopeStationsRoute: typeof ApiEarthscopeStationsRoute
   ApiGnssRelayRoute: typeof ApiGnssRelayRoute
   ApiHydroshareRoute: typeof ApiHydroshareRoute
@@ -143,11 +208,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-disclosure': {
+      id: '/ai-disclosure'
+      path: '/ai-disclosure'
+      fullPath: '/ai-disclosure'
+      preLoaderRoute: typeof AiDisclosureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data-licences': {
+      id: '/data-licences'
+      path: '/data-licences'
+      fullPath: '/data-licences'
+      preLoaderRoute: typeof DataLicencesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/methods': {
+      id: '/methods'
+      path: '/methods'
+      fullPath: '/methods'
+      preLoaderRoute: typeof MethodsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
       fullPath: '/api/$'
       preLoaderRoute: typeof ApiSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ai-brief': {
+      id: '/api/ai-brief'
+      path: '/api/ai-brief'
+      fullPath: '/api/ai-brief'
+      preLoaderRoute: typeof ApiAiBriefRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/earthscope-stations': {
@@ -197,7 +297,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
+  AiDisclosureRoute: AiDisclosureRoute,
+  DataLicencesRoute: DataLicencesRoute,
+  MethodsRoute: MethodsRoute,
   ApiSplatRoute: ApiSplatRoute,
+  ApiAiBriefRoute: ApiAiBriefRoute,
   ApiEarthscopeStationsRoute: ApiEarthscopeStationsRoute,
   ApiGnssRelayRoute: ApiGnssRelayRoute,
   ApiHydroshareRoute: ApiHydroshareRoute,

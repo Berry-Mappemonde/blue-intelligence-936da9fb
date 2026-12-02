@@ -12,6 +12,7 @@ import { makeT } from "./i18n";
 import { mergeVerifyIntoFiche } from "./components/poeRegistry";
 import { applyDocumentLang, installDisclosureToggles, installInputModality } from "./lib/a11y";
 import Header from "./components/Header";
+import { SiteFooter } from "@/components/SiteMenu";
 import SwarmPanel from "./components/SwarmPanel";
 import MarinasPanel from "./components/MarinasPanel";
 import CapitaineriesPanel from "./components/CapitaineriesPanel";
@@ -933,6 +934,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
           setNotForNavOk(true);
         }}
       />
+      <SiteFooter lang={lang === "fr" ? "fr" : "en"} />
     </div>
   );
 }

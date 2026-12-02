@@ -3,6 +3,7 @@ import RunSelector from "./RunSelector";
 import { reviewToggleClass, reviewToggleLabelClass } from "./headerState";
 import { HELLOASSO_MEMBERSHIP_URL } from "../config/helloasso";
 import { nextBasemap } from "./map/basemaps";
+import { SiteMenu } from "@/components/SiteMenu";
 
 // Icon and label of the NEXT basemap (the button announces its destination).
 const BASEMAP_NEXT_UI = {
@@ -159,6 +160,7 @@ export default function Header({
           <Settings {...ICON} />
         </button>
       </nav>
+      <SiteMenu lang={lang === "fr" ? "fr" : "en"} placement="header" />
     </header>
   );
 }

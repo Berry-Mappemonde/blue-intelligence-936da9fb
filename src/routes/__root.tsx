@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { SITE_ORIGIN } from "../lib/site-config";
 
 // Structured data carried over from the previous site's index.html.
 const JSON_LD = JSON.stringify({
@@ -34,12 +35,13 @@ const JSON_LD = JSON.stringify({
       "@id": "/#webapp",
       name: "Blue Intelligence by Berry-Mappemonde",
       alternateName: ["Blue Intelligence", "Blue Intelligence maritime Berry-Mappemonde"],
-      url: "/",
+      url: `${SITE_ORIGIN}/`,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      inLanguage: "fr",
+      inLanguage: "en",
+      availableLanguage: ["en", "fr"],
       description:
-        "Plateforme d’exploration et d’analyse de données maritimes ouvertes (OSINT).",
+        "Blue Intelligence by Berry-Mappemonde: sourced maritime places, water, geodesy and historical climatology.",
       publisher: { "@id": "https://berrymappemonde.org/#organization" },
     },
   ],
@@ -114,14 +116,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Blue Intelligence by Berry-Mappemonde" },
-      { name: "description", content: "Plateforme maritime ouverte de l’association Berry-Mappemonde." },
+      { name: "description", content: "Blue Intelligence by Berry-Mappemonde: open maritime data for places, water, geodesy and historical climatology." },
       { name: "theme-color", content: "#020617" },
       { name: "google-site-verification", content: "5QUxdIp_P9JBi-wgFUnp_1efTPnnVDYKQhIp6kTMyeA" },
       { property: "og:title", content: "Blue Intelligence by Berry-Mappemonde" },
-      { property: "og:description", content: "Plateforme maritime ouverte de l’association Berry-Mappemonde." },
+      { property: "og:description", content: "Blue Intelligence by Berry-Mappemonde: open maritime data for places, water, geodesy and historical climatology." },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Blue Intelligence by Berry-Mappemonde" },
-      { property: "og:locale", content: "fr_FR" },
+      { property: "og:locale", content: "en_US" },
       { name: "twitter:card", content: "summary_large_image" },
           ],
     links: [

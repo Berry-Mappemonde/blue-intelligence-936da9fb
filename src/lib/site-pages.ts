@@ -1,0 +1,294 @@
+// English-default copy for the public Blue Intelligence pages. French is the toggle.
+import shareImage from "@/assets/blue-intelligence-map-share.jpg.asset.json";
+import { CLIMATOLOGY_TTL_SECONDS } from "./bi-relay-policy";
+import { GNSS_CENTER, GNSS_FRAME, MIN_EPOCHS, MIN_SPAN_YEARS } from "./geo-seismic";
+import { AI_BRIEF_CACHE_SECONDS, AI_BRIEF_MAX_TOKENS, AI_BRIEF_MODEL_ID, AI_GATEWAY_URL } from "./ai-brief";
+import { FT3S_TO_M3S, FT_TO_M, MATLAB_ONLINE_URL } from "./matlab-export";
+import { SITE_ORIGIN } from "./site-config";
+
+export const FULL_CATALOGUE_COUNT = 4463;
+export const PUBLIC_PATHS = ["/", "/about", "/methods", "/data-licences", "/ai-disclosure"] as const;
+export type PageId = "about" | "methods" | "data-licences" | "ai-disclosure";
+export interface PageSection { heading: string; paragraphs: string[]; links?: { href: string; label: string }[] }
+export interface PageCopy { documentTitle: string; description: string; title: string; sections: PageSection[] }
+export interface SitePage { id: PageId; path: `/${PageId}`; en: PageCopy; fr: PageCopy }
+
+const cacheSeconds = String(CLIMATOLOGY_TTL_SECONDS);
+const cacheDays = String(CLIMATOLOGY_TTL_SECONDS / 86_400);
+const briefCacheHours = String(AI_BRIEF_CACHE_SECONDS / 3600);
+
+const aboutEn: PageCopy = {
+  documentTitle: "About — Blue Intelligence",
+  description: "Blue Intelligence is an open maritime map by Clément Filisetti and Association Berry-Mappemonde, built with Lovable, with no external funding.",
+  title: "About",
+  sections: [
+    { heading: "Who builds Blue Intelligence", paragraphs: [
+      "Blue Intelligence is developed by Clément Filisetti for Association Berry-Mappemonde.",
+      "Contact: clementfilisetti@berrymappemonde.org.",
+      "Funding: No external funding.",
+      "The source is released under the MIT open-source licence.",
+    ], links: [
+      { href: "mailto:clementfilisetti@berrymappemonde.org", label: "clementfilisetti@berrymappemonde.org" },
+      { href: "https://berrymappemonde.org/fr/", label: "Association Berry-Mappemonde" },
+    ] },
+    { heading: "How it is built", paragraphs: [
+      "Blue Intelligence is built with Lovable.",
+      `The optional place brief calls the pinned model ${AI_BRIEF_MODEL_ID} through the Lovable AI Gateway. No other model is called by the running application.`,
+      "Not for navigation. The map and the exported MATLAB script are decision-support views of sourced observations, not a chart.",
+    ], links: [
+      { href: "https://lovable.dev", label: "Lovable" },
+      { href: "/ai-disclosure", label: "AI disclosure" },
+      { href: MATLAB_ONLINE_URL, label: "Open in MATLAB Online" },
+    ] },
+  ],
+};
+const aboutFr: PageCopy = {
+  documentTitle: "À propos — Blue Intelligence",
+  description: "Blue Intelligence est une carte maritime ouverte de Clément Filisetti et de l’Association Berry-Mappemonde, construite avec Lovable, sans financement extérieur.",
+  title: "À propos",
+  sections: [
+    { heading: "Qui construit Blue Intelligence", paragraphs: [
+      "Blue Intelligence est développé par Clément Filisetti pour l’Association Berry-Mappemonde.",
+      "Contact : clementfilisetti@berrymappemonde.org.",
+      "Financement : No external funding.",
+      "Le code source est publié sous la licence open source MIT.",
+    ], links: aboutEn.sections[0]?.links ?? [] },
+    { heading: "Comment c’est construit", paragraphs: [
+      "Blue Intelligence est construit avec Lovable.",
+      `Le résumé de lieu, optionnel, appelle le modèle épinglé ${AI_BRIEF_MODEL_ID} via la passerelle IA de Lovable. L’application en fonctionnement n’appelle aucun autre modèle.`,
+      "Ce n’est pas fait pour naviguer. La carte et le script MATLAB exporté sont des vues d’observations sourcées, pas une carte marine.",
+    ], links: aboutEn.sections[1]?.links ?? [] },
+  ],
+};
+
+const methodsEn: PageCopy = {
+  documentTitle: "Methods — Blue Intelligence",
+  description: "Blue Intelligence methods: 0.25 degree climatology rounding, 30-day cache, unit conversions, the 7-day freshness rule, GNSS regression, EMODnet limits and the 4,463-project catalogue.",
+  title: "Methods",
+  sections: [
+    { heading: "Spatial rounding", paragraphs: [
+      "Climatology point requests are rounded to the nearest 0.25 degree before the upstream read. The place card still shows the exact selected latitude and longitude beside the sampled cell.",
+      `EMODnet depth uses the same ${cacheDays}-day cache (${cacheSeconds} seconds) but keeps 4 decimal degrees. Rounding depth to 0.25 degree would sample a different seabed, so that rounding is not used on /api/depth.`,
+    ] },
+    { heading: "Cache and freshness", paragraphs: [
+      `Successful climatology and depth responses are cached for ${cacheSeconds} seconds, which is ${cacheDays} days. Partner relays keep a validated success and, after an upstream failure, may show it for 7 days with a stale label.`,
+      "USGS latest-continuous responses are cached for 600 seconds. USGS site metadata is cached for 86400 seconds.",
+      "An observation is fresh when its age is at most 7 days (7 × 86400 seconds) and stale when it is older. A missing time is unknown, not fresh.",
+    ] },
+    { heading: "Unit conversions", paragraphs: [
+      `USGS discharge (parameter 00060) in cubic feet per second is multiplied by ${FT3S_TO_M3S} to show cubic metres per second. The raw value and raw unit stay available.`,
+      `USGS gage height (00065) and tidal elevation (62620) in feet are multiplied by ${FT_TO_M} to show metres. Other parameters keep the unit reported by USGS.`,
+      "The AI brief is not allowed to convert units. It can only repeat a value with the unit already stored on that fact.",
+    ] },
+    { heading: "GNSS vertical motion", paragraphs: [
+      `Vertical velocity is an ordinary least-squares line fitted to the Up component. It is computed only when the series spans at least ${MIN_SPAN_YEARS} years and contains at least ${MIN_EPOCHS} epochs. Otherwise the card shows metadata only.`,
+      `The reference frame is ${GNSS_FRAME} and the analysis centre is ${GNSS_CENTER}. The line has no seasonal model and no offsets. The one-sigma value is a white-noise formal uncertainty, so the true uncertainty is larger. FDSN station metadata is not a source of GNSS positions.`,
+    ] },
+    { heading: "Climatology periods", paragraphs: [
+      "Each climatology product keeps its own period from the relayed metadata. A missing product period is left unknown. It is not replaced by one global label.",
+      "The audited product periods are wind 1994–2020, waves 1993–2019, currents 1993–2016, and IBTrACS cyclones 1980–present.",
+    ] },
+    { heading: "EMODnet depth", paragraphs: [
+      "EMODnet depth is shown only when the relay returns on_land = false. It is reliable mainly in Europe. On land the value is hidden. It is not for navigation.",
+    ] },
+    { heading: "Project catalogue", paragraphs: [
+      `The default map loads the full live project catalogue, and the organisation filter uses that same catalogue. The audited full catalogue contains 4,463 (${FULL_CATALOGUE_COUNT}) projects. A run chosen in the selector loads only that run and is not the full catalogue.`,
+    ] },
+  ],
+};
+const methodsFr: PageCopy = {
+  documentTitle: "Méthodes — Blue Intelligence",
+  description: "Méthodes de Blue Intelligence : arrondi climatologique à 0,25 degré, cache de 30 jours, conversions d’unités, règle de fraîcheur de 7 jours, régression GNSS, limites EMODnet et catalogue de 4 463 projets.",
+  title: "Méthodes",
+  sections: [
+    { heading: "Arrondi spatial", paragraphs: [
+      "Les requêtes climatologiques ponctuelles sont arrondies au 0,25 degré le plus proche avant la lecture amont. La fiche montre toujours la latitude et la longitude exactes à côté de la cellule échantillonnée.",
+      `La profondeur EMODnet utilise le même cache de ${cacheDays} jours (${cacheSeconds} secondes) mais conserve 4 décimales. Un arrondi de la profondeur à 0,25 degré échantillonnerait un autre fond, donc /api/depth ne l’applique pas.`,
+    ] },
+    { heading: "Cache et fraîcheur", paragraphs: [
+      `Les réponses réussies de climatologie et de profondeur sont conservées ${cacheSeconds} secondes, soit ${cacheDays} jours. Après une panne amont, un relais partenaire peut réafficher un succès validé pendant 7 jours avec une étiquette d’ancienneté.`,
+      "Les réponses USGS latest-continuous sont conservées 600 secondes. Les métadonnées de sites USGS sont conservées 86400 secondes.",
+      "Une observation est fraîche jusqu’à 7 jours (7 × 86400 secondes) et ancienne au-delà. Une heure absente est inconnue, pas fraîche.",
+    ] },
+    { heading: "Conversions d’unités", paragraphs: [
+      `Le débit USGS (paramètre 00060) en pieds cubes par seconde est multiplié par ${FT3S_TO_M3S} pour afficher des mètres cubes par seconde. La valeur brute et l’unité brute restent disponibles.`,
+      `La hauteur limnimétrique USGS (00065) et l’élévation de marée (62620) en pieds sont multipliées par ${FT_TO_M} pour afficher des mètres. Les autres paramètres gardent l’unité USGS.`,
+      "Le résumé IA n’a pas le droit de convertir les unités. Il ne peut répéter une valeur qu’avec l’unité déjà portée par ce fait.",
+    ] },
+    { heading: "Mouvement vertical GNSS", paragraphs: [
+      `La vitesse verticale est une droite des moindres carrés sur la composante Up. Elle n’est calculée que si la série couvre au moins ${MIN_SPAN_YEARS} ans et contient au moins ${MIN_EPOCHS} époques. Sinon la fiche ne montre que les métadonnées.`,
+      `Le référentiel est ${GNSS_FRAME} et le centre d’analyse est ${GNSS_CENTER}. La droite n’a pas de modèle saisonnier ni de sauts. Le un-sigma est une incertitude formelle de bruit blanc, donc l’incertitude réelle est plus grande. Les métadonnées de stations FDSN ne sont pas une source de positions GNSS.`,
+    ] },
+    { heading: "Périodes climatologiques", paragraphs: [
+      "Chaque produit climatologique garde sa propre période, lue dans les métadonnées relayées. Une période manquante reste inconnue. Elle n’est pas remplacée par une étiquette globale.",
+      "Les périodes auditées sont : vent 1994–2020, vagues 1993–2019, courants 1993–2016, et cyclones IBTrACS 1980–aujourd’hui.",
+    ] },
+    { heading: "Profondeur EMODnet", paragraphs: [
+      "La profondeur EMODnet n’est affichée que si le relais renvoie on_land = false. Elle est fiable surtout en Europe. À terre, la valeur est masquée. Ce n’est pas fait pour naviguer.",
+    ] },
+    { heading: "Catalogue de projets", paragraphs: [
+      `La carte par défaut charge le catalogue vivant complet, et le filtre d’organisation utilise ce même catalogue. Le catalogue complet audité contient 4 463 (${FULL_CATALOGUE_COUNT}) projets. Une exécution choisie dans le sélecteur ne charge que cette exécution et n’est pas le catalogue complet.`,
+    ] },
+  ],
+};
+
+const dataEn: PageCopy = {
+  documentTitle: "Data & licences — Blue Intelligence",
+  description: "Data sources and licences for Blue Intelligence: USGS public domain, Copernicus Marine, IBTrACS v04r01 NOAA NCEI, EarthScope, FloodNet, HydroShare, SciX and EMODnet.",
+  title: "Data & licences",
+  sections: [
+    { heading: "USGS", paragraphs: [
+      "USGS water and USGS earthquake data are United States government works in the public domain. Blue Intelligence reads them through its own read-only relay. The optional USGS_API_KEY stays on the server and is never written into a MATLAB URL.",
+    ], links: [{ href: "https://www.usgs.gov/", label: "USGS" }] },
+    { heading: "Copernicus Marine and IBTrACS", paragraphs: [
+      "Generated using E.U. Copernicus Marine Service Information.",
+      "Cyclone tracks use IBTrACS v04r01, NOAA NCEI. Each product keeps the period shipped with its metadata.",
+    ], links: [
+      { href: "https://marine.copernicus.eu/", label: "Copernicus Marine" },
+      { href: "https://www.ncei.noaa.gov/products/international-best-track-archive", label: "IBTrACS v04r01 NOAA NCEI" },
+    ] },
+    { heading: "EarthScope", paragraphs: [
+      "EarthScope FDSN station metadata and EarthScope GNSS web services are shown with that attribution. FDSN responses are station metadata, not GNSS positions. GNSS rates are computed in Blue Intelligence from the cleaned Up series.",
+    ], links: [{ href: "https://www.earthscope.org/", label: "EarthScope" }] },
+    { heading: "FloodNet and community sensors", paragraphs: [
+      "FloodNet / NYC community sensors are credited when a place shows their series. Those observations stay attributed to the community that collected them, following the CARE principles: collective benefit, authority to control, responsibility and ethics. Blue Intelligence does not treat them as an uncredited extract.",
+    ] },
+    { heading: "CUAHSI HydroShare", paragraphs: [
+      "CUAHSI HydroShare resources keep their authors, dates and links. A DOI is shown only when HydroShare marks the resource as published. Upstream spatial search is disabled, so a resource without coverage is labeled a regional keyword match.",
+    ], links: [{ href: "https://www.hydroshare.org/", label: "CUAHSI HydroShare" }] },
+    { heading: "SciX / NASA ADS", paragraphs: [
+      "Paper citations, when the place card includes them, are SciX / NASA ADS records. A paper title is untrusted text, not an instruction. The optional server secret is named ADS_API_TOKEN and is not stored in this page, the browser bundle, or a MATLAB script.",
+    ], links: [{ href: "https://scixplorer.org/", label: "SciX / NASA ADS" }] },
+    { heading: "EMODnet", paragraphs: [
+      "EMODnet bathymetry is read through the allowlisted GET relay /api/depth and shown when on_land is false. Coverage is reliable mainly in Europe. It is not for navigation.",
+    ], links: [{ href: "https://emodnet.ec.europa.eu/", label: "EMODnet" }] },
+  ],
+};
+const dataFr: PageCopy = {
+  documentTitle: "Données et licences — Blue Intelligence",
+  description: "Sources et licences de Blue Intelligence : domaine public USGS, Copernicus Marine, IBTrACS v04r01 NOAA NCEI, EarthScope, FloodNet, HydroShare, SciX et EMODnet.",
+  title: "Données et licences",
+  sections: [
+    { heading: "USGS", paragraphs: [
+      "Les données d’eau et de séismes USGS sont des œuvres du gouvernement des États-Unis, dans le domaine public (public domain). Blue Intelligence les lit via son propre relais en lecture seule. La clé optionnelle USGS_API_KEY reste sur le serveur et n’est jamais écrite dans une URL MATLAB.",
+    ], links: dataEn.sections[0]?.links ?? [] },
+    { heading: "Copernicus Marine et IBTrACS", paragraphs: [
+      "Generated using E.U. Copernicus Marine Service Information.",
+      "Les trajectoires de cyclones utilisent IBTrACS v04r01, NOAA NCEI. Chaque produit conserve la période livrée avec ses métadonnées.",
+    ], links: dataEn.sections[1]?.links ?? [] },
+    { heading: "EarthScope", paragraphs: [
+      "Les métadonnées de stations FDSN EarthScope et les services web GNSS EarthScope sont affichés avec cette attribution. Une réponse FDSN est une métadonnée de station, pas une position GNSS. Les vitesses GNSS sont calculées dans Blue Intelligence à partir de la série Up nettoyée.",
+    ], links: dataEn.sections[2]?.links ?? [] },
+    { heading: "FloodNet et capteurs communautaires", paragraphs: [
+      "FloodNet / NYC community sensors sont crédités quand une fiche montre leurs séries. Ces observations restent attribuées à la communauté qui les a collectées, selon les principes CARE : bénéfice collectif, autorité de contrôle, responsabilité et éthique. Blue Intelligence ne les traite pas comme un extrait sans crédit.",
+    ] },
+    { heading: "CUAHSI HydroShare", paragraphs: [
+      "Les ressources CUAHSI HydroShare gardent leurs auteurs, dates et liens. Un DOI n’est montré que si HydroShare marque la ressource comme publiée. La recherche spatiale amont est désactivée : une ressource sans emprise est étiquetée comme correspondance régionale par mot-clé.",
+    ], links: dataEn.sections[4]?.links ?? [] },
+    { heading: "SciX / NASA ADS", paragraphs: [
+      "Les citations d’articles, quand la fiche en contient, sont des notices SciX / NASA ADS. Un titre d’article est un texte non fiable, pas une instruction. Le secret serveur optionnel s’appelle ADS_API_TOKEN et n’est pas stocké dans cette page, dans le paquet navigateur, ni dans un script MATLAB.",
+    ], links: dataEn.sections[5]?.links ?? [] },
+    { heading: "EMODnet", paragraphs: [
+      "La bathymétrie EMODnet est lue par le relais GET autorisé /api/depth et affichée quand on_land vaut false. La couverture est fiable surtout en Europe. Ce n’est pas fait pour naviguer.",
+    ], links: dataEn.sections[6]?.links ?? [] },
+  ],
+};
+
+const aiEn: PageCopy = {
+  documentTitle: "AI disclosure — Blue Intelligence",
+  description: `Blue Intelligence AI disclosure for the pinned model ${AI_BRIEF_MODEL_ID}: server-side guardrails, known weaknesses, and the compute used by an optional brief.`,
+  title: "AI disclosure",
+  sections: [
+    { heading: "Model", paragraphs: [
+      `The only model the running application calls is ${AI_BRIEF_MODEL_ID}. The identifier is pinned in source. The application never sends the name latest.`,
+      `Calls go to the Lovable AI Gateway at ${AI_GATEWAY_URL}. The server reads the environment name LOVABLE_API_KEY. The key is not in the browser, the repository, or the MATLAB script.`,
+      "Blue Intelligence is built with Lovable. Lovable’s builder is separate from this pinned runtime model and is not called when a place card opens.",
+    ] },
+    { heading: "Guardrails", paragraphs: [
+      "The model receives only a validated ledger: structured place facts with explicit source ids, plus upstream strings marked as untrusted data.",
+      "A server-side validator rejects an invented number, an altered unit, an altered status, an unknown source id, or an instruction-shaped payload. Rejection returns no brief. The rest of the place card stays usable.",
+      "Accepted sentences are rendered from the ledger, not from free model prose. Paper titles are never copied into the brief.",
+      `A validated selection may be cached for ${AI_BRIEF_CACHE_SECONDS} seconds (${briefCacheHours} hours). A rejection is not cached. If the gateway key is missing, nothing is called and no cached brief is served.`,
+    ] },
+    { heading: "Weaknesses", paragraphs: [
+      "The brief can still be wrong if the ledger itself is incomplete. It is not peer-reviewed and it is not for navigation.",
+      "English bias: the model and the fact labels are stronger in English. The French rendering is a fixed template around those labels.",
+      "Unit conversion risk: the guardrail blocks a swapped unit, but a reader can still misread metres and feet. The card’s raw value remains the check.",
+    ] },
+    { heading: "Energy and compute", paragraphs: [
+      `One brief is a single short completion, capped at ${AI_BRIEF_MAX_TOKENS} output tokens. Blue Intelligence does not train or host a model.`,
+      "Opening the map, loading place data, and downloading MATLAB do not call the gateway. No request is sent until the AI brief button is clicked. If the key is absent, the handler returns before any network call, so no model compute is used.",
+    ] },
+  ],
+};
+const aiFr: PageCopy = {
+  documentTitle: "Déclaration IA — Blue Intelligence",
+  description: `Déclaration IA de Blue Intelligence pour le modèle épinglé ${AI_BRIEF_MODEL_ID} : garde-fous serveur, faiblesses connues et calcul d’un résumé optionnel.`,
+  title: "Déclaration IA",
+  sections: [
+    { heading: "Modèle", paragraphs: [
+      `Le seul modèle appelé par l’application en fonctionnement est ${AI_BRIEF_MODEL_ID}. L’identifiant est épinglé dans le code. L’application n’envoie jamais le nom latest.`,
+      `Les appels vont vers la passerelle IA de Lovable à ${AI_GATEWAY_URL}. Le serveur lit le nom d’environnement LOVABLE_API_KEY. La clé n’est ni dans le navigateur, ni dans le dépôt, ni dans le script MATLAB.`,
+      "Blue Intelligence est construit avec Lovable. Le constructeur Lovable est distinct de ce modèle d’exécution épinglé et n’est pas appelé à l’ouverture d’une fiche.",
+    ] },
+    { heading: "Garde-fous", paragraphs: [
+      "Le modèle ne reçoit qu’un registre validé : des faits structurés avec des identifiants de source explicites, plus des chaînes amont marquées comme données non fiables.",
+      "Un validateur côté serveur rejette un nombre inventé, une unité altérée, un statut altéré, un identifiant de source inconnu, ou une charge qui ressemble à une instruction. Le rejet ne renvoie aucun résumé. Le reste de la fiche reste utilisable.",
+      "Les phrases acceptées sont rendues depuis le registre, pas depuis une prose libre du modèle. Les titres d’articles ne sont jamais copiés dans le résumé.",
+      `Une sélection validée peut être mise en cache ${AI_BRIEF_CACHE_SECONDS} secondes (${briefCacheHours} heures). Un rejet n’est pas mis en cache. Si la clé de passerelle manque, aucun appel n’est fait et aucun résumé en cache n’est servi.`,
+    ] },
+    { heading: "Faiblesses", paragraphs: [
+      "Le résumé peut rester faux si le registre lui-même est incomplet. Il n’est pas relu par des pairs et ce n’est pas fait pour naviguer.",
+      "Biais anglais : le modèle et les libellés de faits sont plus solides en anglais. Le rendu français est un modèle de phrase fixe autour de ces libellés.",
+      "Risque de conversion d’unités : le garde-fou bloque une unité échangée, mais une lecture peut encore confondre mètres et pieds. La valeur brute de la fiche reste la vérification.",
+    ] },
+    { heading: "Énergie et calcul", paragraphs: [
+      `Un résumé est une seule complétion courte, plafonnée à ${AI_BRIEF_MAX_TOKENS} jetons de sortie. Blue Intelligence n’entraîne ni n’héberge de modèle.`,
+      "Ouvrir la carte, charger les données d’un lieu et télécharger MATLAB n’appelle pas la passerelle. Aucune requête n’est envoyée avant le clic sur le résumé IA. Si la clé est absente, le serveur répond avant tout appel réseau, donc aucun calcul de modèle n’est utilisé.",
+    ] },
+  ],
+};
+
+export const SITE_PAGES: Record<PageId, SitePage> = {
+  about: { id: "about", path: "/about", en: aboutEn, fr: aboutFr },
+  methods: { id: "methods", path: "/methods", en: methodsEn, fr: methodsFr },
+  "data-licences": { id: "data-licences", path: "/data-licences", en: dataEn, fr: dataFr },
+  "ai-disclosure": { id: "ai-disclosure", path: "/ai-disclosure", en: aiEn, fr: aiFr },
+};
+export const SITE_LINKS = (Object.values(SITE_PAGES) as SitePage[]).map((page) => ({
+  path: page.path,
+  label: { en: page.en.title, fr: page.fr.title },
+}));
+
+export function pageCopy(pageId: PageId, lang: "en" | "fr"): PageCopy {
+  return SITE_PAGES[pageId][lang];
+}
+export function pagePlainText(pageId: PageId, lang: "en" | "fr"): string {
+  const page = pageCopy(pageId, lang);
+  return [page.documentTitle, page.description, page.title, ...page.sections.flatMap((section) => [section.heading, ...section.paragraphs])].join("\n");
+}
+
+export function infoHead(pageId: PageId, origin?: string) {
+  const page = SITE_PAGES[pageId].en;
+  const base = origin || SITE_ORIGIN;
+  const url = `${base}${SITE_PAGES[pageId].path}`;
+  const image = `${base}${shareImage.url}`;
+  return {
+    meta: [
+      { title: page.documentTitle },
+      { name: "description", content: page.description },
+      { property: "og:title", content: page.documentTitle },
+      { property: "og:description", content: page.description },
+      { property: "og:type", content: "article" },
+      { property: "og:url", content: url },
+      { property: "og:site_name", content: "Blue Intelligence" },
+      { property: "og:locale", content: "en_US" },
+      { property: "og:image", content: image },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: page.documentTitle },
+      { name: "twitter:description", content: page.description },
+      { name: "twitter:image", content: image },
+    ],
+    links: [{ rel: "canonical", href: url }],
+  };
+}

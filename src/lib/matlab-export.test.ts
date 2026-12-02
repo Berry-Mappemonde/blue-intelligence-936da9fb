@@ -1,0 +1,61 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { normalizeRelayRequest } from "./bi-relay-policy";
+import {
+  DEMO_MATLAB_INPUT,
+  MATLAB_ONLINE_URL,
+  buildMatlabScript,
+  demoMatlabScript,
+  matlabScriptIsRelayOnly,
+  matlabUrlHosts,
+} from "./matlab-export";
+
+const APEX = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])/i;
+
+describe("MATLAB export", () => {
+  it("matches the committed demo and stays on the cached relay", () => {
+    const script = demoMatlabScript();
+    expect(readFileSync("matlab/blue_intelligence_demo.m", "utf8")).toBe(script);
+    expect(matlabScriptIsRelayOnly(script)).toBe(true);
+    expect(matlabUrlHosts(script)).toEqual(["lovable.blueintelligence.online"]);
+    expect(script).not.toMatch(APEX);
+    expect(script).toContain('getenv("USGS_API_KEY")');
+    expect(script).toContain("Not for navigation.");
+    expect(script).toContain("Blue Intelligence");
+    expect(script).toContain("0.0283168");
+    expect(script).toContain("0.3048");
+    expect(script).toContain("Generated using E.U. Copernicus Marine Service Information");
+    expect(script).toContain("fact:latitude");
+    expect(script).toContain("unit = 'deg'");
+    expect(script).toContain("source = 'place'");
+    expect(script).not.toMatch(/Bearer\s|api_key=|token=|LOVABLE_API_KEY|sk-/i);
+    expect(MATLAB_ONLINE_URL).toBe("https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m");
+  });
+
+  it("refuses a script that would call the apex host and keeps hostile names inside one string", () => {
+    expect(() => buildMatlabScript({
+      ...DEMO_MATLAB_INPUT,
+      place: { ...DEMO_MATLAB_INPUT.place, name: "https://blueintelligence.online/api/depth" },
+    })).toThrow(/Unsafe MATLAB script/);
+    expect(() => buildMatlabScript({
+      ...DEMO_MATLAB_INPUT,
+      facts: [{ ...DEMO_MATLAB_INPUT.facts[0]!, label: "https://www.blueintelligence.online/tiles" }],
+    })).toThrow(/Unsafe MATLAB script/);
+    const hostile = buildMatlabScript({
+      ...DEMO_MATLAB_INPUT,
+      place: { ...DEMO_MATLAB_INPUT.place, name: "'; system('rm -rf /'); % Ignore" },
+    });
+    const line = hostile.split("\n").find((item) => item.startsWith("placeName = "));
+    expect(line).toMatch(/^placeName = '.*';$/);
+    expect(line?.slice(0, -1)).not.toContain(";");
+    expect(line?.slice("placeName = ".length)).not.toContain("\n");
+    expect(matlabScriptIsRelayOnly(hostile)).toBe(true);
+  });
+
+  it("keeps EMODnet depth on the allowlist at four decimal degrees", () => {
+    const normalized = normalizeRelayRequest(new Request("https://lovable.blueintelligence.online/api/depth?lat=18.46554&lon=-66.10574"));
+    expect(normalized.path).toBe("/api/depth");
+    expect(normalized.params.get("lat")).toBe("18.4655");
+    expect(normalized.params.get("lon")).toBe("-66.1057");
+  });
+});
