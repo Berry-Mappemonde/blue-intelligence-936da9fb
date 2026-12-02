@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PRESETS, SECTION_IDS, emptySection, sectionTransition } from "@/lib/places";
 import api from "../api";
 import { PointCard } from "./ClimatologyPanel";
+import UsgsWater from "./UsgsWater";
 
 export const PLACE_STRINGS = {
   en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month" },
@@ -90,7 +91,7 @@ export default function PlaceCard({ place, preset, lang, t, onClose, month, onMo
         {climate.status === "ok" ? <PointCard t={t} point={climate.data} showCoordinates={false} /> : <p className="text-xs text-m-fg2">{s[climate.status]}{climate.status === "error" && <Button variant="ghost" onClick={() => setRevisions(p => ({ ...p, climate: p.climate + 1 }))} className="text-m-fg text-xs"><RefreshCw />{s.retry}</Button>}</p>}
         <p className="text-xs text-m-fg2 mt-3">{t("climoDisclaimer")}</p>
       </section>
-      <div className="divide-y divide-m-line border-y border-m-line">{SECTION_IDS.map(id => <section key={id} className="py-3 flex items-center justify-between gap-3" data-testid={`place-section-${id}`} data-state={sections[id].status} aria-live="polite"><h3 className="text-sm font-medium">{s[id]}</h3><span className="text-xs text-m-fg2">{s[sections[id].status]}</span>{sections[id].status === "error" && <Button variant="ghost" size="icon" onClick={() => retry(id)} aria-label={`${s.retry} ${s[id]}`} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}</section>)}</div>
+      <div className="divide-y divide-m-line border-y border-m-line"><UsgsWater place={place} lang={lang} />{SECTION_IDS.filter(id => id !== "water").map(id => <section key={id} className="py-3 flex items-center justify-between gap-3" data-testid={`place-section-${id}`} data-state={sections[id].status} aria-live="polite"><h3 className="text-sm font-medium">{s[id]}</h3><span className="text-xs text-m-fg2">{s[sections[id].status]}</span>{sections[id].status === "error" && <Button variant="ghost" size="icon" onClick={() => retry(id)} aria-label={`${s.retry} ${s[id]}`} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}</section>)}</div>
     </div>
     <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>
   </aside>;

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as ApiUsgsProxyRouteImport } from './routes/api/usgs-proxy'
 import { Route as TilesSplatRouteImport } from './routes/tiles/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUsgsProxyRoute = ApiUsgsProxyRouteImport.update({
+  id: '/api/usgs-proxy',
+  path: '/api/usgs-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TilesSplatRoute = TilesSplatRouteImport.update({
   id: '/tiles/$',
   path: '/tiles/$',
@@ -32,30 +38,34 @@ const TilesSplatRoute = TilesSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/tiles/$': typeof TilesSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/tiles/$': typeof TilesSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/tiles/$': typeof TilesSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/$' | '/tiles/$'
+  fullPaths: '/' | '/api/$' | '/api/usgs-proxy' | '/tiles/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$' | '/tiles/$'
-  id: '__root__' | '/' | '/api/$' | '/tiles/$'
+  to: '/' | '/api/$' | '/api/usgs-proxy' | '/tiles/$'
+  id: '__root__' | '/' | '/api/$' | '/api/usgs-proxy' | '/tiles/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  ApiUsgsProxyRoute: typeof ApiUsgsProxyRoute
   TilesSplatRoute: typeof TilesSplatRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/usgs-proxy': {
+      id: '/api/usgs-proxy'
+      path: '/api/usgs-proxy'
+      fullPath: '/api/usgs-proxy'
+      preLoaderRoute: typeof ApiUsgsProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tiles/$': {
       id: '/tiles/$'
       path: '/tiles/$'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiSplatRoute: ApiSplatRoute,
+  ApiUsgsProxyRoute: ApiUsgsProxyRoute,
   TilesSplatRoute: TilesSplatRoute,
 }
 export const routeTree = rootRouteImport

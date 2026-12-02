@@ -9,9 +9,13 @@
 - [x] Step 1: phone sidebar/header, popup contrast, collapsed legends, organization sort controls.
 - [x] Step 1: dedicated site metadata and desktop/phone verification.
 - [x] Cloud enabled by owner; healthy status and absent cache/snapshot tables confirmed.
-- [ ] Durable cache and snapshot readback — accept the draft to apply the staged private tables; draft uses a labeled memory adapter until then.
+- [x] Durable Cloud cache tables applied in main with service-role-only grants.
 - [x] Step 2: implement exact Place identity, presets/deep links, light versioned snapshots, place card, EN/FR and storage adapter.
 - [x] Step 2: 253 tests passed (163 existing plus 90 new); one desktop and one phone check completed. Desktop list selection, card and FR verified; optional marker-click check timed out. Phone deep link, depth, FR, bounds and back navigation passed without page errors or direct BI calls.
 - Step 2: do not restore manual downloads; preserve EMODnet depth, hidden-by-default legend and organization sorting.
-- Steps 3–11 remain out of scope; do not start Step 3.
+- [x] Step 3: GET-only USGS relay, validated bounded queries, durable cache and labeled stale fallback.
+- [x] Step 3: independent sourced water card, conversions, timestamps, status and retry.
+- [x] Step 3: 323 tests across 31 files passed; keyless NY/PR checks and one desktop/phone check completed. Nearest coastal sites honestly show no numeric data; Great Kills 62620 is null with EQUIP. Parallel data latency NY 0.695 s / PR 0.258 s; screen card completion 0.063 s / 0.296 s after card appearance. EN/FR and no direct partner requests verified.
+- [ ] Step 3 keyed verification — owner must enter USGS_API_KEY in Project Settings → Secrets; intentionally not run in this draft.
+- Steps 4–11 remain out of scope.
 - [ ] Publish and configure MATLAB repository link — blocked on end-to-end verification and public repository destination.

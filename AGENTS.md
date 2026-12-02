@@ -41,3 +41,5 @@ use the editor.
 - Place identity and preset/section rules live in browser-safe src/lib/places.ts; URL state is validated by TanStack Router, so back/forward and shared links preserve exact selections.
 - Light snapshot generation lives inside the existing GET relay and projects source MPA anchors with original bounds; capped World results are labeled partial to avoid implying complete coverage.
 - Cloud storage uses narrow server-only REST access for these not-yet-generated table types; additive draft migrations apply on acceptance, and browser roles receive no access to server-owned cache envelopes.
+- USGS water uses a dedicated GET-only same-origin server relay and the existing private Cloud store; only the server reads the optional partner key, bounded cursors never follow upstream URLs, and expired responses are labeled when used after an upstream failure.
+- Water conversions, freshness and source mapping live in a browser-safe domain module shared by tests and the independently loading place-card section, keeping raw observations and timestamps intact.
