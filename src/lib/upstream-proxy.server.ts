@@ -16,6 +16,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
   let marinaExpires = 0;
   let marinaPending: Promise<void> | undefined;
   const errorResponse = (error: unknown) => {
+    if (!(error instanceof RelayError)) console.error("[bi-relay] unexpected failure", error);
     const e = error instanceof RelayError ? error : new RelayError("UPSTREAM_UNAVAILABLE", 502, "Blue Intelligence is unavailable");
     return Response.json({ error: { code: e.code, message: e.message, source: "Blue Intelligence", retryable: e.status >= 500 } },
       { status: e.status, headers: { "Cache-Control": "no-store", ...(e.status === 405 ? { Allow: "GET, HEAD" } : {}) } });
