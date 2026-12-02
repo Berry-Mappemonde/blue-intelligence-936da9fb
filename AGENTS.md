@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Blue Intelligence migration
+- The map app lives in src/bi/ as plain JSX ported from Create React App; it is loaded client-only from src/routes/index.tsx because it reads window/localStorage at import time.
+- Data comes from the existing Python/MongoDB service (default https://blueintelligence.online, override with BI_UPSTREAM_URL): src/routes/api/$.ts and src/routes/tiles/$.ts proxy same-origin requests through src/lib/upstream-proxy.server.ts, because the upstream sends no CORS headers for other origins.
+- public/maplibre/ holds the MapLibre worker copied from node_modules; refresh it when upgrading maplibre-gl.
+- CRA env vars were renamed REACT_APP_* -> VITE_* (VITE_BACKEND_URL, VITE_SEAMAP_STYLE_URL, VITE_BI_OVERLAY_URL).

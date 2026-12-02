@@ -1,0 +1,491 @@
+import { useEffect, useRef, useState } from "react";
+import L from "leaflet";
+
+import { FALLBACK_COLORS, TILE_URLS, ampStyle, zoneStyle } from "./map/constants";
+import { createPanes } from "./map/layerOrder";
+import { installAttributionDedupe } from "./map/attribution";
+import { isEscapeKey, restoreFocus } from "../lib/a11y";
+import { zonePopupHtml } from "./map/zonePopup";
+import useAmpLayer, { popupHtml as ampPopupHtml, ampPointToLayer } from "./map/useAmpLayer";
+import useAnchoragesLayer from "./map/useAnchoragesLayer";
+import useCapitaineriesLayer from "./map/useCapitaineriesLayer";
+import useFormalitiesLayers from "./map/useFormalitiesLayers";
+import useMarinasLayer from "./map/useMarinasLayer";
+import useNauticalBasemap from "./map/useNauticalBasemap";
+import useProjectsLayer from "./map/useProjectsLayer";
+import useRouteLayer from "./map/useRouteLayer";
+import useScienceLayer from "./map/useScienceLayer";
+import useScienceWms, { ensureWmsPanes } from "./map/useScienceWms";
+import useBiOverlay, { shouldShowBiOverlay } from "./map/useBiOverlay";
+import useSafetyIsobath from "./map/useSafetyIsobath";
+import useNoaaAids from "./map/useNoaaAids";
+import useClimatologyLayer from "./map/useClimatologyLayer";
+import { DEFAULT_SAFETY_M } from "./map/safetyIsobathSpec";
+import { attachDepthOnPopup } from "./map/depthRow";
+import { applyPenRadii, makePointGroup, POPUP_OPTS } from "./map/points";
+
+/**
+ * MapView — persistent Leaflet map, canvas dots, no clustering.
+ */
+export default function MapView({
+  mode = "projects",
+  projects,
+  marinas,
+  capitaineries,
+  flyToCapitainerie,
+  science,
+  flyToScience,
+  scienceWms,
+  overlayOn = true,
+  nauticalAllowed = true,
+  safetyM = DEFAULT_SAFETY_M,
+  noaaAidsOn = false,
+  scienceSourceFilter = "argo",
+  climoMonth = 1,
+  climoFilters = { wind: true, wave: true, current: true, cyclones: true },
+  climoWaveStat = "mean",
+  onClimoPoint,
+  ampLfpFilter = "All",
+  anchorages,
+  showAnchorages = true,
+  poeZones,
+  poePorts,
+  selectedZone = null,
+  lang = "en",
+  route,
+  onSelectZone,
+  flyToMarina,
+  flyToZone,
+  flyToPoe,
+  flyToAmp,
+  flyToProject,
+  fitRunBounds,
+  ampRunId,
+  onAmpSites,
+  zoneFiche,
+  funderFilter,
+  searchQuery,
+  t,
+  minZoom,
+  basemap,
+  categories,
+  categoryFilter,
+  mapVisible = true,
+  mapRun = null,
+  showReview = false,
+}) {
+  const mapRef = useRef(null);
+  const mapObj = useRef(null);
+  const clusterRef = useRef(null);
+  const marinaClusterRef = useRef(null);
+  const capitainerieClusterRef = useRef(null);
+  const capitainerieMarkersById = useRef(new Map());
+  const scienceClusterRef = useRef(null);
+  const scienceTracksRef = useRef(null);
+  const scienceMarkersById = useRef(new Map());
+  const anchorClusterRef = useRef(null);
+  const formalitiesClusterRef = useRef(null);
+  const ampLayerRef = useRef(null);
+  const ampLayersById = useRef(new Map());
+  const marinaMarkersById = useRef(new Map());
+  const projectMarkersById = useRef(new Map());
+  const tileRef = useRef(null);
+  const zoomingRef = useRef(false);
+  const pendingRef = useRef(null);
+  const eezLayerRef = useRef(null);
+  const eezLayersByMrgid = useRef(new Map());
+  const zoneItemsRef = useRef(new Map());
+  const poeClusterRef = useRef(null);
+  const poeMarkersById = useRef(new Map());
+  const poePortsRef = useRef(poePorts);
+  poePortsRef.current = poePorts;
+  const zoneFicheRef = useRef(zoneFiche);
+  zoneFicheRef.current = zoneFiche;
+  const selectedZoneRef = useRef(selectedZone);
+  selectedZoneRef.current = selectedZone;
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const basemapRef = useRef(basemap);
+  basemapRef.current = basemap;
+
+  const tRef = useRef(t);
+  tRef.current = t;
+  const onSelectZoneRef = useRef(onSelectZone);
+  onSelectZoneRef.current = onSelectZone;
+
+  const colorMap = {};
+  (categories || []).forEach((c) => { colorMap[c.name] = c.color; });
+  const colorOf = (g) => colorMap[g] || FALLBACK_COLORS[g] || "#00f0ff";
+
+  useEffect(() => {
+    if (mapObj.current) return;
+    const WORLD = [[-85, -180], [85, 180]];
+    const recette = (() => {
+      try {
+        const q = new URLSearchParams(window.location.search);
+        const lat = Number(q.get("clat"));
+        const lon = Number(q.get("clon"));
+        const z = Number(q.get("z"));
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+        return { lat, lon, z: Number.isFinite(z) ? z : 2 };
+      } catch {
+        return null;
+      }
+    })();
+    const map = L.map(mapRef.current, {
+      center: recette ? [recette.lat, recette.lon] : [22, 5],
+      zoom: recette ? recette.z : 2,
+      zoomSnap: 0.25,
+      minZoom: minZoom || 2,
+      maxZoom: 18,
+      zoomControl: true,
+      maxBounds: WORLD,
+      maxBoundsViscosity: 1.0,
+    });
+    // Presentation only: each provider once in the attribution bar.
+    installAttributionDedupe(map.attributionControl);
+    // Escape closes an open popup from anywhere and returns focus to the element
+    // that opened it (a sidebar row or port name, a marker, the map itself).
+    let popupTrigger = null;
+    let closedByKey = false;
+    map.on("popupopen", () => { popupTrigger = document.activeElement; closedByKey = false; });
+    map.on("popupclose", () => {
+      if (closedByKey) restoreFocus(popupTrigger);
+      popupTrigger = null;
+      closedByKey = false;
+    });
+    const onEscape = (e) => {
+      if (!isEscapeKey(e) || !map._popup) return;
+      closedByKey = true;
+      map.closePopup();
+    };
+    document.addEventListener("keydown", onEscape);
+    map.once("unload", () => document.removeEventListener("keydown", onEscape));
+    tileRef.current = L.tileLayer(TILE_URLS.dark, {
+      attribution: "&copy; Esri &copy; OpenStreetMap contributors",
+      maxZoom: 16,
+      noWrap: true,
+      bounds: WORLD,
+    });
+    if (basemapRef.current !== "sea") {
+      tileRef.current.addTo(map);
+    }
+    const fitMinZoom = () => {
+      const mz = Math.max(minZoom || 2, map.getBoundsZoom(WORLD, true));
+      map.setMinZoom(mz);
+      if (map.getZoom() < mz) map.setZoom(mz, { animate: false });
+    };
+    fitMinZoom();
+    map.on("resize", fitMinZoom);
+
+    createPanes(map);
+    ensureWmsPanes(map);
+    map.createPane("science-tracks");
+    map.getPane("science-tracks").style.zIndex = 450;
+
+    const cluster = makePointGroup();
+    const marinaCluster = makePointGroup();
+    marinaClusterRef.current = marinaCluster;
+    const capitainerieCluster = makePointGroup();
+    capitainerieClusterRef.current = capitainerieCluster;
+    const scienceCluster = makePointGroup();
+    scienceClusterRef.current = scienceCluster;
+    const scienceTracks = L.layerGroup();
+    scienceTracksRef.current = scienceTracks;
+    const anchorCluster = makePointGroup();
+    anchorClusterRef.current = anchorCluster;
+    const poeCluster = makePointGroup({ pane: "poe-ports", svg: true });
+    poeClusterRef.current = poeCluster;
+    const eezLayer = L.geoJSON(null, {
+      style: (feat) => zoneStyle(
+        zoneItemsRef.current.get(feat?.properties?.mrgid)?.status,
+        selectedZoneRef.current != null && Number(selectedZoneRef.current) === Number(feat?.properties?.mrgid),
+      ),
+      onEachFeature: (feat, lyr) => {
+        const mrgid = feat.properties?.mrgid;
+        eezLayersByMrgid.current.set(mrgid, lyr);
+        lyr.bindPopup(() => zonePopupHtml(mrgid, feat.properties, {
+          tRef, zoneItemsRef, zoneFicheRef, poePortsRef,
+        }), {
+          ...POPUP_OPTS, maxWidth: 360, minWidth: 260, maxHeight: 460,
+          className: "bi-formalities-popup",
+        });
+        lyr.on("click", () => {
+          const cb = onSelectZoneRef.current;
+          if (typeof cb === "function") {
+            const z = zoneItemsRef.current.get(mrgid);
+            const zoneName = z ? (z.label || z.name || z.geoname || "") : "";
+            // Same as a row click: the map fits the zone so its whole outline is visible.
+            cb(mrgid, zoneName, Array.isArray(z?.bbox) && z.bbox.length === 4 ? z.bbox : null, z?.anchor || null);
+          }
+        });
+        const isSelected = () => selectedZoneRef.current != null && Number(selectedZoneRef.current) === Number(mrgid);
+        // The selected zone's outline is its exterior-ring line, so hover never strokes it.
+        lyr.on("mouseover", () => { if (isSelected()) return; try { lyr.setStyle({ weight: 2, opacity: 0.95 }); } catch (_) {} });
+        lyr.on("mouseout", () => {
+          try { lyr.setStyle(zoneStyle(zoneItemsRef.current.get(mrgid)?.status, isSelected(), map.getZoom())); } catch (_) {}
+        });
+      },
+    });
+    eezLayerRef.current = eezLayer;
+    const formalitiesGroup = L.layerGroup([eezLayer, poeCluster]);
+    formalitiesClusterRef.current = formalitiesGroup;
+    const ampLayer = L.geoJSON(null, {
+      pane: "amp",
+      style: (feat) => ampStyle(feat?.properties?.lfp),
+      pointToLayer: (feat, latlng) => ampPointToLayer(feat, latlng, map.getZoom()),
+      onEachFeature: (feat, lyr) => {
+        const id = feat.properties?.site_id || feat.properties?.id;
+        if (id) ampLayersById.current.set(id, lyr);
+        lyr.bindPopup(() => ampPopupHtml(feat.properties || {}, tRef.current), {
+          ...POPUP_OPTS, maxWidth: 340, minWidth: 240, maxHeight: 420,
+          className: "bi-amp-popup",
+        });
+        lyr.on("mouseover", () => { try { lyr.setStyle({ weight: 2.4, opacity: 1 }); } catch (_) {} });
+        lyr.on("mouseout", () => { try { lyr.setStyle(ampStyle(feat?.properties?.lfp)); } catch (_) {} });
+      },
+    });
+    ampLayerRef.current = ampLayer;
+    if (mode === "marinas") map.addLayer(marinaCluster);
+    else if (mode === "capitaineries") map.addLayer(capitainerieCluster);
+    else if (mode === "formalities") map.addLayer(formalitiesGroup);
+    else if (mode === "amp") map.addLayer(ampLayer);
+    else if (mode === "science") {
+      map.addLayer(scienceCluster);
+      map.addLayer(scienceTracks);
+    } else if (mode !== "climatology") map.addLayer(cluster);
+
+    const allGroups = () => [cluster, marinaCluster, capitainerieCluster, scienceCluster, anchorCluster, poeCluster];
+    map.on("zoomstart", () => { zoomingRef.current = true; });
+    map.on("zoomend", () => {
+      zoomingRef.current = false;
+      const z = map.getZoom();
+      allGroups().forEach((g) => applyPenRadii(g, z));
+      if (pendingRef.current) {
+        const fn = pendingRef.current;
+        pendingRef.current = null;
+        fn();
+      }
+    });
+    attachDepthOnPopup(map, tRef);
+    mapObj.current = map;
+    clusterRef.current = cluster;
+    if (typeof window !== "undefined") {
+      window.__biDebug = {
+        map, projects: cluster, marinas: marinaCluster, capitaineries: capitainerieCluster,
+        science: scienceCluster, scienceTracks, anchorages: anchorCluster,
+        formalities: formalitiesGroup, eez: eezLayer, poe: poeCluster, amp: ampLayer,
+      };
+    }
+    // eslint-disable-next-line
+  }, [minZoom]);
+
+  const [glMap, setGlMap] = useState(null);
+  const nauticalActive = useNauticalBasemap({
+    mapObj, tileRef, basemap, enabled: nauticalAllowed, onGlMap: setGlMap,
+  });
+  useBiOverlay({
+    mapObj,
+    enabled: shouldShowBiOverlay({ overlayOn, nauticalAllowed, mode }),
+  });
+  useSafetyIsobath({ glMap, enabled: nauticalActive && nauticalAllowed, meters: safetyM });
+
+  useEffect(() => {
+    if (!mapVisible || !mapObj.current) return;
+    const id = setTimeout(() => {
+      try { mapObj.current.invalidateSize({ pan: false }); } catch (_) { /* noop */ }
+    }, 80);
+    return () => clearTimeout(id);
+  }, [mapVisible]);
+
+  useRouteLayer(mapObj, tRef, t);
+  useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef });
+  useCapitaineriesLayer({
+    mapObj, clusterRef: capitainerieClusterRef, markersById: capitainerieMarkersById,
+    capitaineries, tRef,
+  });
+  useAnchoragesLayer({ mapObj, anchorClusterRef, anchorages, tRef });
+  useScienceLayer({
+    mapObj, clusterRef: scienceClusterRef, tracksLayerRef: scienceTracksRef,
+    markersById: scienceMarkersById,
+    science, tRef, sourceFilter: scienceSourceFilter,
+  });
+  useScienceWms({ mapObj, enabled: nauticalAllowed ? scienceWms : {} });
+  useNoaaAids({ mapObj, enabled: nauticalAllowed && noaaAidsOn && mode === "capitaineries" });
+  useClimatologyLayer({
+    mapObj, mode, month: climoMonth, filters: climoFilters,
+    waveStat: climoWaveStat, tRef, onPoint: onClimoPoint,
+  });
+  useFormalitiesLayers({
+    mapObj, eezLayerRef, eezLayersByMrgid, zoneItemsRef, poeClusterRef,
+    poeMarkersById,
+    mode, poeZones, poePorts, flyToZone, tRef, zoneFicheRef,
+    selectedZone, selectedZoneRef, langRef,
+  });
+  useProjectsLayer({
+    mapObj, clusterRef, zoomingRef, pendingRef, markersById: projectMarkersById,
+    projects, funderFilter, categoryFilter, searchQuery, colorOf, tRef,
+  });
+  useAmpLayer({
+    mapObj, ampLayerRef, ampLayersById, mode, tRef, onSites: onAmpSites, flyToAmp,
+    runId: ampRunId,
+    lfpFilter: ampLfpFilter,
+    visible: showReview,
+  });
+
+  useEffect(() => {
+    const map = mapObj.current;
+    const proj = clusterRef.current;
+    const mar = marinaClusterRef.current;
+    const cap = capitainerieClusterRef.current;
+    const sci = scienceClusterRef.current;
+    const sciTracks = scienceTracksRef.current;
+    const anch = anchorClusterRef.current;
+    const formCluster = formalitiesClusterRef.current;
+    const amp = ampLayerRef.current;
+    if (!map || !proj || !mar || !formCluster) return;
+    if (map.hasLayer(proj)) map.removeLayer(proj);
+    if (map.hasLayer(mar)) map.removeLayer(mar);
+    if (cap && map.hasLayer(cap)) map.removeLayer(cap);
+    if (sci && map.hasLayer(sci)) map.removeLayer(sci);
+    if (sciTracks && map.hasLayer(sciTracks)) map.removeLayer(sciTracks);
+    if (anch && map.hasLayer(anch)) map.removeLayer(anch);
+    if (map.hasLayer(formCluster)) map.removeLayer(formCluster);
+    if (amp && map.hasLayer(amp)) map.removeLayer(amp);
+    if (mode === "marinas") {
+      map.addLayer(mar);
+      if (anch && showAnchorages) map.addLayer(anch);
+    } else if (mode === "capitaineries") {
+      if (cap) map.addLayer(cap);
+    } else if (mode === "science") {
+      if (sci) map.addLayer(sci);
+      if (sciTracks) map.addLayer(sciTracks);
+    } else if (mode === "climatology") {
+      /* roses / raster / pistes via useClimatologyLayer */
+    } else if (mode === "formalities") {
+      map.addLayer(formCluster);
+    } else if (mode === "amp") {
+      if (amp) map.addLayer(amp);
+    } else {
+      map.addLayer(proj);
+    }
+    map.closePopup();
+  }, [mode, showAnchorages]);
+
+  useEffect(() => {
+    if (!flyToMarina) return;
+    const map = mapObj.current;
+    if (!map) return;
+    const m = marinaMarkersById.current.get(flyToMarina.id);
+    map.flyTo([flyToMarina.lat, flyToMarina.lon], Math.max(map.getZoom(), 14), { duration: 0.8 });
+    setTimeout(() => { if (m) m.openPopup(); }, 900);
+  }, [flyToMarina]);
+
+  useEffect(() => {
+    if (!flyToCapitainerie) return;
+    const map = mapObj.current;
+    if (!map) return;
+    const m = capitainerieMarkersById.current.get(flyToCapitainerie.id);
+    map.flyTo([flyToCapitainerie.lat, flyToCapitainerie.lon], Math.max(map.getZoom(), 10), { duration: 1.0 });
+    setTimeout(() => { if (m) m.openPopup(); }, 1100);
+  }, [flyToCapitainerie]);
+
+  useEffect(() => {
+    if (!flyToScience) return;
+    const map = mapObj.current;
+    if (!map || flyToScience.lat == null || flyToScience.lon == null) return;
+    const m = scienceMarkersById.current.get(flyToScience.id);
+    if (m && typeof m.getBounds === "function") {
+      try {
+        map.fitBounds(m.getBounds(), { padding: [48, 48], maxZoom: 8, duration: 1.0 });
+      } catch (_) {
+        map.flyTo([flyToScience.lat, flyToScience.lon], Math.max(map.getZoom(), 7), { duration: 1.0 });
+      }
+    } else {
+      map.flyTo([flyToScience.lat, flyToScience.lon], Math.max(map.getZoom(), 10), { duration: 1.0 });
+    }
+    setTimeout(() => { if (m) m.openPopup(); }, 1100);
+  }, [flyToScience]);
+
+  useEffect(() => {
+    if (!flyToPoe) return;
+    const map = mapObj.current;
+    if (!map || flyToPoe.lat == null || flyToPoe.lon == null) return;
+    const m = poeMarkersById.current.get(flyToPoe.id);
+    map.flyTo([flyToPoe.lat, flyToPoe.lon], Math.max(map.getZoom(), 9), { duration: 0.8 });
+    setTimeout(() => { if (m) m.openPopup(); }, 900);
+  }, [flyToPoe]);
+
+  useEffect(() => {
+    if (!flyToProject) return;
+    const map = mapObj.current;
+    if (!map || flyToProject.lat == null || flyToProject.lon == null) return;
+    const m = projectMarkersById.current.get(flyToProject.id);
+    map.flyTo([flyToProject.lat, flyToProject.lon], Math.max(map.getZoom(), 10), { duration: 0.7 });
+    setTimeout(() => { if (m) m.openPopup(); }, 800);
+  }, [flyToProject]);
+
+  useEffect(() => {
+    if (!fitRunBounds?.points?.length) return;
+    const map = mapObj.current;
+    if (!map) return;
+    try {
+      if (fitRunBounds.points.length === 1) {
+        map.setView(fitRunBounds.points[0], 11, { animate: true });
+        return;
+      }
+      const b = L.latLngBounds(fitRunBounds.points);
+      if (b.isValid()) {
+        map.fitBounds(b, { padding: [48, 48], maxZoom: 12, animate: true });
+      }
+    } catch (_) { /* bounds vides */ }
+  }, [fitRunBounds]);
+
+  // ---------- Lang change → refresh any currently open popup ----------
+  // When the user toggles FR ↔ EN, `popup.update()` re-invokes the
+  // bindPopup(fn) content function, which reads tRef.current — the popup is
+  // re-rendered in the new language with zero marker rebuild.
+  useEffect(() => {
+    const map = mapObj.current;
+    if (!map) return;
+    const popup = map._popup;
+    if (popup && typeof popup.update === "function") {
+      try { popup.update(); } catch (_) { /* map/popup detached — noop */ }
+    }
+  }, [t, zoneFiche]);
+
+  const emptyCount = (() => {
+    if (!mapRun) return 0;
+    if (mode === "projects") return projects?.features?.length || 0;
+    if (mode === "marinas") return marinas?.features?.length || 0;
+    if (mode === "capitaineries") return capitaineries?.features?.length || 0;
+    if (mode === "formalities") return poePorts?.features?.length || 0;
+    if (mode === "science") return science?.features?.length || 0;
+    if (mode === "climatology") return -1;
+    return -1;
+  })();
+
+  return (
+    <div className="w-full h-full relative">
+      <div ref={mapRef} data-testid="map-container" className="w-full h-full" />
+      {/* The reminder the first-load dialog promises: on every basemap, compact, never over the data. */}
+      <div
+        data-testid="nautical-disclaimer"
+        role="note"
+        className="absolute z-[1000] bottom-7 left-3 max-w-[22rem] px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
+      >
+        <span className="font-medium text-m-fg">{t("seaMapDisclaimerTitle")}.</span>
+        {" "}
+        {t("seaMapDisclaimerBody")}
+      </div>
+      {mapRun && emptyCount === 0 ? (
+        <div
+          data-testid="map-run-empty"
+          className="absolute z-[1000] top-3 left-1/2 -translate-x-1/2 max-w-md px-3 py-2 text-[11px] leading-snug bg-surface/95 border border-amber-400/50 text-amber-100 rounded-sm shadow-md"
+        >
+          {t("mapRunEmpty")}
+        </div>
+      ) : null}
+    </div>
+  );
+}

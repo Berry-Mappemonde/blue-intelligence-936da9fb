@@ -8,8 +8,50 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./bi/bi.css";
+@source "./bi";
 
 @custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-heading: "IBM Plex Sans", sans-serif;
+  --font-body: Manrope, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-abyss: #020617;
+  --color-sonar: #00f0ff;
+  --color-bio: #39ff14;
+  --color-alert: #ff4a4a;
+  --color-amberx: #fbbf24;
+  --color-funder: #c084fc;
+}
+
+@theme inline {
+  --color-surface: rgb(var(--surface-rgb, 15 23 42));
+  --color-raised: rgb(var(--raised-rgb, 30 41 59));
+  --color-line: rgb(var(--line-rgb, 51 65 85));
+  --color-m-rail: rgb(var(--m-rail));
+  --color-m-canvas: rgb(var(--m-canvas));
+  --color-m-shell: rgb(var(--m-shell));
+  --color-m-panel: rgb(var(--m-panel));
+  --color-m-raised: rgb(var(--m-raised));
+  --color-m-selected: rgb(var(--m-selected));
+  --color-m-overlay: rgb(var(--m-overlay));
+  --color-m-line: rgb(var(--m-line));
+  --color-m-line-soft: rgb(var(--m-line-soft));
+  --color-m-line-strong: rgb(var(--m-line-strong));
+  --color-m-fg: rgb(var(--m-fg));
+  --color-m-fg2: rgb(var(--m-fg-2));
+  --color-m-fg3: rgb(var(--m-fg-3));
+  --color-m-fg4: rgb(var(--m-fg-4));
+  --color-m-accent: rgb(var(--m-accent));
+  --color-m-accent-fg: rgb(var(--m-accent-fg));
+  --color-m-danger: rgb(var(--m-danger));
+  --color-m-danger-fg: rgb(var(--m-danger-fg));
+  --color-m-success: rgb(var(--m-success));
+  --color-m-success-fg: rgb(var(--m-success-fg));
+}
+
 
 /*
  * Design system definition.
@@ -49,7 +91,7 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
+  --color-accent: rgb(var(--accent-rgb, 0 240 255));
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);

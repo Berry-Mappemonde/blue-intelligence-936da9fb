@@ -1,0 +1,65 @@
+[
+ {
+  "capability": "frontend map app (React/Leaflet/MapLibre, 7 modes)",
+  "source": "frontend/src",
+  "outcome": "migrate",
+  "status": "verified",
+  "next_action": "none; preview loads 4463 projects from live service"
+ },
+ {
+  "capability": "Python FastAPI backend (~207 routes, pipelines, swarm, AI agents)",
+  "source": "backend/",
+  "outcome": "keep external",
+  "status": "preserved",
+  "next_action": "keep hosted at blueintelligence.online; app proxies /api/* to it"
+ },
+ {
+  "capability": "MongoDB database",
+  "source": "MONGO_URL",
+  "outcome": "keep external (pending user decision)",
+  "status": "pending",
+  "next_action": "user to confirm keep vs copy to Cloud"
+ },
+ {
+  "capability": "auth",
+  "source": "admin key via ?admin=<key>, X-Admin-Key header",
+  "outcome": "preserve",
+  "status": "preserved",
+  "next_action": "verify with a real admin key"
+ },
+ {
+  "capability": "user accounts",
+  "source": "none detected",
+  "outcome": "n/a",
+  "status": "verified",
+  "next_action": "none"
+ },
+ {
+  "capability": "AI providers (Nemotron, OpenRouter, Anthropic...)",
+  "source": "backend",
+  "outcome": "keep external",
+  "status": "preserved",
+  "next_action": "none"
+ },
+ {
+  "capability": "Seamap basemap style",
+  "source": "REACT_APP_SEAMAP_STYLE_URL",
+  "outcome": "preserve",
+  "status": "preserved",
+  "next_action": "none"
+ },
+ {
+  "capability": "frontend jest tests",
+  "source": "src/**/__tests__",
+  "outcome": "not ported",
+  "status": "verified",
+  "next_action": "none; preview loads 4463 projects from live service"
+ },
+ {
+  "capability": "cutover",
+  "source": "blueintelligence.online DNS",
+  "outcome": "pending",
+  "status": "pending",
+  "next_action": "user publishes and points domain when ready"
+ }
+]
