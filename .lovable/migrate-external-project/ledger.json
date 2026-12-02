@@ -16,16 +16,16 @@
  {
   "capability": "MongoDB database",
   "source": "MONGO_URL",
-  "outcome": "keep external (pending user decision)",
-  "status": "pending",
-  "next_action": "user to confirm keep vs copy to Cloud"
+  "outcome": "keep external (confirmed by user)",
+  "status": "preserved",
+  "next_action": "No database import. Implement read-only Lovable Cloud-backed relays after approval; upstream VPS and CORS remain untouched."
  },
  {
   "capability": "auth",
   "source": "admin key via ?admin=<key>, X-Admin-Key header",
   "outcome": "preserve",
   "status": "preserved",
-  "next_action": "verify with a real admin key"
+  "next_action": "Outside the read-only Landfall Ledger scope: do not request an admin key or relay administrative mutations."
  },
  {
   "capability": "user accounts",
@@ -57,10 +57,10 @@
  },
  {
   "capability": "cutover",
-  "source": "blueintelligence.online DNS",
+  "source": "separate Lovable app subdomain; upstream DNS stays unchanged",
   "outcome": "pending",
   "status": "pending",
-  "next_action": "user publishes and points domain when ready"
+  "next_action": "Publish the Lovable app on its own domain when verified. Never repoint or modify the upstream domain."
  },
  {
   "capability": "SEO metadata (canonical, verification, JSON-LD)",
@@ -68,5 +68,26 @@
   "outcome": "migrate",
   "status": "verified",
   "next_action": "none; canonical + google-site-verification + og:site_name/locale/url + JSON-LD now in route head, checked in the live page"
+ },
+ {
+  "capability": "read-only relay policy and climatology cache",
+  "source": "src/lib/upstream-proxy.server.ts; user clarification 2026-12-02",
+  "outcome": "replace compatibility forwarding with Cloud-backed read-only adapters",
+  "status": "pending approval",
+  "next_action": "Existing proxy allows write methods and has no 0.25-degree rounding or 30-day application cache. Cloud is not enabled."
+ },
+ {
+  "capability": "Landfall Ledger partner cards, AI brief and MATLAB export",
+  "source": "project product knowledge",
+  "outcome": "build after investigation approval",
+  "status": "pending approval",
+  "next_action": "Implement the ordered plan; verify provider contracts and secure credential availability before live verification."
+ },
+ {
+  "capability": "fresh import audit and preview verification",
+  "source": "original ZIP; current working tree; local preview",
+  "outcome": "investigate",
+  "status": "verified",
+  "next_action": "2026-12-02: archive safety inspection passed, automatic build log OK, 20 test files / 87 tests passed, desktop marina search and source popup verified. Mobile layout and popup contrast need fixes."
  }
 ]
