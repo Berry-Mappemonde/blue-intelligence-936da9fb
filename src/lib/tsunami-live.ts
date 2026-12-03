@@ -118,6 +118,9 @@ export const NEAMTHM18_NOTE = 'MIH at the POI represents the mean along the coas
 export const NEAMTHM18_POE = [
   { poe50: 0.1, prefix: 'p1e_01', arpYears: 475 }, { poe50: 0.05, prefix: 'p5e_02', arpYears: 975 },
   { poe50: 0.02, prefix: 'p2e_02', arpYears: 2475 }, { poe50: 0.01, prefix: 'p1e_02', arpYears: 4975 },
+  // Rarer levels: low-hazard Mediterranean POIs (e.g. Marseille) report -9.9 at every level above.
+  { poe50: 0.005, prefix: 'p5e_03', arpYears: 9975 }, { poe50: 0.002, prefix: 'p2e_03', arpYears: 24975 },
+  { poe50: 0.001, prefix: 'p1e_03', arpYears: 49975 },
 ] as const;
 export const inNeamthm18 = (lat: number, lon: number) => lat >= NEAMTHM18_EXTENT.minLat && lat <= NEAMTHM18_EXTENT.maxLat && lon >= NEAMTHM18_EXTENT.minLon && lon <= NEAMTHM18_EXTENT.maxLon;
 const mih = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v !== -9.9 ? v : null);

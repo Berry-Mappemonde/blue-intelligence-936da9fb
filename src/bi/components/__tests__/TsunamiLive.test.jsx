@@ -74,9 +74,11 @@ describe("NEAMTHM18 block", () => {
     const v = render(<Neamthm18 place={marseille} lang="en" />);
     await waitFor(() => expect(v.getByTestId("tsunami-neam").getAttribute("data-state")).toBe("ok"));
     const best = raw.features.map((f) => f.properties).sort((a, b) => haversineKm(marseille.lat, marseille.lon, a.lat, a.lon) - haversineKm(marseille.lat, marseille.lon, b.lat, b.lon))[0];
-    for (const [arp, key] of [[475, "p1e_01avg"], [975, "p5e_02avg"], [2475, "p2e_02avg"], [4975, "p1e_02avg"]]) {
-      expect(v.getByTestId(`neam-mean-${arp}`).textContent).toBe(best[key] === -9.9 ? "no value" : `${best[key]} m`);
+    for (const [arp, key] of [[475, "p1e_01avg"], [975, "p5e_02avg"], [2475, "p2e_02avg"], [4975, "p1e_02avg"], [9975, "p5e_03avg"], [24975, "p2e_03avg"], [49975, "p1e_03avg"]]) {
+      expect(v.getByTestId(`neam-mean-${arp}`).textContent).toBe(best[key] === -9.9 ? "not reported (−9.9)" : `${best[key]} m`);
     }
+    // Low-hazard POI: the rare-PoE rows must surface real values instead of an all-empty table.
+    expect(best.p1e_03avg).not.toBe(-9.9);
     expect(v.getByTestId("tsunami-neam").textContent).toContain("NEAMTHM18 — Basili et al. (2018), INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0");
     expect(v.getByTestId("tsunami-neam").textContent).toContain("Not comparable one-to-one");
   });

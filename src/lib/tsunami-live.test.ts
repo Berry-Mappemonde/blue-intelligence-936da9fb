@@ -116,9 +116,9 @@ describe('NEAMTHM18', () => {
     expect(d.status).toBe('ok');
     expect(d.poi.poi).toBe(best.poi);
     const v = (k: string) => (best[k] === -9.9 ? null : best[k]);
-    expect(d.poi.table.map((r: { meanM: number | null }) => r.meanM)).toEqual([v('p1e_01avg'), v('p5e_02avg'), v('p2e_02avg'), v('p1e_02avg')]);
-    expect(d.poi.table.map((r: { p84M: number | null }) => r.p84M)).toEqual([v('p1e_01p84'), v('p5e_02p84'), v('p2e_02p84'), v('p1e_02p84')]);
-    expect(d.poi.table.map((r: { arpYears: number }) => r.arpYears)).toEqual([475, 975, 2475, 4975]);
+    expect(d.poi.table.map((r: { meanM: number | null }) => r.meanM)).toEqual([v('p1e_01avg'), v('p5e_02avg'), v('p2e_02avg'), v('p1e_02avg'), v('p5e_03avg'), v('p2e_03avg'), v('p1e_03avg')]);
+    expect(d.poi.table.map((r: { p84M: number | null }) => r.p84M)).toEqual([v('p1e_01p84'), v('p5e_02p84'), v('p2e_02p84'), v('p1e_02p84'), v('p5e_03p84'), v('p2e_03p84'), v('p1e_03p84')]);
+    expect(d.poi.table.map((r: { arpYears: number }) => r.arpYears)).toEqual([475, 975, 2475, 4975, 9975, 24975, 49975]);
     expect(d.attribution).toBe(NEAMTHM18_ATTRIBUTION);
     const url = new URL(calls(f)[0]!);
     expect(url.origin).toBe('https://services.tsunamidata.org');

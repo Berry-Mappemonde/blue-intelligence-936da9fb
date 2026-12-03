@@ -12,7 +12,7 @@ const S = {
     dart: "Nearest NOAA DART deep-ocean buoys", dartNote: "Water-column height at the sea floor (≈ several km); a tsunami appears as a few-cm anomaly — this is not a coastal wave height.",
     event: "event mode", standard: "standard mode", eventExpl: "event mode = the buoy detected a pressure anomaly and switched to rapid reporting", batch: "Standard-mode data arrive in batches and are typically several hours old.",
     staleTag: "stale", noFile: "No realtime file published by NDBC", dartErr: "Data unavailable", age: (h) => `${h} h old`, noStations: "No DART station with realtime data listed by NDBC.", km: "km",
-    neam: "NEAMTHM18 probabilistic tsunami hazard (Europe/Mediterranean)", poi: "POI", depth: "depth", dist: "distance", poe: "Probability in 50 yr", arp: "ARP", mean: "MIH mean", range: "16–84 %", noValue: "no value", curves: "Hazard curves",
+    neam: "NEAMTHM18 probabilistic tsunami hazard (Europe/Mediterranean)", poi: "POI", depth: "depth", dist: "distance", poe: "Probability in 50 yr", arp: "ARP", mean: "MIH mean", range: "16–84 %", noValue: "not reported (−9.9)", curves: "Hazard curves",
     neamOfficial: "Official regional PTHA (INGV/TSUMAPS-NEAM, 50-yr exposure, MIH). Not comparable one-to-one with the Caribbean first-order screening of this app (different method and metric).", noPoi: "No NEAMTHM18 point of interest within ±0.5° of this place.",
   },
   fr: {
@@ -22,7 +22,7 @@ const S = {
     dart: "Bouées DART NOAA les plus proches", dartNote: "Hauteur de la colonne d’eau au fond (≈ plusieurs km) ; un tsunami y apparaît comme une anomalie de quelques cm — ce n’est pas une hauteur de vague côtière.",
     event: "mode événement", standard: "mode standard", eventExpl: "mode événement = la bouée a détecté une anomalie de pression et est passée en transmission rapide", batch: "Les données en mode standard arrivent par lots et ont souvent plusieurs heures.",
     staleTag: "ancienne", noFile: "Aucun fichier temps réel publié par le NDBC", dartErr: "Données indisponibles", age: (h) => `il y a ${h} h`, noStations: "Aucune station DART avec données temps réel listée par le NDBC.", km: "km",
-    neam: "Aléa tsunami probabiliste NEAMTHM18 (Europe/Méditerranée)", poi: "POI", depth: "profondeur", dist: "distance", poe: "Probabilité sur 50 ans", arp: "Période de retour", mean: "MIH moyenne", range: "16–84 %", noValue: "pas de valeur", curves: "Courbes d’aléa",
+    neam: "Aléa tsunami probabiliste NEAMTHM18 (Europe/Méditerranée)", poi: "POI", depth: "profondeur", dist: "distance", poe: "Probabilité sur 50 ans", arp: "Période de retour", mean: "MIH moyenne", range: "16–84 %", noValue: "non fourni (−9,9)", curves: "Courbes d’aléa",
     neamOfficial: "PTHA régionale officielle (INGV/TSUMAPS-NEAM, exposition 50 ans, MIH). Non comparable terme à terme avec le criblage caribéen de premier ordre de cette application (méthode et grandeur différentes).", noPoi: "Aucun point d’intérêt NEAMTHM18 à ±0,5° de ce lieu.",
   },
 };
@@ -116,7 +116,7 @@ export function Neamthm18({ place, lang }) {
     {!d ? (r.error ? <ErrorLine r={r} s={s} lang={lang} /> : <p className="text-xs text-m-fg2">{s.loading}</p>) : !p ? <p className="text-xs text-m-fg2">{s.noPoi}</p> : <>
       <p className="text-xs font-mono">{s.poi} {p.poi}{p.region ? ` (${p.region})` : ""} · {s.dist} {fmt(lang, p.distanceKm, 1)} km · {s.depth} {p.depthM != null ? `${fmt(lang, p.depthM, 1)} m` : s.noValue}</p>
       <div className="overflow-x-auto"><table className="text-[11px] font-mono w-full whitespace-nowrap" data-testid="neam-table"><thead><tr className="text-m-fg2"><th className="text-left font-normal">{s.poe}</th><th className="text-right font-normal">{s.arp}</th><th className="text-right font-normal">{s.mean}</th><th className="text-right font-normal">{s.range}</th></tr></thead>
-        <tbody>{p.table.map((row) => <tr key={row.poe50} data-testid={`neam-row-${row.arpYears}`}><td>{fmt(lang, row.poe50 * 100, 0)} %</td><td className="text-right">{row.arpYears} yr</td><td className="text-right" data-testid={`neam-mean-${row.arpYears}`}>{row.meanM == null ? s.noValue : `${row.meanM} m`}</td><td className="text-right">{row.p16M == null && row.p84M == null ? s.noValue : `${row.p16M ?? "—"}–${row.p84M ?? "—"} m`}</td></tr>)}</tbody></table></div>
+        <tbody>{p.table.map((row) => <tr key={row.poe50} data-testid={`neam-row-${row.arpYears}`}><td>{fmt(lang, row.poe50 * 100, 1)} %</td><td className="text-right">{row.arpYears} yr</td><td className="text-right" data-testid={`neam-mean-${row.arpYears}`}>{row.meanM == null ? s.noValue : `${row.meanM} m`}</td><td className="text-right">{row.p16M == null && row.p84M == null ? s.noValue : `${row.p16M ?? "—"}–${row.p84M ?? "—"} m`}</td></tr>)}</tbody></table></div>
       <p className="text-[11px]"><A href={p.hcLink}>{s.curves}</A></p>
     </>}
     {d && <><p className="text-[11px] text-m-fg2">{s.neamOfficial}</p><p className="text-[11px] text-m-fg2">{d.note}</p><p className="text-[11px] text-m-fg3">{d.attribution}</p></>}
