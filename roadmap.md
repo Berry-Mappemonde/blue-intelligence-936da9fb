@@ -24,3 +24,4 @@
 - [ ] Publish and configure MATLAB repository link — blocked on end-to-end verification and public repository destination.
 - [x] Owner naming order: Blue Intelligence identity applied across source and project documents; generic migration bookkeeping filename retained.
 - [x] Owner naming order: externally supplied project Knowledge now uses Blue Intelligence; local project files and saved memory are clean.
+- [x] Tsunami Step 1: GET-only NCEI/USGS relays, pure Okada/screening engine, real-asset tests and objective NCEI benchmarks; no UI. 565 tests across 52 files passed; all three live endpoints returned 200 with Cloud caching.

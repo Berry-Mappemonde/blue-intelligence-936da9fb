@@ -85,3 +85,7 @@ Check preview/tests after every step. Target Dec 6–7 submission; hard deadline
 
 **Ready:** verified desktop map/test baseline and scoped plan.
 **Still needed:** approval, Cloud relays, partner verification, later credentials, public MATLAB file and release checks.
+
+## Tsunami hazard screening
+
+- Step 1 tsunami engine: relays + physics + tests, no UI.
