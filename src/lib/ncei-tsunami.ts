@@ -125,10 +125,11 @@ export function rankBenchmarks(events: NceiTsunamiEvent[]): NceiTsunamiEvent[] {
   );
 }
 
+/** NCEI/WDS 'Validity of Tsunami' codes (NCEI ISO metadata G02151). */
 export function labelValidity(code: number | null | undefined): string {
   switch (code) {
     case -1: return 'erroneous';
-    case 0:
+    case 0: return 'seiche or inland river/lake disturbance only';
     case 1: return 'very doubtful';
     case 2: return 'questionable';
     case 3: return 'probable';

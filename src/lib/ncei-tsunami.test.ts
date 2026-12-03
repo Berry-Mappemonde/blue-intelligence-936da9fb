@@ -36,6 +36,6 @@ describe('objective NCEI benchmark ranking', () => {
   });
 
   it('labels every NCEI validity meaning without inventing unknown meanings', () => {
-    expect([-1, 0, 1, 2, 3, 4, 99].map(labelValidity)).toEqual(['erroneous', 'very doubtful', 'very doubtful', 'questionable', 'probable', 'definite', 'unknown']);
+    expect([-1, 0, 1, 2, 3, 4, 99].map(labelValidity)).toEqual(['erroneous', 'seiche or inland river/lake disturbance only', 'very doubtful', 'questionable', 'probable', 'definite', 'unknown']);
   });
 });

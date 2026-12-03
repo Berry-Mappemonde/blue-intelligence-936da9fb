@@ -89,3 +89,4 @@ Check preview/tests after every step. Target Dec 6–7 submission; hard deadline
 ## Tsunami hazard screening
 
 - Step 1 tsunami engine: relays + physics + tests, no UI.
+- Step 1 review fixes: Slab2 sea-level depth minus ETOPO 2022 water depth (Okada surface = seafloor); rupture top kept at/below seafloor (shift reported); fault-aligned peak-uplift search (was 7x7 grid, up to ~27 % low); NCEI validity 0 = seiche/inland disturbance. Full PR screening at sourceStep 4 takes ~26 s in Node: run it in a Web Worker or precompute per preset in Step 2.

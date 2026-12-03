@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BLASER_2010_SUBDUCTION_REVERSE, DEFAULT_COASTAL_DEPTH_M, GRAVITY_MPS2, SHEAR_MODULUS_PA,
   catalogueMmax, exceedanceProbability, faultFromMomentTensor, faultFromSlab2, greenAmplify, grFit,
-  loadEtopo, loadSlab2, okada85, ruptureDimensions, sampleDepth, sampleEtopoElevation, sampleSlab2,
+  loadEtopo, loadSlab2, okada85, peakUpliftM, ruptureDimensions, sampleDepth, sampleEtopoElevation, sampleSlab2,
   screeningHazard, seismicMomentNm, spread, travelTimeMinutes, uniformSlipM, upliftField,
   type EtopoGrid,
 } from './tsunami-physics';
@@ -179,5 +179,52 @@ describe('Gutenberg–Richter and first-order screening', () => {
     for (let index = 0; index < result.curve.length / 2; index += 1) expect(result.curve[index + result.curve.length / 2]!.probability).toBeGreaterThanOrEqual(result.curve[index]!.probability);
     expect(result.assumptions.map((assumption) => assumption.id)).toEqual(expect.arrayContaining(['Mc', 'Mmax', 'b', 'rigidityPa', 'scalingRelation', 'hCoastM', 'sourceSpacing', 'limitations']));
     expect(result.assumptions.find((assumption) => assumption.id === 'limitations')?.value).toEqual(['not a full PTHA', 'not an official warning', 'not run-up']);
+  });
+});
+
+describe('Okada placement on the real Slab2 / ETOPO 2022 grids', () => {
+  const halfHeight = (fault: { dipDeg: number; widthKm: number }) => Math.sin(fault.dipDeg * Math.PI / 180) * fault.widthKm / 2;
+
+  it('removes the ETOPO water depth from the Slab2 sea-level depth (Okada surface = seafloor)', () => {
+    const node = sampleSlab2(slab2, 19.6, -66)!, water = sampleDepth(etopo, 19.6, -66)!;
+    const fault = faultFromSlab2(19.6, -66, 7, 'blaser', slab2, etopo)!;
+    expect(fault.depthReference).toBe('seafloor');
+    expect(fault.waterDepthM).toBe(water);
+    expect(fault.depthAdjustedKm).toBe(0);
+    expect(fault.centroidDepthKm).toBeCloseTo(Math.abs(node.depthKm) - water / 1000, 10);
+    expect(faultFromSlab2(19.6, -66, 7, 'blaser', slab2)?.depthReference).toBe('as-given');
+  });
+
+  it('never lets the rupture top rise above the seafloor and reports the shift', () => {
+    const fault = faultFromSlab2(19.6, -66, 8.5, 'blaser', slab2, etopo)!;
+    expect(fault.centroidDepthKm - halfHeight(fault)).toBeGreaterThanOrEqual(-1e-12);
+    expect(fault.depthAdjustedKm).toBeGreaterThan(0);
+    const R = 1.5 * Math.max(fault.lengthKm, fault.widthKm * Math.cos(fault.dipDeg * Math.PI / 180)) / 2;
+    const axis = Array.from({ length: 25 }, (_, i) => -R + 2 * R * i / 24);
+    expect(Number.isFinite(upliftField(fault, { eastKm: axis, northKm: axis.slice() }).maxUpliftM)).toBe(true);
+  });
+
+  it('screening peak uplift agrees within 3 % with a much denser fault-aligned search (incl. the up-dip edge limit)', () => {
+    for (const [lat, lon, Mw] of [[19.6, -66, 8], [19.5, -66.5, 8], [19, -66, 7.5], [19.6, -66, 8.5]] as const) {
+      const fault = faultFromSlab2(lat, lon, Mw, 'blaser', slab2, etopo)!;
+      const dip = fault.dipDeg * Math.PI / 180, w = fault.widthKm * Math.cos(dip), bottom = fault.centroidDepthKm + Math.sin(dip) * fault.widthKm / 2;
+      let dense = 0;
+      const ys = [...Array.from({ length: 1201 }, (_, j) => -w + 3 * w * j / 1200), ...[2, 3, 4, 5, 6, 7].map((k) => w * (1 - 10 ** -k))];
+      for (let i = 0; i <= 32; i += 1) for (const y of ys) {
+        const uz = okada85(fault.lengthKm * i / 32, y, bottom, fault.dipDeg, fault.lengthKm, fault.widthKm, 0, fault.slipM).uz;
+        if (Number.isFinite(uz)) dense = Math.max(dense, uz);
+      }
+      expect(Math.abs(peakUpliftM(fault) - dense) / dense).toBeLessThan(0.03);
+    }
+  });
+
+  it('uses the exact uz(x) = uz(L - x) symmetry of pure dip-slip (rake 90)', () => {
+    const fault = faultFromSlab2(19.5, -66.5, 8, 'blaser', slab2, etopo)!;
+    const dip = fault.dipDeg * Math.PI / 180, w = fault.widthKm * Math.cos(dip), bottom = fault.centroidDepthKm + Math.sin(dip) * fault.widthKm / 2;
+    for (const f of [0, 0.125, 0.3]) for (const g of [-0.5, 0.2, 0.9, 0.999]) {
+      const a = okada85(fault.lengthKm * f, w * g, bottom, fault.dipDeg, fault.lengthKm, fault.widthKm, 0, fault.slipM).uz;
+      const b = okada85(fault.lengthKm * (1 - f), w * g, bottom, fault.dipDeg, fault.lengthKm, fault.widthKm, 0, fault.slipM).uz;
+      expect(a).toBeCloseTo(b, 9);
+    }
   });
 });

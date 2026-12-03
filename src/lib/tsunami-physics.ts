@@ -100,7 +100,8 @@ export const MIN_OCEAN_DEPTH_M = 10;
 export const MAX_NEAREST_OCEAN_CELLS = 5;
 export const DEFAULT_COASTAL_DEPTH_M = 1; // Coastal reference-depth convention, not measured run-up.
 export const MAGNITUDE_BIN_M = 0.1;
-export const SCREENING_UPLIFT_SAMPLES = 7; // Numerical source-grid sampling count per horizontal axis.
+export const SCREENING_STRIKE_SAMPLES = 9; // Along-strike samples over [0, L] for the screening peak uplift.
+export const SCREENING_DIP_SAMPLES = 121; // Across-strike samples over [-W cos(dip), 2 W cos(dip)].
 
 export type ScalingRelation = 'wells-coppersmith' | 'blaser';
 export function ruptureDimensions(Mw: number, relation: ScalingRelation): { lengthKm: number; widthKm: number } {
@@ -189,12 +190,30 @@ export interface Fault {
   lat: number; lon: number; strikeDeg: number; dipDeg: number; rakeDeg: number;
   centroidDepthKm: number; lengthKm: number; widthKm: number; slipM: number; momentNm: number;
   relation: ScalingRelation; source: 'slab2' | 'moment-tensor'; selectedNodalPlane?: 1 | 2;
+  /** What centroidDepthKm is measured from. Okada assumes the free surface is the seafloor. */
+  depthReference: 'seafloor' | 'as-given';
+  /** ETOPO 2022 water depth removed from the Slab2 sea-level depth, when available. */
+  waterDepthM: number | null;
+  /** Km the centroid was moved down so the rupture top does not rise above the seafloor (0 if none). */
+  depthAdjustedKm: number;
 }
-export function faultFromSlab2(lat: number, lon: number, Mw: number, relation: ScalingRelation, slab2: Slab2Grid): Fault | null {
+/**
+ * Slab2 depths are referenced to sea level, while Okada's half-space surface is the seafloor.
+ * With an ETOPO grid, the local water depth is removed. The rupture top is then kept at or below
+ * the seafloor by moving the centroid down; any such shift is reported, never hidden.
+ */
+function placeCentroid(depthKm: number, dipDeg: number, widthKm: number): { centroidDepthKm: number; depthAdjustedKm: number } {
+  const halfHeight = Math.sin(dipDeg * Math.PI / 180) * widthKm / 2;
+  return depthKm >= halfHeight ? { centroidDepthKm: depthKm, depthAdjustedKm: 0 } : { centroidDepthKm: halfHeight, depthAdjustedKm: halfHeight - depthKm };
+}
+export function faultFromSlab2(lat: number, lon: number, Mw: number, relation: ScalingRelation, slab2: Slab2Grid, etopo?: EtopoGrid): Fault | null {
   const node = sampleSlab2(slab2, lat, lon);
   if (!node) return null;
   const { lengthKm, widthKm } = ruptureDimensions(Mw, relation);
-  return { lat, lon, strikeDeg: node.strikeDeg, dipDeg: node.dipDeg, rakeDeg: 90, centroidDepthKm: Math.abs(node.depthKm), lengthKm, widthKm, slipM: uniformSlipM(Mw, lengthKm, widthKm), momentNm: seismicMomentNm(Mw), relation, source: 'slab2' };
+  const waterDepthM = etopo ? sampleDepth(etopo, lat, lon) : null;
+  const belowSurfaceKm = Math.abs(node.depthKm) - (waterDepthM ?? 0) / 1000;
+  const placed = placeCentroid(belowSurfaceKm, node.dipDeg, widthKm);
+  return { lat, lon, strikeDeg: node.strikeDeg, dipDeg: node.dipDeg, rakeDeg: 90, ...placed, lengthKm, widthKm, slipM: uniformSlipM(Mw, lengthKm, widthKm), momentNm: seismicMomentNm(Mw), relation, source: 'slab2', depthReference: waterDepthM != null ? 'seafloor' : 'as-given', waterDepthM };
 }
 export interface MomentTensorDetail {
   lat: number; lon: number; depthKm: number;
@@ -206,7 +225,9 @@ export function faultFromMomentTensor(detail: MomentTensorDetail, Mw: number, sl
   const distances = mt.nodalPlanes.map((plane) => Math.abs(plane.dip - slab.dipDeg));
   const selected = (distances[0]! <= distances[1]! ? 0 : 1) as 0 | 1, plane = mt.nodalPlanes[selected];
   const { lengthKm, widthKm } = ruptureDimensions(Mw, relation);
-  return { lat: detail.lat, lon: detail.lon, strikeDeg: plane.strike, dipDeg: plane.dip, rakeDeg: plane.rake, centroidDepthKm: mt.derivedDepthKm, lengthKm, widthKm, slipM: uniformSlipM(Mw, lengthKm, widthKm), momentNm: seismicMomentNm(Mw), relation, source: 'moment-tensor', selectedNodalPlane: selected === 0 ? 1 : 2 };
+  const placed = placeCentroid(mt.derivedDepthKm, plane.dip, widthKm);
+  // USGS derived depth is used as published (no water-depth correction).
+  return { lat: detail.lat, lon: detail.lon, strikeDeg: plane.strike, dipDeg: plane.dip, rakeDeg: plane.rake, ...placed, lengthKm, widthKm, slipM: uniformSlipM(Mw, lengthKm, widthKm), momentNm: seismicMomentNm(Mw), relation, source: 'moment-tensor', selectedNodalPlane: selected === 0 ? 1 : 2, depthReference: 'as-given', waterDepthM: null };
 }
 
 export interface UpliftGridSpec { eastKm: number[]; northKm: number[] }
@@ -231,8 +252,10 @@ export function upliftField(fault: Fault, gridSpec: UpliftGridSpec): UpliftField
     const y = sinStrike * nc - cosStrike * ec + cosDip * fault.widthKm;
     const displacement = okada85(x, y, bottomDepth, fault.dipDeg, fault.lengthKm, fault.widthKm, u1, u2).uz;
     uz[index++] = displacement;
-    maxUz = Math.max(maxUz, displacement); minUz = Math.min(minUz, displacement);
+    // Points exactly on a surface-breaking trace are singular in Okada; they are skipped, not filled.
+    if (Number.isFinite(displacement)) { maxUz = Math.max(maxUz, displacement); minUz = Math.min(minUz, displacement); }
   }
+  if (!Number.isFinite(maxUz)) throw new RangeError('Okada uplift is undefined on every grid point');
   const maxUpliftM = Math.max(0, maxUz), maxSubsidenceM = Math.max(0, -minUz);
   return { eastKm: gridSpec.eastKm.slice(), northKm: gridSpec.northKm.slice(), uz, maxUzM: maxUz, maxUpliftM, maxSubsidenceM, initialAmplitudeM: maxUpliftM, assumptions: ['eta0 is the maximum positive Okada vertical surface displacement', 'no Kajiura filter', 'no horizontal-displacement contribution'] };
 }
@@ -347,10 +370,32 @@ export interface ScreeningInput {
 }
 export interface ScreeningPoint { years: number; thresholdM: number; annualRate: number; probability: number }
 export interface ScreeningResult { curve: ScreeningPoint[]; assumptions: { id: string; value: string | number | string[] }[]; sourceCount: number; evaluatedSourceMagnitudes: number; skippedNoData: number }
-function screeningUpliftGrid(fault: Fault): UpliftGridSpec {
-  const radiusKm = Math.max(fault.lengthKm, fault.widthKm * Math.cos(fault.dipDeg * Math.PI / 180)) / 2;
-  const axis = Array.from({ length: SCREENING_UPLIFT_SAMPLES }, (_, index) => -radiusKm + 2 * radiusKm * index / (SCREENING_UPLIFT_SAMPLES - 1));
-  return { eastKm: axis, northKm: axis.slice() };
+/**
+ * Peak initial amplitude for screening, evaluated directly in Okada's fault-aligned frame:
+ * SCREENING_STRIKE_SAMPLES points along strike over [0, L] and SCREENING_DIP_SAMPLES points
+ * across strike over [-W cosδ, 2 W cosδ], plus points approaching the up-dip edge. A dense across-strike profile is needed because the
+ * peak sits just above the up-dip edge and becomes sharp when that edge reaches the seafloor.
+ */
+export function peakUpliftM(fault: Fault): number {
+  const dip = fault.dipDeg * Math.PI / 180, horizontalWidth = fault.widthKm * Math.cos(dip);
+  const bottomDepth = fault.centroidDepthKm + Math.sin(dip) * fault.widthKm / 2;
+  const u1 = fault.slipM * Math.cos(fault.rakeDeg * Math.PI / 180), u2 = fault.slipM * Math.sin(fault.rakeDeg * Math.PI / 180);
+  // Uniform profile plus points approaching the up-dip edge (y = W cosδ) from the hanging wall.
+  const ys = Array.from({ length: SCREENING_DIP_SAMPLES }, (_, j) => -horizontalWidth + 3 * horizontalWidth * j / (SCREENING_DIP_SAMPLES - 1));
+  for (let k = 2; k <= 5; k += 1) ys.push(horizontalWidth * (1 - 10 ** -k));
+  // Pure dip-slip on a uniform-slip rectangle gives uz(x) = uz(L - x), so half the strike range is enough.
+  const pureDipSlip = Math.abs(u1) < 1e-12 * Math.abs(fault.slipM);
+  const xs = Array.from({ length: SCREENING_STRIKE_SAMPLES }, (_, i) => fault.lengthKm * i / (SCREENING_STRIKE_SAMPLES - 1))
+    .filter((x) => !pureDipSlip || x <= fault.lengthKm / 2 + 1e-9);
+  let peak = Number.NEGATIVE_INFINITY;
+  for (const x of xs) {
+    for (const y of ys) {
+      const uz = okada85(x, y, bottomDepth, fault.dipDeg, fault.lengthKm, fault.widthKm, u1, u2).uz;
+      if (Number.isFinite(uz) && uz > peak) peak = uz;
+    }
+  }
+  if (!Number.isFinite(peak)) throw new RangeError('Okada uplift is undefined on every sample');
+  return Math.max(0, peak);
 }
 /** First-order screening only; not a full probabilistic tsunami hazard analysis. */
 export function screeningHazard(input: ScreeningInput): ScreeningResult {
@@ -372,7 +417,7 @@ export function screeningHazard(input: ScreeningInput): ScreeningResult {
     { id: 'rigidityPa', value: SHEAR_MODULUS_PA }, { id: 'scalingRelation', value: input.relation }, { id: 'hCoastM', value: hCoast },
     { id: 'sourceSpacing', value: `every ${k} eligible Slab2 nodes` }, { id: 'magnitudeBin', value: MAGNITUDE_BIN_M },
     { id: 'rateDistribution', value: 'uniform over selected sources' },
-    { id: 'uplift', value: ['maximum positive Okada uz on a 7 by 7 source grid', 'no Kajiura filter', 'no horizontal-displacement contribution'] },
+    { id: 'uplift', value: [`maximum positive Okada uz on ${SCREENING_STRIKE_SAMPLES} along-strike x ${SCREENING_DIP_SAMPLES} across-strike fault-aligned samples`, 'Slab2 sea-level depth minus ETOPO 2022 water depth (Okada surface = seafloor)', 'rupture top kept at or below the seafloor', 'no Kajiura filter', 'no horizontal-displacement contribution'] },
     { id: 'propagation', value: 'cylindrical spreading and Green law only; no travel-time or coastal amplification model beyond hCoast' },
     { id: 'limitations', value: ['not a full PTHA', 'not an official warning', 'not run-up'] },
   ];
@@ -388,10 +433,10 @@ export function screeningHazard(input: ScreeningInput): ScreeningResult {
     for (let magnitude = input.Mc; magnitude <= Mmax + 1e-9; magnitude += MAGNITUDE_BIN_M) {
       const Mw = Number(magnitude.toFixed(10)), incrementalRate = Math.max(0, rateAt(Mw) - rateAt(Mw + MAGNITUDE_BIN_M)) / sources.length;
       if (incrementalRate === 0) continue;
-      const fault = faultFromSlab2(source.lat, source.lon, Mw, input.relation, input.slab2);
+      const fault = faultFromSlab2(source.lat, source.lon, Mw, input.relation, input.slab2, input.etopo);
       if (!fault) { skippedNoData += 1; continue; }
-      const uplift = upliftField(fault, screeningUpliftGrid(fault));
-      const amplitude = spread(distanceKm, fault.lengthKm) * greenAmplify(uplift.initialAmplitudeM, sourceDepthM, hCoast);
+      const eta0 = peakUpliftM(fault);
+      const amplitude = spread(distanceKm, fault.lengthKm) * greenAmplify(eta0, sourceDepthM, hCoast);
       evaluatedSourceMagnitudes += 1;
       thresholds.forEach((threshold, index) => { if (amplitude > threshold) annualRates[index]! += incrementalRate; });
     }
