@@ -6,7 +6,7 @@ import MapLayersSidebar from "./MapLayersSidebar";
 // full-collection exports are unavailable in the read-only public app.
 export default function SettingsPanel({
   t, onClose, overlayOn, onToggleOverlay, scienceWms, onToggleWms,
-  safetyM, onSafetyM, noaaAidsOn, onToggleNoaaAids, showNoaa = false,
+  safetyM, onSafetyM, noaaAidsOn, onToggleNoaaAids, showNoaa = false, tsunamiOn = false, onToggleTsunami,
 }) {
   return (
     <aside className="w-[320px] max-w-full shrink-0 border-l border-line bg-surface overflow-y-auto" data-testid="settings-panel">
@@ -17,7 +17,8 @@ export default function SettingsPanel({
       <div className="p-4">
         <MapLayersSidebar t={t} overlayOn={overlayOn} onToggleOverlay={onToggleOverlay}
           scienceWms={scienceWms} onToggleWms={onToggleWms} safetyM={safetyM} onSafetyM={onSafetyM}
-          noaaAidsOn={noaaAidsOn} onToggleNoaaAids={onToggleNoaaAids} showNoaa={showNoaa} />
+          noaaAidsOn={noaaAidsOn} onToggleNoaaAids={onToggleNoaaAids} showNoaa={showNoaa}
+          tsunamiOn={tsunamiOn} onToggleTsunami={onToggleTsunami} />
       </div>
     </aside>
   );

@@ -49,7 +49,7 @@ export function createPlace(feature: PlaceFeature, type: PlaceType, selectionSou
     : points.length ? [Math.min(...points.map(c => c[0])), Math.min(...points.map(c => c[1])), Math.max(...points.map(c => c[0])), Math.max(...points.map(c => c[1]))] : [lon, lat, lon, lat];
   return { id: String(id), type, name: String(p['name'] || p['site_id'] || id), lat, lon, bbox, selectionSource };
 }
-export const SECTION_IDS = ["water", "seismic", "floods", "datasets", "papers"] as const;
+export const SECTION_IDS = ["water", "seismic", "tsunami", "floods", "datasets", "papers"] as const;
 export type SectionId = typeof SECTION_IDS[number];
 export type SectionState = { status: "loading" | "ok" | "no-data" | "error"; data: unknown[]; error: string | null; requestId: number };
 export type SectionEvent = { type: "load"; requestId: number } | { type: "success"; requestId: number; data: unknown[] } | { type: "error"; requestId: number; error: string };

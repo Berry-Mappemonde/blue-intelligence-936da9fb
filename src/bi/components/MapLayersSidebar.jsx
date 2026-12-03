@@ -27,6 +27,8 @@ export default function MapLayersSidebar({
   noaaAidsOn = false,
   onToggleNoaaAids,
   showNoaa = false,
+  tsunamiOn = false,
+  onToggleTsunami,
 }) {
   return (
     <section data-testid="map-layers-sidebar">
@@ -58,6 +60,16 @@ export default function MapLayersSidebar({
             <option key={m} value={m}>{m} m</option>
           ))}
         </select>
+      </label>
+      <label className="flex items-start gap-2 text-[11px] text-slate-300 cursor-pointer mb-2">
+        <input
+          type="checkbox"
+          data-testid="tsunami-hazard-toggle"
+          className="mt-0.5 accent-accent"
+          checked={!!tsunamiOn}
+          onChange={(e) => onToggleTsunami && onToggleTsunami(e.target.checked)}
+        />
+        <span>{t("tsunamiHazardToggle")}</span>
       </label>
       {showNoaa ? (
         <label className="flex items-start gap-2 text-[11px] text-slate-300 cursor-pointer mb-2">

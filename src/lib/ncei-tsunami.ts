@@ -149,3 +149,20 @@ export function selectBenchmark(events: NceiTsunamiEvent[], userPickId?: number)
   if (!event) return null;
   return { ...event, validityLabel: labelValidity(event.eventValidity), selectedBy: userPickId !== undefined ? 'user' : 'rank' };
 }
+
+export interface EmpiricalRow { thresholdM: number; count: number; annualRate: number; probabilities: { years: number; probability: number }[] }
+export interface EmpiricalExceedance { startYear: number; endYear: number; spanYears: number; eligible: number; rows: EmpiricalRow[] }
+/**
+ * Historical reality check: events with validity >= 3, year in [startYear, endYear] and a reported
+ * maxWaterHeight. lambda(x) = count(maxWaterHeight > x) / (endYear - startYear); P_T = 1 - exp(-lambda T).
+ */
+export function empiricalExceedance(events: NceiTsunamiEvent[], thresholds: number[], startYear: number, endYear: number, periods: number[] = [50, 100]): EmpiricalExceedance | null {
+  const spanYears = endYear - startYear;
+  if (!Number.isFinite(spanYears) || spanYears <= 0) return null;
+  const eligible = events.filter((event) => event.eventValidity != null && event.eventValidity >= 3 && event.year != null && event.year >= startYear && event.year <= endYear && event.maxWaterHeight != null);
+  const rows = thresholds.map((thresholdM) => {
+    const count = eligible.filter((event) => event.maxWaterHeight! > thresholdM).length, annualRate = count / spanYears;
+    return { thresholdM, count, annualRate, probabilities: periods.map((years) => ({ years, probability: 1 - Math.exp(-annualRate * years) })) };
+  });
+  return { startYear, endYear, spanYears, eligible: eligible.length, rows };
+}

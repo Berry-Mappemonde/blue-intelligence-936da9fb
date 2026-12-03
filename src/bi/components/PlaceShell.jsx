@@ -6,14 +6,15 @@ import api from "../api";
 import { PointCard } from "./ClimatologyPanel";
 import UsgsWater from "./UsgsWater";
 import SeismicGeodesy from "./SeismicGeodesy";
+import TsunamiScreening from "./TsunamiScreening";
 import FloodNet from "./FloodNet";
 import HydroShare from "./HydroShare";
 import SciX from "./SciX";
 import PlaceExports from "./PlaceExports";
 
 export const PLACE_STRINGS = {
-  en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month" },
-  fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", subset: "sélection partielle", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois" },
+  en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month" },
+  fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", subset: "sélection partielle", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", tsunami: "Criblage de l’aléa tsunami", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois" },
 };
 const icons = { port: Anchor, marina: MapPin, mpa: Shield };
 export function PresetBar({ shell, lang }) {
@@ -83,7 +84,7 @@ export default function PlaceCard({ place, preset, lang, t, onClose, month, onMo
         {climate.status === "ok" ? <PointCard t={t} point={climate.data} showCoordinates={false} /> : <p className="text-xs text-m-fg2">{s[climate.status]}{climate.status === "error" && <Button variant="ghost" onClick={() => setRevisions(p => ({ ...p, climate: p.climate + 1 }))} className="text-m-fg text-xs"><RefreshCw />{s.retry}</Button>}</p>}
         <p className="text-xs text-m-fg2 mt-3">{t("climoDisclaimer")}</p>
       </section>
-      <div className="divide-y divide-m-line border-y border-m-line"><UsgsWater place={place} lang={lang} /><SeismicGeodesy place={place} lang={lang} title={s.seismic} /><FloodNet place={place} preset={preset} lang={lang} title={s.floods} /><HydroShare place={place} preset={preset} lang={lang} /><SciX place={place} preset={preset} lang={lang} title={s.papers} /></div>
+      <div className="divide-y divide-m-line border-y border-m-line"><UsgsWater place={place} lang={lang} /><SeismicGeodesy place={place} lang={lang} title={s.seismic} /><TsunamiScreening place={place} lang={lang} title={s.tsunami} /><FloodNet place={place} preset={preset} lang={lang} title={s.floods} /><HydroShare place={place} preset={preset} lang={lang} /><SciX place={place} preset={preset} lang={lang} title={s.papers} /></div>
       <PlaceExports place={place} preset={preset} lang={lang} month={month} />
     </div>
     <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>

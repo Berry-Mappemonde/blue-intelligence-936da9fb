@@ -189,7 +189,7 @@ export function sampleSlab2(grid: Slab2Grid, lat: number, lon: number): { depthK
 export interface Fault {
   lat: number; lon: number; strikeDeg: number; dipDeg: number; rakeDeg: number;
   centroidDepthKm: number; lengthKm: number; widthKm: number; slipM: number; momentNm: number;
-  relation: ScalingRelation; source: 'slab2' | 'moment-tensor'; selectedNodalPlane?: 1 | 2;
+  relation: ScalingRelation; source: 'slab2' | 'moment-tensor' | 'user-defined'; selectedNodalPlane?: 1 | 2;
   /** What centroidDepthKm is measured from. Okada assumes the free surface is the seafloor. */
   depthReference: 'seafloor' | 'as-given';
   /** ETOPO 2022 water depth removed from the Slab2 sea-level depth, when available. */
@@ -214,6 +214,15 @@ export function faultFromSlab2(lat: number, lon: number, Mw: number, relation: S
   const belowSurfaceKm = Math.abs(node.depthKm) - (waterDepthM ?? 0) / 1000;
   const placed = placeCentroid(belowSurfaceKm, node.dipDeg, widthKm);
   return { lat, lon, strikeDeg: node.strikeDeg, dipDeg: node.dipDeg, rakeDeg: 90, ...placed, lengthKm, widthKm, slipM: uniformSlipM(Mw, lengthKm, widthKm), momentNm: seismicMomentNm(Mw), relation, source: 'slab2', depthReference: waterDepthM != null ? 'seafloor' : 'as-given', waterDepthM };
+}
+export interface CustomGeometry { strikeDeg: number; dipDeg: number; rakeDeg: number; depthKm: number }
+/** User-defined what-if source: depth is the centroid depth below the seafloor, kept so the rupture top is not above it. */
+export function faultFromCustom(lat: number, lon: number, Mw: number, relation: ScalingRelation, geometry: CustomGeometry): Fault | null {
+  const values = [lat, lon, Mw, geometry.strikeDeg, geometry.dipDeg, geometry.rakeDeg, geometry.depthKm];
+  if (!values.every(Number.isFinite) || geometry.dipDeg <= 0 || geometry.dipDeg > 90 || geometry.depthKm < 0) return null;
+  const { lengthKm, widthKm } = ruptureDimensions(Mw, relation);
+  const placed = placeCentroid(geometry.depthKm, geometry.dipDeg, widthKm);
+  return { lat, lon, strikeDeg: geometry.strikeDeg, dipDeg: geometry.dipDeg, rakeDeg: geometry.rakeDeg, ...placed, lengthKm, widthKm, slipM: uniformSlipM(Mw, lengthKm, widthKm), momentNm: seismicMomentNm(Mw), relation, source: 'user-defined', depthReference: 'seafloor', waterDepthM: null };
 }
 export interface MomentTensorDetail {
   lat: number; lon: number; depthKm: number;
@@ -260,7 +269,7 @@ export function upliftField(fault: Fault, gridSpec: UpliftGridSpec): UpliftField
   return { eastKm: gridSpec.eastKm.slice(), northKm: gridSpec.northKm.slice(), uz, maxUzM: maxUz, maxUpliftM, maxSubsidenceM, initialAmplitudeM: maxUpliftM, assumptions: ['eta0 is the maximum positive Okada vertical surface displacement', 'no Kajiura filter', 'no horizontal-displacement contribution'] };
 }
 
-function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180, dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));

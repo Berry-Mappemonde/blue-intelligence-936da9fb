@@ -150,6 +150,7 @@ export default function App() {
   }, []);
   const [safetyM, setSafetyM] = useState(DEFAULT_SAFETY_M);
   const [noaaAidsOn, setNoaaAidsOn] = useState(false);
+  const [tsunamiOn, setTsunamiOn] = useState(false);
   const [climoMonth, setClimoMonth] = useState(() => new Date().getMonth() + 1);
   const [climoFilters, setClimoFilters] = useState(() => {
     try {
@@ -846,6 +847,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               nauticalAllowed={nauticalAllowed}
               safetyM={safetyM}
               noaaAidsOn={noaaAidsOn}
+              tsunamiOn={tsunamiOn}
               showReview={showReview}
               scienceSourceFilter={scienceSourceFilter}
               climoMonth={climoMonth}
@@ -907,6 +909,8 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             onSafetyM={setSafetyM}
             noaaAidsOn={noaaAidsOn}
             onToggleNoaaAids={setNoaaAidsOn}
+            tsunamiOn={tsunamiOn}
+            onToggleTsunami={setTsunamiOn}
             showNoaa={mode === "capitaineries"}
             onSaved={fetchSettings}
             // 2026-08-24 bug-fix — import router-callback receives the mode

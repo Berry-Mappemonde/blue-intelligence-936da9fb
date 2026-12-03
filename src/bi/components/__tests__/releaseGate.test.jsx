@@ -7,6 +7,7 @@ import Header from "../Header";
 import { makeT } from "../../i18n";
 import { InfoPage } from "@/components/InfoPage";
 import { waterBbox } from "@/lib/usgs-water";
+import { tsunamiFetch } from "./tsunamiFetch";
 import { assembleFieldKit, projectStation, projectStationIds, projectTail } from "@/lib/fieldkit";
 
 const apiGet = vi.hoisted(() => vi.fn());
@@ -95,6 +96,8 @@ const tide = {
 };
 
 function respond(url, scenario) {
+  if (url.startsWith("/data/")) return new Response(readFileSync(`public${url}`));
+  if (scenario.tsunami && /^\/api\/(ncei-tsunamis|usgs-quakes-hazard|usgs-quake\?)/.test(url)) return scenario.tsunami(url);
   if (scenario.fail.some((part) => url.includes(part))) {
     return new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), { status: 502, headers: { "content-type": "application/json" } });
   }
@@ -121,7 +124,7 @@ async function renderPlace(scenario) {
   vi.stubGlobal("fetch", vi.fn(async (url) => {
     const target = String(url);
     calls.push(target);
-    if (!target.startsWith("/api/")) throw new Error(`direct ${target}`);
+    if (!target.startsWith("/api/") && !target.startsWith("/data/")) throw new Error(`direct ${target}`);
     return respond(target, scenario);
   }));
   const lang = scenario.lang ?? "en";
@@ -135,7 +138,7 @@ async function renderPlace(scenario) {
     expect(view.getByTestId("seismic-stations").getAttribute("data-state")).not.toBe("loading");
     expect(view.getByTestId("seismic-quakes-30").getAttribute("data-state")).not.toBe("loading");
   });
-  expect(calls.every((url) => url.startsWith("/api/"))).toBe(true);
+  expect(calls.every((url) => url.startsWith("/api/") || url.startsWith("/data/"))).toBe(true);
   expect(calls.some((url) => /https?:\/\//.test(url))).toBe(false);
   return { view, calls };
 }
@@ -153,6 +156,17 @@ afterEach(() => {
 });
 
 describe("ten-location release gate", () => {
+  it("Puerto Rico trench port renders the tsunami section without breaking the others", async () => {
+    const water = gauge("USGS-50136400", "SAN JUAN", sanJuan.lon, sanJuan.lat);
+    const { view } = await renderPlace({ ...emptyPartners(), ...water, place: sanJuan, preset: "pr-usvi", tsunami: tsunamiFetch() });
+    await waitFor(() => expect(view.getByTestId("tsunami-rank-1")).toBeTruthy());
+    expect(view.getByTestId("place-section-tsunami").textContent).toContain("Tsunami hazard screening");
+    expect(view.getByTestId("tsunami-disclaimer")).toBeTruthy();
+    expect(view.getByTestId("water-site-USGS-50136400")).toBeTruthy();
+    expect(view.getByTestId("place-section-floods")).toBeTruthy();
+    expect(view.getByTestId("place-section-papers")).toBeTruthy();
+  }, 20000);
+
   it("1. Puerto Rico keeps the exact place and a same-origin gauge", async () => {
     const water = gauge("USGS-50136400", "SAN JUAN", sanJuan.lon, sanJuan.lat);
     const { view, calls } = await renderPlace({ ...emptyPartners(), ...water, place: sanJuan, preset: "pr-usvi" });

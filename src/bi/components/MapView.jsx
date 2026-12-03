@@ -21,6 +21,7 @@ import useScienceWms, { ensureWmsPanes } from "./map/useScienceWms";
 import useBiOverlay, { shouldShowBiOverlay } from "./map/useBiOverlay";
 import useSafetyIsobath from "./map/useSafetyIsobath";
 import useNoaaAids from "./map/useNoaaAids";
+import useTsunamiHazardLayer from "./map/useTsunamiHazardLayer";
 import useClimatologyLayer from "./map/useClimatologyLayer";
 import { DEFAULT_SAFETY_M } from "./map/safetyIsobathSpec";
 import { PRESETS } from "@/lib/places";
@@ -44,6 +45,7 @@ export default function MapView({
   nauticalAllowed = true,
   safetyM = DEFAULT_SAFETY_M,
   noaaAidsOn = false,
+  tsunamiOn = false,
   scienceSourceFilter = "argo",
   climoMonth = 1,
   climoFilters = { wind: true, wave: true, current: true, cyclones: true },
@@ -322,6 +324,7 @@ export default function MapView({
   });
   useScienceWms({ mapObj, enabled: nauticalAllowed ? scienceWms : {} });
   useNoaaAids({ mapObj, enabled: nauticalAllowed && noaaAidsOn && mode === "capitaineries" });
+  useTsunamiHazardLayer({ mapObj, enabled: tsunamiOn, tRef });
   useClimatologyLayer({
     mapObj, mode, month: climoMonth, filters: climoFilters,
     waveStat: climoWaveStat, tRef, onPoint: onClimoPoint,
