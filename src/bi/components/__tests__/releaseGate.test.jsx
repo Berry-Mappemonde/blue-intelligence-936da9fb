@@ -97,7 +97,7 @@ const tide = {
 
 function respond(url, scenario) {
   if (url.startsWith("/data/")) return new Response(readFileSync(`public${url}`));
-  if (scenario.tsunami && /^\/api\/(ncei-tsunamis|usgs-quakes-hazard|usgs-quake\?)/.test(url)) return scenario.tsunami(url);
+  if (scenario.tsunami && /^\/api\/(ncei-tsunamis|usgs-quakes-hazard|usgs-quake\?|tsunami-bulletins|dart-buoys|neamthm18)/.test(url)) return scenario.tsunami(url);
   if (scenario.fail.some((part) => url.includes(part))) {
     return new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), { status: 502, headers: { "content-type": "application/json" } });
   }
@@ -162,6 +162,9 @@ describe("ten-location release gate", () => {
     await waitFor(() => expect(view.getByTestId("tsunami-rank-1")).toBeTruthy());
     expect(view.getByTestId("place-section-tsunami").textContent).toContain("Tsunami hazard screening");
     expect(view.getByTestId("tsunami-disclaimer")).toBeTruthy();
+    await waitFor(() => expect(view.getByTestId("tsunami-official").getAttribute("data-state")).toBe("quiet"));
+    await waitFor(() => expect(view.getByTestId("tsunami-dart").getAttribute("data-state")).not.toBe("loading"));
+    expect(view.queryByTestId("tsunami-neam")).toBeNull();
     expect(view.getByTestId("water-site-USGS-50136400")).toBeTruthy();
     expect(view.getByTestId("place-section-floods")).toBeTruthy();
     expect(view.getByTestId("place-section-papers")).toBeTruthy();

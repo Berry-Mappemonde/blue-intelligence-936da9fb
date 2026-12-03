@@ -16,12 +16,15 @@ import { Route as DataLicencesRouteImport } from './routes/data-licences'
 import { Route as MethodsRouteImport } from './routes/methods'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiAiBriefRouteImport } from './routes/api/ai-brief'
+import { Route as ApiDartBuoysRouteImport } from './routes/api/dart-buoys'
 import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthscope-stations'
 import { Route as ApiFieldkitRouteImport } from './routes/api/fieldkit'
 import { Route as ApiGnssRelayRouteImport } from './routes/api/gnss-relay'
 import { Route as ApiHydroshareRouteImport } from './routes/api/hydroshare'
 import { Route as ApiNceiTsunamisRouteImport } from './routes/api/ncei-tsunamis'
+import { Route as ApiNeamthm18RouteImport } from './routes/api/neamthm18'
 import { Route as ApiScixRouteImport } from './routes/api/scix'
+import { Route as ApiTsunamiBulletinsRouteImport } from './routes/api/tsunami-bulletins'
 import { Route as ApiUsgsProxyRouteImport } from './routes/api/usgs-proxy'
 import { Route as ApiUsgsQuakeRouteImport } from './routes/api/usgs-quake'
 import { Route as ApiUsgsQuakesRouteImport } from './routes/api/usgs-quakes'
@@ -63,6 +66,11 @@ const ApiAiBriefRoute = ApiAiBriefRouteImport.update({
   path: '/api/ai-brief',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDartBuoysRoute = ApiDartBuoysRouteImport.update({
+  id: '/api/dart-buoys',
+  path: '/api/dart-buoys',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEarthscopeStationsRoute = ApiEarthscopeStationsRouteImport.update({
   id: '/api/earthscope-stations',
   path: '/api/earthscope-stations',
@@ -88,9 +96,19 @@ const ApiNceiTsunamisRoute = ApiNceiTsunamisRouteImport.update({
   path: '/api/ncei-tsunamis',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNeamthm18Route = ApiNeamthm18RouteImport.update({
+  id: '/api/neamthm18',
+  path: '/api/neamthm18',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiScixRoute = ApiScixRouteImport.update({
   id: '/api/scix',
   path: '/api/scix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTsunamiBulletinsRoute = ApiTsunamiBulletinsRouteImport.update({
+  id: '/api/tsunami-bulletins',
+  path: '/api/tsunami-bulletins',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiUsgsProxyRoute = ApiUsgsProxyRouteImport.update({
@@ -127,12 +145,15 @@ export interface FileRoutesByFullPath {
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
+  '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/scix': typeof ApiScixRoute
+  '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
   '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
@@ -147,12 +168,15 @@ export interface FileRoutesByTo {
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
+  '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/scix': typeof ApiScixRoute
+  '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
   '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
@@ -168,12 +192,15 @@ export interface FileRoutesById {
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
+  '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/scix': typeof ApiScixRoute
+  '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
   '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
@@ -190,12 +217,15 @@ export interface FileRouteTypes {
     | '/methods'
     | '/api/$'
     | '/api/ai-brief'
+    | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
     | '/api/ncei-tsunamis'
+    | '/api/neamthm18'
     | '/api/scix'
+    | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
     | '/api/usgs-quakes'
@@ -210,12 +240,15 @@ export interface FileRouteTypes {
     | '/methods'
     | '/api/$'
     | '/api/ai-brief'
+    | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
     | '/api/ncei-tsunamis'
+    | '/api/neamthm18'
     | '/api/scix'
+    | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
     | '/api/usgs-quakes'
@@ -230,12 +263,15 @@ export interface FileRouteTypes {
     | '/methods'
     | '/api/$'
     | '/api/ai-brief'
+    | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
     | '/api/ncei-tsunamis'
+    | '/api/neamthm18'
     | '/api/scix'
+    | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
     | '/api/usgs-quakes'
@@ -251,12 +287,15 @@ export interface RootRouteChildren {
   MethodsRoute: typeof MethodsRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ApiAiBriefRoute: typeof ApiAiBriefRoute
+  ApiDartBuoysRoute: typeof ApiDartBuoysRoute
   ApiEarthscopeStationsRoute: typeof ApiEarthscopeStationsRoute
   ApiFieldkitRoute: typeof ApiFieldkitRoute
   ApiGnssRelayRoute: typeof ApiGnssRelayRoute
   ApiHydroshareRoute: typeof ApiHydroshareRoute
   ApiNceiTsunamisRoute: typeof ApiNceiTsunamisRoute
+  ApiNeamthm18Route: typeof ApiNeamthm18Route
   ApiScixRoute: typeof ApiScixRoute
+  ApiTsunamiBulletinsRoute: typeof ApiTsunamiBulletinsRoute
   ApiUsgsProxyRoute: typeof ApiUsgsProxyRoute
   ApiUsgsQuakeRoute: typeof ApiUsgsQuakeRoute
   ApiUsgsQuakesRoute: typeof ApiUsgsQuakesRoute
@@ -315,6 +354,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiBriefRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/dart-buoys': {
+      id: '/api/dart-buoys'
+      path: '/api/dart-buoys'
+      fullPath: '/api/dart-buoys'
+      preLoaderRoute: typeof ApiDartBuoysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/earthscope-stations': {
       id: '/api/earthscope-stations'
       path: '/api/earthscope-stations'
@@ -350,11 +396,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNceiTsunamisRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/neamthm18': {
+      id: '/api/neamthm18'
+      path: '/api/neamthm18'
+      fullPath: '/api/neamthm18'
+      preLoaderRoute: typeof ApiNeamthm18RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/scix': {
       id: '/api/scix'
       path: '/api/scix'
       fullPath: '/api/scix'
       preLoaderRoute: typeof ApiScixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/tsunami-bulletins': {
+      id: '/api/tsunami-bulletins'
+      path: '/api/tsunami-bulletins'
+      fullPath: '/api/tsunami-bulletins'
+      preLoaderRoute: typeof ApiTsunamiBulletinsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/usgs-proxy': {
@@ -403,12 +463,15 @@ const rootRouteChildren: RootRouteChildren = {
   MethodsRoute: MethodsRoute,
   ApiSplatRoute: ApiSplatRoute,
   ApiAiBriefRoute: ApiAiBriefRoute,
+  ApiDartBuoysRoute: ApiDartBuoysRoute,
   ApiEarthscopeStationsRoute: ApiEarthscopeStationsRoute,
   ApiFieldkitRoute: ApiFieldkitRoute,
   ApiGnssRelayRoute: ApiGnssRelayRoute,
   ApiHydroshareRoute: ApiHydroshareRoute,
   ApiNceiTsunamisRoute: ApiNceiTsunamisRoute,
+  ApiNeamthm18Route: ApiNeamthm18Route,
   ApiScixRoute: ApiScixRoute,
+  ApiTsunamiBulletinsRoute: ApiTsunamiBulletinsRoute,
   ApiUsgsProxyRoute: ApiUsgsProxyRoute,
   ApiUsgsQuakeRoute: ApiUsgsQuakeRoute,
   ApiUsgsQuakesRoute: ApiUsgsQuakesRoute,

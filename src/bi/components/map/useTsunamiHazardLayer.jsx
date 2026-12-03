@@ -2,11 +2,12 @@ import { useEffect } from "react";
 import L from "leaflet";
 import { boxQuery, coverageBox, insideBox } from "@/lib/tsunami-coverage";
 import { labelValidity } from "@/lib/ncei-tsunami";
+import { inNeamthm18 } from "@/lib/tsunami-live";
 import { sampleDepth } from "@/lib/tsunami-physics";
 import { slab2DepthContours } from "@/lib/slab2-contours";
 import { loadGridsOnce, loadSidecarsOnce } from "../../tsunamiAssets";
 
-export const TSUNAMI_LAYER_ATTRIBUTION = "USGS Slab2 (doi:10.5066/F7PV6JNV) · NOAA NCEI/WDS (doi:10.7289/V5PN93H7) · USGS ComCat";
+export const TSUNAMI_LAYER_ATTRIBUTION = "USGS Slab2 (doi:10.5066/F7PV6JNV) · NOAA NCEI/WDS (doi:10.7289/V5PN93H7) · USGS ComCat · NOAA NDBC DART · NEAMTHM18 (INGV, CC BY 4.0)";
 const SONAR = "#00f0ff", ALERT = "#ff4a4a", AMBER = "#fbbf24";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const select = (kind, id) => window.dispatchEvent(new CustomEvent("bi:tsunami-select", { detail: { kind, id } }));
@@ -60,7 +61,31 @@ export default function useTsunamiHazardLayer({ mapObj, enabled, tRef }) {
       if (cover && etopo && insideBox(cover, lat, lng) && sampleDepth(etopo, lat, lng) != null) window.dispatchEvent(new CustomEvent("bi:tsunami-whatif", { detail: { lat, lon: lng } }));
     };
     map.on("click", onClick);
+    // DART buoys (nearest 5 to the viewport centre) and the nearest NEAMTHM18 POI, refreshed on move.
+    const live2 = L.layerGroup().addTo(map);
+    let timer = null, lastKey = "";
+    const refresh = async () => {
+      const c = map.getCenter(), lat = Math.round(c.lat * 10) / 10, lon = Math.round(((c.lng + 540) % 360 - 180) * 10) / 10, key = `${lat},${lon}`;
+      if (key === lastKey) return;
+      lastKey = key;
+      const [dart, neam] = await Promise.all([json(`/api/dart-buoys?lat=${lat}&lon=${lon}&n=5`), inNeamthm18(lat, lon) ? json(`/api/neamthm18?lat=${lat}&lon=${lon}`) : null]);
+      if (!live) return;
+      live2.clearLayers();
+      for (const b of dart?.stations ?? []) {
+        const ev = b.mode === "event", color = ev ? AMBER : SONAR;
+        const m = L.marker([b.lat, b.lon], { icon: L.divIcon({ className: "", iconSize: [12, 11], html: `<div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid ${color};${ev ? "filter:drop-shadow(0 0 3px #fbbf24)" : ""}"></div>` }) });
+        const latest = b.latest ? `${esc(b.latest.heightM)} m · ${esc(b.latest.time)} · ${esc(b.mode)}${b.stale ? " · stale" : ""}` : esc(b.status);
+        m.bindPopup(`<strong>DART ${esc(b.id)}</strong><div style="font-size:11px;color:#94a3b8">${esc(b.name)}<br/>${latest}</div><p style="font-size:10px;margin:6px 0 0"><a href="${esc(b.page)}" target="_blank" rel="noreferrer">NDBC station page</a> · ${esc(dart.attribution)}</p>`);
+        live2.addLayer(m);
+      }
+      const poi = neam?.poi;
+      if (poi) live2.addLayer(L.circleMarker([poi.lat, poi.lon], { radius: 6, color: "#39ff14", weight: 2, fillOpacity: 0.2, bubblingMouseEvents: false })
+        .bindPopup(`<strong>NEAMTHM18 ${esc(poi.poi)}</strong><div style="font-size:11px;color:#94a3b8">${poi.table.map((r) => `${r.arpYears} yr: ${r.meanM ?? "—"} m`).join("<br/>")}</div><p style="font-size:10px;margin:6px 0 0"><a href="${esc(poi.hcLink)}" target="_blank" rel="noreferrer">Hazard curves</a> · ${esc(neam.attribution)}</p>`));
+    };
+    const onMove = () => { clearTimeout(timer); timer = setTimeout(refresh, 500); };
+    refresh(); map.on("moveend", onMove);
     return () => {
+      clearTimeout(timer); map.off("moveend", onMove); map.removeLayer(live2);
       live = false; controller.abort(); map.off("click", onClick); map.removeLayer(group);
       map.attributionControl?.removeAttribution(TSUNAMI_LAYER_ATTRIBUTION);
     };

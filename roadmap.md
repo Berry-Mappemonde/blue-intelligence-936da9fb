@@ -26,4 +26,4 @@
 - [x] Owner naming order: externally supplied project Knowledge now uses Blue Intelligence; local project files and saved memory are clean.
 - [x] Tsunami Step 1: GET-only NCEI/USGS relays, pure Okada/screening engine, real-asset tests and objective NCEI benchmarks; no UI. 565 tests across 52 files passed; all three live endpoints returned 200 with Cloud caching.
 - [x] Tsunami Step 2: place-card panel, hindcast, what-if, worker curve vs NCEI record, opt-in map layer; 590 tests across 54 files. Steps 3 (official-product relays) and 4 (Methods/AI disclosure) pending.
-- [ ] Tsunami Step 3: official NTWC/PTWC/NWS bulletins (as issued), nearest DART buoys, NEAMTHM18 PTHA for Europe; relays, UI blocks, map layer, fixture tests.
+- [x] Tsunami Step 3: official NTWC/PTWC/NWS bulletins (as issued), nearest DART buoys, NEAMTHM18 PTHA for Europe; relays, UI blocks, map layer, fixture tests.

@@ -6,6 +6,7 @@ import { labelValidity, empiricalExceedance } from "@/lib/ncei-tsunami";
 import { studyBox, boxQuery, inRegionalCoverage, coverageBox, insideBox, runupSummary, nearestRunups } from "@/lib/tsunami-coverage";
 import { faultFromSlab2, faultFromMomentTensor, faultFromCustom, sampleSlab2, sampleDepth } from "@/lib/tsunami-physics";
 import { runScenario } from "@/lib/tsunami-scenario";
+import { OfficialBulletins, DartBuoys, Neamthm18, showsNeamthm18 } from "./TsunamiLive";
 import { loadSidecarsOnce, loadGridsOnce, startScreening } from "../tsunamiAssets";
 
 export const THRESHOLDS_M = [0.1, 0.3, 0.5, 1, 2, 3, 5];
@@ -306,6 +307,7 @@ export default function TsunamiScreening({ place, lang, title }) {
   return <section className="py-4 space-y-3" data-testid="place-section-tsunami" data-coverage={covered == null ? "loading" : covered ? "inside" : "outside"}>
     <h3 className="text-sm font-medium flex items-center gap-2"><Waves className="size-4 text-m-accent-fg shrink-0" />{title}</h3>
     <p className="text-[11px] text-amberx flex gap-1.5" data-testid="tsunami-disclaimer"><AlertTriangle className="size-3.5 shrink-0 mt-0.5" /><span>{s.disclaimer}</span></p>
+    <OfficialBulletins lang={lang} />
 
     <div className="space-y-2" data-testid="tsunami-history" data-state={nStatus}>
       <div className="flex items-center justify-between gap-2"><h4 className="text-xs font-medium">{s.history}</h4>{ncei.error && <Button variant="ghost" size="icon" onClick={ncei.retry} aria-label={s.retry} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}</div>
@@ -324,7 +326,8 @@ export default function TsunamiScreening({ place, lang, title }) {
     </div>
 
     {sidecars.error && <p role="alert" className="text-xs text-m-danger-fg">{s.assetError}</p>}
-    {covered === false && <p className="text-xs text-m-fg2 border-t border-m-line-soft pt-3" data-testid="tsunami-outside">{s.outside}</p>}
+    <DartBuoys place={place} lang={lang} />
+    {covered === false && (showsNeamthm18(place) ? <Neamthm18 place={place} lang={lang} /> : <p className="text-xs text-m-fg2 border-t border-m-line-soft pt-3" data-testid="tsunami-outside">{s.outside}</p>)}
     {covered && <>
       <div className="space-y-2 border-t border-m-line-soft pt-3">
         <label className="text-xs text-m-fg2 flex flex-col gap-1">{s.pick}
