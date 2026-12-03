@@ -1,0 +1,32 @@
+{
+  "reference": "Okada, Y. (1985). Surface deformation due to shear and tensile faults in a half-space. Bull. Seismol. Soc. Am. 75(4), 1135-1154. Table 2 (check list), case 2.",
+  "inputs": {
+    "x": 2,
+    "y": 3,
+    "d": 4,
+    "dip_deg": 70,
+    "L": 3,
+    "W": 2,
+    "nu": 0.25,
+    "note": "Okada coordinates: x along strike, y perpendicular, d depth of the fault reference (bottom) edge, fault from xi=0..L and eta=0..W; unit slip"
+  },
+  "expected": {
+    "strike_slip_U1": {
+      "ux": -0.008689,
+      "uy": -0.004298,
+      "uz": -0.002747
+    },
+    "dip_slip_U2": {
+      "ux": -0.004682,
+      "uy": -0.03527,
+      "uz": -0.03564
+    },
+    "tensile_U3": {
+      "ux": -0.000266,
+      "uy": 0.01056,
+      "uz": 0.003214
+    }
+  },
+  "tolerance": "agree to the 4 significant figures printed in Table 2 (relative 5e-4 or absolute 1e-6)",
+  "independent_check": "Python reimplementation in /workspace/tsunami-scoping/okada85.py reproduced U1 (-8.68917e-3,-4.29758e-3,-2.74741e-3) and U2 (-4.68235e-3,-3.526727e-2,-3.563856e-2)"
+}
