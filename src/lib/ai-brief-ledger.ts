@@ -2,7 +2,9 @@
 import { observationFreshness, selectWaterSites, mapObservation, waterBbox, WATER_PARAMETERS, type UsFeature, type WaterObservation } from "./usgs-water";
 import { containsPoint, PRESETS, type Place } from "./places";
 import { sanitizePlaceKeyword } from "./scix";
-import { LEDGER_SCHEMA, normalizeFactValue, type FactUnit, type LedgerFact, type PlaceLedger, type SourceId, type UntrustedText, FACT_UNITS } from "./ai-brief";
+import { buildTsunamiFacts, tsunamiRelayPaths, type TsunamiBodies } from "./tsunami-ledger";
+import { getTsunamiPanelState } from "./tsunami-export-state";
+import { GENERIC_FACT_CAP, TSUNAMI_FACT_CAP, LEDGER_SCHEMA, normalizeFactValue, type FactUnit, type LedgerFact, type PlaceLedger, type SourceId, type UntrustedText, FACT_UNITS } from "./ai-brief";
 
 const WATER_FACT: Record<string, string> = {
   "00060": "fact:discharge",
@@ -28,6 +30,7 @@ export interface RelayBodies {
   hydroshare?: unknown;
   scix?: unknown;
   fieldkit?: unknown;
+  tsunami?: TsunamiBodies;
 }
 
 const FIELDKIT_STATION = 332;
@@ -90,7 +93,7 @@ export function buildLedger(place: Place, bodies: RelayBodies): { ledger: PlaceL
   const untrustedText: UntrustedText[] = [];
   const ids = new Set<string>();
   const add = (fact: Omit<LedgerFact, "value"> & { value: number | null }) => {
-    if (facts.length >= 32 || ids.has(fact.id) || (fact.unit && !(FACT_UNITS as readonly string[]).includes(fact.unit))) return;
+    if (facts.length >= GENERIC_FACT_CAP || ids.has(fact.id) || (fact.unit && !(FACT_UNITS as readonly string[]).includes(fact.unit))) return;
     ids.add(fact.id);
     facts.push(fact);
   };
@@ -132,7 +135,7 @@ export function buildLedger(place: Place, bodies: RelayBodies): { ledger: PlaceL
   const observations = waterFeatures.map((feature) => mapObservation(feature, fetchedAt)).filter((item): item is WaterObservation & { value: number } => !!item && item.value !== null && (selected.size === 0 || selected.has(item.siteId)));
   const used = new Set<string>();
   for (const observation of observations) {
-    if (facts.length >= 32) break;
+    if (facts.length >= GENERIC_FACT_CAP) break;
     const base = WATER_FACT[observation.parameter];
     if (!base) continue;
     let id = base;
@@ -196,6 +199,13 @@ export function buildLedger(place: Place, bodies: RelayBodies): { ledger: PlaceL
     add({ id: "fact:floodnet-depth", sourceId: "floodnet", label: "FloodNet depth", value: null, unit: null, status: "no-data" });
   }
 
+  // Reserved tsunami slots: generic facts never crowd them out.
+  if (bodies.tsunami) {
+    const tsunami = buildTsunamiFacts(bodies.tsunami);
+    for (const fact of tsunami.facts.slice(0, TSUNAMI_FACT_CAP)) if (!ids.has(fact.id)) { ids.add(fact.id); facts.push(fact); }
+    for (const text of tsunami.texts) addText(text.id, text.sourceId, text.text);
+  }
+
   return {
     onLand,
     ledger: { schema: LEDGER_SCHEMA, place: { id: place.id, type: place.type, name: place.name, lat: place.lat, lon: place.lon }, facts, untrustedText },
@@ -218,8 +228,10 @@ function addQuakes(add: (fact: LedgerFact) => void, addText: (id: string, source
 }
 
 export async function collectPlaceLedger(place: Place, preset: string, month: number, fetcher: typeof fetch, signal?: AbortSignal): Promise<{ ledger: PlaceLedger; onLand: boolean | null }> {
-  const paths = placeRelayPaths(place, preset, month);
+  const paths = [...placeRelayPaths(place, preset, month), ...tsunamiRelayPaths(place)];
   const byKey: RelayBodies = {};
+  const tsunami: TsunamiBodies = { panel: getTsunamiPanelState(place.id) };
+  byKey.tsunami = tsunami;
   const requestInit = (extra: AbortSignal | undefined): RequestInit => extra
     ? { method: "GET", signal: extra, headers: { Accept: "application/json" } }
     : { method: "GET", headers: { Accept: "application/json" } };
@@ -228,7 +240,11 @@ export async function collectPlaceLedger(place: Place, preset: string, month: nu
     try { response = await fetcher(path, requestInit(signal)); } catch { return; }
     if (!response.ok) return;
     const body: unknown = await response.json();
-    if (path.startsWith("/api/depth")) byKey.depth = body;
+    if (path.startsWith("/api/ncei-tsunamis")) tsunami.ncei = body;
+    else if (path.startsWith("/api/tsunami-bulletins")) tsunami.bulletins = body;
+    else if (path.startsWith("/api/dart-buoys")) tsunami.dart = body;
+    else if (path.startsWith("/api/neamthm18")) tsunami.neam = body;
+    else if (path.startsWith("/api/depth")) byKey.depth = body;
     else if (path.startsWith("/api/climatology/point")) byKey.climate = body;
     else if (path.includes("latest-continuous")) byKey.water = body;
     else if (path.includes("monitoring-locations")) byKey.sites = body;

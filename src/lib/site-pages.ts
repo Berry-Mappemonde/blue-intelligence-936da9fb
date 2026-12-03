@@ -295,3 +295,83 @@ export function infoHead(pageId: PageId, origin?: string) {
     links: [{ rel: "canonical", href: url }],
   };
 }
+
+// Step 4: tsunami screening module. Every sentence exists in EN and FR with the same numbers.
+const DOI = {
+  slab2: "https://doi.org/10.5066/F7PV6JNV",
+  etopo: "https://doi.org/10.25921/fd45-gt74",
+  ncei: "https://doi.org/10.7289/V5PN93H7",
+  neam: "https://doi.org/10.13127/tsunami/neamthm18",
+} as const;
+methodsEn.sections.push(
+  { heading: "Tsunami hazard screening", paragraphs: [
+    "Screening indicator, not an official warning and not for navigation. Official tsunami products are NOAA NTWC / PTWC (tsunami.gov), NWS alerts and UNESCO IOC CARIBE-EWS.",
+    "Seafloor deformation uses the Okada (1985) rectangular dislocation in an elastic half-space with ν = 0.25. The TypeScript code is validated against Okada (1985) Table 2 case 2 in the test suite, and the exported MATLAB okada85.m is checked against the same table.",
+    "The fault follows the USGS Slab2 interface geometry (strike, dip, depth). Its depth is measured below the seafloor: the NOAA ETOPO 2022 water depth is removed from the Slab2 depth. Rupture length and width come from Wells & Coppersmith (1994) or Blaser et al. (2010); slip uses M0 = 10^(1.5 Mw + 9.1) N·m and μ = 30 GPa.",
+    "The peak uplift is taken as the initial sea-surface height (no Kajiura filter). Travel time is a shortest path with c = √(gh) on the ETOPO 2022 2-arc-minute grid. Green’s law (h_from/h_to)^1/4 to a 10 m or 50 m reference depth, plus cylindrical spreading, gives an offshore estimate.",
+    "Limits: no inundation or run-up modelling, no landslide, volcanic or “tsunami earthquake” sources, no dispersion and no nonlinearity.",
+    "Probabilistic curve: a Gutenberg–Richter (Aki–Utsu) fit on USGS ComCat, sources sampled from Slab2 (1 node in 16), and P = 1 − exp(−λT) for 50 and 100 years. It is a first-order screening, not a full PTHA. It is compared with the NOAA NCEI empirical record, which for Puerto Rico / USVI has only one usable post-1900 event (1918 Mona Passage).",
+    "NCEI event validity codes run from −1 to 4: −1 erroneous, 0 and 1 very doubtful, 2 questionable, 3 probable, 4 definite.",
+  ] },
+  { heading: "Live tsunami information", paragraphs: [
+    "tsunami.gov NTWC / PTWC Atom and CAP feeds and NWS alerts are shown verbatim, as issued, with a link to the issuer. Blue Intelligence never rephrases them and never mixes them with the screening model.",
+    "NOAA DART modes: T = 1 is the 15-minute standard mode, T = 2 the 1-minute event mode and T = 3 the 15-second event mode. A record older than 12 hours is labelled stale.",
+    "NEAMTHM18 gives the maximum inundation height (MIH) by probability of exceedance in 50 years, not per year. The MIH at a POI is the mean along the coast behind that POI; local maxima may be 3–4 times higher.",
+  ] },
+);
+methodsFr.sections.push(
+  { heading: "Criblage de l’aléa tsunami", paragraphs: [
+    "Indicateur de criblage, pas une alerte officielle et pas fait pour naviguer. Les produits officiels sont NOAA NTWC / PTWC (tsunami.gov), les alertes NWS et UNESCO COI CARIBE-EWS.",
+    "La déformation du fond utilise la dislocation rectangulaire d’Okada (1985) dans un demi-espace élastique avec ν = 0,25. Le code TypeScript est validé contre le tableau 2, cas 2 (Table 2 case 2) d’Okada (1985) dans la suite de tests, et le fichier MATLAB okada85.m exporté est vérifié contre le même tableau.",
+    "La faille suit la géométrie d’interface USGS Slab2 (azimut, pendage, profondeur). Sa profondeur est mesurée sous le fond marin : la profondeur d’eau NOAA ETOPO 2022 est retirée de la profondeur Slab2. Longueur et largeur de rupture viennent de Wells & Coppersmith (1994) ou de Blaser et al. (2010) ; le glissement utilise M0 = 10^(1,5 Mw + 9,1) N·m et μ = 30 GPa.",
+    "Le soulèvement maximal est pris comme hauteur initiale de la surface (sans filtre de Kajiura). Le temps de trajet est un plus court chemin avec c = √(gh) sur la grille ETOPO 2022 à 2 minutes d’arc. La loi de Green (h_from/h_to)^1/4 vers une profondeur de référence de 10 m ou 50 m, plus l’étalement cylindrique, donne une estimation au large.",
+    "Limites : pas de modélisation de l’inondation ni du run-up, pas de sources glissement de terrain, volcaniques ou « séisme tsunamigène lent », pas de dispersion ni de non-linéarité.",
+    "Courbe probabiliste : ajustement de Gutenberg–Richter (Aki–Utsu) sur USGS ComCat, sources échantillonnées dans Slab2 (1 nœud sur 16), et P = 1 − exp(−λT) pour 50 et 100 ans. C’est un criblage de premier ordre, pas une PTHA complète. Elle est comparée au registre empirique NOAA NCEI, qui pour Porto Rico / USVI ne contient qu’un seul événement exploitable après 1900 (1918, passage de Mona).",
+    "Les codes de validité NCEI vont de −1 à 4 : −1 erroné, 0 et 1 très douteux, 2 discutable, 3 probable, 4 certain.",
+  ] },
+  { heading: "Informations tsunami en direct", paragraphs: [
+    "Les flux Atom et CAP NTWC / PTWC de tsunami.gov et les alertes NWS sont affichés tels qu’émis, avec un lien vers l’émetteur. Blue Intelligence ne les reformule jamais et ne les mélange jamais au modèle de criblage.",
+    "Modes des bouées NOAA DART : T = 1 est le mode standard de 15 minutes, T = 2 le mode événement à 1 minute et T = 3 le mode événement à 15 secondes. Un relevé de plus de 12 heures est marqué ancien.",
+    "NEAMTHM18 donne la hauteur maximale d’inondation (MIH) par probabilité de dépassement en 50 ans, pas par an. La MIH d’un POI est la moyenne le long de la côte derrière ce POI ; les maxima locaux peuvent être 3 à 4 fois plus élevés.",
+  ] },
+);
+const tsunamiDataLinks = [
+  { href: DOI.slab2, label: "USGS Slab2 doi:10.5066/F7PV6JNV" },
+  { href: DOI.etopo, label: "NOAA ETOPO 2022 doi:10.25921/fd45-gt74" },
+  { href: DOI.ncei, label: "NOAA NCEI tsunami database doi:10.7289/V5PN93H7" },
+  { href: "https://earthquake.usgs.gov/data/comcat/", label: "USGS ComCat / ANSS" },
+  { href: "https://www.tsunami.gov", label: "tsunami.gov (NOAA NTWC/PTWC)" },
+  { href: "https://www.weather.gov/documentation/services-web-api", label: "NWS API" },
+  { href: "https://www.ndbc.noaa.gov/dart/dart.shtml", label: "NOAA NDBC DART" },
+  { href: DOI.neam, label: "NEAMTHM18 doi:10.13127/tsunami/neamthm18" },
+];
+dataEn.sections.push({ heading: "Tsunami screening sources", paragraphs: [
+  "USGS Slab2, Hayes et al. (2018), doi:10.5066/F7PV6JNV (public domain).",
+  "NOAA ETOPO 2022, doi:10.25921/fd45-gt74 (public domain).",
+  "NOAA NCEI Global Historical Tsunami Database, doi:10.7289/V5PN93H7 (public domain).",
+  "USGS ComCat / ANSS earthquake catalogue (public domain).",
+  "NOAA NTWC / PTWC (tsunami.gov) and the NWS API (public domain). Their products are shown as issued; Blue Intelligence is not an official warning.",
+  "NOAA NDBC DART buoys (public domain).",
+  "NEAMTHM18 — Basili et al. (2018), INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0, Europe/Mediterranean only.",
+], links: tsunamiDataLinks });
+dataFr.sections.push({ heading: "Sources du criblage tsunami", paragraphs: [
+  "USGS Slab2, Hayes et al. (2018), doi:10.5066/F7PV6JNV (domaine public, public domain).",
+  "NOAA ETOPO 2022, doi:10.25921/fd45-gt74 (domaine public).",
+  "Base NOAA NCEI Global Historical Tsunami Database, doi:10.7289/V5PN93H7 (domaine public).",
+  "Catalogue de séismes USGS ComCat / ANSS (domaine public).",
+  "NOAA NTWC / PTWC (tsunami.gov) et l’API NWS (domaine public). Leurs produits sont affichés tels qu’émis ; Blue Intelligence n’est pas une alerte officielle.",
+  "Bouées NOAA NDBC DART (domaine public).",
+  "NEAMTHM18 — Basili et al. (2018), INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0, Europe/Méditerranée uniquement.",
+], links: tsunamiDataLinks });
+aiEn.sections.push({ heading: "Tsunami module and AI", paragraphs: [
+  "The AI brief only selects and copies facts from the numeric ledger, tsunami facts included, and fails closed otherwise. Any brief with warning or evacuation wording falls back to the sourced fact list.",
+  "No AI is used in any physical computation: Okada, travel time, Green’s law and probabilities are deterministic TypeScript, checked by independent numeric tests.",
+  "The AI never generates or rephrases official warnings. Official bulletin text is kept as untrusted data and shown only as issued. Every tsunami brief ends with: not an official warning.",
+  "Development was assisted by AI tools; the results are verified by tests.",
+] });
+aiFr.sections.push({ heading: "Module tsunami et IA", paragraphs: [
+  "Le résumé IA ne fait que sélectionner et recopier des faits du registre numérique, faits tsunami compris, et échoue de façon fermée sinon. Tout résumé contenant une formulation d’alerte ou d’évacuation est remplacé par la liste de faits sourcés.",
+  "Aucune IA n’intervient dans un calcul physique : Okada, temps de trajet, loi de Green et probabilités sont du TypeScript déterministe, vérifié par des tests numériques indépendants.",
+  "L’IA ne génère ni ne reformule jamais d’alerte officielle. Le texte des bulletins officiels reste une donnée non fiable et n’est affiché que tel qu’émis. Chaque résumé tsunami se termine par : pas une alerte officielle.",
+  "Le développement a été assisté par des outils d’IA ; les résultats sont vérifiés par des tests.",
+] });

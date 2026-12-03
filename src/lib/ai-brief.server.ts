@@ -225,12 +225,12 @@ export function createAiBriefHandler(options: {
       const first = await ask(provider, buildGatewayMessages(ledger));
       if (!first.ok) return failureResult(first.failure);
       let verdict = validateModelBrief(ledger, first.content);
-      if (!verdict.ok && verdict.code !== "INJECTION") {
+      if (!verdict.ok && verdict.code !== "INJECTION" && verdict.code !== "WARNING_PHRASE") {
         const repaired = await ask(provider, buildRepairMessages(ledger, verdict));
         if (!repaired.ok) return failureResult(repaired.failure);
         verdict = validateModelBrief(ledger, repaired.content);
       }
-      if (!verdict.ok && verdict.code === "INVALID_OUTPUT") {
+      if (!verdict.ok && (verdict.code === "INVALID_OUTPUT" || verdict.code === "WARNING_PHRASE")) {
         const factIds = ledger.facts.map((fact) => fact.id);
         const fallback = renderAcceptedBrief(ledger, factIds, lang, "sourced-fallback");
         if (fallback.ok && !leaks(fallback.brief)) return { ok: true, brief: fallback.brief, factIds, source: "sourced-fallback" };

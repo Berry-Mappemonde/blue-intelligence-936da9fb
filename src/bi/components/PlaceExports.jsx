@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AI_BRIEF_MODEL_ID, limitationsFor } from "@/lib/ai-brief";
 import { collectPlaceLedger } from "@/lib/ai-brief-ledger";
+import { getTsunamiPanelState } from "@/lib/tsunami-export-state";
 import { buildMatlabScript, downloadMatlabScript, matlabDownloadName, MATLAB_ONLINE_URL } from "@/lib/matlab-export";
 
 const COPY = {
@@ -108,7 +109,8 @@ export default function PlaceExports({ place, preset, lang, month }) {
   const runMatlab = async () => {
     try {
       const { ledger, onLand } = await collectPlaceLedger(place, preset, month, fetch);
-      const script = buildMatlabScript({ place, preset, month, generatedAt: new Date().toISOString(), facts: ledger.facts, onLand });
+      const tsunami = getTsunamiPanelState(place.id)?.matlab ?? null;
+      const script = buildMatlabScript({ place, preset, month, generatedAt: new Date().toISOString(), facts: ledger.facts, onLand, ...(tsunami ? { tsunami } : {}) });
       downloadMatlabScript(script, matlabDownloadName(place));
     } catch {
       if (mounted.current) { setRetryBrief(false); setMessage(s.downloadFailed); }

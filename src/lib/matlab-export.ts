@@ -2,11 +2,25 @@
 import { fieldkitRelayPath, scixRelayPath } from "./ai-brief-ledger";
 import { SITE_ORIGIN } from "./site-config";
 import { waterBbox } from "./usgs-water";
+import { OKADA85_MATLAB } from "./okada85-matlab";
+import { BLASER_2010_SUBDUCTION_REVERSE, EARTH_RADIUS_KM, GRAVITY_MPS2, SCREENING_DIP_SAMPLES, SCREENING_STRIKE_SAMPLES, SHEAR_MODULUS_PA, WELLS_COPPERSMITH_1994_REVERSE } from "./tsunami-physics";
 
 export const MATLAB_ONLINE_URL = "https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m";
 export const FT3S_TO_M3S = 0.0283168;
 export const FT_TO_M = 0.3048;
+export const OKADA85_MATLAB_ONLINE_URL = "https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/okada85.m";
 const RELAY_HOST = "lovable.blueintelligence.online";
+export const TSUNAMI_SECTION = "%% Tsunami screening (not an official warning)";
+export const TSUNAMI_LIMITS = "Screening indicator, not a full PTHA. Okada gives seafloor displacement, not coastal run-up. Not an official warning: official products are NOAA NTWC / PTWC and NWS (CARIBE-EWS). Not for navigation.";
+export const TSUNAMI_REFERENCES = [
+  "USGS Slab2 - Hayes et al. (2018), doi:10.5066/F7PV6JNV",
+  "NOAA ETOPO 2022, doi:10.25921/fd45-gt74",
+  "NOAA NCEI Global Historical Tsunami Database, doi:10.7289/V5PN93H7",
+  "NEAMTHM18 - Basili et al. (2018), INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0 (Europe/Mediterranean only)",
+  "Okada, Y. (1985) BSSA 75(4):1135-1154",
+  "Wells, D. L. & Coppersmith, K. J. (1994) BSSA 84(4):974-1002",
+  "Blaser, L. et al. (2010) BSSA 100(6):2914-2926",
+] as const;
 
 export interface MatlabFact {
   id: string;
@@ -23,6 +37,18 @@ export interface MatlabScriptInput {
   generatedAt: string;
   facts: MatlabFact[];
   onLand: boolean | null;
+  tsunami?: MatlabTsunamiInput;
+}
+/** Exact engine numbers of the active tsunami scenario or NCEI hindcast in the panel. */
+export interface MatlabTsunamiInput {
+  mode: "hindcast" | "what-if";
+  Mw: number;
+  relation: "blaser" | "wells-coppersmith";
+  fault: { lat: number; lon: number; strikeDeg: number; dipDeg: number; rakeDeg: number; centroidDepthKm: number; lengthKm: number; widthKm: number; slipM: number; momentNm: number; waterDepthM: number | null; source: string };
+  site: { lat: number; lon: number };
+  result: { eta0M: number; travelMinutes: number | null; sourceDepthM: number | null; hRefM: number; shoalingFactor: number | null; distanceKm: number; spreadingFactor: number; offshoreAmplitudeM: number | null };
+  benchmark: { id: number; year: number | null; month: number | null; day: number | null; validity: number | null; maxRunupM: number | null } | null;
+  usgsEventId?: string | null;
 }
 
 export function matlabNumber(value: number): string {
@@ -53,11 +79,28 @@ export function matlabUrlHosts(script: string): string[] {
   }
   return hosts;
 }
+const FORBIDDEN_MATLAB = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])|LOVABLE_API_KEY|NVIDIA_API_KEY|NVIDIA_NIM_MODEL|Bearer\s|api_key=|token=|sk-[A-Za-z0-9]/i;
+function tsunamiPartIsSafe(script: string): boolean {
+  if (!script.includes(TSUNAMI_SECTION)) return true;
+  const webreads = [...script.matchAll(/webread\(([^)]*)\)/g)].map((m) => m[1] ?? "");
+  const tsunamiReads = webreads.filter((arg) => arg.includes("tsunami") || arg.includes("usgs-quake"));
+  return script.includes(TSUNAMI_LIMITS)
+    && TSUNAMI_REFERENCES.every((ref) => script.includes(ref))
+    && script.trimEnd().endsWith(OKADA85_MATLAB.trimEnd())
+    && tsunamiReads.every((arg) => /^relay \+ "\/api\/(?:ncei-tsunamis\?runupsFor=\d+|usgs-quake\?eventid=[a-z0-9]+)"$/.test(arg.trim()));
+}
+/** Standalone tsunami export: only the relay host, no secrets, the limits text and the shipped okada85. */
+export function tsunamiScriptIsRelayOnly(script: string): boolean {
+  const hosts = matlabUrlHosts(script);
+  return hosts.length > 0 && hosts.every((host) => host === RELAY_HOST) && script.includes(SITE_ORIGIN) && script.includes("Not for navigation.")
+    && script.includes("Blue Intelligence") && script.includes(TSUNAMI_SECTION) && !script.includes("getenv(") && !FORBIDDEN_MATLAB.test(script) && tsunamiPartIsSafe(script);
+}
 export function matlabScriptIsRelayOnly(script: string): boolean {
   const hosts = matlabUrlHosts(script);
-  const forbidden = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])|LOVABLE_API_KEY|NVIDIA_API_KEY|NVIDIA_NIM_MODEL|Bearer\s|api_key=|token=|sk-[A-Za-z0-9]/i;
+  const forbidden = FORBIDDEN_MATLAB;
   return hosts.length > 0
     && hosts.every((host) => host === RELAY_HOST)
+    && tsunamiPartIsSafe(script)
     && script.includes(`${SITE_ORIGIN}`)
     && script.includes('getenv("USGS_API_KEY")')
     && script.includes("Not for navigation.")
@@ -153,6 +196,7 @@ export function buildMatlabScript(input: MatlabScriptInput): string {
     "fprintf('Relay: %s\\n', relay);",
     `fprintf('Generated: %s\\n', ${matlabString(input.generatedAt)});`,
     "",
+    ...(input.tsunami ? [...tsunamiLines(input.tsunami), "", OKADA85_MATLAB] : []),
   ];
   const script = lines.join("\n");
   if (!matlabScriptIsRelayOnly(script)) throw new Error("Unsafe MATLAB script");
@@ -201,4 +245,141 @@ export function downloadMatlabScript(script: string, filename: string, doc: Docu
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+const mNum = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? "NaN" : matlabNumber(value);
+function validTsunami(t: MatlabTsunamiInput): boolean {
+  const f = t.fault, r = t.result;
+  const required = [t.Mw, f.lat, f.lon, f.strikeDeg, f.dipDeg, f.rakeDeg, f.centroidDepthKm, f.lengthKm, f.widthKm, f.slipM, f.momentNm, t.site.lat, t.site.lon, r.eta0M, r.hRefM, r.distanceKm, r.spreadingFactor];
+  return required.every(Number.isFinite) && Math.abs(f.lat) <= 90 && Math.abs(f.lon) <= 180 && Math.abs(t.site.lat) <= 90 && Math.abs(t.site.lon) <= 180
+    && r.hRefM > 0 && f.lengthKm > 0 && f.widthKm > 0 && (t.relation === "blaser" || t.relation === "wells-coppersmith")
+    && (!t.benchmark || Number.isInteger(t.benchmark.id)) && (t.usgsEventId == null || /^[a-z]{2,10}[0-9a-z]{4,20}$/.test(t.usgsEventId));
+}
+
+/** The tsunami section: engine numbers verbatim, then an independent base-MATLAB recomputation. */
+export function tsunamiLines(t: MatlabTsunamiInput): string[] {
+  if (!validTsunami(t)) throw new Error("Invalid tsunami scenario");
+  const f = t.fault, r = t.result, c = t.relation === "blaser" ? BLASER_2010_SUBDUCTION_REVERSE : WELLS_COPPERSMITH_1994_REVERSE;
+  const relationName = t.relation === "blaser" ? "Blaser et al. (2010) subduction reverse" : "Wells and Coppersmith (1994) reverse";
+  const topDepthKm = f.centroidDepthKm - Math.sin(f.dipDeg * Math.PI / 180) * f.widthKm / 2;
+  const waterDepthM = f.waterDepthM ?? r.sourceDepthM;
+  const b = t.benchmark;
+  return [
+    TSUNAMI_SECTION,
+    `% ${TSUNAMI_LIMITS}`,
+    "% Engine values below are copied from the Blue Intelligence tsunami panel (deterministic TypeScript), not rounded further.",
+    "% NaN means the engine had no value (such as no ETOPO 2022 ocean cell).",
+    `tsunamiMode = ${matlabString(t.mode)};`,
+    `faultSource = ${matlabString(f.source)};`,
+    `Mw = ${mNum(t.Mw)};`,
+    `scalingRelation = ${matlabString(relationName)};`,
+    "% Wells & Coppersmith (1994) reverse: L = 10^(-2.42 + 0.58 Mw) km, W = 10^(-1.61 + 0.41 Mw) km",
+    "% Blaser et al. (2010) subduction reverse: L = 10^(-2.28 + 0.55 Mw) km, W = 10^(-1.80 + 0.45 Mw) km",
+    `lengthIntercept = ${mNum(c.lengthIntercept)};`,
+    `lengthSlope = ${mNum(c.lengthSlope)};`,
+    `widthIntercept = ${mNum(c.widthIntercept)};`,
+    `widthSlope = ${mNum(c.widthSlope)};`,
+    `mu_Pa = ${mNum(SHEAR_MODULUS_PA)}; % assumed uniform rigidity, 30 GPa`,
+    `g = ${mNum(GRAVITY_MPS2)};`,
+    "% M0 = 10^(1.5 Mw + 9.1) N m; slip = M0 / (mu L W)",
+    `engineM0_Nm = ${mNum(f.momentNm)};`,
+    `engineSlip_m = ${mNum(f.slipM)};`,
+    `L_km = ${mNum(f.lengthKm)};`,
+    `W_km = ${mNum(f.widthKm)};`,
+    `strike_deg = ${mNum(f.strikeDeg)};`,
+    `dip_deg = ${mNum(f.dipDeg)};`,
+    `rake_deg = ${mNum(f.rakeDeg)};`,
+    `centroidDepth_km = ${mNum(f.centroidDepthKm)}; % below the seafloor`,
+    `topDepth_km = ${mNum(topDepthKm)}; % rupture top below the seafloor`,
+    `waterDepth_m = ${mNum(waterDepthM)}; % ETOPO 2022 at the source`,
+    `sourceLat = ${mNum(f.lat)};`,
+    `sourceLon = ${mNum(f.lon)};`,
+    `siteLat = ${mNum(t.site.lat)};`,
+    `siteLon = ${mNum(t.site.lon)};`,
+    `hRef_m = ${mNum(r.hRefM)}; % reference depth convention for Green's law`,
+    `enginePeakUplift_m = ${mNum(r.eta0M)};`,
+    `engineTravelTime_min = ${mNum(r.travelMinutes)};`,
+    `engineDistance_km = ${mNum(r.distanceKm)};`,
+    `engineSpreading = ${mNum(r.spreadingFactor)};`,
+    `engineShoaling = ${mNum(r.shoalingFactor)};`,
+    `engineCoastalEstimate_m = ${mNum(r.offshoreAmplitudeM)};`,
+    ...(b ? [
+      "% NCEI benchmark (NOAA NCEI Global Historical Tsunami Database)",
+      `benchmarkId = ${b.id};`,
+      `benchmarkDate = [${mNum(b.year)}, ${mNum(b.month)}, ${mNum(b.day)}]; % year, month, day`,
+      `benchmarkValidity = ${mNum(b.validity)}; % NCEI validity code (-1 erroneous ... 4 definite)`,
+      `benchmarkMaxRunup_m = ${mNum(b.maxRunupM)}; % NCEI maximum water height`,
+      `% Optional, same-origin relay only: nceiRunups = webread(relay + "/api/ncei-tsunamis?runupsFor=${b.id}");`,
+    ] : ["% No NCEI benchmark is active for this scenario."]),
+    ...(t.usgsEventId ? [`% Optional, same-origin relay only: quake = webread(relay + "/api/usgs-quake?eventid=${t.usgsEventId}");`] : []),
+    "",
+    "%% Tsunami recomputation in base MATLAB",
+    "M0_Nm = 10^(1.5 * Mw + 9.1);",
+    "Lrel_km = 10^(lengthIntercept + lengthSlope * Mw);",
+    "Wrel_km = 10^(widthIntercept + widthSlope * Mw);",
+    "slip_m = M0_Nm / (mu_Pa * L_km * 1000 * W_km * 1000);",
+    "fprintf('Scaling: L %.6g km (relation %.6g), W %.6g km (relation %.6g), slip %.6g m (engine %.6g)\\n', L_km, Lrel_km, W_km, Wrel_km, slip_m, engineSlip_m);",
+    "% Uniform slip; Okada reference = bottom edge, fault extends up-dip.",
+    "dipR = dip_deg * pi / 180;",
+    "bottomDepth_km = centroidDepth_km + sin(dipR) * W_km / 2;",
+    "u1 = slip_m * cos(rake_deg * pi / 180);",
+    "u2 = slip_m * sin(rake_deg * pi / 180);",
+    "horizontalWidth_km = W_km * cos(dipR);",
+    `% Uplift sampling grid identical to the engine: ${SCREENING_STRIKE_SAMPLES} along strike over [0, L], ${SCREENING_DIP_SAMPLES} across strike over [-W cos(dip), 2 W cos(dip)], plus up-dip edge points.`,
+    `xs = L_km * (0:${SCREENING_STRIKE_SAMPLES - 1}) / ${SCREENING_STRIKE_SAMPLES - 1};`,
+    `ys = [-horizontalWidth_km + 3 * horizontalWidth_km * (0:${SCREENING_DIP_SAMPLES - 1}) / ${SCREENING_DIP_SAMPLES - 1}, horizontalWidth_km * (1 - 10.^(-(2:5)))];`,
+    "upliftGrid = NaN(numel(ys), numel(xs));",
+    "for i = 1:numel(xs)",
+    "    for j = 1:numel(ys)",
+    "        [~, ~, uz] = okada85(xs(i), ys(j), bottomDepth_km, dip_deg, L_km, W_km, u1, u2, 0, 0.25);",
+    "        upliftGrid(j, i) = uz;",
+    "    end",
+    "end",
+    "finiteUplift = upliftGrid(isfinite(upliftGrid));",
+    "peakUplift_m = max(0, max(finiteUplift));",
+    "fprintf('Peak uplift (initial sea-surface height, no Kajiura filter): MATLAB %.6f m, engine %.6f m\\n', peakUplift_m, enginePeakUplift_m);",
+    "rad = pi / 180;",
+    "a = sin((siteLat - sourceLat) * rad / 2)^2 + cos(sourceLat * rad) * cos(siteLat * rad) * sin((siteLon - sourceLon) * rad / 2)^2;",
+    `distance_km = 2 * ${mNum(EARTH_RADIUS_KM)} * asin(min(1, sqrt(a)));`,
+    "c_mps = sqrt(g * waterDepth_m); % long-wave speed at the source",
+    "spreading = 1;",
+    "if distance_km > L_km / 2",
+    "    spreading = sqrt((L_km / 2) / distance_km);",
+    "end",
+    "shoaling = (waterDepth_m / hRef_m)^(1/4); % Green's law",
+    "coastalEstimate_m = peakUplift_m * spreading * shoaling;",
+    "fprintf('Distance %.6g km (engine %.6g), wave speed at source %.6g m/s\\n', distance_km, engineDistance_km, c_mps);",
+    "fprintf('Spreading %.6g (engine %.6g), Green %.6g (engine %.6g)\\n', spreading, engineSpreading, shoaling, engineShoaling);",
+    "fprintf('Estimate at hRef: MATLAB %.6f m, engine %.6f m\\n', coastalEstimate_m, engineCoastalEstimate_m);",
+    "fprintf('Engine shortest-path travel time on ETOPO 2022: %.6g min\\n', engineTravelTime_min);",
+    "fprintf('Screening indicator only, not an official warning. Not for navigation.\\n');",
+    "",
+    "%% References",
+    ...TSUNAMI_REFERENCES.map((ref) => `% ${ref}`),
+  ];
+}
+
+/** Standalone `<place>-okada85.m`: tsunami section plus the shipped okada85 local function. */
+export function buildTsunamiMatlabScript(input: { place: { id: string; name: string; lat: number; lon: number }; generatedAt: string; tsunami: MatlabTsunamiInput }): string {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generatedAt)) throw new Error("Invalid generation date");
+  const script = [
+    "% Blue Intelligence - tsunami screening export",
+    `% Generated: ${input.generatedAt}`,
+    "% Not for navigation.",
+    "% Runs alone in MATLAB Online (base MATLAB R2016b or later, local functions in scripts).",
+    "",
+    "%% Place",
+    `placeName = ${matlabString(input.place.name)};`,
+    `placeId = ${matlabString(input.place.id)};`,
+    `relay = "${SITE_ORIGIN}";`,
+    "",
+    ...tsunamiLines(input.tsunami),
+    "",
+    OKADA85_MATLAB,
+  ].join("\n");
+  if (!tsunamiScriptIsRelayOnly(script)) throw new Error("Unsafe MATLAB script");
+  return script;
+}
+export function tsunamiMatlabDownloadName(place: { id?: string; name?: string }): string {
+  return `${matlabPlaceSlug(place.name ?? "") || matlabPlaceSlug(place.id ?? "") || "place"}-okada85.m`;
 }

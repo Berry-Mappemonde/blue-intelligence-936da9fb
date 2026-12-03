@@ -6,6 +6,8 @@ import { labelValidity, empiricalExceedance } from "@/lib/ncei-tsunami";
 import { studyBox, boxQuery, inRegionalCoverage, coverageBox, insideBox, runupSummary, nearestRunups } from "@/lib/tsunami-coverage";
 import { faultFromSlab2, faultFromMomentTensor, faultFromCustom, sampleSlab2, sampleDepth } from "@/lib/tsunami-physics";
 import { runScenario } from "@/lib/tsunami-scenario";
+import { buildTsunamiMatlabScript, downloadMatlabScript, OKADA85_MATLAB_ONLINE_URL, tsunamiMatlabDownloadName } from "@/lib/matlab-export";
+import { setTsunamiPanelState } from "@/lib/tsunami-export-state";
 import { OfficialBulletins, DartBuoys, Neamthm18, showsNeamthm18 } from "./TsunamiLive";
 import { loadSidecarsOnce, loadGridsOnce, startScreening } from "../tsunamiAssets";
 
@@ -35,6 +37,7 @@ const S = {
     curve: "First-order probabilistic curve (50 / 100 yr)", compute: "Compute curve", cancel: "Cancel", computing: (s) => `Computing in the background… ${s} s`, cancelled: "Computation cancelled.", computeFailed: "Computation failed.",
     mc: "Completeness magnitude Mc", href: "Reference depth h_ref", threshold: "η > x", modelP: (t) => `Model P ${t} yr`, empP: (t) => `NCEI P ${t} yr`,
     hrefNote: "Green's law is a long-wave shoaling approximation and over-amplifies in very shallow water, so the curve is given at an offshore reference depth, not at the shoreline.",
+    exportMatlab: "Export MATLAB (okada85.m)", exportHint: "Compute a hindcast or what-if scenario first: the export copies its exact engine numbers.", openOkada: "Open okada85.m in MATLAB Online",
     empLabel: "Historical record (NCEI, validity ≥ 3, since 1900): coastal water heights, incomplete before instrumental times — a reality check, not the same quantity as the model",
     above: "Model above the historical record at this threshold — screening assumptions are conservative (uniform interface rates, every M≥Mc event on Slab2, no Kajiura filter).",
     below: "Model below the historical record at this threshold — screening assumptions may miss sources (uniform interface rates, only M≥Mc events on Slab2, no Kajiura filter).",
@@ -62,6 +65,7 @@ const S = {
     curve: "Courbe probabiliste de premier ordre (50 / 100 ans)", compute: "Calculer la courbe", cancel: "Annuler", computing: (s) => `Calcul en arrière-plan… ${s} s`, cancelled: "Calcul annulé.", computeFailed: "Échec du calcul.",
     mc: "Magnitude de complétude Mc", href: "Profondeur de référence h_ref", threshold: "η > x", modelP: (t) => `Modèle P ${t} ans`, empP: (t) => `NCEI P ${t} ans`,
     hrefNote: "La loi de Green est une approximation de shoaling en ondes longues qui surestime l’amplification en eau très peu profonde : la courbe est donnée à une profondeur de référence au large, pas au rivage.",
+    exportMatlab: "Exporter MATLAB (okada85.m)", exportHint: "Calculez d’abord une simulation rétrospective ou un scénario : l’export recopie ses valeurs exactes.", openOkada: "Ouvrir okada85.m dans MATLAB Online",
     empLabel: "Registre historique (NCEI, validité ≥ 3, depuis 1900) : hauteurs d’eau côtières, incomplètes avant l’ère instrumentale — un contrôle de réalité, pas la même grandeur que le modèle",
     above: "Modèle au-dessus du registre historique à ce seuil — les hypothèses de criblage sont conservatrices (taux uniformes sur l’interface, chaque séisme M≥Mc sur Slab2, sans filtre de Kajiura).",
     below: "Modèle en dessous du registre historique à ce seuil — les hypothèses de criblage peuvent omettre des sources (taux uniformes sur l’interface, seuls les séismes M≥Mc sur Slab2, sans filtre de Kajiura).",
@@ -165,7 +169,29 @@ function StepChart({ model, empirical }) {
   </svg>;
 }
 
-function Curve({ box, place, usgs, nceiEvents, relation, hRef, setHRef, s, lang }) {
+function matlabTsunami(mode, fault, result, Mw, place, benchmark, usgsEventId) {
+  if (!fault || !result || !Number.isFinite(Mw)) return null;
+  return {
+    mode, Mw, relation: fault.relation,
+    fault: { lat: fault.lat, lon: fault.lon, strikeDeg: fault.strikeDeg, dipDeg: fault.dipDeg, rakeDeg: fault.rakeDeg, centroidDepthKm: fault.centroidDepthKm, lengthKm: fault.lengthKm, widthKm: fault.widthKm, slipM: fault.slipM, momentNm: fault.momentNm, waterDepthM: fault.waterDepthM, source: fault.source },
+    site: { lat: place.lat, lon: place.lon }, result, benchmark, usgsEventId,
+  };
+}
+function MatlabExport({ input, place, s, testId }) {
+  const [failed, setFailed] = useState(false);
+  const run = () => {
+    try { downloadMatlabScript(buildTsunamiMatlabScript({ place: { id: place.id, name: place.name, lat: place.lat, lon: place.lon }, generatedAt: new Date().toISOString(), tsunami: input }), tsunamiMatlabDownloadName(place)); setFailed(false); }
+    catch { setFailed(true); }
+  };
+  return <div className="flex flex-wrap items-center gap-2 pt-1" data-testid={testId}>
+    <Button variant="outline" size="sm" onClick={run} disabled={!input} className="text-xs h-8" aria-describedby={input ? undefined : `${testId}-hint`}>{s.exportMatlab}</Button>
+    <a className="text-xs text-m-accent-fg hover:underline inline-flex items-center gap-0.5" href={OKADA85_MATLAB_ONLINE_URL} target="_blank" rel="noreferrer">{s.openOkada}<ExternalLink className="size-3" /></a>
+    {!input && <p id={`${testId}-hint`} className="w-full text-[11px] text-m-fg3">{s.exportHint}</p>}
+    {failed && <p role="alert" className="w-full text-xs text-m-danger-fg">{s.computeFailed}</p>}
+  </div>;
+}
+
+function Curve({ box, place, usgs, nceiEvents, relation, hRef, setHRef, s, lang, onResult }) {
   const [mc, setMc] = useState(6.0);
   const [run, setRun] = useState({ status: "idle" });
   const [elapsed, setElapsed] = useState(0);
@@ -185,7 +211,7 @@ function Curve({ box, place, usgs, nceiEvents, relation, hRef, setHRef, s, lang 
     setElapsed(0); setRun({ status: "running" });
     const j = startScreening({ site: { lat: place.lat, lon: place.lon }, catalogue: { events: events.map((e) => ({ mag: e.mag })), bbox: box, years }, Mc: mc, relation, sourceStep: SOURCE_STEP, hCoast: hRef, thresholds: THRESHOLDS_M, years: PERIODS });
     job.current = j;
-    j.promise.then((result) => { if (job.current === j) setRun({ status: "done", result, inputs: { mc, hRef, relation, n: events.length } }); },
+    j.promise.then((result) => { if (job.current === j) { setRun({ status: "done", result, inputs: { mc, hRef, relation, n: events.length } }); onResult?.(result.curve); } },
       (e) => { if (job.current === j) setRun({ status: e.message === "CANCELLED" ? "cancelled" : "error" }); });
   };
   const cancel = () => { const j = job.current; job.current = null; j?.cancel(); setRun({ status: "cancelled" }); };
@@ -296,6 +322,16 @@ export default function TsunamiScreening({ place, lang, title }) {
     return f ? { fault: f } : { reason: s.noGeom };
   }, [dWhat, grids.data, cover, s]);
   const whatState = useScenario(whatFault.fault ?? null, place, grids.data?.etopo, hRef);
+  const [curvePoints, setCurvePoints] = useState(null);
+  useEffect(() => { setCurvePoints(null); }, [place.id, hRef, relation]);
+  const benchmarkInfo = nceiEvent ? { id: nceiEvent.id, year: nceiEvent.year, month: nceiEvent.month, day: nceiEvent.day, validity: nceiEvent.eventValidity, maxRunupM: nceiEvent.maxWaterHeight } : null;
+  const hindMatlab = matlabTsunami("hindcast", hind?.fault, hindState?.result, nceiEvent ? nceiEvent.eqMagnitude : usgsEvent?.mag, place, benchmarkInfo, usgsEvent?.id ?? null);
+  const whatMatlab = matlabTsunami("what-if", whatFault.fault, whatState?.result, dWhat.Mw, place, null, null);
+  useEffect(() => {
+    const active = hindMatlab ? { mode: "hindcast", result: hindState.result, benchmarkId: benchmarkInfo?.id ?? null, matlab: hindMatlab }
+      : whatMatlab ? { mode: "what-if", result: whatState.result, benchmarkId: null, matlab: whatMatlab } : null;
+    setTsunamiPanelState({ placeId: place.id, covered, hRefM: hRef, scenario: active ? { mode: active.mode, result: active.result, benchmarkId: active.benchmarkId } : null, curve: curvePoints, matlab: active?.matlab ?? null });
+  }); // publishes the exact values shown; cheap map write on each render
   const setGeometry = (g) => setWhat((w) => {
     if (g !== "custom" || !grids.data || wLat == null || wLon == null) return { ...w, geometry: g };
     const node = sampleSlab2(grids.data.slab2, wLat, wLon);
@@ -342,7 +378,7 @@ export default function TsunamiScreening({ place, lang, title }) {
         <h4 className="text-xs font-medium">{s.hindcast}</h4>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1"><p className="text-[11px] text-m-fg2 uppercase tracking-wide">{s.model}</p>
-            {!grids.data || hind?.pending ? <p className="text-xs text-m-fg2">{s.loading}</p> : hind?.reason ? <p className="text-xs text-m-fg2" data-testid="tsunami-hindcast-unavailable">{hind.reason}</p> : <ModelCard state={hindState} fault={hind?.fault} s={s} lang={lang} testId="tsunami-hindcast" />}
+            {!grids.data || hind?.pending ? <p className="text-xs text-m-fg2">{s.loading}</p> : hind?.reason ? <p className="text-xs text-m-fg2" data-testid="tsunami-hindcast-unavailable">{hind.reason}</p> : <><ModelCard state={hindState} fault={hind?.fault} s={s} lang={lang} testId="tsunami-hindcast" /><MatlabExport input={hindMatlab} place={place} s={s} testId="tsunami-matlab-hindcast" /></>}
           </div>
           <div className="space-y-1"><p className="text-[11px] text-m-fg2 uppercase tracking-wide">{s.observed}</p><Runups id={selected.kind === "ncei" ? selected.id : null} place={place} s={s} lang={lang} /></div>
         </div>
@@ -361,10 +397,10 @@ export default function TsunamiScreening({ place, lang, title }) {
           {[["strike", s.strike], ["dip", s.dip], ["rake", s.rake], ["depth", s.depthIn]].map(([k, label]) => <label key={k} className="flex flex-col gap-0.5">{label}<input className={field} inputMode="decimal" value={what[k]} onChange={(e) => setWhat((w) => ({ ...w, [k]: e.target.value }))} /></label>)}
         </div>}
         <p className="text-[11px] text-m-fg3">{s.posHint}</p>
-        {whatFault.reason ? <p className="text-xs text-m-fg2">{whatFault.reason}</p> : <ModelCard state={whatState} fault={whatFault.fault} s={s} lang={lang} testId="tsunami-whatif-result" />}
+        {whatFault.reason ? <p className="text-xs text-m-fg2">{whatFault.reason}</p> : <><ModelCard state={whatState} fault={whatFault.fault} s={s} lang={lang} testId="tsunami-whatif-result" /><MatlabExport input={whatMatlab} place={place} s={s} testId="tsunami-matlab-whatif" /></>}
       </div>
 
-      <Curve box={box} place={place} usgs={usgs} nceiEvents={events} relation={relation} hRef={hRef} setHRef={setHRef} s={s} lang={lang} />
+      <Curve box={box} place={place} usgs={usgs} nceiEvents={events} relation={relation} hRef={hRef} setHRef={setHRef} s={s} lang={lang} onResult={setCurvePoints} />
       {usgs.error && <p role="alert" className="text-xs text-m-danger-fg">USGS ComCat: {ERR[lang]?.[usgs.error] ?? ERR.en.UPSTREAM_OUTAGE} <Button variant="ghost" size="sm" onClick={usgs.retry} className="text-m-fg text-xs h-7"><RefreshCw />{s.retry}</Button></p>}
       <p className="text-[11px] text-m-fg3">{s.sources}</p>
     </>}
