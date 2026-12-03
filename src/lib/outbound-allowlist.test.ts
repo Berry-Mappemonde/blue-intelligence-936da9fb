@@ -90,8 +90,8 @@ describe("outbound station allowlists", () => {
       ],
       links: [],
     };
-    const fetcher = vi.fn(async (url: string) =>
-      Response.json(String(url).includes("monitoring-locations") ? discovered : empty),
+    const fetcher = vi.fn<typeof fetch>(async (input) =>
+      Response.json(String(input).includes("monitoring-locations") ? discovered : empty),
     );
     const proxy = createUsgsProxy(createMemoryRelayStore(), fetcher);
     const bridge = await proxy(

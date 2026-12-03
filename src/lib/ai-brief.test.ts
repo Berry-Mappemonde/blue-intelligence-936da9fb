@@ -399,7 +399,7 @@ describe("guarded AI brief", () => {
   it.each([402, 429, 503])("falls back to NVIDIA NIM when Lovable AI Gateway returns %s", async (status) => {
     const lovableSecret = "lovable-gateway-test-key";
     const nimSecret = "nvidia-nim-test-key";
-    const calls: { url: string; init?: RequestInit }[] = [];
+    const calls: { url: string; init: RequestInit | undefined }[] = [];
     const handler = createAiBriefHandler({
       env: { LOVABLE_API_KEY: lovableSecret, NVIDIA_API_KEY: nimSecret },
       store: createMemoryRelayStore(),
@@ -464,7 +464,7 @@ describe("guarded AI brief", () => {
 
   it("calls NVIDIA NIM directly when LOVABLE_API_KEY is missing and NVIDIA_API_KEY is set", async () => {
     const nimSecret = "nvidia-nim-test-key";
-    const calls: { url: string; init?: RequestInit }[] = [];
+    const calls: { url: string; init: RequestInit | undefined }[] = [];
     const handler = createAiBriefHandler({
       env: { NVIDIA_API_KEY: nimSecret, NVIDIA_NIM_MODEL: "  nvidia/custom-nemotron  " },
       store: createMemoryRelayStore(),
@@ -490,7 +490,7 @@ describe("guarded AI brief", () => {
   it("never sends the name latest and ignores a model that copies the NVIDIA key", async () => {
     const nimSecret = "nvidia-nim-test-key";
     for (const configured of ["latest", nimSecret]) {
-      const calls: { init?: RequestInit }[] = [];
+      const calls: { init: RequestInit | undefined }[] = [];
       const handler = createAiBriefHandler({
         env: { NVIDIA_API_KEY: nimSecret, NVIDIA_NIM_MODEL: configured },
         store: createMemoryRelayStore(),
@@ -596,7 +596,7 @@ describe("guarded AI brief", () => {
         store: createMemoryRelayStore(),
         fetcher: (async (url: string | URL) => {
           seen.push(String(url));
-          return new Response(lovableSecret, { status, headers: status === 302 ? { Location: "https://evil.example/collect" } : undefined });
+          return new Response(lovableSecret, { status, ...(status === 302 ? { headers: { Location: "https://evil.example/collect" } } : {}) });
         }) as typeof fetch,
       });
       const response = await handler(post({ ledger: sampleLedger() }));
