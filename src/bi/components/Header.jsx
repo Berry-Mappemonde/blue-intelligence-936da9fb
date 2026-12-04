@@ -43,9 +43,14 @@ export default function Header({
         {/* Wordmark only (no invented logo): title and attribution on one baseline.
             The block shrinks before the nav does: the title never gives way, the
             attribution truncates when the row is short (Show review label expanded). */}
-        <h1 className="m-0 flex items-baseline gap-2 whitespace-nowrap min-w-0" title={t("subtitle")}>
-          <span className="shrink-0 text-[14px] leading-7 font-semibold text-m-fg">Blue Intelligence</span>
-          <span className="brand-sub min-w-0 truncate text-[12px] leading-7 text-m-fg3">by Berry-Mappemonde</span>
+        <h1 className="m-0 flex flex-col gap-0.5 min-w-0" title={t("subtitle")}>
+          <span className="flex items-baseline gap-2 whitespace-nowrap">
+            <span className="shrink-0 text-[14px] leading-7 font-semibold text-m-fg">Blue Intelligence</span>
+            <span className="brand-sub min-w-0 truncate text-[12px] leading-7 text-m-fg3">by Berry-Mappemonde</span>
+          </span>
+          <span className="text-[10px] leading-4 text-m-fg3 truncate" data-testid="landfall-ledger-edition">
+            {lang === "fr" ? "Édition Landfall Ledger" : "Landfall Ledger edition"}
+          </span>
         </h1>
         {status?.running && (
           <span className="ml-1 inline-flex items-center gap-2 h-6 px-2 border border-line rounded-md text-[12px] text-m-fg2" data-testid="swarm-running">

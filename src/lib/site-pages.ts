@@ -6,6 +6,12 @@ import { FT3S_TO_M3S, FT_TO_M, MATLAB_ONLINE_URL } from "./matlab-export";
 import { OG_IMAGE_PATH, SITE_ORIGIN } from "./site-config";
 
 export const FULL_CATALOGUE_COUNT = 4463;
+export const LANDFALL_LEDGER_EDITION = {
+  en: "Landfall Ledger",
+  fr: "Landfall Ledger",
+  taglineEn: "Blue Intelligence — Landfall Ledger edition: every displayed value is measured, computed from a stated formula, labelled user input, or marked unavailable.",
+  taglineFr: "Blue Intelligence — édition Landfall Ledger : chaque valeur affichée est mesurée, calculée avec une formule explicite, une entrée utilisateur étiquetée, ou marquée indisponible.",
+} as const;
 export const PUBLIC_PATHS = ["/", "/about", "/methods", "/data-licences", "/ai-disclosure"] as const;
 export type PageId = "about" | "methods" | "data-licences" | "ai-disclosure";
 export interface PageSection { heading: string; paragraphs: string[]; links?: { href: string; label: string }[] }
@@ -62,9 +68,10 @@ const aboutFr: PageCopy = {
 
 const methodsEn: PageCopy = {
   documentTitle: "Methods — Blue Intelligence",
-  description: "Blue Intelligence methods: 0.25 degree climatology rounding, 30-day cache, unit conversions, the 7-day freshness rule, GNSS regression, EMODnet limits and the 4,463-project catalogue.",
+  description: `${LANDFALL_LEDGER_EDITION.taglineEn} Methods detail: 0.25 degree climatology rounding, 30-day cache, unit conversions, the 7-day freshness rule, GNSS regression, EMODnet limits and the 4,463-project catalogue.`,
   title: "Methods",
   sections: [
+    { heading: "Landfall Ledger edition", paragraphs: [LANDFALL_LEDGER_EDITION.taglineEn] },
     { heading: "Spatial rounding", paragraphs: [
       "Climatology point requests are rounded to the nearest 0.25 degree before the upstream read. The place card still shows the exact selected latitude and longitude beside the sampled cell.",
       `EMODnet depth uses the same ${cacheDays}-day cache (${cacheSeconds} seconds) but keeps 4 decimal degrees. Rounding depth to 0.25 degree would sample a different seabed, so that rounding is not used on /api/depth.`,
@@ -97,9 +104,10 @@ const methodsEn: PageCopy = {
 };
 const methodsFr: PageCopy = {
   documentTitle: "Méthodes — Blue Intelligence",
-  description: "Méthodes de Blue Intelligence : arrondi climatologique à 0,25 degré, cache de 30 jours, conversions d’unités, règle de fraîcheur de 7 jours, régression GNSS, limites EMODnet et catalogue de 4 463 projets.",
+  description: `${LANDFALL_LEDGER_EDITION.taglineFr} Détail des méthodes : arrondi climatologique à 0,25 degré, cache de 30 jours, conversions d’unités, règle de fraîcheur de 7 jours, régression GNSS, limites EMODnet et catalogue de 4 463 projets.`,
   title: "Méthodes",
   sections: [
+    { heading: "Édition Landfall Ledger", paragraphs: [LANDFALL_LEDGER_EDITION.taglineFr] },
     { heading: "Arrondi spatial", paragraphs: [
       "Les requêtes climatologiques ponctuelles sont arrondies au 0,25 degré le plus proche avant la lecture amont. La fiche montre toujours la latitude et la longitude exactes à côté de la cellule échantillonnée.",
       `La profondeur EMODnet utilise le même cache de ${cacheDays} jours (${cacheSeconds} secondes) mais conserve 4 décimales. Un arrondi de la profondeur à 0,25 degré échantillonnerait un autre fond, donc /api/depth ne l’applique pas.`,
@@ -133,9 +141,10 @@ const methodsFr: PageCopy = {
 
 const dataEn: PageCopy = {
   documentTitle: "Data & licences — Blue Intelligence",
-  description: "Data sources and licences for Blue Intelligence: USGS public domain, Copernicus Marine, IBTrACS v04r01 NOAA NCEI, EarthScope, FloodNet, HydroShare, SciX and EMODnet.",
+  description: `${LANDFALL_LEDGER_EDITION.taglineEn} Data sources and licences: USGS public domain, Copernicus Marine, IBTrACS v04r01 NOAA NCEI, EarthScope, FloodNet, HydroShare, SciX and EMODnet.`,
   title: "Data & licences",
   sections: [
+    { heading: "Landfall Ledger edition", paragraphs: [LANDFALL_LEDGER_EDITION.taglineEn] },
     { heading: "USGS", paragraphs: [
       "USGS water and USGS earthquake data are United States government works in the public domain. Blue Intelligence reads them through its own read-only relay. The optional USGS_API_KEY stays on the server and is never written into a MATLAB URL.",
     ], links: [{ href: "https://www.usgs.gov/", label: "USGS" }] },
@@ -165,9 +174,10 @@ const dataEn: PageCopy = {
 };
 const dataFr: PageCopy = {
   documentTitle: "Données et licences — Blue Intelligence",
-  description: "Sources et licences de Blue Intelligence : domaine public USGS, Copernicus Marine, IBTrACS v04r01 NOAA NCEI, EarthScope, FloodNet, HydroShare, SciX et EMODnet.",
+  description: `${LANDFALL_LEDGER_EDITION.taglineFr} Sources et licences : domaine public USGS, Copernicus Marine, IBTrACS v04r01 NOAA NCEI, EarthScope, FloodNet, HydroShare, SciX et EMODnet.`,
   title: "Données et licences",
   sections: [
+    { heading: "Édition Landfall Ledger", paragraphs: [LANDFALL_LEDGER_EDITION.taglineFr] },
     { heading: "USGS", paragraphs: [
       "Les données d’eau et de séismes USGS sont des œuvres du gouvernement des États-Unis, dans le domaine public (public domain). Blue Intelligence les lit via son propre relais en lecture seule. La clé optionnelle USGS_API_KEY reste sur le serveur et n’est jamais écrite dans une URL MATLAB.",
     ], links: dataEn.sections[0]?.links ?? [] },
@@ -195,9 +205,10 @@ const dataFr: PageCopy = {
 
 const aiEn: PageCopy = {
   documentTitle: "AI disclosure — Blue Intelligence",
-  description: `Blue Intelligence AI disclosure: Lovable AI Gateway (${AI_BRIEF_MODEL_ID}) is primary, NVIDIA NIM (Nemotron) is the automatic server-side fallback, with the same fail-closed grounding checks.`,
+  description: `${LANDFALL_LEDGER_EDITION.taglineEn} AI disclosure: Lovable AI Gateway (${AI_BRIEF_MODEL_ID}) is primary, NVIDIA NIM (Nemotron) is the automatic server-side fallback, with the same fail-closed grounding checks.`,
   title: "AI disclosure",
   sections: [
+    { heading: "Landfall Ledger edition", paragraphs: [LANDFALL_LEDGER_EDITION.taglineEn] },
     { heading: "Model", paragraphs: [
       `The primary model is ${AI_BRIEF_MODEL_ID} on the Lovable AI Gateway. The identifier is pinned in source. The application never sends the name latest.`,
       `Calls go to the Lovable AI Gateway at ${AI_GATEWAY_URL}. The server reads the environment name LOVABLE_API_KEY. The key is not in the browser, the repository, or the MATLAB script.`,
@@ -223,9 +234,10 @@ const aiEn: PageCopy = {
 };
 const aiFr: PageCopy = {
   documentTitle: "Déclaration IA — Blue Intelligence",
-  description: `Déclaration IA de Blue Intelligence : Lovable AI Gateway (${AI_BRIEF_MODEL_ID}) est le fournisseur principal, NVIDIA NIM (Nemotron) est le repli automatique côté serveur, avec la même validation de grounding fermée en cas d’échec.`,
+  description: `${LANDFALL_LEDGER_EDITION.taglineFr} Déclaration IA : Lovable AI Gateway (${AI_BRIEF_MODEL_ID}) est le fournisseur principal, NVIDIA NIM (Nemotron) est le repli automatique côté serveur, avec la même validation de grounding fermée en cas d’échec.`,
   title: "Déclaration IA",
   sections: [
+    { heading: "Édition Landfall Ledger", paragraphs: [LANDFALL_LEDGER_EDITION.taglineFr] },
     { heading: "Modèle", paragraphs: [
       `Le modèle principal est ${AI_BRIEF_MODEL_ID} sur la passerelle IA de Lovable. L’identifiant est épinglé dans le code. L’application n’envoie jamais le nom latest.`,
       `Les appels vont vers la passerelle IA de Lovable à ${AI_GATEWAY_URL}. Le serveur lit le nom d’environnement LOVABLE_API_KEY. La clé n’est ni dans le navigateur, ni dans le dépôt, ni dans le script MATLAB.`,

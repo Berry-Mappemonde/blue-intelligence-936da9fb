@@ -1,0 +1,43 @@
+/** Declarative Science view panels (Wave 1–4 agents add modules here). */
+
+export type ScienceModuleId =
+  | "coords"
+  | "depth"
+  | "climatology"
+  | "water"
+  | "seismic"
+  | "tsunami"
+  | "floods"
+  | "datasets"
+  | "papers"
+  | "exports";
+
+export interface ScienceModuleDef {
+  id: ScienceModuleId;
+  titleEn: string;
+  titleFr: string;
+  testId?: string;
+  defaultOpen?: boolean;
+  order: number;
+}
+
+export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
+  { id: "coords", titleEn: "Coordinates", titleFr: "Coordonnées", order: 10, defaultOpen: true },
+  { id: "depth", titleEn: "Approach depth", titleFr: "Profondeur d’approche", testId: "place-depth", order: 20, defaultOpen: true },
+  { id: "climatology", titleEn: "Climatology", titleFr: "Climatologie", testId: "place-climatology", order: 30, defaultOpen: true },
+  { id: "water", titleEn: "USGS water", titleFr: "Eau USGS", testId: "place-section-water", order: 40, defaultOpen: true },
+  { id: "seismic", titleEn: "Seismic & GNSS", titleFr: "Sismicité et GNSS", testId: "place-section-seismic", order: 50, defaultOpen: true },
+  { id: "tsunami", titleEn: "Tsunami hazard screening", titleFr: "Criblage de l’aléa tsunami", testId: "place-section-tsunami", order: 60, defaultOpen: true },
+  { id: "floods", titleEn: "Floods (FloodNet)", titleFr: "Inondations (FloodNet)", testId: "place-section-floods", order: 70, defaultOpen: true },
+  { id: "datasets", titleEn: "Datasets", titleFr: "Jeux de données", testId: "place-section-datasets", order: 80, defaultOpen: true },
+  { id: "papers", titleEn: "Papers", titleFr: "Publications", testId: "place-section-papers", order: 90, defaultOpen: true },
+  { id: "exports", titleEn: "Exports & brief", titleFr: "Exports et résumé", order: 100, defaultOpen: false },
+] as const;
+
+export function scienceModuleById(id: ScienceModuleId): ScienceModuleDef | undefined {
+  return SCIENCE_MODULES.find((m) => m.id === id);
+}
+
+export function orderedScienceModules(): ScienceModuleDef[] {
+  return [...SCIENCE_MODULES].sort((a, b) => a.order - b.order);
+}

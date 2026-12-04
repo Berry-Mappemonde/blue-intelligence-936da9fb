@@ -11,12 +11,12 @@ const Item = ({ x }) => <li className="text-xs space-y-0.5" data-testid="hydrosh
   <p className="text-m-fg2 break-words">{x.authors.join(', ') || '—'} · {x.date ?? '—'}{x.doi && <> · DOI <a href={`https://doi.org/${x.doi}`} target="_blank" rel="noreferrer" className="font-mono text-m-accent-fg">{x.doi}</a></>}</p>
 </li>;
 
-export default function HydroShare({ place, preset, lang }) {
+export default function HydroShare({ place, preset, lang, inAccordion = false }) {
   const s = S[lang] ?? S.en;
   const qs = preset === 'world' ? new URLSearchParams({ preset, q: place.name.replace(/[^\p{L}\p{N} .,'()-]/gu, ' ').trim().slice(0, 60) || 'coast', lat: place.lat, lon: place.lon }) : new URLSearchParams({ preset });
   const r = useRelay(`/api/hydroshare?${qs}`), st = statusOf(r, d => !d.items.length && !d.regional.length), d = r.data;
   return <section className="py-4 space-y-2" data-testid="place-section-datasets" data-state={st} aria-live="polite">
-    <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium flex items-center gap-2 min-w-0"><Database className="size-4 text-m-accent-fg shrink-0" /><span className="truncate">{s.title}</span></h3>
+    <div className="flex items-center justify-between gap-2">{!inAccordion && <h3 className="text-sm font-medium flex items-center gap-2 min-w-0"><Database className="size-4 text-m-accent-fg shrink-0" /><span className="truncate">{s.title}</span></h3>}
       <span className="flex items-center gap-1 shrink-0"><span className={`text-xs ${st === 'stale' ? 'text-amberx' : 'text-m-fg2'}`}>{s[st]}</span>{(st === 'error' || st === 'stale') && <Button variant="ghost" size="icon" onClick={r.retry} aria-label={`${s.retry} ${s.title}`} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}</span></div>
     {r.error && <p role="alert" className="text-xs text-m-danger-fg">{ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE}</p>}
     {d && <>

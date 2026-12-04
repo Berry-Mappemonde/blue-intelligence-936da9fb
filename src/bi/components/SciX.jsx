@@ -73,7 +73,7 @@ function useScix(url, fallback) {
 }
 const chip = on => `min-h-8 px-2 rounded border text-xs ${on ? 'bg-m-selected text-m-fg border-m-line' : 'bg-transparent text-m-fg2 border-m-line'}`;
 
-export default function SciX({ place, preset, lang, title }) {
+export default function SciX({ place, preset, lang, title, inAccordion = false }) {
   const s = S[lang] ?? S.en;
   const t = makeT(lang === 'fr' ? 'fr' : 'en');
   const keyword = keywordFor(preset, place);
@@ -145,7 +145,7 @@ export default function SciX({ place, preset, lang, title }) {
   const ordered = sort === 'title' ? sortSciXPapersByTitle(filtered) : filtered;
   const visible = expanded ? ordered : ordered.slice(0, SCIX_PREVIEW);
   return <section className="py-4 space-y-2" data-testid="place-section-papers" data-state={state} data-outcome={outcome} aria-live="polite">
-    <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium flex items-center gap-2 min-w-0"><BookOpen className="size-4 text-m-accent-fg shrink-0" /><span className="truncate">{title}</span></h3>
+    <div className="flex items-center justify-between gap-2">{!inAccordion && <h3 className="text-sm font-medium flex items-center gap-2 min-w-0"><BookOpen className="size-4 text-m-accent-fg shrink-0" /><span className="truncate">{title}</span></h3>}
       <span className="flex items-center gap-1 shrink-0"><span className={`text-xs ${outcome === 'stale' || outcome === 'rate-limit' ? 'text-amberx' : 'text-m-fg2'}`}>{outcome === 'loading' ? s.loading : outcome === 'ok' ? s.ok : outcome === 'stale' ? s.stale : outcome === 'empty' ? s.empty : s.error}</span>{(outcome === 'error' || outcome === 'rate-limit' || outcome === 'stale' || outcome === 'unauthorized') && <Button variant="ghost" size="icon" onClick={result.retry} aria-label={`${s.retry} ${title}`} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}</span></div>
     <div className="space-y-2" data-testid="scix-controls">
       <form role="search" className="flex gap-1" onSubmit={submitSearch}>

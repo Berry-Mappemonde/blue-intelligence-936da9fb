@@ -83,10 +83,10 @@ function QuakeWindow({ place, days, s, lang }) {
     {r.data.truncated && <p className="text-xs text-amberx">{s.partial}</p>}
   </>}</Block>;
 }
-export default function SeismicGeodesy({ place, lang, title }) {
+export default function SeismicGeodesy({ place, lang, title, inAccordion = false }) {
   const s = S[lang] ?? S.en;
   return <section className="py-4 space-y-3 divide-y divide-m-line-soft" data-testid="place-section-seismic">
-    <h3 className="text-sm font-medium">{title}</h3>
+    {!inAccordion && <h3 className="text-sm font-medium">{title}</h3>}
     <Stations place={place} s={s} lang={lang} />
     <Gnss place={place} s={s} lang={lang} />
     <QuakeWindow place={place} days={30} s={s} lang={lang} />

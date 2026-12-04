@@ -1,0 +1,67 @@
+/** Declarative operational views (Captain, Expedition, Shore, Story) — shells for Waves 1–4. */
+
+export type OpsViewId = "science" | "captain" | "expedition" | "shore" | "story";
+
+export interface OpsViewDef {
+  id: OpsViewId;
+  labelEn: string;
+  labelFr: string;
+  shellTitleEn: string;
+  shellTitleFr: string;
+  shellBodyEn: string;
+  shellBodyFr: string;
+}
+
+export const OPS_VIEWS: readonly OpsViewDef[] = [
+  {
+    id: "science",
+    labelEn: "Science",
+    labelFr: "Science",
+    shellTitleEn: "Science view",
+    shellTitleFr: "Vue Science",
+    shellBodyEn: "Sourced panels and numeric facts for the selected place. Operational shortcuts open in the other tabs.",
+    shellBodyFr: "Panneaux sourcés et faits numériques pour le lieu sélectionné. Les raccourcis opérationnels s’ouvrent dans les autres onglets.",
+  },
+  {
+    id: "captain",
+    labelEn: "Captain",
+    labelFr: "Capitaine",
+    shellTitleEn: "Captain view",
+    shellTitleFr: "Vue Capitaine",
+    shellBodyEn: "Wave 1 will add passage planning, under-keel clearance and quick hazard cues here. Until then, use the Science view for sourced data.",
+    shellBodyFr: "La Vague 1 ajoutera ici la planification de passage, le tirant d’eau sous quille et les signaux d’aléa rapides. En attendant, utilisez la vue Science pour les données sourcées.",
+  },
+  {
+    id: "expedition",
+    labelEn: "Expedition",
+    labelFr: "Expédition",
+    shellTitleEn: "Expedition view",
+    shellTitleFr: "Vue Expédition",
+    shellBodyEn: "Wave 2 will add cruise legs, provisioning windows and science-to-shore handoffs. Place context is preserved on this tab.",
+    shellBodyFr: "La Vague 2 ajoutera les étapes de croisière, les fenêtres d’avitaillement et les relais science–terre. Le contexte du lieu est conservé sur cet onglet.",
+  },
+  {
+    id: "shore",
+    labelEn: "Shore Watchroom",
+    labelFr: "PC Terre",
+    shellTitleEn: "Shore watchroom",
+    shellTitleFr: "PC Terre",
+    shellBodyEn: "Wave 3 will add shore-side monitoring tiles and liaison checklists. No numbers are invented on this shell.",
+    shellBodyFr: "La Vague 3 ajoutera les tuiles de surveillance à terre et les listes de liaison. Aucun nombre n’est inventé sur cette coquille.",
+  },
+  {
+    id: "story",
+    labelEn: "Story Mode",
+    labelFr: "Carnet d’Étape",
+    shellTitleEn: "Story mode",
+    shellTitleFr: "Carnet d’Étape",
+    shellBodyEn: "Wave 4 will weave sourced facts into a narrative logbook. User-input demo presets are labelled explicitly when used.",
+    shellBodyFr: "La Vague 4 tissera les faits sourcés en carnet narratif. Les exemples démo saisis par l’utilisateur sont étiquetés explicitement lorsqu’ils sont utilisés.",
+  },
+] as const;
+
+export function opsViewById(id: OpsViewId): OpsViewDef | undefined {
+  return OPS_VIEWS.find((v) => v.id === id);
+}
+
+export const DEFAULT_OPS_VIEW: OpsViewId = "science";

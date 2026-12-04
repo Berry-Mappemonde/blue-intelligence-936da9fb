@@ -254,7 +254,7 @@ function Curve({ box, place, usgs, nceiEvents, relation, hRef, setHRef, s, lang,
   </div>;
 }
 
-export default function TsunamiScreening({ place, lang, title }) {
+export default function TsunamiScreening({ place, lang, title, inAccordion = false }) {
   const s = S[lang] ?? S.en;
   const box = useMemo(() => studyBox(place.lat, place.lon), [place.lat, place.lon]);
   const q = boxQuery(box);
@@ -341,7 +341,7 @@ export default function TsunamiScreening({ place, lang, title }) {
   const nStatus = statusOf(ncei, (d) => !d.events.length);
   const field = "bg-m-raised text-m-fg border border-m-line rounded px-1 min-h-8 w-24 font-mono";
   return <section className="py-4 space-y-3" data-testid="place-section-tsunami" data-coverage={covered == null ? "loading" : covered ? "inside" : "outside"}>
-    <h3 className="text-sm font-medium flex items-center gap-2"><Waves className="size-4 text-m-accent-fg shrink-0" />{title}</h3>
+    {inAccordion ? <h3 className="sr-only">{title}</h3> : <h3 className="text-sm font-medium flex items-center gap-2"><Waves className="size-4 text-m-accent-fg shrink-0" />{title}</h3>}
     <p className="text-[11px] text-amberx flex gap-1.5" data-testid="tsunami-disclaimer"><AlertTriangle className="size-3.5 shrink-0 mt-0.5" /><span>{s.disclaimer}</span></p>
     <OfficialBulletins lang={lang} />
 
