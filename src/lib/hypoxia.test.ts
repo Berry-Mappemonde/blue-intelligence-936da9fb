@@ -282,8 +282,8 @@ describe("hypoxia copy, registry, and export", () => {
     expect(copyValue(english, "gapRule")).toContain("2");
     expect(navigation).toContain('notForNavigation: "Not for navigation"');
     expect(navigation).toContain('notForNavigation: "Ne pas utiliser pour la navigation"');
-    expect(DEMO_VESSEL_LABEL.en).toContain("demo user input");
-    expect(DEMO_VESSEL_LABEL.fr).toContain("démonstration");
+    expect(DEMO_VESSEL_LABEL.en).toBe("User input (demo preset: Leopard 46)");
+    expect(DEMO_VESSEL_LABEL.fr).toBe("Entrée utilisateur (exemple démo : Leopard 46)");
   });
 
   it("registers a closed hypoxia accordion and a pure MATLAB export", () => {
