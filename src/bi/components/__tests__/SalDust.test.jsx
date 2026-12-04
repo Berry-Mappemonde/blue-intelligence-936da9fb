@@ -148,7 +148,8 @@ describe("Place card SAL accordion", () => {
     expect(view.getByTestId("accordion-sal-dust").textContent).toContain("Saharan dust (SAL)");
     expect(view.queryByTestId("place-section-sal-dust")).toBeNull();
     fireEvent.click(view.getByTestId("place-view-captain"));
-    expect(view.getByTestId("not-for-navigation-captain").textContent).toBe("Not for navigation");
+    // Captain view v1 (from main) renders its own banner.
+    expect(view.getByTestId("captain-not-for-nav").textContent).toContain("Not for navigation");
     fireEvent.click(view.getByTestId("place-view-expedition"));
     expect(view.getByTestId("not-for-navigation-expedition").textContent).toBe("Not for navigation");
     fireEvent.click(view.getByTestId("place-view-science"));
@@ -173,7 +174,8 @@ describe("Place card SAL accordion", () => {
       <PlaceCard place={place} preset="pr-usvi" lang="fr" t={makeT("fr")} onClose={() => undefined} month={12} onMonth={() => undefined} />,
     );
     fireEvent.click(view.getByTestId("place-view-captain"));
-    expect(view.getByTestId("not-for-navigation-captain").textContent).toBe("Ne pas utiliser pour la navigation");
+    // Captain view v1 (from main) renders its own banner.
+    expect(view.getByTestId("captain-not-for-nav").textContent).toContain("Ne pas utiliser pour la navigation");
     expect(view.queryByTestId("accordion-sal-dust")).toBeNull();
   });
 });

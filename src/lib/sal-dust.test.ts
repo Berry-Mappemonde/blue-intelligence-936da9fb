@@ -278,7 +278,7 @@ describe("SAL registration and client boundary", () => {
     expect(module).toMatchObject({
       titleEn: "Saharan dust (SAL)",
       titleFr: "Poussière saharienne (SAL)",
-      order: 65,
+      order: 68,
       defaultOpen: false,
       testId: "place-section-sal-dust",
     });

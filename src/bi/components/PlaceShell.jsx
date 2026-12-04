@@ -12,11 +12,14 @@ import HydroShare from "./HydroShare";
 import SciX from "./SciX";
 import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
+import CompoundFlood from "./landfall/CompoundFlood";
+import CaptainView from "./ops/CaptainView";
 import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
 import { salDustCopy } from "../i18n/landfall/sal-dust";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
 
+const StormSurge = lazy(() => import("./landfall/StormSurge"));
 const SalDust = lazy(() => import("./SalDust"));
 
 export const PLACE_STRINGS = {
@@ -171,6 +174,28 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
           <TsunamiScreening place={place} lang={lang} title={s.tsunami} inAccordion />
         </AccordionSection>
         <AccordionSection
+          id="science-m1"
+          title={scienceModules.find((m) => m.id === "m1")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("m1")}
+          sourceBadge="NOAA CO-OPS"
+          testId="accordion-m1"
+        >
+          <CompoundFlood place={place} preset={preset} lang={lang} />
+        </AccordionSection>
+        <AccordionSection
+          id="science-storm-surge"
+          title={scienceModules.find((m) => m.id === "storm-surge")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("storm-surge")}
+          sourceBadge="NHC · ETOPO"
+          testId="accordion-storm-surge"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <StormSurge place={place} lang={lang} />
+          </Suspense>
+        </AccordionSection>
+        <AccordionSection
           id="science-sal-dust"
           title={scienceModules.find((m) => m.id === "sal-dust")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
@@ -194,7 +219,7 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         <AccordionSection id="science-exports" title={s.exports} lang={lang} testId="accordion-exports">
           <div className="pt-2"><PlaceExports place={place} preset={preset} lang={lang} month={month} /></div>
         </AccordionSection>
-      </> : <OpsViewShell viewId={opsView} lang={lang} />}
+      </> : opsView === "captain" ? <CaptainView place={place} lang={lang} /> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
     <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>
   </aside>;

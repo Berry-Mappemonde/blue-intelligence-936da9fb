@@ -1,0 +1,242 @@
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { readCoopsBundle } from "@/lib/compound-flood";
+import { DEMO_VESSEL_PRESET_ID, demoVesselFromPreset, validateDemoVessel } from "@/lib/demo-vessel";
+import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import {
+  buildCaptainFacts,
+  captainFactToLedger,
+  clearanceEvent,
+  underKeelClearance,
+} from "@/lib/tide-window";
+import { CAPTAIN_STRINGS } from "../../i18n/ops/captain";
+
+function formatMeters(value, lang) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+  return `${new Intl.NumberFormat(lang, { maximumFractionDigits: 3 }).format(value)} m`;
+}
+
+export default function CaptainView({ place, lang = "en" }) {
+  const s = CAPTAIN_STRINGS[lang] ?? CAPTAIN_STRINGS.en;
+  const ledger = useLandfallLedgerOptional();
+  const [revision, setRevision] = useState(0);
+  const [vessel, setVessel] = useState(() => demoVesselFromPreset());
+  const [load, setLoad] = useState({ status: "loading", bundle: null });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoad({ status: "loading", bundle: null });
+    fetch(`/api/coops?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (!controller.signal.aborted) setLoad({ status: "ready", bundle: readCoopsBundle(body) });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoad({ status: "ready", bundle: null });
+      });
+    return () => controller.abort();
+  }, [place.lat, place.lon, revision]);
+
+  const validation = validateDemoVessel(vessel);
+  const preset = demoVesselFromPreset();
+  const edited =
+    validation.ok &&
+    (vessel.draftM !== preset.draftM ||
+      vessel.safetyMarginM !== preset.safetyMarginM ||
+      vessel.chartSoundingM !== preset.chartSoundingM ||
+      vessel.dockHeightAboveMllwM !== preset.dockHeightAboveMllwM);
+  const event = useMemo(
+    () =>
+      load.bundle
+        ? clearanceEvent(
+            {
+              timeUtc: load.bundle.waterLevel?.timeUtc ?? null,
+              valueM: load.bundle.waterLevel?.valueM ?? null,
+            },
+            load.bundle.predictions,
+          )
+        : null,
+    [load.bundle],
+  );
+  const clearance =
+    validation.ok && event
+      ? underKeelClearance({
+          chartSoundingM: vessel.chartSoundingM,
+          tideM: event.tideM,
+          draftM: vessel.draftM,
+          marginM: vessel.safetyMarginM,
+          negativeSurgeM: event.negativeSurgeM,
+        })
+      : null;
+  const facts = useMemo(
+    () =>
+      validation.ok
+        ? buildCaptainFacts({
+            vessel,
+            event,
+            tideReason: load.bundle ? null : "coops_unavailable",
+          })
+        : [],
+    [validation.ok, vessel, event, load.bundle],
+  );
+  const clearModule = ledger?.clearModule;
+  const upsertFact = ledger?.upsertFact;
+
+  useEffect(() => {
+    if (!clearModule || !upsertFact) return;
+    clearModule("captain");
+    if (!validation.ok) return;
+    for (const entry of facts) upsertFact(captainFactToLedger(entry));
+  }, [clearModule, upsertFact, validation.ok, facts]);
+
+  function setField(key, raw) {
+    const value = raw.trim() === "" ? Number.NaN : Number(raw);
+    setVessel((current) => ({ ...current, [key]: value }));
+  }
+
+  const tag = (kind) => {
+    if (kind === "user_input") return s.userInputTag;
+    if (kind === "measured") return s.measuredTag;
+    if (kind === "derived") return s.derivedTag;
+    return s.absentTag;
+  };
+
+  return (
+    <section
+      className="space-y-3 text-xs"
+      data-testid="captain-view"
+      data-vessel={DEMO_VESSEL_PRESET_ID}
+    >
+      <div
+        role="note"
+        data-testid="captain-not-for-nav"
+        className="flex items-start gap-2 rounded-md border border-amberx/40 bg-amberx/10 px-3 py-2 text-amberx"
+      >
+        <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+        <div>
+          <p className="font-medium">{s.notForNavigation}</p>
+          <p className="text-m-fg2 mt-1">{s.notForNavigationBody}</p>
+        </div>
+      </div>
+      <fieldset className="space-y-2 border border-m-line rounded-md p-3">
+        <legend className="px-1 text-sm font-medium" data-testid="captain-demo-label">
+          {edited ? s.editedUserInput : s.demoUserInput}
+        </legend>
+        <p className="text-m-fg3">{s.userInputTag}</p>
+        {[
+          ["draftM", s.draft, "captain-draft"],
+          ["safetyMarginM", s.margin, "captain-margin"],
+          ["chartSoundingM", s.chartSounding, "captain-chart-sounding"],
+          ["dockHeightAboveMllwM", s.dockHeight, "captain-dock-height"],
+        ].map(([key, label, testId]) => (
+          <label key={key} className="flex flex-col gap-1 text-m-fg2">
+            {label}
+            <input
+              className="m-field font-mono"
+              data-testid={testId}
+              inputMode="decimal"
+              value={Number.isFinite(vessel[key]) ? String(vessel[key]) : ""}
+              onChange={(event) => setField(key, event.target.value)}
+            />
+          </label>
+        ))}
+        {!validation.ok ? (
+          <p role="alert" className="text-m-danger-fg">
+            {s.invalid}
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-m-fg text-xs"
+          onClick={() => setVessel(demoVesselFromPreset())}
+        >
+          {s.reset}
+        </Button>
+      </fieldset>
+      <div data-testid="captain-tide-window" className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-medium">{s.windowTitle}</h3>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="text-m-fg"
+            onClick={() => setRevision((value) => value + 1)}
+            aria-label={s.retry}
+            title={s.retry}
+          >
+            <RefreshCw />
+          </Button>
+        </div>
+        {load.status === "loading" ? <p className="text-m-fg2">{s.loading}</p> : null}
+        {load.status === "ready" && !load.bundle ? (
+          <p role="alert" className="text-m-danger-fg">
+            {s.unavailable}
+          </p>
+        ) : null}
+        {load.bundle?.predictions?.length ? (
+          <ul className="space-y-1">
+            {load.bundle.predictions.map((sample, index) => (
+              <li
+                key={`${sample.timeUtc ?? "t"}-${index}`}
+                className="flex justify-between gap-2 font-mono"
+              >
+                <span>
+                  {sample.kind === "H" ? s.high : sample.kind === "L" ? s.low : s.windowTitle}
+                </span>
+                <span>
+                  {sample.timeUtc ?? "—"} · {formatMeters(sample.heightM, lang)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : load.status === "ready" && load.bundle ? (
+          <p className="text-m-fg2">{s.noTides}</p>
+        ) : null}
+      </div>
+      <div className="space-y-1 border-t border-m-line-soft pt-2" data-testid="captain-ukc">
+        <p className="text-m-fg2">{s.formula}</p>
+        <p className="flex justify-between gap-2">
+          <span>{s.observed}</span>
+          <span className="font-mono">{formatMeters(load.bundle?.waterLevel?.valueM, lang)}</span>
+        </p>
+        <p className="flex justify-between gap-2">
+          <span>{s.surge}</span>
+          <span className="font-mono">
+            {event ? formatMeters(event.negativeSurgeM, lang) : s.absentTag}
+          </span>
+        </p>
+        <p className="flex justify-between gap-2 font-medium">
+          <span>{s.clearance}</span>
+          <span className="font-mono" data-testid="captain-clearance-value">
+            {clearance?.ok ? formatMeters(clearance.clearanceM, lang) : s.absentTag}
+          </span>
+        </p>
+        {!clearance?.ok ? <p className="text-m-fg2">{s.clearanceAbsent}</p> : null}
+        <p className="text-m-fg3">{s.etopoRejected}</p>
+      </div>
+      {validation.ok ? (
+        <ul className="space-y-1">
+          {facts.map((entry) => (
+            <li
+              key={entry.factId}
+              data-testid={`captain-fact-${entry.factId}`}
+              data-tag={entry.tag}
+              className="flex justify-between gap-2 text-m-fg2"
+            >
+              <span>{lang === "fr" ? entry.labelFr : entry.labelEn}</span>
+              <span className="font-mono">
+                {entry.tag === "absent" ? s.absentTag : formatMeters(entry.value, lang)} ·{" "}
+                {tag(entry.tag)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
