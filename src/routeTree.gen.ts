@@ -23,15 +23,20 @@ import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthsco
 import { Route as ApiFieldkitRouteImport } from './routes/api/fieldkit'
 import { Route as ApiGnssRelayRouteImport } from './routes/api/gnss-relay'
 import { Route as ApiHydroshareRouteImport } from './routes/api/hydroshare'
+import { Route as ApiInaturalistRouteImport } from './routes/api/inaturalist'
+import { Route as ApiMacrostratRouteImport } from './routes/api/macrostrat'
 import { Route as ApiNceiTsunamisRouteImport } from './routes/api/ncei-tsunamis'
 import { Route as ApiNeamthm18RouteImport } from './routes/api/neamthm18'
 import { Route as ApiNhcRouteImport } from './routes/api/nhc'
+import { Route as ApiObisRouteImport } from './routes/api/obis'
+import { Route as ApiOverpassRouteImport } from './routes/api/overpass'
 import { Route as ApiScixRouteImport } from './routes/api/scix'
 import { Route as ApiTsunamiBulletinsRouteImport } from './routes/api/tsunami-bulletins'
 import { Route as ApiUsgsProxyRouteImport } from './routes/api/usgs-proxy'
 import { Route as ApiUsgsQuakeRouteImport } from './routes/api/usgs-quake'
 import { Route as ApiUsgsQuakesRouteImport } from './routes/api/usgs-quakes'
 import { Route as ApiUsgsQuakesHazardRouteImport } from './routes/api/usgs-quakes-hazard'
+import { Route as ApiWikipediaRouteImport } from './routes/api/wikipedia'
 import { Route as TilesSplatRouteImport } from './routes/tiles/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -104,6 +109,16 @@ const ApiHydroshareRoute = ApiHydroshareRouteImport.update({
   path: '/api/hydroshare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiInaturalistRoute = ApiInaturalistRouteImport.update({
+  id: '/api/inaturalist',
+  path: '/api/inaturalist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMacrostratRoute = ApiMacrostratRouteImport.update({
+  id: '/api/macrostrat',
+  path: '/api/macrostrat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNceiTsunamisRoute = ApiNceiTsunamisRouteImport.update({
   id: '/api/ncei-tsunamis',
   path: '/api/ncei-tsunamis',
@@ -117,6 +132,16 @@ const ApiNeamthm18Route = ApiNeamthm18RouteImport.update({
 const ApiNhcRoute = ApiNhcRouteImport.update({
   id: '/api/nhc',
   path: '/api/nhc',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiObisRoute = ApiObisRouteImport.update({
+  id: '/api/obis',
+  path: '/api/obis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOverpassRoute = ApiOverpassRouteImport.update({
+  id: '/api/overpass',
+  path: '/api/overpass',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiScixRoute = ApiScixRouteImport.update({
@@ -149,6 +174,11 @@ const ApiUsgsQuakesHazardRoute = ApiUsgsQuakesHazardRouteImport.update({
   path: '/api/usgs-quakes-hazard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWikipediaRoute = ApiWikipediaRouteImport.update({
+  id: '/api/wikipedia',
+  path: '/api/wikipedia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TilesSplatRoute = TilesSplatRouteImport.update({
   id: '/tiles/$',
   path: '/tiles/$',
@@ -170,15 +200,20 @@ export interface FileRoutesByFullPath {
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
+  '/api/inaturalist': typeof ApiInaturalistRoute
+  '/api/macrostrat': typeof ApiMacrostratRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
+  '/api/obis': typeof ApiObisRoute
+  '/api/overpass': typeof ApiOverpassRoute
   '/api/scix': typeof ApiScixRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
   '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
   '/api/usgs-quakes-hazard': typeof ApiUsgsQuakesHazardRoute
+  '/api/wikipedia': typeof ApiWikipediaRoute
   '/tiles/$': typeof TilesSplatRoute
 }
 export interface FileRoutesByTo {
@@ -196,15 +231,20 @@ export interface FileRoutesByTo {
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
+  '/api/inaturalist': typeof ApiInaturalistRoute
+  '/api/macrostrat': typeof ApiMacrostratRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
+  '/api/obis': typeof ApiObisRoute
+  '/api/overpass': typeof ApiOverpassRoute
   '/api/scix': typeof ApiScixRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
   '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
   '/api/usgs-quakes-hazard': typeof ApiUsgsQuakesHazardRoute
+  '/api/wikipedia': typeof ApiWikipediaRoute
   '/tiles/$': typeof TilesSplatRoute
 }
 export interface FileRoutesById {
@@ -223,15 +263,20 @@ export interface FileRoutesById {
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
+  '/api/inaturalist': typeof ApiInaturalistRoute
+  '/api/macrostrat': typeof ApiMacrostratRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
+  '/api/obis': typeof ApiObisRoute
+  '/api/overpass': typeof ApiOverpassRoute
   '/api/scix': typeof ApiScixRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
   '/api/usgs-quakes': typeof ApiUsgsQuakesRoute
   '/api/usgs-quakes-hazard': typeof ApiUsgsQuakesHazardRoute
+  '/api/wikipedia': typeof ApiWikipediaRoute
   '/tiles/$': typeof TilesSplatRoute
 }
 export interface FileRouteTypes {
@@ -251,15 +296,20 @@ export interface FileRouteTypes {
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
+    | '/api/inaturalist'
+    | '/api/macrostrat'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/nhc'
+    | '/api/obis'
+    | '/api/overpass'
     | '/api/scix'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
     | '/api/usgs-quakes'
     | '/api/usgs-quakes-hazard'
+    | '/api/wikipedia'
     | '/tiles/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -277,15 +327,20 @@ export interface FileRouteTypes {
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
+    | '/api/inaturalist'
+    | '/api/macrostrat'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/nhc'
+    | '/api/obis'
+    | '/api/overpass'
     | '/api/scix'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
     | '/api/usgs-quakes'
     | '/api/usgs-quakes-hazard'
+    | '/api/wikipedia'
     | '/tiles/$'
   id:
     | '__root__'
@@ -303,15 +358,20 @@ export interface FileRouteTypes {
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
+    | '/api/inaturalist'
+    | '/api/macrostrat'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/nhc'
+    | '/api/obis'
+    | '/api/overpass'
     | '/api/scix'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
     | '/api/usgs-quakes'
     | '/api/usgs-quakes-hazard'
+    | '/api/wikipedia'
     | '/tiles/$'
   fileRoutesById: FileRoutesById
 }
@@ -330,15 +390,20 @@ export interface RootRouteChildren {
   ApiFieldkitRoute: typeof ApiFieldkitRoute
   ApiGnssRelayRoute: typeof ApiGnssRelayRoute
   ApiHydroshareRoute: typeof ApiHydroshareRoute
+  ApiInaturalistRoute: typeof ApiInaturalistRoute
+  ApiMacrostratRoute: typeof ApiMacrostratRoute
   ApiNceiTsunamisRoute: typeof ApiNceiTsunamisRoute
   ApiNeamthm18Route: typeof ApiNeamthm18Route
   ApiNhcRoute: typeof ApiNhcRoute
+  ApiObisRoute: typeof ApiObisRoute
+  ApiOverpassRoute: typeof ApiOverpassRoute
   ApiScixRoute: typeof ApiScixRoute
   ApiTsunamiBulletinsRoute: typeof ApiTsunamiBulletinsRoute
   ApiUsgsProxyRoute: typeof ApiUsgsProxyRoute
   ApiUsgsQuakeRoute: typeof ApiUsgsQuakeRoute
   ApiUsgsQuakesRoute: typeof ApiUsgsQuakesRoute
   ApiUsgsQuakesHazardRoute: typeof ApiUsgsQuakesHazardRoute
+  ApiWikipediaRoute: typeof ApiWikipediaRoute
   TilesSplatRoute: typeof TilesSplatRoute
 }
 
@@ -442,6 +507,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHydroshareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/inaturalist': {
+      id: '/api/inaturalist'
+      path: '/api/inaturalist'
+      fullPath: '/api/inaturalist'
+      preLoaderRoute: typeof ApiInaturalistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/macrostrat': {
+      id: '/api/macrostrat'
+      path: '/api/macrostrat'
+      fullPath: '/api/macrostrat'
+      preLoaderRoute: typeof ApiMacrostratRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ncei-tsunamis': {
       id: '/api/ncei-tsunamis'
       path: '/api/ncei-tsunamis'
@@ -461,6 +540,20 @@ declare module '@tanstack/react-router' {
       path: '/api/nhc'
       fullPath: '/api/nhc'
       preLoaderRoute: typeof ApiNhcRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/obis': {
+      id: '/api/obis'
+      path: '/api/obis'
+      fullPath: '/api/obis'
+      preLoaderRoute: typeof ApiObisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/overpass': {
+      id: '/api/overpass'
+      path: '/api/overpass'
+      fullPath: '/api/overpass'
+      preLoaderRoute: typeof ApiOverpassRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/scix': {
@@ -505,6 +598,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUsgsQuakesHazardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/wikipedia': {
+      id: '/api/wikipedia'
+      path: '/api/wikipedia'
+      fullPath: '/api/wikipedia'
+      preLoaderRoute: typeof ApiWikipediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tiles/$': {
       id: '/tiles/$'
       path: '/tiles/$'
@@ -530,15 +630,20 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFieldkitRoute: ApiFieldkitRoute,
   ApiGnssRelayRoute: ApiGnssRelayRoute,
   ApiHydroshareRoute: ApiHydroshareRoute,
+  ApiInaturalistRoute: ApiInaturalistRoute,
+  ApiMacrostratRoute: ApiMacrostratRoute,
   ApiNceiTsunamisRoute: ApiNceiTsunamisRoute,
   ApiNeamthm18Route: ApiNeamthm18Route,
   ApiNhcRoute: ApiNhcRoute,
+  ApiObisRoute: ApiObisRoute,
+  ApiOverpassRoute: ApiOverpassRoute,
   ApiScixRoute: ApiScixRoute,
   ApiTsunamiBulletinsRoute: ApiTsunamiBulletinsRoute,
   ApiUsgsProxyRoute: ApiUsgsProxyRoute,
   ApiUsgsQuakeRoute: ApiUsgsQuakeRoute,
   ApiUsgsQuakesRoute: ApiUsgsQuakesRoute,
   ApiUsgsQuakesHazardRoute: ApiUsgsQuakesHazardRoute,
+  ApiWikipediaRoute: ApiWikipediaRoute,
   TilesSplatRoute: TilesSplatRoute,
 }
 export const routeTree = rootRouteImport

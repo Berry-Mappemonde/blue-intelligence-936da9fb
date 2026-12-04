@@ -1,6 +1,6 @@
 /** Declarative operational views (Captain, Expedition, Shore, Story) — shells for Waves 1–4. */
 
-export type OpsViewId = "science" | "captain" | "expedition" | "shore" | "story";
+export type OpsViewId = "science" | "captain" | "expedition" | "shore" | "story" | "portcall";
 
 export interface OpsViewDef {
   id: OpsViewId;
@@ -57,6 +57,15 @@ export const OPS_VIEWS: readonly OpsViewDef[] = [
     shellTitleFr: "Carnet d’Étape",
     shellBodyEn: "Wave 4 will weave sourced facts into a narrative logbook. User-input demo presets are labelled explicitly when used.",
     shellBodyFr: "La Vague 4 tissera les faits sourcés en carnet narratif. Les exemples démo saisis par l’utilisateur sont étiquetés explicitement lorsqu’ils sont utilisés.",
+  },
+  {
+    id: "portcall",
+    labelEn: "Port Call",
+    labelFr: "Escale",
+    shellTitleEn: "Port call and onboard life",
+    shellTitleFr: "Escale et vie à bord",
+    shellBodyEn: "Public shore notes for provisioning, the cabin, and what to see. Every figure comes from a source, a recorded fixture, or a labelled derivation.",
+    shellBodyFr: "Notes à terre publiques pour l’avitaillement, la cabine et les visites. Chaque chiffre vient d’une source, d’un relevé enregistré ou d’une dérivation étiquetée.",
   },
 ] as const;
 

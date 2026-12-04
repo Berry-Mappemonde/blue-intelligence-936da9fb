@@ -1,0 +1,604 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.7 375dc00a",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-04T03:12:30Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 367770046,
+  "lat": 18.4670727,
+  "lon": -66.1102275,
+  "tags": {
+    "ele": "15",
+    "gnis:feature_id": "1992127",
+    "name": "Sede Central del Sitio Histórico Nacional de San Juan",
+    "source": "USGS Geonames",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 367770069,
+  "lat": 18.4677678,
+  "lon": -66.1200757,
+  "tags": {
+    "ele": "29",
+    "gnis:feature_id": "1992949",
+    "name": "Museo de las Américas",
+    "source": "USGS Geonames",
+    "tourism": "museum",
+    "website": "https://www.museolasamericas.org/",
+    "wheelchair": "yes",
+    "wikidata": "Q126029207",
+    "wikipedia": "en:Museo de las Américas"
+  }
+},
+{
+  "type": "node",
+  "id": 367770142,
+  "lat": 18.4662972,
+  "lon": -66.1128652,
+  "tags": {
+    "addr:city": "Viejo San Juan",
+    "addr:housenumber": "360",
+    "addr:postcode": "00901",
+    "addr:street": "Calle San Francisco",
+    "contact:instagram": "elmuseodelmar",
+    "ele": "3",
+    "facebook": "https://www.facebook.com/elmuseodelmar",
+    "gnis:feature_id": "1991786",
+    "name": "Museo del Mar",
+    "opening_hours": "We-Su 10:00-17:00",
+    "source": "Museo del Mar",
+    "tourism": "museum",
+    "website": "http://www.elmuseodelmar.com/",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4714034694,
+  "lat": 18.4547977,
+  "lon": -66.0830634,
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:housenumber": "607",
+    "addr:postcode": "00907",
+    "addr:state": "PR",
+    "addr:street": "Calle Cuevillas",
+    "description": "UNDER CONSTRUCTION",
+    "historic": "building",
+    "landmark": "yes",
+    "name": "Museo de Arte y Diseño de Miramar MADMi",
+    "tourism": "museum",
+    "tourism_1": "yes",
+    "under_construction": "yes",
+    "website": "http://madmi.org/#top"
+  }
+},
+{
+  "type": "node",
+  "id": 4729438394,
+  "lat": 18.4517787,
+  "lon": -66.0748249,
+  "tags": {
+    "addr:housenumber": "306",
+    "addr:street": "Calle Condado",
+    "email": "artlab753@gmail.com",
+    "name": "ArtLab",
+    "name:es": "ArtLab",
+    "opening_hours": "Mo-Sa 09:00-18:00",
+    "phone": "+1 787-385-3588",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5211348921,
+  "lat": 18.4501784,
+  "lon": -66.0640607,
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:postcode": "00911",
+    "addr:state": "PR",
+    "addr:street": "Calle Rosario",
+    "name": "Casa Taller",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5792763391,
+  "lat": 18.4661986,
+  "lon": -66.1199507,
+  "tags": {
+    "name": "Museo Casa Blanca",
+    "opening_hours": "Tu-Su 08:00-16:00",
+    "phone": "+1 787-725-1454",
+    "tourism": "museum",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "node",
+  "id": 5792835059,
+  "lat": 18.4641478,
+  "lon": -66.1176817,
+  "tags": {
+    "name": "La Casa del Libro",
+    "tourism": "museum",
+    "website": "https://www.lacasadellibro.org/",
+    "wheelchair": "no",
+    "wikidata": "Q104531835"
+  }
+},
+{
+  "type": "node",
+  "id": 7918207385,
+  "lat": 18.4677320,
+  "lon": -66.1170879,
+  "tags": {
+    "addr:street": "Calle Virtud",
+    "name": "Bandera en puerta de garaje",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 9815404695,
+  "lat": 18.4493743,
+  "lon": -66.0802292,
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:state": "PR",
+    "addr:street": "Calle Ernesto Cerra",
+    "name": "Esquina Luisito Cruz Marzán",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 9828896749,
+  "lat": 18.4645193,
+  "lon": -66.1178086,
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:state": "PR",
+    "addr:street": "Calle del Cristo",
+    "name": "Esquina de la Resistencia",
+    "tourism": "attraction",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10958225300,
+  "lat": 18.4708523,
+  "lon": -66.1246572,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958225301,
+  "lat": 18.4714477,
+  "lon": -66.1248342,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958225302,
+  "lat": 18.4713000,
+  "lon": -66.1234284,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958225303,
+  "lat": 18.4699880,
+  "lon": -66.1240526,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227106,
+  "lat": 18.4661692,
+  "lon": -66.1221599,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227107,
+  "lat": 18.4654786,
+  "lon": -66.1197037,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227108,
+  "lat": 18.4709184,
+  "lon": -66.1219917,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227109,
+  "lat": 18.4700103,
+  "lon": -66.1203681,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227110,
+  "lat": 18.4690869,
+  "lon": -66.1184574,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227111,
+  "lat": 18.4682526,
+  "lon": -66.1133848,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227112,
+  "lat": 18.4683983,
+  "lon": -66.1125467,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227113,
+  "lat": 18.4677669,
+  "lon": -66.1119608,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227114,
+  "lat": 18.4671937,
+  "lon": -66.1098156,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10958227115,
+  "lat": 18.4680135,
+  "lon": -66.1099733,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 11211254440,
+  "lat": 18.4577843,
+  "lon": -66.0751690,
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:postcode": "00907",
+    "addr:state": "PR",
+    "addr:street": "Avenida Dr. Ashford",
+    "name": "Paseo de la Fama de Puerto Rico",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 11816505593,
+  "lat": 18.4658042,
+  "lon": -66.0978063,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 12223087001,
+  "lat": 18.4655495,
+  "lon": -66.1196993,
+  "tags": {
+    "name": "View of San Juan Gate",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 12966169101,
+  "lat": 18.4619736,
+  "lon": -66.1115724,
+  "tags": {
+    "name": "Royal Caribbean SJ Cruise Port",
+    "tourism": "attraction",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13473964683,
+  "lat": 18.4589056,
+  "lon": -66.0750026,
+  "tags": {
+    "name": "Mirador Junto al Mar",
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "way",
+  "id": 59744985,
+  "center": {
+    "lat": 18.4667784,
+    "lon": -66.1059358
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1",
+    "building_1": "government",
+    "height": "29.0",
+    "name": "Capitolio de Puerto Rico",
+    "name:en": "Puerto Rico Capitol",
+    "tourism": "attraction",
+    "wikidata": "Q4212987"
+  }
+},
+{
+  "type": "way",
+  "id": 60472481,
+  "center": {
+    "lat": 18.4500519,
+    "lon": -66.0743916
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1",
+    "fee": "yes",
+    "height": "9",
+    "internet_access": "wlan",
+    "name": "Museo de Arte Contemporáneo de Puerto Rico",
+    "opening_hours": "We-Su 11:00-17:00",
+    "tourism": "museum",
+    "website": "http://mac-pr.org",
+    "wikidata": "Q6033864"
+  }
+},
+{
+  "type": "way",
+  "id": 142863669,
+  "center": {
+    "lat": 18.4673516,
+    "lon": -66.1107281
+  },
+  "tags": {
+    "building": "castle",
+    "castle_type": "fortress",
+    "height": "25.9",
+    "historic": "castle",
+    "name": "Castillo San Cristóbal",
+    "tourism": "attraction",
+    "wheelchair": "limited",
+    "wikidata": "Q3748608",
+    "wikipedia": "es:Castillo San Cristóbal",
+    "wikipedia:en": "Castillo_San_Cristóbal"
+  }
+},
+{
+  "type": "way",
+  "id": 196598864,
+  "center": {
+    "lat": 18.4484410,
+    "lon": -66.0661819
+  },
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:housenumber": "299",
+    "addr:postcode": "00909",
+    "addr:state": "PR",
+    "addr:street": "Avenida de Diego",
+    "building": "yes",
+    "fee": "yes",
+    "name": "Museo de Arte de Puerto Rico",
+    "opening_hours": "We-Su 10:00-18:00",
+    "phone": "+1-787-977-6277",
+    "start_date": "2000",
+    "tourism": "museum",
+    "website": "http://www.mapr.org/",
+    "wikidata": "Q6940766",
+    "wikipedia": "en:Museum of Art of Puerto Rico"
+  }
+},
+{
+  "type": "way",
+  "id": 269739385,
+  "center": {
+    "lat": 18.4664949,
+    "lon": -66.1203063
+  },
+  "tags": {
+    "addr:street": "Calle San Sebastian",
+    "building": "yes",
+    "building:levels": "1",
+    "name": "Museo Casa Blanca",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 270107194,
+  "center": {
+    "lat": 18.4653982,
+    "lon": -66.1191797
+  },
+  "tags": {
+    "addr:housenumber": "51",
+    "addr:street": "Caleta de San Juan",
+    "building": "yes",
+    "building:levels": "2",
+    "name": "Casa Museo Felisa Rincón de Gautier",
+    "opening_hours": "Tu-Fr 09:00-16:00; Sa 10:00-15:00",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 270161725,
+  "center": {
+    "lat": 18.4673398,
+    "lon": -66.1180017
+  },
+  "tags": {
+    "addr:housenumber": "101",
+    "addr:street": "Calle San Sebastian",
+    "building": "yes",
+    "building:levels": "2",
+    "name": "Casa de los Contrafuertes",
+    "tourism": "museum",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "way",
+  "id": 292445370,
+  "center": {
+    "lat": 18.4662489,
+    "lon": -66.1016598
+  },
+  "tags": {
+    "building": "yes",
+    "height": "8.1",
+    "name": "Museo Militar",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 295558843,
+  "center": {
+    "lat": 18.4544006,
+    "lon": -66.0806870
+  },
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:housenumber": "900",
+    "addr:postcode": "00908",
+    "addr:state": "PR",
+    "addr:street": "Avenida Juan Ponce de León",
+    "building": "yes",
+    "building:levels": "2",
+    "height": "6.3",
+    "historic": "building",
+    "name": "Casa Aboy",
+    "opening_hours": "Mo-We 07:30-21:00; Sa 15:00-16:30; Su 10:00-11:30",
+    "tourism": "attraction",
+    "wikidata": "Q7315419"
+  }
+},
+{
+  "type": "way",
+  "id": 362870229,
+  "center": {
+    "lat": 18.4478753,
+    "lon": -66.0809493
+  },
+  "tags": {
+    "abandoned": "yes",
+    "building": "yes",
+    "building:levels": "2",
+    "height": "9.4",
+    "name": "Museo de la Memoria",
+    "source": "CRIM: https://data.pr.gov/en/Permisos-y-Ambiente/Prueba-Data-CRIM/beqv-8tcb",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 535694911,
+  "center": {
+    "lat": 18.4420054,
+    "lon": -66.1168828
+  },
+  "tags": {
+    "addr:city": "Cataño",
+    "addr:housenumber": "116",
+    "addr:postcode": "00962",
+    "addr:state": "PR",
+    "addr:street": "Avenida José Celso Barbosa",
+    "building": "yes",
+    "name": "Museo de Historia del Arte",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 561590374,
+  "center": {
+    "lat": 18.4684023,
+    "lon": -66.1104343
+  },
+  "tags": {
+    "building": "yes",
+    "castle_type": "fortress",
+    "historic": "castle",
+    "name": "La Garita del Diablo",
+    "tourism": "attraction",
+    "wikidata": "Q3748608",
+    "wikipedia": "es:Castillo San Cristóbal",
+    "wikipedia:en": "Castillo San Cristóbal#La Garita del Diablo"
+  }
+},
+{
+  "type": "way",
+  "id": 561634537,
+  "center": {
+    "lat": 18.4708386,
+    "lon": -66.1240617
+  },
+  "tags": {
+    "alt_name": "Fuerte San Felipe del Morro",
+    "alt_name:es": "Fuerte San Felipe del Morro",
+    "building": "yes",
+    "building:levels": "2",
+    "castle_type": "fortress",
+    "historic": "castle",
+    "name": "Castillo San Felipe del Morro",
+    "name:es": "Castillo San Felipe del Morro",
+    "short_name": "El Morro",
+    "tourism": "attraction",
+    "wheelchair": "limited",
+    "wikidata": "Q550502",
+    "wikipedia": "es:Castillo San Felipe del Morro"
+  }
+}
+
+  ]
+}
