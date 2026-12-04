@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { readCoopsBundle } from "@/lib/compound-flood";
 import { DEMO_VESSEL_PRESET_ID, demoVesselFromPreset, validateDemoVessel } from "@/lib/demo-vessel";
@@ -11,6 +11,7 @@ import {
   underKeelClearance,
 } from "@/lib/tide-window";
 import { CAPTAIN_STRINGS } from "../../i18n/ops/captain";
+import NotForNavigationBanner from "../NotForNavigationBanner";
 
 function formatMeters(value, lang) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
@@ -110,17 +111,7 @@ export default function CaptainView({ place, lang = "en" }) {
       data-testid="captain-view"
       data-vessel={DEMO_VESSEL_PRESET_ID}
     >
-      <div
-        role="note"
-        data-testid="captain-not-for-nav"
-        className="flex items-start gap-2 rounded-md border border-amberx/40 bg-amberx/10 px-3 py-2 text-amberx"
-      >
-        <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
-        <div>
-          <p className="font-medium">{s.notForNavigation}</p>
-          <p className="text-m-fg2 mt-1">{s.notForNavigationBody}</p>
-        </div>
-      </div>
+      <NotForNavigationBanner lang={lang} detail={s.notForNavigationBody} />
       <fieldset className="space-y-2 border border-m-line rounded-md p-3">
         <legend className="px-1 text-sm font-medium" data-testid="captain-demo-label">
           {edited ? s.editedUserInput : s.demoUserInput}

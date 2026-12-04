@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fieldkitRelayPath } from "@/lib/ai-brief-ledger";
 import {
@@ -17,6 +17,7 @@ import {
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { mapObservation, waterBbox } from "@/lib/usgs-water";
 import { M1_STRINGS } from "../../i18n/landfall/m1";
+import NotForNavigationBanner from "../NotForNavigationBanner";
 
 function formatValue(value, lang) {
   if (typeof value === "number" && Number.isFinite(value)) {
@@ -257,14 +258,7 @@ export default function CompoundFlood({
 
   return (
     <section className="pt-2 space-y-3 text-xs" data-testid="place-section-m1" aria-live="polite">
-      <div
-        role="note"
-        data-testid="m1-not-for-nav"
-        className="flex items-start gap-2 rounded-md border border-amberx/40 bg-amberx/10 px-2 py-2 text-amberx"
-      >
-        <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="font-medium">{s.notForNavigation}</p>
-      </div>
+      <NotForNavigationBanner lang={lang} testId="m1-not-for-nav" emphasis />
       <p className="text-m-fg2">{s.formula}</p>
       <p className="text-m-fg2">{s.threshold}</p>
       <p className="text-m-fg2">{s.etopo}</p>

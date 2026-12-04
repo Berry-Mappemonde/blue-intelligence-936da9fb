@@ -28,7 +28,7 @@ describe("Captain view", () => {
       ),
     );
     render(<CaptainView place={place} lang="en" />);
-    expect((await screen.findByTestId("captain-not-for-nav")).textContent).toContain(
+    expect((await screen.findByTestId("ops-not-for-navigation")).textContent).toContain(
       "Not for navigation",
     );
     expect(screen.getByTestId("captain-demo-label").textContent).toBe(
@@ -42,7 +42,7 @@ describe("Captain view", () => {
     );
     cleanup();
     render(<CaptainView place={place} lang="fr" />);
-    expect((await screen.findByTestId("captain-not-for-nav")).textContent).toContain(
+    expect((await screen.findByTestId("ops-not-for-navigation")).textContent).toContain(
       "Ne pas utiliser pour la navigation",
     );
     expect(screen.getByTestId("captain-demo-label").textContent).toBe(

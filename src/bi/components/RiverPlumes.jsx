@@ -6,6 +6,7 @@ import { waterBbox } from "@/lib/usgs-water";
 import { plumeWaterSeries } from "@/lib/plume-response";
 import { buildPlumeMatlabScript, plumeCsv } from "@/lib/plume-export";
 import { plumeStrings } from "../i18n/landfall/plumes";
+import NotForNavigationBanner from "./NotForNavigationBanner";
 import { ERR, useRelay } from "./SeismicGeodesy";
 import { startPlumeAnalysis } from "../lib/plumeAnalysis";
 
@@ -111,7 +112,7 @@ export default function RiverPlumes({ place, preset, lang }) {
   const exportHeader = { placeName: place.name, lat: place.lat, lon: place.lon, generatedAt: new Date().toISOString() };
 
   return <section className="pt-2 space-y-3 text-xs" data-testid="place-section-plumes" aria-live="polite">
-    <p className="text-amberx" data-testid="plume-not-for-navigation">{s.notForNavigation}</p>
+    <NotForNavigationBanner lang={lang} testId="plume-not-for-navigation" />
     <p className="text-m-fg2">{s.limits}</p>
     <p className="text-m-fg2">{s.habRule}</p>
     <p data-testid="hab-indicator" data-state={analysis?.hab?.state ?? "not_assessed"} className="font-medium">{hab}</p>

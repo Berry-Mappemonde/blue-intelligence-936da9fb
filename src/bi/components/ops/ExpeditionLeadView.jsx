@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { expeditionCopy } from "../../i18n/ops/expedition";
-import NavigationBanner from "./NavigationBanner";
+import NotForNavigationBanner from "../NotForNavigationBanner";
 import { DEMO_VESSEL_LABEL, LEOPARD_46_DEMO_PRESET } from "@/lib/demo-vessel";
 import { fieldkitRelayPath } from "@/lib/ai-brief-ledger";
 import { harbourRows, runSaltIntrusionCompute } from "@/lib/salt-intrusion";
@@ -81,7 +81,7 @@ export default function ExpeditionLeadView({ lang, place, preset, stormSurge, m8
   const vesselLabel = lang === "fr" ? vesselPreset.labelFr ?? DEMO_VESSEL_LABEL.fr : vesselPreset.labelEn ?? DEMO_VESSEL_LABEL.en;
 
   return <div className="space-y-4 text-xs" data-testid="expedition-lead">
-    <NavigationBanner lang={lang} />
+    <NotForNavigationBanner lang={lang} emphasis />
     <header className="space-y-1">
       <h3 className="text-sm font-medium">{copy.title}</h3>
       <p className="text-m-fg2">{copy.intro}</p>

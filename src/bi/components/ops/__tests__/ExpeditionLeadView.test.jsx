@@ -44,7 +44,7 @@ afterEach(() => {
 describe("Expedition lead", () => {
   it("lists harbours inside the user radius and labels the watermaker comparison", () => {
     const view = render(<ExpeditionLeadView lang="en" place={place} preset="pr-usvi" sources={sources} />);
-    expect(view.getByTestId("ops-nav-banner").textContent).toBe("Not for navigation");
+    expect(view.getByTestId("ops-not-for-navigation").textContent).toBe("Not for navigation");
     expect(view.getByTestId("haven-port-near-port").textContent).toContain("Near port");
     expect(view.queryByTestId("haven-marina-far-marina")).toBeNull();
     expect(view.getByTestId("demo-vessel-label").textContent).toBe(DEMO_VESSEL_LABEL.en);
@@ -55,7 +55,7 @@ describe("Expedition lead", () => {
     expect(view.container.textContent).not.toMatch(/under-keel|ETOPO|1\.35/i);
     view.unmount();
     const french = render(<ExpeditionLeadView lang="fr" place={place} preset="pr-usvi" sources={{ ...sources, salt: null, fieldkit: null, fieldkitCovered: false }} />);
-    expect(french.getByTestId("ops-nav-banner").textContent).toBe("Ne pas utiliser pour la navigation");
+    expect(french.getByTestId("ops-not-for-navigation").textContent).toBe("Ne pas utiliser pour la navigation");
     expect(french.getByTestId("demo-vessel-label").textContent).toBe(DEMO_VESSEL_LABEL.fr);
     expect(french.getByTestId("watermaker-audit").textContent).toContain("Pas de conductivité spécifique");
     expect(french.getByTestId("fieldkit-audit").textContent).toContain("hors de la couverture FloodNet");
@@ -75,11 +75,10 @@ describe("Expedition lead", () => {
     fireEvent.click(view.getByTestId("accordion-salt").querySelector("button"));
     await waitFor(() => expect(calls.some((url) => url.includes("/api/salt-intrusion"))).toBe(true));
     fireEvent.click(view.getByTestId("place-view-expedition"));
-    await waitFor(() => expect(view.getByTestId("ops-nav-banner").textContent).toBe("Not for navigation"));
+    await waitFor(() => expect(view.getByTestId("ops-not-for-navigation").textContent).toBe("Not for navigation"));
     expect(view.getByTestId("module-m2-pending").textContent).toBe("Not available yet");
     expect(view.getByTestId("module-m8-pending").textContent).toBe("Not available yet");
     fireEvent.click(view.getByTestId("place-view-captain"));
-    // Captain view v1 (from main) renders its own not-for-navigation banner.
-    expect((await view.findByTestId("captain-not-for-nav")).textContent).toContain("Not for navigation");
+    expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain("Not for navigation");
   });
 });

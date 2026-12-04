@@ -148,11 +148,12 @@ describe("Place card SAL accordion", () => {
     expect(view.getByTestId("accordion-sal-dust").textContent).toContain("Saharan dust (SAL)");
     expect(view.queryByTestId("place-section-sal-dust")).toBeNull();
     fireEvent.click(view.getByTestId("place-view-captain"));
-    // Captain view v1 (from main) renders its own banner.
-    expect((await view.findByTestId("captain-not-for-nav")).textContent).toContain("Not for navigation");
+    // Captain and expedition share NotForNavigationBanner (ops-not-for-navigation).
+    expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain("Not for navigation");
     fireEvent.click(view.getByTestId("place-view-expedition"));
-    // Expedition now renders ExpeditionLeadView (LL-M7), which carries its own banner.
-    expect((await view.findByTestId("ops-nav-banner")).textContent).toBe("Not for navigation");
+    await view.findByTestId("expedition-lead");
+    expect(view.getAllByTestId("ops-not-for-navigation")).toHaveLength(1);
+    expect(view.getByTestId("ops-not-for-navigation").textContent).toBe("Not for navigation");
     fireEvent.click(view.getByTestId("place-view-science"));
     fireEvent.click(view.getByTestId("accordion-sal-dust").querySelector("button"));
     await waitFor(() => expect(view.getByTestId("sal-dust-value").textContent).toBe("0"));
@@ -175,8 +176,7 @@ describe("Place card SAL accordion", () => {
       <PlaceCard place={place} preset="pr-usvi" lang="fr" t={makeT("fr")} onClose={() => undefined} month={12} onMonth={() => undefined} />,
     );
     fireEvent.click(view.getByTestId("place-view-captain"));
-    // Captain view v1 (from main) renders its own banner.
-    expect((await view.findByTestId("captain-not-for-nav")).textContent).toContain("Ne pas utiliser pour la navigation");
+    expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain("Ne pas utiliser pour la navigation");
     expect(view.queryByTestId("accordion-sal-dust")).toBeNull();
   });
 });
