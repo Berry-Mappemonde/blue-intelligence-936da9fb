@@ -134,3 +134,15 @@ export function normalizeRelayRequest(request: Request) {
   return { path, params, requested, sampled, depth, climatology: path.startsWith("/api/climatology/"),
     key: `${RELAY_VERSION}:${path}?${params.toString()}` };
 }
+
+/**
+ * Fixed NOAA hosts for the M3 Coral Reef Watch relay.
+ * This list does not widen `published` paths or the FieldKit / USGS / GNSS station guards.
+ * `/api/crw` stays off the Blue Intelligence upstream proxy; only the CRW relay may call these hosts.
+ */
+export const CRW_UPSTREAM_HOSTS = ["coralreefwatch.noaa.gov", "coastwatch.noaa.gov"] as const;
+
+export function isCrwUpstreamHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, "");
+  return (CRW_UPSTREAM_HOSTS as readonly string[]).includes(host);
+}
