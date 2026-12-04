@@ -49,6 +49,9 @@ describe("landfall-ledger", () => {
 
 describe("demo-vessel preset", () => {
   it("labels Leopard 46 as explicit user-input demo", () => {
+    expect(DEMO_VESSEL_LABEL.en).toBe("Demo user input — Leopard 46");
+    expect(DEMO_VESSEL_LABEL.fr).toBe("Entrée utilisateur de démo — Leopard 46");
+    expect(LEOPARD_46_DEMO_PRESET.kind).toBe("user_input");
     expect(LEOPARD_46_DEMO_PRESET.draftM).toBe(1.35);
     expect(LEOPARD_46_DEMO_PRESET.safetyMarginM).toBe(0.6);
     expect(LEOPARD_46_DEMO_PRESET.labelEn).toBe(DEMO_VESSEL_LABEL.en);
