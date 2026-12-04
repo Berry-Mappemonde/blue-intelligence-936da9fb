@@ -91,14 +91,22 @@ export default function Header({
           {/* "Runs ›" — selector for the run shown on the map (per mode).
               Hidden in Science mode: the harvest writes the live map
               directly (no per-run geojson). */}
-          {mode === "projects" && (
+          {/* Always rendered so the header keeps the same width on every tab;
+              outside Projects it is invisible and inert, so it cannot be
+              focused or clicked. */}
+          <span
+            data-testid="run-selector-slot"
+            className={mode === "projects" ? "contents" : "invisible"}
+            aria-hidden={mode === "projects" ? undefined : true}
+            inert={mode === "projects" ? undefined : true}
+          >
             <RunSelector
               mode={mode}
               mapRun={mapRun}
               t={t}
               onSelect={(run) => { onSelectMapRun(run); setView("map"); }}
             />
-          )}
+          </span>
         </div>
         <a
           href={HELLOASSO_MEMBERSHIP_URL}
