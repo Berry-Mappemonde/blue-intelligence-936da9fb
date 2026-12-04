@@ -3,7 +3,7 @@
 // F = Z_quay - (HAT + eta_T + dSLR(t) - v_up*dt)
 //
 // Z_quay is an explicit user input with a mandatory datum. It is never copied
-// from a measurement or from the Leopard 46 demo preset.
+// from a measurement or from the Leopard 46 demo vessel.
 // HAT is Highest Astronomical Tide on the station datum (STND).
 // eta_T is a tide-free anomaly from an M2/M1 ledger fact when one is present.
 // dSLR(t) is the committed AR6 median (or percentile) at year t. Missing years
@@ -601,7 +601,7 @@ function numberCopy(reason: string | null): { en: string; fr: string } {
     };
   }
   return {
-    en: "Explicit user input. Not copied from a measurement or from the Leopard 46 demo preset.",
+    en: "Explicit user input. Not copied from a measurement or from the Leopard 46 demo vessel.",
     fr: "Entrée utilisateur explicite. Ni copiée d’une mesure, ni reprise du préréglage démo Leopard 46.",
   };
 }

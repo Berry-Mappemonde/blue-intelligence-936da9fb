@@ -1,3 +1,4 @@
+import { DEMO_VESSEL_LABEL } from "@/lib/demo-vessel";
 /** EN/FR copy for the standalone captain v2 panels. */
 const reasons = {
   en: {
@@ -91,7 +92,7 @@ const reasons = {
 export const captainV2Strings = {
   en: {
     notForNavigation: "Not for navigation",
-    demoUserInput: "demo user input",
+    demoUserInput: DEMO_VESSEL_LABEL.en,
     noObservation: "No observation was provided to this panel.",
     noValue: "No value",
     swellTitle: "Swell",
@@ -139,7 +140,7 @@ export const captainV2Strings = {
   },
   fr: {
     notForNavigation: "Ne pas utiliser pour la navigation",
-    demoUserInput: "entrée utilisateur de démonstration",
+    demoUserInput: DEMO_VESSEL_LABEL.fr,
     noObservation: "Aucune observation n’a été fournie à ce panneau.",
     noValue: "Aucune valeur",
     swellTitle: "Houle",

@@ -64,7 +64,7 @@ export const OPS_VIEWS: readonly OpsViewDef[] = [
     labelFr: "Carnet d’Étape",
     shellTitleEn: "Story mode",
     shellTitleFr: "Carnet d’Étape",
-    shellBodyEn: "Wave 4 will weave sourced facts into a narrative logbook. User-input demo presets are labelled explicitly when used.",
+    shellBodyEn: "Wave 4 will weave sourced facts into a narrative logbook. User inputs from the Leopard 46 demo are labelled explicitly when used.",
     shellBodyFr: "La Vague 4 tissera les faits sourcés en carnet narratif. Les exemples démo saisis par l’utilisateur sont étiquetés explicitement lorsqu’ils sont utilisés.",
   },
 ] as const;

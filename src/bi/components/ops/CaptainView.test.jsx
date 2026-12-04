@@ -98,7 +98,7 @@ describe("Captain view", () => {
       }),
     );
     render(<CaptainView place={{ lat: 40.544, lon: -74.133, name: "New York" }} preset="nyc" lang="en" />);
-    expect(screen.getByTestId("captain-not-for-nav").textContent).toContain("Not for navigation");
+    expect(screen.getByTestId("ops-not-for-navigation").textContent).toContain("Not for navigation");
     expect(screen.getByTestId("captain-demo-label").textContent).toContain("Demo user input — Leopard 46");
     const wave = await screen.findByTestId("swell-wave-height");
     expect(wave.getAttribute("data-tag")).toBe("absent");
@@ -126,7 +126,7 @@ describe("Captain view", () => {
     expect(screen.getByTestId("anchor-radius").textContent).not.toContain("1.35");
     cleanup();
     render(<CaptainView place={{ lat: 40.544, lon: -74.133, name: "New York" }} preset="nyc" lang="fr" />);
-    expect((await screen.findByTestId("captain-not-for-nav")).textContent).toContain(
+    expect((await screen.findByTestId("ops-not-for-navigation")).textContent).toContain(
       "Ne pas utiliser pour la navigation",
     );
     expect(screen.getByTestId("captain-demo-label").textContent).toContain(

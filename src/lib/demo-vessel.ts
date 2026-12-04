@@ -24,8 +24,8 @@ export interface DemoVesselPreset {
 export const LEOPARD_46_DEMO_PRESET: DemoVesselPreset = {
   id: DEMO_VESSEL_PRESET_ID,
   vesselName: "Leopard 46",
-  vesselTypeEn: "Catamaran (demo preset)",
-  vesselTypeFr: "Catamaran (exemple démo)",
+  vesselTypeEn: "Catamaran",
+  vesselTypeFr: "Catamaran",
   draftM: 1.35,
   safetyMarginM: 0.6,
   chartSoundingM: 2.5,
