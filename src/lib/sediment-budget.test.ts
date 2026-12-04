@@ -122,6 +122,9 @@ describe("recorded sediment fixtures", () => {
     expect(report.latest?.waveHeightM.value).toBeNull();
     expect(report.latest?.windSpeedMps.value).toBe(10);
     expect(report.swell?.heightM.value).toBeNull();
+    expect(report.swell?.heightM.reason).toBe("ndbc-missing");
+    expect(report.swell?.significantHeightM.value).toBe(1.3);
+    expect(report.swell?.significantHeightM.reason).toBeNull();
     expect(report.swell?.steepness.reason).toBe("non-numeric");
     expect(report.swell?.steepness.raw).toBe("VERY_STEEP");
     const spec = parseNdccLatest(read("ndbc-41053-spec.txt"));
@@ -173,6 +176,8 @@ describe("recorded sediment fixtures", () => {
     expect(bronx?.fluxTPerDay).toBeNull();
     expect(bronx?.fluxReason).toBe("ssc-not-in-realtime");
     expect(bronx?.sscMgPerL).toBeNull();
+    expect(bronx?.turbidityReason).toBeNull();
+    expect(bronx?.dischargeReason).toBeNull();
     const ambiguous = gauges.find((gauge) => gauge.siteId === "USGS-01389005");
     expect(ambiguous?.proxy).toBeNull();
     expect(ambiguous?.proxyReason).toBe("ambiguous-turbidity");
@@ -186,6 +191,8 @@ describe("recorded sediment fixtures", () => {
     expect(channel?.turbidityValue).toBe(3.4);
     expect(channel?.turbidity.some((row) => row.value === 4)).toBe(true);
     expect(channel?.proxyReason).toBe("discharge-not-measured");
+    expect(channel?.dischargeReason).toBe("discharge-not-measured");
+    expect(channel?.turbidityReason).toBeNull();
     const catalog = json("usgs-ny-63680-sitefile.json") as { count: number; sites: { id: string }[] };
     expect(catalog.count).toBe(138);
     const catalogIds = new Set(catalog.sites.map((site) => site.id));

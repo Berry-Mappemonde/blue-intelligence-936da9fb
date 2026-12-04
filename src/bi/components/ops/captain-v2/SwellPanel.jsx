@@ -9,15 +9,15 @@ function formatQuantity(lang, value) {
 function Quantity({ lang, copy, value, reason, testId, unit }) {
   const shown = formatQuantity(lang, value);
   const label = reason ? (copy.reasons[reason] ?? reason) : copy.noValue;
-  return <span data-testid={testId}>{shown == null ? `${copy.noValue} · ${label}` : `${shown}${unit ? ` ${unit}` : ""}`}</span>;
+  return <span data-testid={testId} data-tag={shown == null ? "absent" : "value"}>{shown == null ? `${copy.noValue} · ${label}` : `${shown}${unit ? ` ${unit}` : ""}`}</span>;
 }
 
-export function SwellPanel({ lang = "en", snapshot = null }) {
+export function SwellPanel({ lang = "en", snapshot = null, embedded = false }) {
   const copy = captainCopy(lang);
   return (
     <section className="space-y-2 text-xs text-m-fg" data-testid="captain-swell">
       <h3 className="text-sm font-medium">{copy.swellTitle}</h3>
-      <NotForNavigation lang={lang} />
+      {embedded ? null : <NotForNavigation lang={lang} />}
       {!snapshot && <p>{copy.noObservation}</p>}
       {snapshot && (
         <>

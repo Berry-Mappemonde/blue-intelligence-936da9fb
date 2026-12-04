@@ -146,6 +146,8 @@ export interface NdccReport {
     directionDeg: Measured;
     windWaveHeightM: Measured;
     steepness: Measured;
+    /** Significant wave height column (WVHT) from the spectrum file. Not the SwH swell height. */
+    significantHeightM: Measured;
   } | null;
   swellReason: string | null;
   adcp: {
@@ -216,6 +218,7 @@ export function readNdccFiles(files: {
         directionDeg: directionUnit === "degT" || directionUnit === "deg" ? direction : direction.value == null ? direction : { value: null, reason: "direction-unit-unsupported", raw: direction.raw },
         windWaveHeightM: speedInUnit(ndccCell(table, "WWH"), ndccUnit(table, "WWH"), "m"),
         steepness: ndccCell(table, "STEEPNESS"),
+        significantHeightM: speedInUnit(ndccCell(table, "WVHT"), ndccUnit(table, "WVHT"), "m"),
       };
     }
   }
@@ -508,7 +511,9 @@ export interface GaugePair {
   fluxReason: string | null;
   sscMgPerL: number | null;
   dischargeM3s: number | null;
+  dischargeReason: string | null;
   turbidityValue: number | null;
+  turbidityReason: string | null;
 }
 
 function viewSeries(obs: UsgsObs, converted: { value: number | null; unit: string | null } | null): GaugeSeriesView {
@@ -602,7 +607,9 @@ function pairSite(siteId: string, rows: UsgsObs[], name: LocationName | null, pl
     fluxReason,
     sscMgPerL,
     dischargeM3s: dischargeReason ? null : dischargeM3s,
+    dischargeReason,
     turbidityValue,
+    turbidityReason,
   };
 }
 
