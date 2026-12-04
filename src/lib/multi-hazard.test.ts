@@ -485,7 +485,7 @@ describe("M6 registration", () => {
   it("adds the science module and the Land Safety Watch view without a new relay", () => {
     const ids = orderedScienceModules().map((item) => item.id);
     expect(ids.indexOf("m6")).toBeGreaterThan(ids.indexOf("storm-surge"));
-    expect(ids.indexOf("m6")).toBeLessThan(ids.indexOf("floods"));
+    expect(ids.indexOf("m6")).toBeLessThan(ids.indexOf("datasets"));
     expect(scienceModuleById("m6")?.defaultOpen).toBe(false);
     expect(scienceModuleById("m6")?.titleFr).toBe("Synthèse multi-aléas");
     expect(opsViewById("land-watch")?.labelEn).toBe("Land Safety Watch");
