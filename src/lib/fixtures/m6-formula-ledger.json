@@ -1,0 +1,276 @@
+{
+  "note": "Formula inputs for M6. These numbers are not a live capture and must not be read as observations from NOAA or any other agency.",
+  "asOfUtc": "2026-12-04T00:00:00.000Z",
+  "facts": [
+    {
+      "moduleId": "storm-surge",
+      "factId": "m2:0",
+      "labelEn": "Computed screening level",
+      "labelFr": "Niveau de criblage calculé",
+      "value": 9,
+      "unit": "m",
+      "kind": "computed",
+      "source": {
+        "id": "formula-computed",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-03T00:00:00.000Z"
+    },
+    {
+      "moduleId": "storm-surge",
+      "factId": "m2:1",
+      "labelEn": "Sentinel fill",
+      "labelFr": "Sentinelle",
+      "value": -999,
+      "unit": "m",
+      "kind": "measured",
+      "source": {
+        "id": "formula-sentinel",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-03T00:00:00.000Z"
+    },
+    {
+      "moduleId": "storm-surge",
+      "factId": "m2:m-a",
+      "labelEn": "Measured level A",
+      "labelFr": "Niveau mesuré A",
+      "value": 0.5,
+      "unit": "m",
+      "kind": "measured",
+      "source": {
+        "id": "formula-measured",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-03T00:00:00.000Z"
+    },
+    {
+      "moduleId": "storm-surge",
+      "factId": "m2:m-b",
+      "labelEn": "Measured level B",
+      "labelFr": "Niveau mesuré B",
+      "value": 1.25,
+      "unit": "m",
+      "kind": "measured",
+      "source": {
+        "id": "formula-other",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-03T00:00:00.000Z"
+    },
+    {
+      "moduleId": "m1",
+      "factId": "m1:station",
+      "labelEn": "Station identifier",
+      "labelFr": "Identifiant de station",
+      "value": "9755371",
+      "unit": null,
+      "kind": "measured",
+      "source": {
+        "id": "formula-station",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-03T00:00:00.000Z"
+    },
+    {
+      "moduleId": "m1",
+      "factId": "m1:level",
+      "labelEn": "Measured level",
+      "labelFr": "Niveau mesuré",
+      "value": 2,
+      "unit": "m",
+      "kind": "measured",
+      "source": {
+        "id": "formula-m1",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-03T00:00:00.000Z"
+    },
+    {
+      "moduleId": "plumes",
+      "factId": "plumes:discharge",
+      "labelEn": "River discharge",
+      "labelFr": "Débit fluvial",
+      "value": 3.5,
+      "unit": "m3/s",
+      "kind": "measured",
+      "source": {
+        "id": "formula-plumes",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "moduleId": "mhw",
+      "factId": "mhw:sst",
+      "labelEn": "Sea surface temperature",
+      "labelFr": "Température de surface",
+      "value": 28.4,
+      "unit": "degC",
+      "kind": "measured",
+      "source": {
+        "id": "formula-mhw",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "moduleId": "salt",
+      "factId": "salt:psu",
+      "labelEn": "Salinity",
+      "labelFr": "Salinité",
+      "value": 12,
+      "unit": "PSU",
+      "kind": "measured",
+      "source": {
+        "id": "formula-salt",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "moduleId": "tsunami",
+      "factId": "tsunami:name",
+      "labelEn": "Event name",
+      "labelFr": "Nom de l’événement",
+      "value": "Mona",
+      "unit": null,
+      "kind": "measured",
+      "source": {
+        "id": "formula-tsunami-name",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": null
+    },
+    {
+      "moduleId": "tsunami",
+      "factId": "tsunami:eta",
+      "labelEn": "Computed amplitude",
+      "labelFr": "Amplitude calculée",
+      "value": 0.2,
+      "unit": "m",
+      "kind": "computed",
+      "source": {
+        "id": "formula-tsunami",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": null
+    },
+    {
+      "moduleId": "m11",
+      "factId": "m11:input",
+      "labelEn": "User input example",
+      "labelFr": "Exemple de saisie",
+      "value": 1.35,
+      "unit": "m",
+      "kind": "user_input",
+      "source": {
+        "id": "formula-user",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-04T00:00:00.000Z"
+    },
+    {
+      "moduleId": "sargassum",
+      "factId": "sargassum:empty",
+      "labelEn": "Empty token",
+      "labelFr": "Jeton vide",
+      "value": "",
+      "unit": null,
+      "kind": "measured",
+      "source": {
+        "id": "formula-sargassum",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": null
+    },
+    {
+      "moduleId": "sargassum",
+      "factId": "sargassum:fill",
+      "labelEn": "Fill token",
+      "labelFr": "Jeton de remplissage",
+      "value": -999,
+      "unit": "1",
+      "kind": "measured",
+      "source": {
+        "id": "formula-sargassum",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": null
+    },
+    {
+      "moduleId": "sargassum",
+      "factId": "sargassum:mm",
+      "labelEn": "MM token",
+      "labelFr": "Jeton MM",
+      "value": " MM ",
+      "unit": null,
+      "kind": "measured",
+      "source": {
+        "id": "formula-sargassum",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": null
+    },
+    {
+      "moduleId": "sargassum",
+      "factId": "sargassum:nan",
+      "labelEn": "NaN token",
+      "labelFr": "Jeton NaN",
+      "value": "NaN",
+      "unit": null,
+      "kind": "measured",
+      "source": {
+        "id": "formula-sargassum",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": null
+    },
+    {
+      "moduleId": "papers",
+      "factId": "papers:count",
+      "labelEn": "Paper count",
+      "labelFr": "Nombre d’articles",
+      "value": 99,
+      "unit": null,
+      "kind": "measured",
+      "source": {
+        "id": "formula-papers",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-03T00:00:00.000Z"
+    },
+    {
+      "moduleId": "m6",
+      "factId": "m6:loop",
+      "labelEn": "Synthesis loop",
+      "labelFr": "Boucle de synthèse",
+      "value": 100,
+      "unit": "1",
+      "kind": "computed",
+      "source": {
+        "id": "formula-loop",
+        "labelEn": "Formula fixture (not a live capture)",
+        "labelFr": "Jeu de formule (pas une capture en direct)"
+      },
+      "timestampUtc": "2026-12-03T00:00:00.000Z"
+    }
+  ]
+}
