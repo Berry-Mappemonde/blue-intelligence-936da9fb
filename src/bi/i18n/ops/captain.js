@@ -5,7 +5,7 @@ export const CAPTAIN_STRINGS = {
     notForNavigationBody:
       "This tide window is a screening aid. It is not a chart, not a forecast product, and it must not be used for navigation.",
     demoUserInput: "Demo user input — Leopard 46",
-    editedUserInput: "Edited demo user input",
+    editedUserInput: "Edited user input (from the Leopard 46 demo)",
     loading: "Loading the tide window…",
     retry: "Retry",
     unavailable: "The CO-OPS tide window is unavailable.",
@@ -32,6 +32,7 @@ export const CAPTAIN_STRINGS = {
     derivedTag: "Derived",
     absentTag: "Absent",
     meters: "m",
+    v2Loading: "Loading swell, flush and anchor readings…",
   },
   fr: {
     notForNavigation: "Ne pas utiliser pour la navigation",
@@ -65,5 +66,6 @@ export const CAPTAIN_STRINGS = {
     derivedTag: "Dérivé",
     absentTag: "Absent",
     meters: "m",
+    v2Loading: "Chargement des lectures de houle, de chasse et d’évitage…",
   },
 };

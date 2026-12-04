@@ -18,7 +18,6 @@ const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 const SedimentBudget = lazy(() => import("./SedimentBudget"));
 import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
-import { salDustCopy } from "../i18n/landfall/sal-dust";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
 import StoryModeView from "./ops/StoryModeView";
 
@@ -35,10 +34,14 @@ import { plumeStrings } from "../i18n/landfall/plumes";
 const RiverPlumes = lazy(() => import("./RiverPlumes"));
 
 const StormSurge = lazy(() => import("./landfall/StormSurge"));
+const FairBundle = lazy(() => import("./landfall/FairBundle"));
 const SalDust = lazy(() => import("./SalDust"));
 const CompoundFlood = lazy(() => import("./landfall/CompoundFlood"));
 const CaptainView = lazy(() => import("./ops/CaptainView"));
 const PortResilience = lazy(() => import("./landfall/PortResilience"));
+const MultiHazard = lazy(() => import("./landfall/MultiHazard"));
+const LandSafetyWatch = lazy(() => import("./ops/LandSafetyWatch"));
+const PortCallView = lazy(() => import("./ops/PortCallView.jsx"));
 
 export const PLACE_STRINGS = {
   en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", exports: "Exports & brief" },
@@ -89,12 +92,9 @@ export function OpsViewShell({ viewId, lang }) {
   const def = OPS_VIEWS.find((v) => v.id === viewId) ?? OPS_VIEWS[0];
   const copy = sargassumCopy(lang);
   const operational = viewId === "captain" || viewId === "expedition";
-  const navigationBanner = viewId === "captain" || viewId === "expedition";
   return <div className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2" data-testid={`ops-view-${viewId}`}>
-    {(viewId === "captain" || viewId === "expedition") && <NotForNavigationBanner lang={lang} />}
-    {navigationBanner && <p role="note" data-testid={`not-for-navigation-${viewId}`} className="text-xs font-medium text-amberx">{salDustCopy(lang).notForNavigation}</p>}
+    {operational && <NotForNavigationBanner lang={lang} emphasis />}
     <h3 className="text-sm font-medium">{lang === "fr" ? def.shellTitleFr : def.shellTitleEn}</h3>
-    {operational && <p role="note" data-testid={`ops-nav-banner-${viewId}`} className="text-xs font-medium text-amberx">{copy.notForNavigation}</p>}
     {operational && <p data-testid={`ops-demo-vessel-${viewId}`} className="text-xs text-m-fg2">{copy.vesselPresetCaption} {lang === "fr" ? DEMO_VESSEL_LABEL.fr : DEMO_VESSEL_LABEL.en}</p>}
     <p className="text-xs text-m-fg2 leading-5">{lang === "fr" ? def.shellBodyFr : def.shellBodyEn}</p>
   </div>;
@@ -304,6 +304,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
             <PortResilience place={place} preset={preset} lang={lang} />
           </Suspense>
         </AccordionSection>
+        <AccordionSection
+          id="science-m6"
+          title={scienceModules.find((m) => m.id === "m6")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("m6")}
+          sourceBadge="Landfall Ledger"
+          testId="accordion-m6"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <MultiHazard lang={lang} />
+          </Suspense>
+        </AccordionSection>
         <AccordionSection id="science-floods" title={s.floods} lang={lang} defaultOpen sourceBadge="FloodNet" testId="accordion-floods">
           <FloodNet place={place} preset={preset} lang={lang} title={s.floods} inAccordion />
         </AccordionSection>
@@ -325,12 +337,24 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         <AccordionSection id="science-papers" title={s.papers} lang={lang} defaultOpen sourceBadge="SciX" testId="accordion-papers">
           <SciX place={place} preset={preset} lang={lang} title={s.papers} inAccordion />
         </AccordionSection>
+        <AccordionSection
+          id="science-m12"
+          title={scienceModules.find((m) => m.id === "m12")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("m12")}
+          sourceBadge="FAIR"
+          testId="accordion-m12"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <FairBundle place={place} lang={lang} />
+          </Suspense>
+        </AccordionSection>
         <AccordionSection id="science-exports" title={s.exports} lang={lang} testId="accordion-exports">
           <div className="pt-2"><PlaceExports place={place} preset={preset} lang={lang} month={month} /></div>
         </AccordionSection>
-      </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-        <CaptainView place={place} lang={lang} />
-      </Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
+      </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense key="expedition" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <Suspense key="captain" fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+        <CaptainView place={place} preset={preset} lang={lang} />
+      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
     <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>
   </aside>;

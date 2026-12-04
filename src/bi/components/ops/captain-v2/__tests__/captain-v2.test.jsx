@@ -27,7 +27,7 @@ describe("captain v2 panels", () => {
     }} />);
     expect(view.getByTestId("not-for-navigation").textContent).toBe("Not for navigation");
     expect(view.queryByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeNull();
-    expect(view.getByTestId("demo-vessel-label").textContent).toContain("demo user input");
+    expect(view.getByTestId("demo-vessel-label").textContent).toContain("Demo user input — Leopard 46");
     expect(view.getByTestId("demo-vessel-label").textContent).toContain("Leopard 46");
     expect(view.getByTestId("swell-wave-height").textContent).not.toContain("0.8");
     expect(view.getByTestId("swell-wave-height").textContent).toContain("No value");
@@ -112,7 +112,7 @@ describe("captain v2 panels", () => {
     expect(french.getByTestId("not-for-navigation").textContent).toBe("Ne pas utiliser pour la navigation");
     expect(french.getByRole("link", { name: "Données météo par Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
     expect(french.getByTestId("open-meteo-attribution-anchor").textContent).toContain("CC BY 4.0");
-    expect(french.getByTestId("demo-vessel-label").textContent).toContain("entrée utilisateur de démonstration");
+    expect(french.getByTestId("demo-vessel-label").textContent).toContain("Entrée utilisateur de démo — Leopard 46");
     expect(french.getByTestId("demo-vessel-label").textContent).toContain("Leopard 46");
   });
 });

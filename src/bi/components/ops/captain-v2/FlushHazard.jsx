@@ -10,10 +10,10 @@ function formatQuantity(lang, value) {
 function Quantity({ lang, copy, value, reason, testId, unit }) {
   const shown = formatQuantity(lang, value);
   const label = reason ? (copy.reasons[reason] ?? reason) : copy.noValue;
-  return <span data-testid={testId}>{shown == null ? `${copy.noValue} · ${label}` : `${shown}${unit ? ` ${unit}` : ""}`}</span>;
+  return <span data-testid={testId} data-tag={shown == null ? "absent" : "value"}>{shown == null ? `${copy.noValue} · ${label}` : `${shown}${unit ? ` ${unit}` : ""}`}</span>;
 }
 
-export function FlushHazard({ lang = "en", snapshot = null }) {
+export function FlushHazard({ lang = "en", snapshot = null, embedded = false }) {
   const copy = captainCopy(lang);
   const [thresholdText, setThresholdText] = useState("");
   const trimmed = thresholdText.trim();
@@ -27,14 +27,21 @@ export function FlushHazard({ lang = "en", snapshot = null }) {
   return (
     <section className="space-y-2 text-xs text-m-fg" data-testid="captain-flush">
       <h3 className="text-sm font-medium">{copy.flushTitle}</h3>
-      <NotForNavigation lang={lang} />
+      {embedded ? null : <NotForNavigation lang={lang} />}
       <p className="text-m-fg2">{copy.notDebris}</p>
       <p className="text-m-fg2">{copy.notShoreline}</p>
       <p className="text-m-fg2">{copy.noConversion}</p>
       {!snapshot && <p>{copy.noObservation}</p>}
       {snapshot && (
         <>
-          <p>{copy.turbidity}: <Quantity lang={lang} copy={copy} value={snapshot.turbidity} reason={snapshot.turbidityReason} unit={snapshot.turbidityUnit ?? ""} /></p>
+          {snapshot.siteId ? (
+            <p data-testid="flush-gauge">
+              {copy.gauge}: {snapshot.siteName ?? copy.noValue} ({snapshot.siteId})
+              {snapshot.distanceKm != null ? ` · ${copy.distance} ${formatQuantity(lang, snapshot.distanceKm)} km` : ""}
+            </p>
+          ) : null}
+          {snapshot.siteId ? <p className="text-m-fg2">{copy.nearestGaugeNote}</p> : null}
+          <p>{copy.turbidity}: <Quantity lang={lang} copy={copy} testId="flush-turbidity" value={snapshot.turbidity} reason={snapshot.turbidityReason} unit={snapshot.turbidityUnit ?? ""} /></p>
           <p>{copy.discharge}: <Quantity lang={lang} copy={copy} value={snapshot.dischargeM3s} reason={snapshot.dischargeReason} unit="m³/s" /></p>
           <p>{copy.ssc}: <Quantity lang={lang} copy={copy} testId="flush-ssc" value={snapshot.sscMgPerL} reason={snapshot.sscReason ?? "ssc-not-in-realtime"} unit="mg/L" /></p>
           <p>{copy.proxy}: <Quantity lang={lang} copy={copy} testId="flush-proxy" value={snapshot.proxy} reason={snapshot.proxyReason} /></p>

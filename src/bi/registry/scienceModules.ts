@@ -15,10 +15,12 @@ export type ScienceModuleId =
   | "sargassum"
   | "sal-dust"
   | "m11"
+  | "m6"
   | "floods"
   | "plumes"
   | "datasets"
   | "papers"
+  | "m12"
   | "mhw"
   | "exports";
 
@@ -47,10 +49,12 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "sargassum", titleEn: "Sargassum drift", titleFr: "Dérive des sargasses", testId: "place-section-sargassum", order: 67, defaultOpen: false },
   { id: "sal-dust", titleEn: "Saharan dust (SAL)", titleFr: "Poussière saharienne (SAL)", testId: "place-section-sal-dust", order: 68, defaultOpen: false },
   { id: "m11", titleEn: "Port resilience", titleFr: "Résilience portuaire", testId: "place-section-m11", order: 69, defaultOpen: false },
+  { id: "m6", titleEn: "Multi-hazard synthesis", titleFr: "Synthèse multi-aléas", testId: "place-section-m6", order: 71, defaultOpen: false },
   { id: "floods", titleEn: "Floods (FloodNet)", titleFr: "Inondations (FloodNet)", testId: "place-section-floods", order: 70, defaultOpen: true },
   { id: "plumes", titleEn: "River plumes, turbidity and HAB conditions", titleFr: "Panaches fluviaux, turbidité et conditions d’HAB", testId: "place-section-plumes", order: 75, defaultOpen: false },
   { id: "datasets", titleEn: "Datasets", titleFr: "Jeux de données", testId: "place-section-datasets", order: 80, defaultOpen: true },
   { id: "papers", titleEn: "Papers", titleFr: "Publications", testId: "place-section-papers", order: 90, defaultOpen: true },
+  { id: "m12", titleEn: "FAIR data paper bundle", titleFr: "Paquet FAIR (article de données)", testId: "place-section-m12", order: 95, defaultOpen: false },
   { id: "exports", titleEn: "Exports & brief", titleFr: "Exports et résumé", order: 100, defaultOpen: false },
 ] as const;
 

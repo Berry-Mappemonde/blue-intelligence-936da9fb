@@ -1,0 +1,40 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.7 375dc00a",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-04T03:12:30Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 4124264489,
+  "lat": 18.4710287,
+  "lon": -66.1236073,
+  "tags": {
+    "alt_name": "Faro de San Juan",
+    "alt_name:es": "Faro de San Juan",
+    "historic": "yes",
+    "man_made": "lighthouse",
+    "name": "Faro Castillo del Morro",
+    "name:en": "Castillo del Morro Lighthouse",
+    "name:es": "Faro Castillo del Morro",
+    "ref": "30735",
+    "seamark:light:1:character": "Fl",
+    "seamark:light:1:colour": "white",
+    "seamark:light:1:group": "3",
+    "seamark:light:1:height": "169'",
+    "seamark:light:1:period": "40",
+    "seamark:light:1:range": "11",
+    "seamark:light:1:sector_end": "281",
+    "seamark:light:1:sector_start": "61",
+    "seamark:light:1:sequence": "01.3+(08.7)+01.3+(08.7)+01.3+(18.7)",
+    "seamark:type": "light_major",
+    "wikidata": "Q5351643",
+    "wikipedia": "en:Faro del Castillo San Felipe del Morro"
+  }
+}
+
+  ]
+}

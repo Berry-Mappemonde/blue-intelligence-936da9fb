@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { CRW_UPSTREAM_HOSTS, isCrwUpstreamHost, normalizeRelayRequest } from "./bi-relay-policy";
+import { CRW_UPSTREAM_HOSTS, isCrwUpstreamHost, normalizeRelayRequest, OVERPASS_ORIGINS, PORT_CALL_TIMEOUT_MS, PORT_CALL_USER_AGENT, assertInaturalistUpstream, assertMacrostratUpstream, assertObisUpstream, assertOverpassUpstream, assertWikipediaUpstream, macrostratMapUrl, obisRedlistUrl, overpassInterpreterUrl } from "./bi-relay-policy";
 import { COOPS_TIMEOUT_MS, isAllowlistedCoopsHost } from "./bi-relay-policy";
 import { createCoopsRelay } from "./coops-relay.server";
 import { assertHypoxiaUpstreamUrl, HYPOXIA_NDBC_ORIGIN, HYPOXIA_USGS_ORIGIN } from "./bi-relay-policy";
@@ -557,5 +557,29 @@ describe("NHC upstream allowlist", () => {
     ]) {
       expect(() => assertNhcUpstream(url)).toThrow(RelayError);
     }
+  });
+});
+
+describe("port call upstream allowlist", () => {
+  it("adds fixed hosts without publishing them on the Blue Intelligence proxy", () => {
+    expect(PORT_CALL_TIMEOUT_MS).toBe(8_000);
+    expect(PORT_CALL_USER_AGENT).toBe("BlueIntelligence-LandfallLedger/1.0");
+    expect(OVERPASS_ORIGINS.primary).toBe("https://overpass-api.de");
+    expect(OVERPASS_ORIGINS.fallback).toBe("https://overpass.openstreetmap.fr");
+    expect(() => normalizeRelayRequest(new Request(`${app}/api/overpass?lat=18.4655&lon=-66.1057`))).toThrow(/not published/);
+    expect(() => normalizeRelayRequest(new Request(`${app}/api/macrostrat`))).toThrow(/not published/);
+    expect(() => normalizeRelayRequest(new Request(`${app}/api/wikipedia`))).toThrow(/not published/);
+    expect(() => normalizeRelayRequest(new Request(`${app}/api/obis`))).toThrow(/not published/);
+    expect(() => normalizeRelayRequest(new Request(`${app}/api/inaturalist`))).toThrow(/not published/);
+    expect(() => assertOverpassUpstream(overpassInterpreterUrl(OVERPASS_ORIGINS.primary, "marketplace", 18.4655, -66.1057))).not.toThrow();
+    expect(() => assertOverpassUpstream("https://overpass-api.de/api/interpreter?data=out;")).toThrow();
+    expect(() => assertMacrostratUpstream(macrostratMapUrl(18.4655, -66.1057))).not.toThrow();
+    expect(() => assertMacrostratUpstream("https://evil.example/api/v2/geologic_units/map?lat=18.4655&lng=-66.1057")).toThrow();
+    expect(() => assertWikipediaUpstream("https://en.wikipedia.org/api/rest_v1/page/summary/Capitol_of_Puerto_Rico")).not.toThrow();
+    expect(() => assertWikipediaUpstream("https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=18.4655|-66.1057&gsradius=5000&gslimit=8&format=json&url=https://evil.example")).toThrow();
+    expect(() => assertObisUpstream(obisRedlistUrl(18.4655, -66.1057))).not.toThrow();
+    expect(() => assertObisUpstream("https://api.obis.org/v3/occurrence?scientificname=Chelonia%20mydas")).toThrow();
+    expect(() => assertInaturalistUpstream("https://api.inaturalist.org/v1/observations/species_counts?lat=18.4655&lng=-66.1057&locale=en&per_page=10&radius=5&taxon_id=47126")).not.toThrow();
+    expect(() => assertInaturalistUpstream("https://api.inaturalist.org/v1/observations/species_counts?lat=18.4655&lng=-66.1057&locale=en&per_page=10&radius=50&taxon_id=47126")).toThrow();
   });
 });

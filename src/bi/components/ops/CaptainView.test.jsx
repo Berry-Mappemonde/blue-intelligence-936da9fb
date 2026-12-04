@@ -1,5 +1,9 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { existsSync, readFileSync } from "node:fs";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createMemoryRelayStore } from "@/lib/relay-store";
+import { assertSedimentUpstream } from "@/lib/bi-relay-policy";
+import { createSedimentRelay } from "@/lib/sediment-relay.server";
 import CaptainView from "./CaptainView";
 
 const place = { lat: 18.46, lon: -66.11, name: "San Juan" };
@@ -28,7 +32,7 @@ describe("Captain view", () => {
       ),
     );
     render(<CaptainView place={place} lang="en" />);
-    expect((await screen.findByTestId("captain-not-for-nav")).textContent).toContain(
+    expect((await screen.findByTestId("ops-not-for-navigation")).textContent).toContain(
       "Not for navigation",
     );
     expect(screen.getByTestId("captain-demo-label").textContent).toBe(
@@ -42,11 +46,93 @@ describe("Captain view", () => {
     );
     cleanup();
     render(<CaptainView place={place} lang="fr" />);
-    expect((await screen.findByTestId("captain-not-for-nav")).textContent).toContain(
+    expect((await screen.findByTestId("ops-not-for-navigation")).textContent).toContain(
       "Ne pas utiliser pour la navigation",
     );
     expect(screen.getByTestId("captain-demo-label").textContent).toBe(
       "Entrée utilisateur de démo — Leopard 46",
     );
+  });
+
+  it("renders swell, flush and anchor from the sediment relay, or absent with a reason", async () => {
+    const read = (name) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
+    const recorded = async (input, init) => {
+      expect(init?.method ?? "GET").toBe("GET");
+      const url = String(input);
+      assertSedimentUpstream(url);
+      if (url.startsWith("https://marine-api.open-meteo.com/")) {
+        return new Response(read("open-meteo-marine-44065.json"), { headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/latest-continuous/")) {
+        return new Response(read("usgs-nyc-turbidity-latest.json"), { headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/monitoring-locations/")) {
+        const payload = JSON.parse(read("usgs-turbidity-location-names.json"));
+        return Response.json(payload.response ?? payload);
+      }
+      const station = /realtime2\/(\d{5})\.(txt|spec|adcp|ocean)$/.exec(new URL(url).pathname);
+      const file = station ? `ndbc-${station[1]}-${station[2] === "txt" ? "realtime2" : station[2]}.txt` : "";
+      if (file && existsSync(`src/lib/fixtures/${file}`)) {
+        return new Response(read(file), { headers: { "content-type": "text/plain" } });
+      }
+      return new Response("not published", { status: 404 });
+    };
+    const relay = createSedimentRelay(createMemoryRelayStore(), recorded, () => Date.parse("2026-12-04T03:00:00Z"));
+    const coops = {
+      requested: { lat: 40.544, lon: -74.133 },
+      sampled: { lat: 40.5, lon: -74.1 },
+      station: { id: "8518750", name: "The Battery", lat: 40.7, lon: -74.01, distanceKm: 20 },
+      stationReason: null,
+      waterLevel: { timeUtc: "2026-12-04T01:48:00.000Z", valueM: 0.3, valueReason: null },
+      datums: { mhhwM: 1.5, mllwM: 0, gtM: 1.4, units: "meters", reason: null },
+      trend: null,
+      predictions: [{ timeUtc: "2026-12-04T01:48:00.000Z", heightM: 0.4, heightReason: null, kind: "L" }],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        const href = String(url);
+        if (href.includes("/api/sediment-budget")) return relay(new Request(`https://app.test${href}`));
+        if (href.includes("/api/coops")) return Response.json(coops);
+        return new Response("no", { status: 404 });
+      }),
+    );
+    render(<CaptainView place={{ lat: 40.544, lon: -74.133, name: "New York" }} preset="nyc" lang="en" />);
+    expect(screen.getByTestId("ops-not-for-navigation").textContent).toContain("Not for navigation");
+    expect(screen.getByTestId("captain-demo-label").textContent).toContain("Demo user input — Leopard 46");
+    const wave = await screen.findByTestId("swell-wave-height");
+    expect(wave.getAttribute("data-tag")).toBe("absent");
+    expect(wave.textContent).toContain("No value");
+    expect(wave.textContent).toContain("NDBC missing (MM)");
+    expect(wave.textContent).not.toContain("0.8");
+    expect(screen.getByTestId("anchor-wind").textContent).toContain("8");
+    expect(screen.getByTestId("anchor-wind").getAttribute("data-tag")).toBe("value");
+    expect(screen.getByTestId("anchor-marine").textContent).toContain(
+      new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(0.4 / 3.6),
+    );
+    expect(screen.getByTestId("anchor-adcp").getAttribute("data-tag")).toBe("absent");
+    expect(screen.getByText("This ratio uses the Open-Meteo current.")).toBeTruthy();
+    expect(screen.getByTestId("flush-ssc").getAttribute("data-tag")).toBe("absent");
+    expect(screen.getByTestId("flush-ssc").textContent).toContain("No value");
+    expect(screen.getByTestId("flush-flux").getAttribute("data-tag")).toBe("absent");
+    expect(screen.getByTestId("flush-flux").textContent).toContain("No value");
+    expect(screen.getByTestId("flush-turbidity").getAttribute("data-tag")).toBe("value");
+    expect(screen.getByTestId("captain-anchor").textContent).toContain("ETOPO is not used");
+    expect(screen.getByTestId("captain-anchor").textContent).toContain("Not a depth");
+    expect(screen.queryAllByTestId("not-for-navigation")).toHaveLength(0);
+    expect(screen.queryByTestId("flush-comparison")).toBeNull();
+    fireEvent.change(screen.getByTestId("anchor-rode"), { target: { value: "25" } });
+    expect(screen.getByTestId("anchor-radius").textContent).toContain("25");
+    expect(screen.getByTestId("anchor-radius").textContent).not.toContain("1.35");
+    cleanup();
+    render(<CaptainView place={{ lat: 40.544, lon: -74.133, name: "New York" }} preset="nyc" lang="fr" />);
+    expect((await screen.findByTestId("ops-not-for-navigation")).textContent).toContain(
+      "Ne pas utiliser pour la navigation",
+    );
+    expect(screen.getByTestId("captain-demo-label").textContent).toContain(
+      "Entrée utilisateur de démo — Leopard 46",
+    );
+    expect((await screen.findByTestId("swell-wave-height")).textContent).toContain("Aucune valeur");
+    expect(screen.getByTestId("swell-wave-height").textContent).toContain("Manquant NDBC (MM)");
   });
 });

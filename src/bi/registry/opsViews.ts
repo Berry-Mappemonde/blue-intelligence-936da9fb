@@ -1,6 +1,6 @@
 /** Declarative operational views (Captain, Expedition, Shore, Story) — shells for Waves 1–4. */
 
-export type OpsViewId = "science" | "captain" | "expedition" | "shore" | "story";
+export type OpsViewId = "science" | "captain" | "expedition" | "shore" | "land-watch" | "story" | "portcall";
 
 export interface OpsViewDef {
   id: OpsViewId;
@@ -50,13 +50,31 @@ export const OPS_VIEWS: readonly OpsViewDef[] = [
     shellBodyFr: "La Vague 3 ajoutera les tuiles de surveillance à terre et les listes de liaison. Aucun nombre n’est inventé sur cette coquille.",
   },
   {
+    id: "land-watch",
+    labelEn: "Land Safety Watch",
+    labelFr: "PC Sécurité Terre",
+    shellTitleEn: "Land Safety Watch",
+    shellTitleFr: "Vue PC Sécurité Terre",
+    shellBodyEn: "Lists hazards already on the Landfall Ledger. Absent modules stay absent. No score is computed.",
+    shellBodyFr: "Liste les aléas déjà présents dans le registre Landfall. Les modules absents restent absents. Aucun score n’est calculé.",
+  },
+  {
     id: "story",
     labelEn: "Story Mode",
     labelFr: "Carnet d’Étape",
     shellTitleEn: "Story mode",
     shellTitleFr: "Carnet d’Étape",
-    shellBodyEn: "Wave 4 will weave sourced facts into a narrative logbook. User-input demo presets are labelled explicitly when used.",
+    shellBodyEn: "Wave 4 will weave sourced facts into a narrative logbook. User inputs from the Leopard 46 demo are labelled explicitly when used.",
     shellBodyFr: "La Vague 4 tissera les faits sourcés en carnet narratif. Les exemples démo saisis par l’utilisateur sont étiquetés explicitement lorsqu’ils sont utilisés.",
+  },
+  {
+    id: "portcall",
+    labelEn: "Port Call",
+    labelFr: "Escale",
+    shellTitleEn: "Port call and onboard life",
+    shellTitleFr: "Escale et vie à bord",
+    shellBodyEn: "Public shore notes for provisioning, the cabin, and what to see. Every figure comes from a source, a recorded fixture, or a labelled derivation.",
+    shellBodyFr: "Notes à terre publiques pour l’avitaillement, la cabine et les visites. Chaque chiffre vient d’une source, d’un relevé enregistré ou d’une dérivation étiquetée.",
   },
 ] as const;
 

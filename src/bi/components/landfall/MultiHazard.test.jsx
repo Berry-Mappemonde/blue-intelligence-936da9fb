@@ -1,0 +1,85 @@
+import { readFileSync } from "node:fs";
+import { useEffect, useRef, useState } from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger";
+import { M6_STRINGS } from "../../i18n/landfall/m6";
+import MultiHazard from "./MultiHazard";
+import LandSafetyWatch from "../ops/LandSafetyWatch";
+
+const fixture = JSON.parse(readFileSync("src/lib/fixtures/m6-formula-ledger.json", "utf8"));
+
+function Seeder({ facts, children }) {
+  const api = useLandfallLedger();
+  const [ready, setReady] = useState(false);
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (seeded.current) return undefined;
+    const id = setTimeout(() => {
+      if (seeded.current) return;
+      seeded.current = true;
+      for (const fact of facts) api.upsertFact(fact);
+      setReady(true);
+    }, 0);
+    return () => clearTimeout(id);
+  }, [api, facts]);
+  return ready ? children : null;
+}
+
+function mount(lang, facts, surface = "science") {
+  const View = surface === "ops" ? LandSafetyWatch : MultiHazard;
+  return render(
+    <LandfallLedgerProvider place={{ type: "port", id: "m6-fixture" }}>
+      <Seeder facts={facts}>
+        <View lang={lang} />
+      </Seeder>
+    </LandfallLedgerProvider>,
+  );
+}
+
+describe("M6 panel", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps English and French copy in the same shape", () => {
+    expect(Object.keys(M6_STRINGS.en).sort()).toEqual(Object.keys(M6_STRINGS.fr).sort());
+    for (const key of Object.keys(M6_STRINGS.en)) {
+      expect(M6_STRINGS.en[key].length).toBeGreaterThan(0);
+      expect(M6_STRINGS.fr[key].length).toBeGreaterThan(0);
+    }
+  });
+
+  it("builds a briefing from ledger facts and does not call the network", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    mount("en", fixture.facts);
+    expect((await screen.findByTestId("m6-not-for-nav")).textContent).toContain("Not for navigation");
+    expect(screen.getByTestId("m6-etopo").textContent).toContain("ETOPO is not used");
+    expect(screen.getByTestId("m6-etopo").textContent).toContain("Under-keel clearance is not computed");
+    expect(screen.queryByText(/Leopard/)).toBeNull();
+    fireEvent.click(screen.getByTestId("m6-synthesize"));
+    const briefing = await screen.findByTestId("m6-briefing");
+    expect(briefing.textContent).toContain("Not for navigation");
+    expect(briefing.textContent).toContain("0.5");
+    expect(briefing.textContent).toContain("m8 absent module not available yet");
+    expect(screen.getByTestId("m6-value-storm-surge").getAttribute("data-value")).toBe("0.5");
+    expect(screen.getByTestId("m6-row-sargassum").getAttribute("data-status")).toBe("absent");
+    expect(screen.getByTestId("m6-row-salt").getAttribute("data-status")).toBe("stale");
+    expect(screen.getByTestId("m6-cascade-surge-river-compound").textContent).toContain("10.1073/pnas.1620325114");
+    expect(screen.getByTestId("m6-absent-m8").textContent).toContain("module not available yet");
+    expect(screen.getByTestId("m6-rank-group-m").textContent).toContain("m1");
+    expect(fetchMock).not.toHaveBeenCalled();
+    cleanup();
+    mount("fr", fixture.facts, "ops");
+    expect((await screen.findByTestId("m6-view-title")).textContent).toBe("Vue PC Sécurité Terre");
+    expect(screen.getByTestId("m6-not-for-nav").textContent).toContain("Ne pas utiliser pour la navigation");
+    expect(screen.getByTestId("m6-etopo").textContent).toContain("tirant d’eau sous quille");
+    fireEvent.click(screen.getByTestId("m6-synthesize"));
+    expect((await screen.findByTestId("m6-briefing")).textContent).toContain("Pas encore disponible");
+    expect(screen.getByTestId("m6-absent-hypoxia").textContent).toContain("Pas encore disponible");
+    expect(screen.getByTestId("m6-row-m11").textContent).toContain("Entrée utilisateur");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
