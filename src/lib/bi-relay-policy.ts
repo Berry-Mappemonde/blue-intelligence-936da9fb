@@ -321,6 +321,18 @@ export function normalizeSaltIntrusionRequest(request: Request): SaltIntrusionQu
 }
 
 /**
+ * Fixed NOAA hosts for the M3 Coral Reef Watch relay.
+ * This list does not widen `published` paths or the FieldKit / USGS / GNSS station guards.
+ * `/api/crw` stays off the Blue Intelligence upstream proxy; only the CRW relay may call these hosts.
+ */
+export const CRW_UPSTREAM_HOSTS = ["coralreefwatch.noaa.gov", "coastwatch.noaa.gov"] as const;
+
+export function isCrwUpstreamHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, "");
+  return (CRW_UPSTREAM_HOSTS as readonly string[]).includes(host);
+}
+
+/**
  * Fixed NHC origin for the storm-surge relay.
  * Added beside the f2e6531 request guards above; those guards are unchanged.
  * Callers may not supply an upstream URL. Only these two product paths are valid.
