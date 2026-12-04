@@ -7,6 +7,7 @@ export type ScienceModuleId =
   | "water"
   | "seismic"
   | "tsunami"
+  | "sargassum"
   | "floods"
   | "datasets"
   | "papers"
@@ -28,6 +29,7 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "water", titleEn: "USGS water", titleFr: "Eau USGS", testId: "place-section-water", order: 40, defaultOpen: true },
   { id: "seismic", titleEn: "Seismic & GNSS", titleFr: "Sismicité et GNSS", testId: "place-section-seismic", order: 50, defaultOpen: true },
   { id: "tsunami", titleEn: "Tsunami hazard screening", titleFr: "Criblage de l’aléa tsunami", testId: "place-section-tsunami", order: 60, defaultOpen: true },
+  { id: "sargassum", titleEn: "Sargassum drift", titleFr: "Dérive des sargasses", testId: "place-section-sargassum", order: 65, defaultOpen: false },
   { id: "floods", titleEn: "Floods (FloodNet)", titleFr: "Inondations (FloodNet)", testId: "place-section-floods", order: 70, defaultOpen: true },
   { id: "datasets", titleEn: "Datasets", titleFr: "Jeux de données", testId: "place-section-datasets", order: 80, defaultOpen: true },
   { id: "papers", titleEn: "Papers", titleFr: "Publications", testId: "place-section-papers", order: 90, defaultOpen: true },

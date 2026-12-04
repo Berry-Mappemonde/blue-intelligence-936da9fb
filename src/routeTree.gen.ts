@@ -23,6 +23,8 @@ import { Route as ApiGnssRelayRouteImport } from './routes/api/gnss-relay'
 import { Route as ApiHydroshareRouteImport } from './routes/api/hydroshare'
 import { Route as ApiNceiTsunamisRouteImport } from './routes/api/ncei-tsunamis'
 import { Route as ApiNeamthm18RouteImport } from './routes/api/neamthm18'
+import { Route as ApiSargassumAfaiRouteImport } from './routes/api/sargassum-afai'
+import { Route as ApiSargassumForcingRouteImport } from './routes/api/sargassum-forcing'
 import { Route as ApiScixRouteImport } from './routes/api/scix'
 import { Route as ApiTsunamiBulletinsRouteImport } from './routes/api/tsunami-bulletins'
 import { Route as ApiUsgsProxyRouteImport } from './routes/api/usgs-proxy'
@@ -101,6 +103,16 @@ const ApiNeamthm18Route = ApiNeamthm18RouteImport.update({
   path: '/api/neamthm18',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSargassumAfaiRoute = ApiSargassumAfaiRouteImport.update({
+  id: '/api/sargassum-afai',
+  path: '/api/sargassum-afai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSargassumForcingRoute = ApiSargassumForcingRouteImport.update({
+  id: '/api/sargassum-forcing',
+  path: '/api/sargassum-forcing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiScixRoute = ApiScixRouteImport.update({
   id: '/api/scix',
   path: '/api/scix',
@@ -152,6 +164,8 @@ export interface FileRoutesByFullPath {
   '/api/hydroshare': typeof ApiHydroshareRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
+  '/api/sargassum-afai': typeof ApiSargassumAfaiRoute
+  '/api/sargassum-forcing': typeof ApiSargassumForcingRoute
   '/api/scix': typeof ApiScixRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
@@ -175,6 +189,8 @@ export interface FileRoutesByTo {
   '/api/hydroshare': typeof ApiHydroshareRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
+  '/api/sargassum-afai': typeof ApiSargassumAfaiRoute
+  '/api/sargassum-forcing': typeof ApiSargassumForcingRoute
   '/api/scix': typeof ApiScixRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
@@ -199,6 +215,8 @@ export interface FileRoutesById {
   '/api/hydroshare': typeof ApiHydroshareRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
+  '/api/sargassum-afai': typeof ApiSargassumAfaiRoute
+  '/api/sargassum-forcing': typeof ApiSargassumForcingRoute
   '/api/scix': typeof ApiScixRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
@@ -224,6 +242,8 @@ export interface FileRouteTypes {
     | '/api/hydroshare'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
+    | '/api/sargassum-afai'
+    | '/api/sargassum-forcing'
     | '/api/scix'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
@@ -247,6 +267,8 @@ export interface FileRouteTypes {
     | '/api/hydroshare'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
+    | '/api/sargassum-afai'
+    | '/api/sargassum-forcing'
     | '/api/scix'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
@@ -270,6 +292,8 @@ export interface FileRouteTypes {
     | '/api/hydroshare'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
+    | '/api/sargassum-afai'
+    | '/api/sargassum-forcing'
     | '/api/scix'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
@@ -294,6 +318,8 @@ export interface RootRouteChildren {
   ApiHydroshareRoute: typeof ApiHydroshareRoute
   ApiNceiTsunamisRoute: typeof ApiNceiTsunamisRoute
   ApiNeamthm18Route: typeof ApiNeamthm18Route
+  ApiSargassumAfaiRoute: typeof ApiSargassumAfaiRoute
+  ApiSargassumForcingRoute: typeof ApiSargassumForcingRoute
   ApiScixRoute: typeof ApiScixRoute
   ApiTsunamiBulletinsRoute: typeof ApiTsunamiBulletinsRoute
   ApiUsgsProxyRoute: typeof ApiUsgsProxyRoute
@@ -403,6 +429,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNeamthm18RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sargassum-afai': {
+      id: '/api/sargassum-afai'
+      path: '/api/sargassum-afai'
+      fullPath: '/api/sargassum-afai'
+      preLoaderRoute: typeof ApiSargassumAfaiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sargassum-forcing': {
+      id: '/api/sargassum-forcing'
+      path: '/api/sargassum-forcing'
+      fullPath: '/api/sargassum-forcing'
+      preLoaderRoute: typeof ApiSargassumForcingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/scix': {
       id: '/api/scix'
       path: '/api/scix'
@@ -470,6 +510,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHydroshareRoute: ApiHydroshareRoute,
   ApiNceiTsunamisRoute: ApiNceiTsunamisRoute,
   ApiNeamthm18Route: ApiNeamthm18Route,
+  ApiSargassumAfaiRoute: ApiSargassumAfaiRoute,
+  ApiSargassumForcingRoute: ApiSargassumForcingRoute,
   ApiScixRoute: ApiScixRoute,
   ApiTsunamiBulletinsRoute: ApiTsunamiBulletinsRoute,
   ApiUsgsProxyRoute: ApiUsgsProxyRoute,

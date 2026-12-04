@@ -5,6 +5,10 @@ import { createGnssRelay } from "./geo-relays.server";
 import { createMemoryRelayStore } from "./relay-store";
 import { createRequestBudget } from "./relay-budget";
 import { createUsgsProxy } from "./usgs-proxy.server";
+import { assertAomlAfaiUrl, assertOpenMeteoForecastUrl, assertOpenMeteoMarineUrl } from "./bi-relay-policy";
+import { createSargassumAfaiRelay, createSargassumForcingRelay } from "./sargassum-relay.server";
+import { afaiGriddapUrl, afaiWindow } from "./sargassum-afai";
+import { forcingGrid, openMeteoForecastUrl, openMeteoMarineUrl } from "./sargassum-forcing";
 
 const app = "https://app.test";
 const read = (name: string) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
@@ -225,5 +229,33 @@ describe("outbound station allowlists", () => {
       (await relay(new Request(second, { headers: { "x-forwarded-for": "203.0.113.11" } }))).status,
     ).toBe(200);
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("sargassum outbound allowlist", () => {
+  it("rejects hosts, datasets and variables outside the fixed sargassum relays", () => {
+    expect(() => assertAomlAfaiUrl("https://example.com/erddap/griddap/noaa_aoml_atlantic_oceanwatch_AFAI_7D.json?AFAI[(last)][(18):(19)][(-67):(-66)]")).toThrow();
+    expect(() => assertAomlAfaiUrl("https://cwcgom.aoml.noaa.gov/erddap/griddap/not_afai.json?AFAI[(last)][(18):(19)][(-67):(-66)]")).toThrow();
+    expect(() => assertOpenMeteoMarineUrl("https://marine-api.open-meteo.com/v1/marine?latitude=18&longitude=-66&hourly=wave_height&forecast_days=8&cell_selection=sea&timezone=GMT&wind_speed_unit=ms&timeformat=iso8601")).toThrow();
+    expect(() => assertOpenMeteoForecastUrl("https://api.open-meteo.com/v1/forecast?latitude=18&longitude=-66&hourly=temperature_2m&forecast_days=8&timezone=GMT&wind_speed_unit=ms&timeformat=iso8601")).toThrow();
+    expect(() => assertOpenMeteoMarineUrl("https://marine-api.open-meteo.com/v1/marine?latitude=18&longitude=-66&hourly=ocean_current_velocity,ocean_current_direction&forecast_days=8&cell_selection=sea&timezone=GMT&wind_speed_unit=ms&timeformat=iso8601&apikey=secret")).toThrow();
+    const window = afaiWindow(18.466, -66.106);
+    expect(window).not.toBeNull();
+    if (!window) return;
+    expect(() => assertAomlAfaiUrl(afaiGriddapUrl("7", window))).not.toThrow();
+    const points = forcingGrid(18.466, -66.106);
+    expect(() => assertOpenMeteoMarineUrl(openMeteoMarineUrl(points))).not.toThrow();
+    expect(() => assertOpenMeteoForecastUrl(openMeteoForecastUrl(points))).not.toThrow();
+  });
+
+  it("does not fetch a client-supplied URL", async () => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    const afai = createSargassumAfaiRelay(createMemoryRelayStore(), fetcher);
+    const forcing = createSargassumForcingRelay(createMemoryRelayStore(), fetcher);
+    expect((await afai(new Request(`${app}/api/sargassum-afai?lat=18.4&lon=-66.1&product=7&url=https://evil.example/steal`))).status).toBe(400);
+    expect((await forcing(new Request(`${app}/api/sargassum-forcing?lat=18.4&lon=-66.1&url=https://evil.example/steal`))).status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+    const hosts = urls(fetcher);
+    expect(hosts.every((url) => url.startsWith("https://cwcgom.aoml.noaa.gov/") || url.startsWith("https://marine-api.open-meteo.com/") || url.startsWith("https://api.open-meteo.com/"))).toBe(true);
   });
 });
