@@ -31,6 +31,25 @@ const climateTile = /^\/api\/climatology\/(wind|wave|current|cyclones)\/tiles\/(
 
 export const roundQuarterDegree = (value: number) => Math.round(value * 4) / 4 || 0;
 
+/** NOAA CO-OPS station search uses 0.1° so nearby places share one server-chosen gauge. */
+export function roundTenthDegree(value: number): number {
+  const rounded = Math.round(value * 10) / 10;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+/**
+ * Tide relay upstream. Client requests never supply this host or a station URL.
+ * Other partner relays keep the origin checks added in f2e6531; this list only adds CO-OPS.
+ */
+export const COOPS_HOST = "api.tidesandcurrents.noaa.gov";
+export const COOPS_ORIGIN = "https://api.tidesandcurrents.noaa.gov";
+export const COOPS_TIMEOUT_MS = 8_000;
+export const COOPS_UPSTREAM_HOSTS = [COOPS_HOST] as const;
+
+export function isAllowlistedCoopsHost(hostname: string): boolean {
+  return COOPS_UPSTREAM_HOSTS.some((host) => host === hostname.toLowerCase());
+}
+
 /** EMODnet Bathymetry covers European seas, roughly 15°N–82°N and 36°W–43°E. */
 export const EMODNET_EUROPE = { latMin: 15, latMax: 82, lonMin: -36, lonMax: 43 } as const;
 
