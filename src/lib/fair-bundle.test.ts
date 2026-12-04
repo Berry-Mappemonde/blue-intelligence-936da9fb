@@ -195,6 +195,7 @@ describe("FAIR bundle", () => {
     expect(captain).toContain(`demoUserInput: "${DEMO_USER_INPUT_FR}"`);
     const draftFact = fixture.facts.find((fact) => fact.factId === "captain:draft");
     expect(draftFact?.source.labelEn).toBe(DEMO_USER_INPUT_EN);
+    expect(draftFact?.source.labelEn).toBe(DEMO_VESSEL_LABEL.en);
     expect(draftFact?.source.labelFr).toBe(DEMO_USER_INPUT_FR);
     expect(draftFact?.caveatEn).toBe(DEMO_USER_INPUT_EN);
     expect(draftFact?.caveatFr).toBe(DEMO_USER_INPUT_FR);
