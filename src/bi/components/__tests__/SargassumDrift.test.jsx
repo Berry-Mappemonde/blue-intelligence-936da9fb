@@ -95,13 +95,14 @@ it("labels Captain and Expedition views as not for navigation and labels the Leo
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "UPSTREAM" } }, { status: 502 })));
   const view = render(<PlaceCard place={place} preset="pr-usvi" lang="en" t={(key) => key} onClose={() => undefined} month={1} onMonth={() => undefined} />);
   fireEvent.click(view.getByTestId("place-view-captain"));
-  expect(view.getByTestId("ops-nav-banner-captain").textContent).toBe("Not for navigation");
-  expect(view.getByTestId("ops-demo-vessel-captain").textContent).toContain("User input (demo preset: Leopard 46)");
+  // Captain view v1 (merged from main via LL-M2/M1) owns its own banner and demo label.
+  expect(view.getByTestId("captain-not-for-nav").textContent).toContain("Not for navigation");
+  expect(view.getByTestId("captain-demo-label").textContent).toContain("Demo user input — Leopard 46");
   fireEvent.click(view.getByTestId("place-view-expedition"));
   expect(view.getByTestId("ops-nav-banner-expedition").textContent).toBe("Not for navigation");
   cleanup();
   const french = render(<PlaceCard place={place} preset="pr-usvi" lang="fr" t={(key) => key} onClose={() => undefined} month={1} onMonth={() => undefined} />);
   fireEvent.click(french.getByTestId("place-view-captain"));
-  expect(french.getByTestId("ops-nav-banner-captain").textContent).toBe("Ne pas utiliser pour la navigation");
-  expect(french.getByTestId("ops-demo-vessel-captain").textContent).toContain("Entrée utilisateur (exemple démo : Leopard 46)");
+  expect(french.getByTestId("captain-not-for-nav").textContent).toContain("Ne pas utiliser pour la navigation");
+  expect(french.getByTestId("captain-demo-label").textContent).toContain("Entrée utilisateur de démo — Leopard 46");
 });

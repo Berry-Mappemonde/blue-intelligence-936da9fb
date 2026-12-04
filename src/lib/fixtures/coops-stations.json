@@ -1,0 +1,59 @@
+{
+  "count": 4,
+  "units": null,
+  "stations": [
+    {
+      "id": "8518750",
+      "name": "The Battery",
+      "lat": 40.700554,
+      "lng": -74.01417,
+      "state": "NY",
+      "tideType": "Mixed",
+      "affiliations": "NWLORTS",
+      "portscode": "ny",
+      "timezonecorr": -5,
+      "tidal": true,
+      "self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750.json"
+    },
+    {
+      "id": "8724580",
+      "name": "Key West",
+      "lat": 24.5557,
+      "lng": -81.8079,
+      "state": "FL",
+      "tideType": "Mixed",
+      "affiliations": "NWLON",
+      "portscode": null,
+      "timezonecorr": -5,
+      "tidal": true,
+      "self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8724580.json"
+    },
+    {
+      "id": "9751639",
+      "name": "Charlotte Amalie",
+      "lat": 18.330584,
+      "lng": -64.925804,
+      "state": "VI",
+      "tideType": "Diurnal",
+      "affiliations": "NWLON",
+      "portscode": null,
+      "timezonecorr": -4,
+      "tidal": true,
+      "self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751639.json"
+    },
+    {
+      "id": "9755371",
+      "name": "San Juan, La Puntilla, San Juan Bay",
+      "lat": 18.458944,
+      "lng": -66.11642,
+      "state": "PR",
+      "tideType": "Mixed",
+      "affiliations": "NWLON",
+      "portscode": null,
+      "timezonecorr": -4,
+      "tidal": true,
+      "self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9755371.json"
+    }
+  ],
+  "self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=waterlevels"
+}

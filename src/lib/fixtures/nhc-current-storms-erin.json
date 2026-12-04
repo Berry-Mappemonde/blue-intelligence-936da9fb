@@ -1,0 +1,25 @@
+{
+  "activeStorms": [
+    {
+      "id": "al052025",
+      "binNumber": "AT5",
+      "name": "Erin",
+      "classification": "HU",
+      "intensity": "120",
+      "pressure": "937",
+      "latitude": "24.0N",
+      "longitude": "71.3W",
+      "latitudeNumeric": 24,
+      "longitudeNumeric": -71.3,
+      "movementDir": 310,
+      "movementSpeed": 10,
+      "lastUpdate": "2025-08-18T21:00:00.000Z",
+      "publicAdvisory": {
+        "advNum": "030",
+        "issuance": "2025-08-18T21:00:00.000Z",
+        "fileUpdateTime": "2025-08-18T20:45:12.223Z",
+        "url": "https://www.nhc.noaa.gov/text/MIATCPAT5.shtml"
+      }
+    }
+  ]
+}
