@@ -134,3 +134,109 @@ export function normalizeRelayRequest(request: Request) {
   return { path, params, requested, sampled, depth, climatology: path.startsWith("/api/climatology/"),
     key: `${RELAY_VERSION}:${path}?${params.toString()}` };
 }
+
+/**
+ * M5 addition. NOAA CoastWatch ERDDAP on coastwatch.noaa.gov only.
+ * coastwatch.pfeg.noaa.gov and PacIOOS are not allowlisted.
+ * The client never supplies the URL, the dataset id, or the time window.
+ */
+export const COASTWATCH_ERDDAP_ORIGIN = "https://coastwatch.noaa.gov";
+export const COASTWATCH_CHL_DATASET = "noaacwN20VIIRSchlaDaily";
+export const COASTWATCH_CHL_VARIABLE = "chlor_a";
+export const COASTWATCH_KD_VARIABLE = "kd_490";
+export const COASTWATCH_RELAY_TIMEOUT_MS = 8_000;
+/** Inclusive lookback used by the relay is 44 days, which stays inside this cap. */
+export const COASTWATCH_MAX_WINDOW_MS = 45 * 86_400_000;
+export const COASTWATCH_KD_DATASETS = [
+  "noaacwNPPVIIRSkd490SectorUWDaily",
+  "noaacwNPPVIIRSkd490SectorUXDaily",
+  "noaacwNPPVIIRSkd490SectorUYDaily",
+  "noaacwNPPVIIRSkd490SectorUZDaily",
+  "noaacwNPPVIIRSkd490SectorVWDaily",
+  "noaacwNPPVIIRSkd490SectorVXDaily",
+  "noaacwNPPVIIRSkd490SectorVYDaily",
+  "noaacwNPPVIIRSkd490SectorVZDaily",
+  "noaacwNPPVIIRSkd490SectorWUDaily",
+  "noaacwNPPVIIRSkd490SectorWXDaily",
+  "noaacwNPPVIIRSkd490SectorWYDaily",
+  "noaacwNPPVIIRSkd490SectorWZDaily",
+  "noaacwNPPVIIRSkd490SectorXWDaily",
+  "noaacwNPPVIIRSkd490SectorXXDaily",
+  "noaacwNPPVIIRSkd490SectorXYDaily",
+  "noaacwNPPVIIRSkd490SectorXZDaily",
+  "noaacwNPPVIIRSkd490SectorYWDaily",
+  "noaacwNPPVIIRSkd490SectorYXDaily",
+  "noaacwNPPVIIRSkd490SectorYYDaily",
+  "noaacwNPPVIIRSkd490SectorYZDaily",
+  "noaacwNPPVIIRSkd490SectorZWDaily",
+  "noaacwNPPVIIRSkd490SectorZXDaily",
+  "noaacwNPPVIIRSkd490SectorZYDaily",
+  "noaacwNPPVIIRSkd490SectorZZDaily",
+] as const;
+
+const COASTWATCH_KD_DATASET_SET = new Set<string>(COASTWATCH_KD_DATASETS);
+
+export interface CoastWatchUrlParts {
+  dataset: string;
+  variable: typeof COASTWATCH_CHL_VARIABLE | typeof COASTWATCH_KD_VARIABLE;
+}
+
+function coastWatchCoord(text: string, min: number, max: number): void {
+  if (!/^[-+]?\d+\.\d{4}$/.test(text)) throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch coordinate is not allowlisted");
+  const value = Number(text);
+  const canonical = Object.is(value, -0) ? "0.0000" : value.toFixed(4);
+  if (!Number.isFinite(value) || value < min || value > max || canonical !== text) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch coordinate is not allowlisted");
+  }
+}
+
+/** Accept only a point CSV constraint on an allowlisted dataset. Rejects every other host and path. */
+export function assertCoastWatchErddapUrl(url: string): CoastWatchUrlParts {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch URL is not allowlisted");
+  }
+  if (parsed.origin !== COASTWATCH_ERDDAP_ORIGIN || parsed.username || parsed.password || parsed.hash) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch host is not allowlisted");
+  }
+  const path = /^\/erddap\/griddap\/([A-Za-z0-9]+)\.csv$/.exec(parsed.pathname);
+  const dataset = path?.[1];
+  if (!dataset) throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch path is not allowlisted");
+  const variable = dataset === COASTWATCH_CHL_DATASET
+    ? COASTWATCH_CHL_VARIABLE
+    : COASTWATCH_KD_DATASET_SET.has(dataset)
+      ? COASTWATCH_KD_VARIABLE
+      : null;
+  if (!variable) throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch dataset is not allowlisted");
+  let query = "";
+  try {
+    query = decodeURIComponent(parsed.search.startsWith("?") ? parsed.search.slice(1) : parsed.search);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch query is not allowlisted");
+  }
+  if (query.includes("&") || query.includes("://")) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch query is not allowlisted");
+  }
+  const constraint = new RegExp(
+    `^${variable}\\[((?:\\(last\\))|(?:\\(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z\\):1:\\(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z\\)))\\]\\[\\(0\\.0\\)\\]\\[\\(([-+]?\\d+\\.\\d{4})\\)\\]\\[\\(([-+]?\\d+\\.\\d{4})\\)\\]$`,
+  ).exec(query);
+  const time = constraint?.[1];
+  const lat = constraint?.[2];
+  const lon = constraint?.[3];
+  if (!time || !lat || !lon) throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch query is not allowlisted");
+  coastWatchCoord(lat, -90, 90);
+  coastWatchCoord(lon, -180, 180);
+  if (time !== "(last)") {
+    const range = /^\((\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\):1:\((\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\)$/.exec(time);
+    const start = range?.[1];
+    const end = range?.[2];
+    const startMs = start ? Date.parse(start) : Number.NaN;
+    const endMs = end ? Date.parse(end) : Number.NaN;
+    if (!start || !end || !Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs || endMs - startMs > COASTWATCH_MAX_WINDOW_MS) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch time window is not allowlisted");
+    }
+  }
+  return { dataset, variable };
+}

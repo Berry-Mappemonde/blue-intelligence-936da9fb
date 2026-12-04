@@ -16,6 +16,7 @@ import { Route as DataLicencesRouteImport } from './routes/data-licences'
 import { Route as MethodsRouteImport } from './routes/methods'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiAiBriefRouteImport } from './routes/api/ai-brief'
+import { Route as ApiCoastwatchChlRouteImport } from './routes/api/coastwatch-chl'
 import { Route as ApiDartBuoysRouteImport } from './routes/api/dart-buoys'
 import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthscope-stations'
 import { Route as ApiFieldkitRouteImport } from './routes/api/fieldkit'
@@ -64,6 +65,11 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
 const ApiAiBriefRoute = ApiAiBriefRouteImport.update({
   id: '/api/ai-brief',
   path: '/api/ai-brief',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCoastwatchChlRoute = ApiCoastwatchChlRouteImport.update({
+  id: '/api/coastwatch-chl',
+  path: '/api/coastwatch-chl',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDartBuoysRoute = ApiDartBuoysRouteImport.update({
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
@@ -217,6 +226,7 @@ export interface FileRouteTypes {
     | '/methods'
     | '/api/$'
     | '/api/ai-brief'
+    | '/api/coastwatch-chl'
     | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/methods'
     | '/api/$'
     | '/api/ai-brief'
+    | '/api/coastwatch-chl'
     | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/methods'
     | '/api/$'
     | '/api/ai-brief'
+    | '/api/coastwatch-chl'
     | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   MethodsRoute: typeof MethodsRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ApiAiBriefRoute: typeof ApiAiBriefRoute
+  ApiCoastwatchChlRoute: typeof ApiCoastwatchChlRoute
   ApiDartBuoysRoute: typeof ApiDartBuoysRoute
   ApiEarthscopeStationsRoute: typeof ApiEarthscopeStationsRoute
   ApiFieldkitRoute: typeof ApiFieldkitRoute
@@ -352,6 +365,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ai-brief'
       fullPath: '/api/ai-brief'
       preLoaderRoute: typeof ApiAiBriefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/coastwatch-chl': {
+      id: '/api/coastwatch-chl'
+      path: '/api/coastwatch-chl'
+      fullPath: '/api/coastwatch-chl'
+      preLoaderRoute: typeof ApiCoastwatchChlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/dart-buoys': {
@@ -463,6 +483,7 @@ const rootRouteChildren: RootRouteChildren = {
   MethodsRoute: MethodsRoute,
   ApiSplatRoute: ApiSplatRoute,
   ApiAiBriefRoute: ApiAiBriefRoute,
+  ApiCoastwatchChlRoute: ApiCoastwatchChlRoute,
   ApiDartBuoysRoute: ApiDartBuoysRoute,
   ApiEarthscopeStationsRoute: ApiEarthscopeStationsRoute,
   ApiFieldkitRoute: ApiFieldkitRoute,

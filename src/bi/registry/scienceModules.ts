@@ -8,6 +8,7 @@ export type ScienceModuleId =
   | "seismic"
   | "tsunami"
   | "floods"
+  | "plumes"
   | "datasets"
   | "papers"
   | "exports";
@@ -29,6 +30,7 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "seismic", titleEn: "Seismic & GNSS", titleFr: "Sismicité et GNSS", testId: "place-section-seismic", order: 50, defaultOpen: true },
   { id: "tsunami", titleEn: "Tsunami hazard screening", titleFr: "Criblage de l’aléa tsunami", testId: "place-section-tsunami", order: 60, defaultOpen: true },
   { id: "floods", titleEn: "Floods (FloodNet)", titleFr: "Inondations (FloodNet)", testId: "place-section-floods", order: 70, defaultOpen: true },
+  { id: "plumes", titleEn: "River plumes, turbidity and HAB conditions", titleFr: "Panaches fluviaux, turbidité et conditions d’HAB", testId: "place-section-plumes", order: 75, defaultOpen: false },
   { id: "datasets", titleEn: "Datasets", titleFr: "Jeux de données", testId: "place-section-datasets", order: 80, defaultOpen: true },
   { id: "papers", titleEn: "Papers", titleFr: "Publications", testId: "place-section-papers", order: 90, defaultOpen: true },
   { id: "exports", titleEn: "Exports & brief", titleFr: "Exports et résumé", order: 100, defaultOpen: false },
