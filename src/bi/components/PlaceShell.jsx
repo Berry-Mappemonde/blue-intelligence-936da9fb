@@ -14,6 +14,9 @@ import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
 import CompoundFlood from "./landfall/CompoundFlood";
 import CaptainView from "./ops/CaptainView";
+import NotForNavigationBanner from "./NotForNavigationBanner";
+
+const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
@@ -80,6 +83,7 @@ function OpsViewShell({ viewId, lang }) {
   const copy = sargassumCopy(lang);
   const operational = viewId === "captain" || viewId === "expedition";
   return <div className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2" data-testid={`ops-view-${viewId}`}>
+    {(viewId === "captain" || viewId === "expedition") && <NotForNavigationBanner lang={lang} />}
     <h3 className="text-sm font-medium">{lang === "fr" ? def.shellTitleFr : def.shellTitleEn}</h3>
     {operational && <p role="note" data-testid={`ops-nav-banner-${viewId}`} className="text-xs font-medium text-amberx">{copy.notForNavigation}</p>}
     {operational && <p data-testid={`ops-demo-vessel-${viewId}`} className="text-xs text-m-fg2">{copy.vesselPresetCaption} {lang === "fr" ? DEMO_VESSEL_LABEL.fr : DEMO_VESSEL_LABEL.en}</p>}
@@ -199,6 +203,15 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         >
           <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
             <SaltIntrusion place={place} lang={lang} />
+          id="science-hypoxia"
+          title={scienceModules.find((m) => m.id === "hypoxia")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("hypoxia")}
+          sourceBadge="USGS / NDBC"
+          testId="accordion-hypoxia"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <CoastalHypoxia place={place} lang={lang} />
           </Suspense>
         </AccordionSection>
         <AccordionSection id="science-seismic" title={s.seismic} lang={lang} defaultOpen sourceBadge="EarthScope / USGS" testId="accordion-seismic">

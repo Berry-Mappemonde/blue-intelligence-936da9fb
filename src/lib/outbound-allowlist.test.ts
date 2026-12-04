@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { CRW_UPSTREAM_HOSTS, isCrwUpstreamHost, normalizeRelayRequest } from "./bi-relay-policy";
 import { COOPS_TIMEOUT_MS, isAllowlistedCoopsHost } from "./bi-relay-policy";
 import { createCoopsRelay } from "./coops-relay.server";
+import { assertHypoxiaUpstreamUrl, HYPOXIA_NDBC_ORIGIN, HYPOXIA_USGS_ORIGIN } from "./bi-relay-policy";
 import { createFieldKitRelay } from "./fieldkit-relay.server";
 import { createGnssRelay } from "./geo-relays.server";
+import { createHypoxiaRelay } from "./hypoxia-relay.server";
 import { createMemoryRelayStore } from "./relay-store";
 import { createRequestBudget } from "./relay-budget";
 import { createUsgsProxy } from "./usgs-proxy.server";
@@ -297,6 +299,71 @@ describe("outbound station allowlists", () => {
       (await relay(new Request(second, { headers: { "x-forwarded-for": "203.0.113.11" } }))).status,
     ).toBe(200);
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("allowlists only the fixed hypoxia USGS and NDBC reads", () => {
+    expect(assertHypoxiaUpstreamUrl(`${HYPOXIA_USGS_ORIGIN}/nwis/iv/?format=json`).pathname).toBe("/nwis/iv/");
+    expect(assertHypoxiaUpstreamUrl(`${HYPOXIA_USGS_ORIGIN}/nwis/site/?format=rdb`).pathname).toBe("/nwis/site/");
+    expect(assertHypoxiaUpstreamUrl(`${HYPOXIA_NDBC_ORIGIN}/data/latest_obs/latest_obs.txt`).pathname).toBe(
+      "/data/latest_obs/latest_obs.txt",
+    );
+    for (const raw of [
+      "https://evil.test/nwis/iv/",
+      "http://waterservices.usgs.gov/nwis/iv/",
+      "https://waterservices.usgs.gov/nwis/stat/",
+      "https://www.ndbc.noaa.gov/data/realtime2/SJNP4.txt",
+      "https://api.waterdata.usgs.gov/ogcapi/v0/collections",
+    ]) {
+      expect(() => assertHypoxiaUpstreamUrl(raw)).toThrow();
+    }
+  });
+
+  it("does not fetch a client-supplied hypoxia URL", async () => {
+    const fetcher = vi.fn();
+    const relay = createHypoxiaRelay(createMemoryRelayStore(), fetcher);
+    const response = await relay(new Request(`${app}/api/hypoxia?lat=18.465&lon=-66.105&url=https://evil.test/nwis/iv/`));
+    expect(response.status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("calls hypoxia upstreams only on the allowlisted paths", async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      const target = String(url);
+      assertHypoxiaUpstreamUrl(target);
+      if (target.includes("/nwis/site/")) return new Response(read("hypoxia-nwis-sites-pr.rdb"));
+      if (target.includes("/nwis/iv/")) return new Response(read("hypoxia-nwis-iv-pr.json"));
+      return new Response(read("hypoxia-ndbc-latest-obs.txt"));
+    });
+    const relay = createHypoxiaRelay(
+      createMemoryRelayStore(),
+      fetcher as unknown as typeof fetch,
+      () => Date.parse("2026-12-04T03:00:00.000Z"),
+    );
+    const response = await relay(new Request(`${app}/api/hypoxia?lat=18.465&lon=-66.105`));
+    expect(response.status).toBe(200);
+    const called = urls(fetcher);
+    expect(called.length).toBeGreaterThan(0);
+    expect(called.every((url) => url.startsWith(HYPOXIA_USGS_ORIGIN) || url.startsWith(HYPOXIA_NDBC_ORIGIN))).toBe(true);
+    expect(called.some((url) => url.includes("00301"))).toBe(false);
+    expect((await response.json()).limits.declaresDeadZone).toBe(false);
+  });
+
+  it("budgets hypoxia upstream calls per client", async () => {
+    const emptyRdb = "agency_cd\tsite_no\tstation_nm\tsite_tp_cd\tdec_lat_va\tdec_long_va\n5s\t15s\t50s\t7s\t16s\t16s\n";
+    const emptyNdbc = "#STN LAT LON YYYY MM DD hh mm WTMP\n#text deg deg yr mo d h m degC\n";
+    const fetcher = vi.fn(async (url: string) => new Response(String(url).includes("latest_obs") ? emptyNdbc : emptyRdb));
+    const relay = createHypoxiaRelay(
+      createMemoryRelayStore(),
+      fetcher as unknown as typeof fetch,
+      () => 1_700_000_000_000,
+      createRequestBudget(1, 60_000),
+    );
+    expect((await relay(new Request(`${app}/api/hypoxia?lat=18.465&lon=-66.105`, { headers: { "x-forwarded-for": "203.0.113.10" } }))).status).toBe(200);
+    const calls = fetcher.mock.calls.length;
+    const blocked = await relay(new Request(`${app}/api/hypoxia?lat=40.700&lon=-74.020`, { headers: { "x-forwarded-for": "203.0.113.10" } }));
+    expect(blocked.status).toBe(429);
+    expect(fetcher).toHaveBeenCalledTimes(calls);
+    expect((await relay(new Request(`${app}/api/hypoxia?lat=40.700&lon=-74.020`, { headers: { "x-forwarded-for": "203.0.113.11" } }))).status).toBe(200);
   });
 });
 

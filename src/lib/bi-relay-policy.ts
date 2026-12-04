@@ -431,6 +431,33 @@ export function normalizeSaltIntrusionRequest(request: Request): SaltIntrusionQu
 }
 
 /**
+ * Coastal hypoxia (M9) upstream allowlist.
+ * Additive only: this does not change normalizeRelayRequest or any older guard.
+ * Callers must pass a URL they built themselves. A client-supplied URL is never valid input.
+ */
+export const HYPOXIA_RELAY_TIMEOUT_MS = 8_000;
+export const HYPOXIA_USGS_ORIGIN = "https://waterservices.usgs.gov";
+export const HYPOXIA_NDBC_ORIGIN = "https://www.ndbc.noaa.gov";
+
+const HYPOXIA_USGS_PATHS = new Set(["/nwis/iv/", "/nwis/site/"]);
+const HYPOXIA_NDBC_PATH = "/data/latest_obs/latest_obs.txt";
+
+export function assertHypoxiaUpstreamUrl(raw: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "Hypoxia upstream URL is not allowlisted");
+  }
+  if (url.protocol !== "https:" || url.username || url.password) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "Hypoxia upstream URL is not allowlisted");
+  }
+  if (url.origin === HYPOXIA_USGS_ORIGIN && HYPOXIA_USGS_PATHS.has(url.pathname)) return url;
+  if (url.origin === HYPOXIA_NDBC_ORIGIN && url.pathname === HYPOXIA_NDBC_PATH) return url;
+  throw new RelayError("PATH_NOT_ALLOWED", 403, "Hypoxia upstream URL is not allowlisted");
+}
+
+/**
  * Fixed NOAA hosts for the M3 Coral Reef Watch relay.
  * This list does not widen `published` paths or the FieldKit / USGS / GNSS station guards.
  * `/api/crw` stays off the Blue Intelligence upstream proxy; only the CRW relay may call these hosts.
