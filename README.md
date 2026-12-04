@@ -126,3 +126,14 @@ The reproducible MATLAB script is `matlab/blue_intelligence_demo.m`. It reads th
 
 - [MIT LICENSE](LICENSE)
 - [CITATION.cff](CITATION.cff)
+
+## Tsunami hazard screening module
+
+The place card includes a tsunami screening panel (Puerto Rico / USVI regional coverage): Okada (1985) seafloor uplift from USGS Slab2 geometry, ETOPO 2022 travel times, Green's law and cylindrical spreading, an objective NOAA NCEI hindcast, a what-if scenario and a first-order 50/100-year screening curve. Official NOAA NTWC/PTWC and NWS products, NOAA DART buoys and NEAMTHM18 (Europe/Mediterranean) are shown as issued. **Screening indicator only, not an official warning, not for navigation.**
+
+- `matlab/okada85.m` — base-MATLAB port of the engine's `okada85`; `matlab/okada85_check.m` checks it against Okada (1985) Table 2 case 2.
+- The panel's "Export MATLAB (okada85.m)" button downloads `<place>-okada85.m` with the active scenario's exact engine numbers and a MATLAB recomputation.
+
+[![Open okada85.m in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/okada85.m)
+
+Sources: USGS Slab2 (doi:10.5066/F7PV6JNV), NOAA ETOPO 2022 (doi:10.25921/fd45-gt74), NOAA NCEI Global Historical Tsunami Database (doi:10.7289/V5PN93H7), USGS ComCat, tsunami.gov, NWS API, NOAA NDBC DART, NEAMTHM18 — Basili et al. (2018), INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0.

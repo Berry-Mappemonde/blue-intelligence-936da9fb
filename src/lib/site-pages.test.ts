@@ -127,3 +127,14 @@ describe("public pages and own-domain metadata", () => {
     expect(home).toContain(`${SITE_ORIGIN}/`);
   });
 });
+
+describe("tsunami module pages", () => {
+  it.each(["en", "fr"] as const)("%s states DOIs, licence, warning status and Table 2", (lang) => {
+    const all = (["methods", "data-licences", "ai-disclosure"] as const).map((p) => pagePlainText(p, lang)).join("\n");
+    for (const doi of ["10.5066/F7PV6JNV", "10.25921/fd45-gt74", "10.7289/V5PN93H7", "10.13127/tsunami/neamthm18"]) expect(all).toContain(doi);
+    expect(all).toContain("CC BY 4.0");
+    expect(all).toContain(lang === "en" ? "not an official warning" : "pas une alerte officielle");
+    expect(all).toContain("Table 2 case 2");
+    for (const n of ["0.25".replace(".", lang === "fr" ? "," : "."), "30 GPa", "1918", "1 − exp(−λT)", "12"]) expect(all).toContain(n);
+  });
+});
