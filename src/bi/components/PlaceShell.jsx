@@ -44,8 +44,8 @@ const LandSafetyWatch = lazy(() => import("./ops/LandSafetyWatch"));
 const PortCallView = lazy(() => import("./ops/PortCallView.jsx"));
 
 export const PLACE_STRINGS = {
-  en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", bundledSnapshot: "Bundled snapshot", subset: "partial", shownOf: "{shown} of {total} shown", placesCount: "{total} places", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", exports: "Exports & brief" },
-  fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", bundledSnapshot: "Instantané intégré", subset: "partiel", shownOf: "{shown} sur {total} affichés", placesCount: "{total} lieux", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", tsunami: "Criblage de l’aléa tsunami", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois", placeView: "Vue du lieu", exports: "Exports et résumé" },
+  en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", bundledSnapshot: "Bundled snapshot", subset: "partial", shownOf: "{shown} of {total} shown", placesCount: "{total} places", placeCount: "1 place", savedCopy: "saved copy {date}", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", exports: "Exports & brief" },
+  fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", bundledSnapshot: "Instantané intégré", subset: "partiel", shownOf: "{shown} sur {total} visibles", placesCount: "{total} lieux", placeCount: "1 lieu", savedCopy: "copie enregistrée du {date}", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", tsunami: "Criblage de l’aléa tsunami", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois", placeView: "Vue du lieu", exports: "Exports et résumé" },
 };
 const icons = { port: Anchor, marina: MapPin, mpa: Shield };
 export function PresetBar({ shell, lang }) {
@@ -69,16 +69,18 @@ export function PresetBar({ shell, lang }) {
 /** Visitor-facing count; the pipeline details stay available as a tooltip. */
 export function snapshotSummary(snapshot, s) {
   const count = (template) => template.replace("{shown}", String(snapshot.returned)).replace("{total}", String(snapshot.total));
-  return snapshot.truncated ? `${count(s.shownOf)} · ${s.subset}` : count(s.placesCount);
+  const size = snapshot.truncated ? `${count(s.shownOf)} · ${s.subset}` : count(snapshot.total === 1 ? s.placeCount : s.placesCount);
+  // A bundled file is the fallback when the live relay failed: say so visibly, with its date.
+  return snapshot.storageScope === "bundled" ? `${size} · ${s.savedCopy.replace("{date}", snapshot.generatedAt.slice(0, 10))}` : size;
 }
 export function snapshotDetails(snapshot, s) {
   return `${snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${snapshot.generatedAt.slice(0, 10)} · ${snapshot.version} · ${snapshot.returned}/${snapshot.total}`;
 }
-const byName = (a, b) => String(a.properties.name ?? "").localeCompare(String(b.properties.name ?? ""), undefined, { sensitivity: "base" });
+const byName = (lang) => (a, b) => String(a.properties.name ?? "").localeCompare(String(b.properties.name ?? ""), lang, { sensitivity: "base" });
 export function PortPlaceList({ data, status, onSelect, onRetry, lang }) {
   const [query, setQuery] = useState("");
   const s = PLACE_STRINGS[lang];
-  const ports = useMemo(() => [...data.features].sort(byName), [data.features]);
+  const ports = useMemo(() => [...data.features].sort(byName(lang)), [data.features, lang]);
   return <aside className="w-[360px] max-w-full flex flex-col min-h-0 border-r border-m-line bg-m-shell text-m-fg font-ui">
     <div className="p-4 border-b border-m-line"><h2 className="font-medium mb-3">{s.port}</h2><input className="m-field" value={query} onChange={e => setQuery(e.target.value)} aria-label={s.search} placeholder={s.search} /></div>
     <div className="flex-1 min-h-0 overflow-auto">

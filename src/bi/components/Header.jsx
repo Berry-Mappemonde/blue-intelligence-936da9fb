@@ -96,12 +96,13 @@ export default function Header({
               focused or clicked. */}
           <span
             data-testid="run-selector-slot"
-            className={mode === "projects" ? "contents" : "invisible"}
+            className={mode === "projects" ? "contents" : "invisible max-md:hidden"}
             aria-hidden={mode === "projects" ? undefined : true}
             inert={mode === "projects" ? undefined : true}
           >
             <RunSelector
               mode={mode}
+              enabled={mode === "projects"}
               mapRun={mapRun}
               t={t}
               onSelect={(run) => { onSelectMapRun(run); setView("map"); }}

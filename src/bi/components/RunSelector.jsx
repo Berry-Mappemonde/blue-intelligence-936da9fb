@@ -25,7 +25,7 @@ const fmtDate = (iso) => {
  * shows it on the map instead of the live data. "Live map" returns to
  * the default display.
  */
-export default function RunSelector({ mode, mapRun, onSelect, t }) {
+export default function RunSelector({ mode, mapRun, onSelect, t, enabled = true }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [runs, setRuns] = useState([]);
@@ -46,7 +46,7 @@ export default function RunSelector({ mode, mapRun, onSelect, t }) {
   };
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || !enabled) return undefined;
     let alive = true;
     setLoading(true);
     fetchRunsOnce(mode, () => api.get(RUNS_ENDPOINT[mode] || RUNS_ENDPOINT.projects).then(({ data }) => data?.items || []))
@@ -54,7 +54,7 @@ export default function RunSelector({ mode, mapRun, onSelect, t }) {
       .catch(() => { if (alive) setRuns([]); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [open, mode]);
+  }, [open, mode, enabled]);
 
   useEffect(() => {
     if (!open) return undefined;
