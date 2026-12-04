@@ -19,6 +19,9 @@ export const NAVIGABLE_DEPTH_EN =
   "No navigable depth is computed from ETOPO. Under-keel clearance is not computed in this bundle.";
 export const NAVIGABLE_DEPTH_FR =
   "Aucune profondeur navigable n'est calculée depuis ETOPO. Le tirant d'eau sous quille n'est pas calculé dans ce paquet.";
+/** Same wording as the Captain view (LL-F3). */
+export const DEMO_USER_INPUT_EN = "Demo user input — Leopard 46";
+export const DEMO_USER_INPUT_FR = "Entrée utilisateur de démo — Leopard 46";
 
 const MIT_URL = "https://opensource.org/license/mit";
 const GENERATED_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
@@ -464,17 +467,17 @@ function resolveLicence(fact: FairFact, demoUserInput: boolean): {
   file: LicenceFile;
 } {
   if (fact.kind === "user_input") {
-    const text = demoUserInput ? "demo user input" : "user input";
+    const text = demoUserInput ? DEMO_USER_INPUT_EN : "user input";
     return {
       name: "user-input",
       text,
       url: "",
       basis: "user-input",
       reasonEn: demoUserInput
-        ? "demo user input — Leopard 46. User input is not a dataset licence."
+        ? `${DEMO_USER_INPUT_EN}. User input is not a dataset licence.`
         : "User input is not a dataset licence.",
       reasonFr: demoUserInput
-        ? "entrée utilisateur de démo — Leopard 46. Une entrée utilisateur n'est pas une licence de jeu de données."
+        ? `${DEMO_USER_INPUT_FR}. Une entrée utilisateur n'est pas une licence de jeu de données.`
         : "Une entrée utilisateur n'est pas une licence de jeu de données.",
       file: "user-input",
     };
@@ -738,7 +741,7 @@ function buildJsonLd(place: FairPlace, generatedAt: string, filename: string, fa
       "@type": "PropertyValue",
       name: fact.labelEn,
       propertyID: fact.factId,
-      description: fact.demoUserInput ? "demo user input" : fact.absent ? fact.reasonEn : fact.kind,
+      description: fact.demoUserInput ? DEMO_USER_INPUT_EN : fact.absent ? fact.reasonEn : fact.kind,
     };
     if (fact.unit) entry["unitText"] = fact.unit;
     if (fact.value !== null) entry["value"] = fact.value;
@@ -840,7 +843,7 @@ function resourceLicences(path: string, facts: NormFact[]): Record<string, unkno
   if (path === "data/cc-by-4.0.csv") return [packLicence(LICENCE_CC_BY)];
   if (path === "data/us-public-domain.csv") return [packLicence(LICENCE_US_PD)];
   if (path === "data/user-input.csv") {
-    return [packNamed("user-input", "demo user input / user input. Not a dataset licence.", "")];
+    return [packNamed("user-input", `${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}. Not a dataset licence.`, "")];
   }
   if (path === "data/stated-licence.csv") {
     const stated = packageLicences(facts).filter((licence) => licence.name === "stated");
@@ -897,8 +900,8 @@ function buildPaper(place: FairPlace, generatedAt: string, filename: string, fac
     ? absent.map((fact) => `- ${fact.factId}: ${oneLine(fact.reasonEn)} / ${oneLine(fact.reasonFr)}`).join("\n")
     : "- None. No absent value was filled.";
   const demoList = demos.length
-    ? demos.map((fact) => `- ${fact.factId}: demo user input / entrée utilisateur de démo — Leopard 46 — ${formatCell(fact.value) || "absent"} ${fact.unit ?? ""}`.trim()).join("\n")
-    : "- No Leopard 46 demo user input fact was in the ledger. / Aucun fait Leopard 46 (entrée utilisateur de démo) n'est dans le registre.";
+    ? demos.map((fact) => `- ${fact.factId}: ${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR} — ${formatCell(fact.value) || "absent"} ${fact.unit ?? ""}`.trim()).join("\n")
+    : `- No ${DEMO_USER_INPUT_EN} fact was in the ledger. / Aucun fait « ${DEMO_USER_INPUT_FR} » n'est dans le registre.`;
   const dois = [...new Set(facts.map((fact) => fact.doi).filter((doi) => doi.length > 0))];
   const references = dois.length
     ? dois.map((doi) => `- ${doi} (copied from a ledger fact; this bundle does not mint a DOI)`).join("\n")
@@ -1046,7 +1049,7 @@ scripts/ledger_facts.m copies every normalized fact. NaN means absent or a scrub
 
 matlab/blue_intelligence_demo.m is not included. It is a fixed San Juan sample, not this ledger.
 
-Vessel preset Leopard 46, when a fact carries it, is demo user input / entrée utilisateur de démo. It is not a measurement.
+Vessel preset Leopard 46, when a fact carries it, is ${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}. It is not a measurement.
 `;
 }
 
@@ -1074,7 +1077,7 @@ Licences are per file and per row. A licence is copied from the fact when the fa
 | data/us-public-domain.csv | United States government work (public domain). The data-licences page says this for USGS water, USGS earthquakes, USGS Slab2, NOAA ETOPO 2022, the NOAA NCEI tsunami database, NOAA NTWC / PTWC, the NWS API and NOAA NDBC DART. |
 | data/stated-licence.csv | Dataset licence copied from the fact when it is not one of the three classes above. |
 | data/licence-unstated.csv | The fact states no licence and the source is not in the list above. NOAA CO-OPS, NHC, Copernicus Marine, EMODnet, HydroShare, EarthScope, FloodNet and SciX are not given a blanket licence by this bundle. |
-| data/user-input.csv | Not a dataset licence. A Leopard 46 vessel preset is demo user input / entrée utilisateur de démo. |
+| data/user-input.csv | Not a dataset licence. A Leopard 46 vessel preset is ${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}. |
 | data/facts.csv | Heterogeneous. Read the licence column of each row. |
 | uncertainty.csv | Same facts as data/facts.csv. No separate licence and no invented uncertainty. |
 | scripts/okada85.m | MIT for the Blue Intelligence transcription. The file cites Okada (1985). The paper is not relicensed by MIT. |

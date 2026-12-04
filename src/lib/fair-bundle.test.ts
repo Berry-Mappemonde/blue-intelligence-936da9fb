@@ -4,6 +4,8 @@ import { orderedScienceModules } from "@/bi/registry/scienceModules";
 import { buildCompoundFloodMatlab } from "./compound-flood";
 import {
   FAIR_BUNDLE_PATHS,
+  DEMO_USER_INPUT_EN,
+  DEMO_USER_INPUT_FR,
   FAIR_DOI_NOTE_EN,
   FAIR_DOI_NOTE_FR,
   HOLLAND_BUNDLE_INPUT,
@@ -171,8 +173,9 @@ describe("FAIR bundle", () => {
     expect(rowById(facts, "fact:empty-title")[sentinel]).toBe("empty");
     const draft = rowById(facts, "captain:draft");
     expect(draft[value]).toBe("1.35");
-    expect(draft[licence]).toBe("demo user input");
-    expect(rowById(facts, "captain:draft")[column(facts, "licence_reason_fr")]).toContain("entrée utilisateur de démo");
+    expect(draft[licence]).toBe(DEMO_USER_INPUT_EN);
+    expect(rowById(facts, "captain:draft")[column(facts, "licence_reason_en")]).toBe(`${DEMO_USER_INPUT_EN}. User input is not a dataset licence.`);
+    expect(rowById(facts, "captain:draft")[column(facts, "licence_reason_fr")]).toBe(`${DEMO_USER_INPUT_FR}. Une entrée utilisateur n'est pas une licence de jeu de données.`);
     expect(rowById(facts, "fact:slab-depth")[basis]).toBe("source-catalogue");
     expect(rowById(facts, "m1:gt")[value]).toBe("0.481");
     expect(rowById(facts, "m1:gt")[basis]).toBe("not-stated");
@@ -184,8 +187,12 @@ describe("FAIR bundle", () => {
     expect(stated).toContain("CC BY-NC 4.0");
     expect(stated).toContain("HS-42");
     expect(textOf(built.files, "data/odbl.csv")).toContain("fact:osm-marinas");
-    expect(textOf(built.files, "data/user-input.csv")).toContain("demo user input");
-    expect(textOf(built.files, "data/user-input.csv")).toContain("entrée utilisateur de démo");
+    expect(textOf(built.files, "data/user-input.csv")).toContain(DEMO_USER_INPUT_EN);
+    expect(textOf(built.files, "data/user-input.csv")).toContain(DEMO_USER_INPUT_FR);
+    expect(textOf(built.files, "datapackage.json")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
+    const captain = readFileSync("src/bi/i18n/ops/captain.js", "utf8");
+    expect(captain).toContain(`demoUserInput: "${DEMO_USER_INPUT_EN}"`);
+    expect(captain).toContain(`demoUserInput: "${DEMO_USER_INPUT_FR}"`);
     const subsets = [
       "data/us-public-domain.csv",
       "data/cc-by-4.0.csv",
@@ -281,7 +288,8 @@ describe("FAIR bundle", () => {
     expect(facts).toHaveLength(1);
     expect(textOf(empty.files, "data/odbl.csv").trim().split("\n")).toHaveLength(1);
     expect(textOf(empty.files, "paper.qmd")).toContain(FAIR_DOI_NOTE_EN);
-    expect(textOf(empty.files, "paper.qmd")).toContain("No Leopard 46");
+    expect(textOf(empty.files, "paper.qmd")).toContain(`No ${DEMO_USER_INPUT_EN} fact was in the ledger.`);
+    expect(textOf(empty.files, "paper.qmd")).toContain(DEMO_USER_INPUT_FR);
     expect(textOf(empty.files, "LICENSES.md")).toContain("ODbL");
     expect(textOf(empty.files, "LICENSES.md")).toContain("CC BY 4.0");
     expect(textOf(empty.files, "LICENSES.md")).toContain("public domain");
@@ -294,7 +302,11 @@ describe("FAIR bundle", () => {
     expect(source).not.toContain("outbound-allowlist");
     expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain("accordion-m12");
     expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain("landfall/FairBundle");
-    const ids = orderedScienceModules().map((item) => item.id);
+    const modules = orderedScienceModules();
+    const ids = modules.map((item) => item.id);
+    const orders = modules.map((item) => item.order);
+    expect(new Set(orders).size).toBe(orders.length);
+    expect(modules.find((item) => item.id === "m12")?.order).toBe(95);
     expect(ids.indexOf("m12")).toBeGreaterThan(ids.indexOf("papers"));
     expect(ids.indexOf("m12")).toBeLessThan(ids.indexOf("exports"));
     const copy = readFileSync("src/bi/i18n/landfall/m12.js", "utf8");
@@ -304,7 +316,10 @@ describe("FAIR bundle", () => {
     expect(copy).toContain(FAIR_DOI_NOTE_FR);
     expect(copy).toContain(NAVIGABLE_DEPTH_EN);
     expect(copy).toContain(NAVIGABLE_DEPTH_FR);
-    expect(copy).toContain("demo user input");
-    expect(copy.toLowerCase()).toContain("entrée utilisateur de démo");
+    expect(copy).toContain(`demoUserInput: "${DEMO_USER_INPUT_EN}"`);
+    expect(copy).toContain(`demoUserInput: "${DEMO_USER_INPUT_FR}"`);
+    expect(textOf(built.files, "paper.qmd")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
+    expect(textOf(built.files, "PROVENANCE.md")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
+    expect(textOf(built.files, "LICENSES.md")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
   });
 });

@@ -6,6 +6,8 @@ import { M12_I18N } from "../../i18n/landfall/m12";
 import { scienceModuleById } from "../../registry/scienceModules";
 import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger";
 import {
+  DEMO_USER_INPUT_EN,
+  DEMO_USER_INPUT_FR,
   FAIR_DOI_NOTE_EN,
   FAIR_DOI_NOTE_FR,
   NAVIGABLE_DEPTH_EN,
@@ -46,6 +48,8 @@ describe("FAIR bundle panel", () => {
     expect(M12_I18N.fr.doiNote).toBe(FAIR_DOI_NOTE_FR);
     expect(M12_I18N.en.notNavigableDepth).toBe(NAVIGABLE_DEPTH_EN);
     expect(M12_I18N.fr.notNavigableDepth).toBe(NAVIGABLE_DEPTH_FR);
+    expect(M12_I18N.en.demoUserInput).toBe(DEMO_USER_INPUT_EN);
+    expect(M12_I18N.fr.demoUserInput).toBe(DEMO_USER_INPUT_FR);
     expect(scienceModuleById("m12").titleEn).toBe(M12_I18N.en.title);
     expect(scienceModuleById("m12").titleFr).toBe(M12_I18N.fr.title);
     for (const key of Object.keys(M12_I18N.en)) {
@@ -68,7 +72,7 @@ describe("FAIR bundle panel", () => {
     expect(await screen.findByTestId("fair-absent-m1:gev")).toHaveTextContent("No return level is computed.");
     expect(screen.getByTestId("fair-not-for-nav").textContent).toContain("Not for navigation");
     expect(screen.getByTestId("fair-doi-note").textContent).toContain("not a DOI mint");
-    expect(screen.getByTestId("fair-demo-captain:draft").textContent).toContain("demo user input");
+    expect(screen.getByTestId("fair-demo-captain:draft").textContent).toBe(DEMO_USER_INPUT_EN);
     expect(screen.getByTestId("fair-fact-fact:sentinel-stage").textContent).toContain("Sentinel removed");
     expect(screen.getByTestId("fair-value-fact:sentinel-stage").textContent).toBe("absent");
     expect(screen.getByTestId("fair-absent-fact:sentinel-stage").textContent).toContain("not interpolated");
@@ -100,7 +104,7 @@ describe("FAIR bundle panel", () => {
     );
     expect(await screen.findByTestId("fair-not-for-nav")).toHaveTextContent("Ne pas utiliser pour la navigation");
     expect(screen.getByTestId("fair-doi-note").textContent).toContain("n'est pas une attribution de DOI");
-    expect(screen.getByTestId("fair-demo-captain:draft").textContent.toLowerCase()).toContain("entrée utilisateur de démo");
+    expect(screen.getByTestId("fair-demo-captain:draft").textContent).toBe(DEMO_USER_INPUT_FR);
     expect(screen.getByTestId("fair-absent-m1:gev").textContent).toContain("n'est calculé");
   });
 });
