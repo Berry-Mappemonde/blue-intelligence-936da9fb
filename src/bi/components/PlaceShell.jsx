@@ -15,6 +15,9 @@ import AccordionSection from "../AccordionSection";
 import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
+import StoryModeView from "./ops/StoryModeView";
+
+const MarineHeatwave = lazy(() => import("./landfall/MarineHeatwave.jsx"));
 
 const StormSurge = lazy(() => import("./landfall/StormSurge"));
 const CompoundFlood = lazy(() => import("./landfall/CompoundFlood"));
@@ -160,6 +163,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
             <p className="text-xs text-m-fg2 mt-3">{t("climoDisclaimer")}</p>
           </section>
         </AccordionSection>
+        <AccordionSection
+          id="science-mhw"
+          title={scienceModules.find((m) => m.id === "mhw")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("mhw")}
+          sourceBadge="NOAA CRW"
+          testId="accordion-mhw"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <MarineHeatwave place={place} lang={lang} />
+          </Suspense>
+        </AccordionSection>
         <AccordionSection id="science-water" title={s.water} lang={lang} defaultOpen sourceBadge="USGS" testId="accordion-water">
           <UsgsWater place={place} lang={lang} inAccordion />
         </AccordionSection>
@@ -205,7 +220,7 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         <AccordionSection id="science-exports" title={s.exports} lang={lang} testId="accordion-exports">
           <div className="pt-2"><PlaceExports place={place} preset={preset} lang={lang} month={month} /></div>
         </AccordionSection>
-      </> : opsView === "captain" ? <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+      </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "captain" ? <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
         <CaptainView place={place} lang={lang} />
       </Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
