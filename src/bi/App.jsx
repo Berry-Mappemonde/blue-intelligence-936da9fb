@@ -140,12 +140,12 @@ export default function App() {
   const [categories, setCategories] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [marinas, setMarinas] = useState({ type: "FeatureCollection", features: [] });
-  const [flyToMarina, setFlyToMarina] = useState(null); // {id, lat, lon} used as a one-shot signal
   const [capitaineries, setCapitaineries] = useState({ type: "FeatureCollection", features: [] });
   const [flyToCapitainerie, setFlyToCapitainerie] = useState(null);
   // Science mode — ocean catalogues + Argo floats
   const [science, setScience] = useState({ type: "FeatureCollection", features: [] });
   const [scienceLoaded, setScienceLoaded] = useState(false);
+  const [scienceError, setScienceError] = useState(false);
   const [flyToScience, setFlyToScience] = useState(null);
   const [scienceWms, setScienceWms] = useState(() => ({ ...DEFAULT_SCIENCE_WMS }));
   const toggleScienceWms = useCallback((id, on) => {
@@ -351,8 +351,11 @@ export default function App() {
     try {
       const { data } = await api.get("/science");
       setScience(data);
-    } catch (e) { /* transient */ }
-    finally { setScienceLoaded(true); }
+      setScienceError(false);
+    } catch (e) {
+      // Keep any data already shown; the panel only reports the failure when it has nothing to show.
+      setScienceError(true);
+    } finally { setScienceLoaded(true); }
   }, []);
 
   const fetchClimoMeta = useCallback(async (month) => {
@@ -697,6 +700,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             onFlyTo={handleFlyToScience}
             onRefresh={fetchScience}
             loading={!scienceLoaded}
+            error={scienceError}
             sourceFilter={scienceSourceFilter}
             onSourceFilter={setScienceSourceFilter}
           />
@@ -754,7 +758,6 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               selectedZone={selectedZone}
               lang={lang}
               onSelectZone={handleSelectZone}
-              flyToMarina={flyToMarina}
               flyToZone={flyToZone}
               flyToPoe={flyToPoe}
               flyToAmp={flyToAmp}

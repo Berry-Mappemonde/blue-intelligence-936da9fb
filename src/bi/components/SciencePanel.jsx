@@ -22,8 +22,9 @@ const SOURCE_FILTERS = [
  */
 export default function SciencePanel({
   t, science, onFlyTo, onRefresh,
-  sourceFilter = "all", onSourceFilter, loading = false,
+  sourceFilter = "all", onSourceFilter, loading = false, error = false,
 }) {
+  const unavailable = error && !loading && (science?.features || []).length === 0;
   const [query, setQuery] = useState("");
   const setSourceFilter = onSourceFilter || (() => {});
   const features = science?.features || [];
@@ -55,7 +56,7 @@ export default function SciencePanel({
       <div className="px-4 pt-4 pb-3 border-b border-m-line shrink-0 max-h-[65%] overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]">
         <div className="flex items-baseline justify-between gap-3 mb-1">
           <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeScience")}</h2>
-          {!(loading && features.length === 0) && (
+          {!(loading && features.length === 0) && !unavailable && (
             <span className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num" data-testid="science-count">
               {features.length} {t("scienceCount")}
             </span>
@@ -117,7 +118,21 @@ export default function SciencePanel({
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]" data-testid="science-list">
-        {features.length === 0 && (
+        {unavailable && (
+          <div className="p-6 text-center text-[13px] leading-[18px] text-m-fg3" data-testid="science-error">
+            <p>{t("scienceError")}</p>
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                className="mt-3 min-h-7 px-2 text-[12px] leading-4 border border-m-line rounded-md text-m-fg2 hover:text-m-fg hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
+              >
+                {t("retry")}
+              </button>
+            )}
+          </div>
+        )}
+        {features.length === 0 && !unavailable && (
           <div className="p-6 text-center text-[13px] leading-[18px] text-m-fg3" data-testid={loading ? "science-loading" : "science-empty"} role={loading ? "status" : undefined}>
             <FlaskConical size={24} strokeWidth={1.75} className="mx-auto mb-3 text-m-fg4" aria-hidden="true" />
             {t(loading ? "scienceLoading" : "scienceEmpty")}

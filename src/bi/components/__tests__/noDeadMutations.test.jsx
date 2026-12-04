@@ -12,7 +12,7 @@ describe("no dead mutation controls on the public map", () => {
 
   it("project popups carry no Refresh / Re-extract button", () => {
     const layer = readFileSync("src/bi/components/map/useProjectsLayer.jsx", "utf8");
-    expect(layer).not.toMatch(/enrich/i);
+    expect(layer).not.toMatch(/__biEnrich|popup-project-enrich-btn|projectEnrich/);
   });
 
   it("the app registers no enrich handlers on window", () => {

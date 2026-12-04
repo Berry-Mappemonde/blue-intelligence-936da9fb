@@ -43,6 +43,23 @@ describe("Science sidebar", () => {
     expect(screen.getByTestId("science-count")).toHaveTextContent("0");
   });
 
+  it("reports a failed first load with Retry instead of claiming the map is empty", () => {
+    const empty = { type: "FeatureCollection", features: [] };
+    const onRefresh = vi.fn();
+    render(<SciencePanel t={t} science={empty} error onRefresh={onRefresh} />);
+    expect(screen.getByTestId("science-error")).toHaveTextContent(t("scienceError"));
+    expect(screen.queryByText(t("scienceEmpty"))).toBeNull();
+    expect(screen.queryByTestId("science-count")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: t("retry") }));
+    expect(onRefresh).toHaveBeenCalledOnce();
+  });
+
+  it("keeps showing items already loaded when a later refresh fails", () => {
+    render(<SciencePanel t={t} science={science} error />);
+    expect(screen.queryByTestId("science-error")).toBeNull();
+    expect(screen.getByTestId("science-row-s1")).toBeInTheDocument();
+  });
+
   it("explains an empty source filter and offers a way back to All", () => {
     render(<Controlled initial="argo" />);
     expect(screen.getByTestId("science-filter-empty")).toHaveTextContent(t("scienceSourceEmpty"));

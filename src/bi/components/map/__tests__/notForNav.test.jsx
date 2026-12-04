@@ -41,6 +41,14 @@ describe("notForNav", () => {
     expect(text.title).toContain(makeT("en")("notForNavTitle"));
     expect(text.title).toContain(makeT("fr")("notForNavTitle"));
     expect(text.body).toContain(makeT("fr")("notForNavBody"));
+    // The record is not the old single-language one, which reopened on every switch.
+    const en = makeT("en");
+    const fr = makeT("fr");
+    const combined = disclaimerFingerprint(text.title, text.body);
+    expect(combined).not.toBe(disclaimerFingerprint(en("notForNavTitle"), en("notForNavBody")));
+    expect(combined).not.toBe(disclaimerFingerprint(fr("notForNavTitle"), fr("notForNavBody")));
+    // Same record whichever language the user accepted in.
+    expect(notForNavAcceptanceText(makeT)).toEqual(text);
   });
 
   test("changing the wording in any language still asks again", () => {
