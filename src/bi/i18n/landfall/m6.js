@@ -4,6 +4,7 @@ export const M6_STRINGS = {
     notForNavigation: "Not for navigation",
     notForNavigationBody:
       "This watch lists ledger facts and cited pathways. It is not a forecast, not a flood map, and it must not be used for navigation.",
+    officialWarning: "This watch is not an official warning product.",
     viewTitle: "Land Safety Watch",
     intro:
       "One click reads the Landfall Ledger and lists each hazard. A module with no usable fact is absent. Nothing is estimated.",
@@ -51,6 +52,7 @@ export const M6_STRINGS = {
     notForNavigation: "Ne pas utiliser pour la navigation",
     notForNavigationBody:
       "Cette veille liste les faits du registre et les voies citées. Ce n’est ni une prévision ni une carte d’inondation, et elle ne doit pas servir à la navigation.",
+    officialWarning: "Cette veille n’est pas un produit d’alerte officiel.",
     viewTitle: "Vue PC Sécurité Terre",
     intro:
       "Un clic lit le registre Landfall et liste chaque aléa. Un module sans fait utilisable est absent. Rien n’est estimé.",

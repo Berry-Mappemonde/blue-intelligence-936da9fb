@@ -27,7 +27,9 @@ const CATEGORY: Record<number, { en: string; fr: string }> = {
 
 export function renderStory(facts: StoryFact[], lang: Lang): StorySentence[] {
   const byId = new Map<string, StoryFact>();
-  for (const fact of facts) byId.set(fact.factId, fact);
+  for (const fact of facts) {
+    if (fact.kind !== "user_input") byId.set(fact.factId, fact);
+  }
   const sentences: StorySentence[] = [];
   const depth = byId.get("fact:etopo-depth");
   const trench = byId.get("fact:pr-trench-distance");
