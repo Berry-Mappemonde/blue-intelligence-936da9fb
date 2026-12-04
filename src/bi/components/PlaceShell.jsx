@@ -17,7 +17,6 @@ import CaptainView from "./ops/CaptainView";
 import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
-import NavigationBanner from "./ops/NavigationBanner";
 
 const SaltIntrusion = lazy(() => import("./SaltIntrusion"));
 const ExpeditionLeadView = lazy(() => import("./ops/ExpeditionLeadView"));
