@@ -1,6 +1,6 @@
 /** Declarative operational views (Captain, Expedition, Shore, Story) — shells for Waves 1–4. */
 
-export type OpsViewId = "science" | "captain" | "expedition" | "shore" | "story";
+export type OpsViewId = "science" | "captain" | "expedition" | "shore" | "land-watch" | "story";
 
 export interface OpsViewDef {
   id: OpsViewId;
@@ -48,6 +48,15 @@ export const OPS_VIEWS: readonly OpsViewDef[] = [
     shellTitleFr: "PC Terre",
     shellBodyEn: "Wave 3 will add shore-side monitoring tiles and liaison checklists. No numbers are invented on this shell.",
     shellBodyFr: "La Vague 3 ajoutera les tuiles de surveillance à terre et les listes de liaison. Aucun nombre n’est inventé sur cette coquille.",
+  },
+  {
+    id: "land-watch",
+    labelEn: "Land Safety Watch",
+    labelFr: "PC Sécurité Terre",
+    shellTitleEn: "Land Safety Watch",
+    shellTitleFr: "Vue PC Sécurité Terre",
+    shellBodyEn: "Lists hazards already on the Landfall Ledger. Absent modules stay absent. No score is computed.",
+    shellBodyFr: "Liste les aléas déjà présents dans le registre Landfall. Les modules absents restent absents. Aucun score n’est calculé.",
   },
   {
     id: "story",
