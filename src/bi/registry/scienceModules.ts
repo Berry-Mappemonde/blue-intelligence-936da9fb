@@ -20,6 +20,7 @@ export type ScienceModuleId =
   | "plumes"
   | "datasets"
   | "papers"
+  | "m12"
   | "mhw"
   | "exports";
 
@@ -53,6 +54,7 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "plumes", titleEn: "River plumes, turbidity and HAB conditions", titleFr: "Panaches fluviaux, turbidité et conditions d’HAB", testId: "place-section-plumes", order: 75, defaultOpen: false },
   { id: "datasets", titleEn: "Datasets", titleFr: "Jeux de données", testId: "place-section-datasets", order: 80, defaultOpen: true },
   { id: "papers", titleEn: "Papers", titleFr: "Publications", testId: "place-section-papers", order: 90, defaultOpen: true },
+  { id: "m12", titleEn: "FAIR data paper bundle", titleFr: "Paquet FAIR (article de données)", testId: "place-section-m12", order: 95, defaultOpen: false },
   { id: "exports", titleEn: "Exports & brief", titleFr: "Exports et résumé", order: 100, defaultOpen: false },
 ] as const;
 

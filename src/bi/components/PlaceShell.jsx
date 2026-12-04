@@ -35,6 +35,7 @@ import { plumeStrings } from "../i18n/landfall/plumes";
 const RiverPlumes = lazy(() => import("./RiverPlumes"));
 
 const StormSurge = lazy(() => import("./landfall/StormSurge"));
+const FairBundle = lazy(() => import("./landfall/FairBundle"));
 const SalDust = lazy(() => import("./SalDust"));
 const CompoundFlood = lazy(() => import("./landfall/CompoundFlood"));
 const CaptainView = lazy(() => import("./ops/CaptainView"));
@@ -338,6 +339,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         </AccordionSection>
         <AccordionSection id="science-papers" title={s.papers} lang={lang} defaultOpen sourceBadge="SciX" testId="accordion-papers">
           <SciX place={place} preset={preset} lang={lang} title={s.papers} inAccordion />
+        </AccordionSection>
+        <AccordionSection
+          id="science-m12"
+          title={scienceModules.find((m) => m.id === "m12")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("m12")}
+          sourceBadge="FAIR"
+          testId="accordion-m12"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <FairBundle place={place} lang={lang} />
+          </Suspense>
         </AccordionSection>
         <AccordionSection id="science-exports" title={s.exports} lang={lang} testId="accordion-exports">
           <div className="pt-2"><PlaceExports place={place} preset={preset} lang={lang} month={month} /></div>
