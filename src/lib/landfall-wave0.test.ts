@@ -49,6 +49,9 @@ describe("landfall-ledger", () => {
 
 describe("demo-vessel preset", () => {
   it("labels Leopard 46 as explicit user-input demo", () => {
+    expect(DEMO_VESSEL_LABEL.en).toBe("Demo user input — Leopard 46");
+    expect(DEMO_VESSEL_LABEL.fr).toBe("Entrée utilisateur de démo — Leopard 46");
+    expect(LEOPARD_46_DEMO_PRESET.kind).toBe("user_input");
     expect(LEOPARD_46_DEMO_PRESET.draftM).toBe(1.35);
     expect(LEOPARD_46_DEMO_PRESET.safetyMarginM).toBe(0.6);
     expect(LEOPARD_46_DEMO_PRESET.labelEn).toBe(DEMO_VESSEL_LABEL.en);
@@ -101,5 +104,12 @@ describe("committed static assets", () => {
     expect(ny.sidecar).toContain("ny-bight");
     const nyMeta = readFileSync("public/data/etopo/etopo2022-ny-bight-2arcmin.json", "utf8");
     expect(nyMeta).toContain("10.25921/fd45-gt74");
+  });
+});
+describe("science registry ordering (integration-w2-w3)", () => {
+  it("gives every science module a unique order", async () => {
+    const { SCIENCE_MODULES } = await import("@/bi/registry/scienceModules");
+    const orders = SCIENCE_MODULES.map((m) => m.order);
+    expect(new Set(orders).size).toBe(orders.length);
   });
 });

@@ -1,3 +1,5 @@
+import { PRESETS } from "./places";
+
 export const CLIMATOLOGY_TTL_SECONDS = 2_592_000;
 export const MARINA_LIMIT = 250;
 export const RELAY_TIMEOUT_MS = 25_000;
@@ -154,6 +156,470 @@ export function normalizeRelayRequest(request: Request) {
     key: `${RELAY_VERSION}:${path}?${params.toString()}` };
 }
 
+/** Sargassum relays (AOML AFAI + Open-Meteo). Additions only — existing guards above are unchanged. */
+export const SARGASSUM_RELAY_TIMEOUT_MS = 8_000;
+
+export const AOML_AFAI_ORIGIN = "https://cwcgom.aoml.noaa.gov";
+export const AOML_AFAI_DATASETS = [
+  "noaa_aoml_atlantic_oceanwatch_AFAI_1D",
+  "noaa_aoml_atlantic_oceanwatch_AFAI_3D",
+  "noaa_aoml_atlantic_oceanwatch_AFAI_7D",
+] as const;
+
+export const OPEN_METEO_MARINE_ORIGIN = "https://marine-api.open-meteo.com";
+export const OPEN_METEO_FORECAST_ORIGIN = "https://api.open-meteo.com";
+export const OPEN_METEO_MARINE_HOURLY = "ocean_current_velocity,ocean_current_direction";
+export const OPEN_METEO_FORECAST_HOURLY = "wind_speed_10m,wind_direction_10m";
+const OPEN_METEO_MAX_POINTS = 121;
+
+const AFAI_DATASET_IDS = new Set<string>(AOML_AFAI_DATASETS);
+
+function rejectRelayUrl(message: string, status = 403): never {
+  throw new RelayError(status === 400 ? "INVALID_INPUT" : "PATH_NOT_ALLOWED", status, message);
+}
+
+function parseFixedHttps(raw: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    rejectRelayUrl("Invalid relay URL");
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port || url.hash) {
+    rejectRelayUrl("Relay URL must be fixed-origin HTTPS");
+  }
+  return url;
+}
+
+function assertExactParams(url: URL, allowed: readonly string[]) {
+  const keys = [...url.searchParams.keys()];
+  if (keys.length !== allowed.length || allowed.some((key) => !keys.includes(key))) {
+    rejectRelayUrl("Unexpected relay parameter");
+  }
+  for (const key of keys) {
+    if (url.searchParams.getAll(key).length !== 1) rejectRelayUrl("Repeated relay parameter", 400);
+  }
+}
+
+function parseCoordList(raw: string | null, min: number, max: number): number[] {
+  if (raw == null) rejectRelayUrl("Coordinates are required", 400);
+  const parts = raw.split(",");
+  if (parts.length < 1 || parts.length > OPEN_METEO_MAX_POINTS) rejectRelayUrl("Invalid coordinate list", 400);
+  return parts.map((part) => {
+    if (!/^-?\d+(?:\.\d+)?$/.test(part)) rejectRelayUrl("Invalid coordinate list", 400);
+    const value = Number(part);
+    if (!Number.isFinite(value) || value < min || value > max) rejectRelayUrl("Invalid coordinate list", 400);
+    return value;
+  });
+}
+
+/** Fixed AOML ERDDAP griddap URL: last time step, bounded lat/lon window, no client path. */
+export function assertAomlAfaiUrl(raw: string): void {
+  const url = parseFixedHttps(raw);
+  if (url.origin !== AOML_AFAI_ORIGIN) rejectRelayUrl("AFAI host is not allowlisted");
+  const dataset = /^\/erddap\/griddap\/([A-Za-z0-9_]+)\.json$/.exec(url.pathname)?.[1];
+  if (!dataset || !AFAI_DATASET_IDS.has(dataset)) rejectRelayUrl("AFAI dataset is not allowlisted");
+  const encoded = url.search.startsWith("?") ? url.search.slice(1) : url.search;
+  let query: string;
+  try {
+    query = decodeURIComponent(encoded);
+  } catch {
+    rejectRelayUrl("AFAI query is not the fixed last-step window");
+  }
+  const match = /^AFAI\[\(last\)\]\[\(([0-9]+(?:\.[0-9]+)?)\)\:\(([0-9]+(?:\.[0-9]+)?)\)\]\[\((-?[0-9]+(?:\.[0-9]+)?)\)\:\((-?[0-9]+(?:\.[0-9]+)?)\)\]$/.exec(query);
+  if (!match) rejectRelayUrl("AFAI query is not the fixed last-step window");
+  const south = Number(match[1]);
+  const north = Number(match[2]);
+  const west = Number(match[3]);
+  const east = Number(match[4]);
+  if (!(south < north) || !(west < east) || north - south > 1 || east - west > 1) {
+    rejectRelayUrl("AFAI window is too large", 400);
+  }
+  if (south < 0 || north > 38 || west < -98 || east > -38) rejectRelayUrl("AFAI window is outside the dataset", 400);
+}
+
+function assertOpenMeteoCommon(url: URL, hourly: string) {
+  if (url.searchParams.get("hourly") !== hourly) rejectRelayUrl("Open-Meteo variables are not allowlisted");
+  if (url.searchParams.get("forecast_days") !== "8") rejectRelayUrl("Open-Meteo forecast length is not allowlisted");
+  if (url.searchParams.get("timezone") !== "GMT") rejectRelayUrl("Open-Meteo timezone is not allowlisted");
+  if (url.searchParams.get("wind_speed_unit") !== "ms") rejectRelayUrl("Open-Meteo speed unit is not allowlisted");
+  if (url.searchParams.get("timeformat") !== "iso8601") rejectRelayUrl("Open-Meteo time format is not allowlisted");
+  const lat = parseCoordList(url.searchParams.get("latitude"), -90, 90);
+  const lon = parseCoordList(url.searchParams.get("longitude"), -180, 180);
+  if (lat.length !== lon.length) rejectRelayUrl("Open-Meteo coordinate lists do not match", 400);
+}
+
+/** Fixed Open-Meteo Marine current request. No API key and no client-supplied URL. */
+export function assertOpenMeteoMarineUrl(raw: string): void {
+  const url = parseFixedHttps(raw);
+  if (url.origin !== OPEN_METEO_MARINE_ORIGIN || url.pathname !== "/v1/marine") rejectRelayUrl("Marine host is not allowlisted");
+  assertExactParams(url, ["latitude", "longitude", "hourly", "forecast_days", "cell_selection", "timezone", "wind_speed_unit", "timeformat"]);
+  if (url.searchParams.get("cell_selection") !== "sea") rejectRelayUrl("Marine cell selection is not allowlisted");
+  assertOpenMeteoCommon(url, OPEN_METEO_MARINE_HOURLY);
+}
+
+/** Fixed Open-Meteo Forecast 10 m wind request. No API key and no client-supplied URL. */
+export function assertOpenMeteoForecastUrl(raw: string): void {
+  const url = parseFixedHttps(raw);
+  if (url.origin !== OPEN_METEO_FORECAST_ORIGIN || url.pathname !== "/v1/forecast") rejectRelayUrl("Forecast host is not allowlisted");
+  assertExactParams(url, ["latitude", "longitude", "hourly", "forecast_days", "timezone", "wind_speed_unit", "timeformat"]);
+  assertOpenMeteoCommon(url, OPEN_METEO_FORECAST_HOURLY);
+}
+
+// --- Saharan dust / SAL (M10). Additive allowlists only. Do not relax the guards above. ---
+
+/** Per-request ceiling for the AERONET and Open-Meteo air-quality relays. */
+export const SAL_DUST_TIMEOUT_MS = 8_000;
+
+export const AERONET_ORIGIN = "https://aeronet.gsfc.nasa.gov";
+export const AERONET_DAILY_PATH = "/cgi-bin/print_web_data_v3";
+export const CAMS_AQ_ORIGIN = "https://air-quality-api.open-meteo.com";
+export const CAMS_AQ_PATH = "/v1/air-quality";
+
+/** Primary Caribbean sites plus the nearby names the place card may list. */
+export const AERONET_SITES = ["Cape_San_Juan", "La_Parguera", "Ragged_Point", "Barbados"] as const;
+export type AeronetSiteId = (typeof AERONET_SITES)[number];
+export const AERONET_LEVELS = ["1.5", "2.0"] as const;
+export type AeronetLevelId = (typeof AERONET_LEVELS)[number];
+
+/** Fixed seasons. The client cannot supply a free date range or a URL. */
+export const AERONET_SEASONS = {
+  "2026-nd": { year: 2026, month: 11, day: 1, year2: 2026, month2: 12, day2: 31 },
+  "2020-06": { year: 2020, month: 6, day: 1, year2: 2020, month2: 6, day2: 30 },
+} as const;
+export type AeronetSeasonId = keyof typeof AERONET_SEASONS;
+
+export const CAMS_HOURLY_VARIABLES = "dust,pm2_5,pm10,aerosol_optical_depth";
+export const CAMS_PAST_HOURS = "36";
+export const CAMS_FORECAST_HOURS = "6";
+
+const AERONET_QUERY_KEYS = ["site", "year", "month", "day", "year2", "month2", "day2", "AOD15", "AOD20", "AVG", "if_no_html"] as const;
+const CAMS_QUERY_KEYS = ["latitude", "longitude", "hourly", "timezone", "past_hours", "forecast_hours", "domains", "cell_selection"] as const;
+
+function assertHttpsAllowlist(raw: string, origin: string, pathname: string, label: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} URL is not absolute`);
+  }
+  if (url.protocol !== "https:" || url.origin !== origin) throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} origin is not allowlisted`);
+  if (url.pathname !== pathname) throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} path is not allowlisted`);
+  if (url.username || url.password || url.hash) throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} URL must not carry credentials or a fragment`);
+  return url;
+}
+
+function assertExactKeys(url: URL, allowed: readonly string[], label: string) {
+  for (const key of url.searchParams.keys()) {
+    if (!allowed.includes(key) || url.searchParams.getAll(key).length !== 1) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} parameter is not allowlisted: ${key}`);
+    }
+  }
+}
+
+export function isAeronetSite(value: string): value is AeronetSiteId {
+  return (AERONET_SITES as readonly string[]).includes(value);
+}
+
+export function isAeronetLevel(value: string): value is AeronetLevelId {
+  return (AERONET_LEVELS as readonly string[]).includes(value);
+}
+
+export function isAeronetSeason(value: string): value is AeronetSeasonId {
+  return Object.prototype.hasOwnProperty.call(AERONET_SEASONS, value);
+}
+
+/** Daily-mean (AVG=20) direct-sun URL. Host, path, site, level and season are fixed. */
+export function buildAeronetDailyUrl(site: AeronetSiteId, level: AeronetLevelId, season: AeronetSeasonId): string {
+  if (!isAeronetSite(site) || !isAeronetLevel(level) || !isAeronetSeason(season)) {
+    throw new RelayError("INVALID_INPUT", 400, "AERONET site, level or season is not allowlisted");
+  }
+  const window = AERONET_SEASONS[season];
+  const params = new URLSearchParams({
+    site,
+    year: String(window.year),
+    month: String(window.month),
+    day: String(window.day),
+    year2: String(window.year2),
+    month2: String(window.month2),
+    day2: String(window.day2),
+    AVG: "20",
+    if_no_html: "1",
+  });
+  params.set(level === "1.5" ? "AOD15" : "AOD20", "1");
+  const url = `${AERONET_ORIGIN}${AERONET_DAILY_PATH}?${params.toString()}`;
+  assertAeronetUpstream(url);
+  return url;
+}
+
+/** Reject any AERONET URL that is not one of the fixed daily-mean downloads. */
+export function assertAeronetUpstream(raw: string): URL {
+  const url = assertHttpsAllowlist(raw, AERONET_ORIGIN, AERONET_DAILY_PATH, "AERONET");
+  assertExactKeys(url, AERONET_QUERY_KEYS, "AERONET");
+  const site = url.searchParams.get("site");
+  if (!site || !isAeronetSite(site)) throw new RelayError("PATH_NOT_ALLOWED", 403, "AERONET site is not allowlisted");
+  if (url.searchParams.get("AVG") !== "20") throw new RelayError("PATH_NOT_ALLOWED", 403, "AERONET daily means only (AVG=20)");
+  if (url.searchParams.get("if_no_html") !== "1") throw new RelayError("PATH_NOT_ALLOWED", 403, "AERONET if_no_html must be 1");
+  const level15 = url.searchParams.get("AOD15") === "1" && url.searchParams.get("AOD20") == null;
+  const level20 = url.searchParams.get("AOD20") === "1" && url.searchParams.get("AOD15") == null;
+  if (!level15 && !level20) throw new RelayError("PATH_NOT_ALLOWED", 403, "Choose exactly one AERONET AOD level");
+  const seasonOk = (Object.keys(AERONET_SEASONS) as AeronetSeasonId[]).some((id) => {
+    const season = AERONET_SEASONS[id];
+    return url.searchParams.get("year") === String(season.year)
+      && url.searchParams.get("month") === String(season.month)
+      && url.searchParams.get("day") === String(season.day)
+      && url.searchParams.get("year2") === String(season.year2)
+      && url.searchParams.get("month2") === String(season.month2)
+      && url.searchParams.get("day2") === String(season.day2);
+  });
+  if (!seasonOk) throw new RelayError("PATH_NOT_ALLOWED", 403, "AERONET season is not allowlisted");
+  return url;
+}
+
+export function canonicalDegree(value: number): string {
+  if (!Number.isFinite(value) || Math.abs(value) > 180) throw new RelayError("INVALID_INPUT", 400, "Invalid coordinate");
+  const text = value.toFixed(4);
+  return text === "-0.0000" ? "0.0000" : text;
+}
+
+/**
+ * CAMS global hourly dust, PM2.5, PM10 and AOD at 550 nm.
+ * `domains=cams_global` is required: the European CAMS domain does not cover Puerto Rico.
+ * Coordinates are sent at 4 decimal degrees. That is request precision, not a 0.25° sample.
+ */
+export function buildCamsAirQualityUrl(lat: number, lon: number): string {
+  if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) {
+    throw new RelayError("INVALID_INPUT", 400, "Invalid coordinates");
+  }
+  const params = new URLSearchParams({
+    latitude: canonicalDegree(lat),
+    longitude: canonicalDegree(lon),
+    hourly: CAMS_HOURLY_VARIABLES,
+    timezone: "UTC",
+    past_hours: CAMS_PAST_HOURS,
+    forecast_hours: CAMS_FORECAST_HOURS,
+    domains: "cams_global",
+    cell_selection: "nearest",
+  });
+  const url = `${CAMS_AQ_ORIGIN}${CAMS_AQ_PATH}?${params.toString()}`;
+  assertCamsAirQualityUpstream(url);
+  return url;
+}
+
+/** Reject any air-quality URL that is not the fixed CAMS-global hourly request. */
+export function assertCamsAirQualityUpstream(raw: string): URL {
+  const url = assertHttpsAllowlist(raw, CAMS_AQ_ORIGIN, CAMS_AQ_PATH, "CAMS");
+  assertExactKeys(url, CAMS_QUERY_KEYS, "CAMS");
+  if (url.searchParams.get("hourly") !== CAMS_HOURLY_VARIABLES) throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS hourly variables are fixed");
+  if (url.searchParams.get("timezone") !== "UTC") throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS timezone must be UTC");
+  if (url.searchParams.get("past_hours") !== CAMS_PAST_HOURS) throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS past_hours is fixed");
+  if (url.searchParams.get("forecast_hours") !== CAMS_FORECAST_HOURS) throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS forecast_hours is fixed");
+  if (url.searchParams.get("domains") !== "cams_global") throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS domain must be cams_global");
+  if (url.searchParams.get("cell_selection") !== "nearest") throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS cell_selection must be nearest");
+  const lat = Number(url.searchParams.get("latitude"));
+  const lon = Number(url.searchParams.get("longitude"));
+  if (!Number.isFinite(lat) || Math.abs(lat) > 90 || url.searchParams.get("latitude") !== canonicalDegree(lat)) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS latitude is not canonical");
+  }
+  if (!Number.isFinite(lon) || Math.abs(lon) > 180 || url.searchParams.get("longitude") !== canonicalDegree(lon)) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS longitude is not canonical");
+  }
+  return url;
+}
+
+/**
+ * M7 saltwater intrusion.
+ * Additions only: existing relay guards in this file are unchanged.
+ * Fixed hosts and paths. The relay never accepts a client-supplied URL.
+ */
+export const SALT_RELAY_TIMEOUT_MS = 8_000;
+export const SALT_USGS_OGC_ORIGIN = "https://api.waterdata.usgs.gov";
+export const SALT_USGS_IV_ORIGIN = "https://waterservices.usgs.gov";
+export const SALT_COOPS_ORIGIN = "https://api.tidesandcurrents.noaa.gov";
+export const SALT_OGC_LATEST_CONTINUOUS_PATH = "/ogcapi/v0/collections/latest-continuous/items";
+export const SALT_OGC_FIELD_MEASUREMENTS_PATH = "/ogcapi/v0/collections/field-measurements/items";
+export const SALT_OGC_MONITORING_LOCATIONS_PATH = "/ogcapi/v0/collections/monitoring-locations/items";
+export const SALT_IV_PATH = "/nwis/iv/";
+export const SALT_COOPS_STATIONS_PATH = "/mdapi/prod/webapi/stations.json";
+export const SALT_COOPS_DATAGETTER_PATH = "/api/prod/datagetter";
+export const SALT_PARAMETERS = ["00010", "00060", "00095", "72019"] as const;
+export const SALT_EXCLUDED_PARAMETERS = ["90410"] as const;
+export const SALT_WINDOW_DEG = 0.1;
+export const COOPS_SEARCH_RADIUS_KM = 50;
+
+const SALT_PARAMETER_SET = new Set<string>(SALT_PARAMETERS);
+const SALT_HOSTS = new Set(["api.waterdata.usgs.gov", "waterservices.usgs.gov", "api.tidesandcurrents.noaa.gov"]);
+const SALT_DATUMS_PATH = /^\/mdapi\/prod\/webapi\/stations\/\d{7}\/datums\.json$/;
+
+export function saltWindow(lat: number, lon: number): { bbox: string; west: string; south: string; east: string; north: string } {
+  const west = (lon - SALT_WINDOW_DEG).toFixed(4);
+  const south = (lat - SALT_WINDOW_DEG).toFixed(4);
+  const east = (lon + SALT_WINDOW_DEG).toFixed(4);
+  const north = (lat + SALT_WINDOW_DEG).toFixed(4);
+  return { west, south, east, north, bbox: `${west},${south},${east},${north}` };
+}
+
+export function saltLatestContinuousUrl(lat: number, lon: number): string {
+  const window = saltWindow(lat, lon);
+  const params = new URLSearchParams({ f: "json", bbox: window.bbox, limit: "100", parameter_code: "00010,00060,00095" });
+  return `${SALT_USGS_OGC_ORIGIN}${SALT_OGC_LATEST_CONTINUOUS_PATH}?${params}`;
+}
+
+export function saltFieldMeasurementUrl(lat: number, lon: number): string {
+  const window = saltWindow(lat, lon);
+  const params = new URLSearchParams({ f: "json", bbox: window.bbox, limit: "50", parameter_code: "72019" });
+  return `${SALT_USGS_OGC_ORIGIN}${SALT_OGC_FIELD_MEASUREMENTS_PATH}?${params}`;
+}
+
+export function saltMonitoringLocationsUrl(lat: number, lon: number): string {
+  const window = saltWindow(lat, lon);
+  const params = new URLSearchParams({ f: "json", bbox: window.bbox, limit: "100" });
+  return `${SALT_USGS_OGC_ORIGIN}${SALT_OGC_MONITORING_LOCATIONS_PATH}?${params}`;
+}
+
+export function saltIvWellsUrl(lat: number, lon: number): string {
+  const window = saltWindow(lat, lon);
+  const params = new URLSearchParams({ format: "json", bBox: window.bbox, parameterCd: "72019", siteStatus: "all" });
+  return `${SALT_USGS_IV_ORIGIN}${SALT_IV_PATH}?${params}`;
+}
+
+export function saltIvSeriesUrl(siteNumbers: readonly string[]): string {
+  const params = new URLSearchParams({
+    format: "json",
+    sites: siteNumbers.join(","),
+    parameterCd: "00010,00060,00095",
+    period: "PT24H",
+    siteStatus: "all",
+  });
+  return `${SALT_USGS_IV_ORIGIN}${SALT_IV_PATH}?${params}`;
+}
+
+export function saltCoopsStationsUrl(): string {
+  return `${SALT_COOPS_ORIGIN}${SALT_COOPS_STATIONS_PATH}?type=waterlevels`;
+}
+
+export function saltCoopsDatumsUrl(stationId: string): string {
+  return `${SALT_COOPS_ORIGIN}/mdapi/prod/webapi/stations/${stationId}/datums.json?units=metric`;
+}
+
+export function saltCoopsWaterLevelUrl(stationId: string): string {
+  const params = new URLSearchParams({
+    date: "latest",
+    station: stationId,
+    product: "water_level",
+    datum: "MSL",
+    time_zone: "gmt",
+    units: "metric",
+    format: "json",
+  });
+  return `${SALT_COOPS_ORIGIN}${SALT_COOPS_DATAGETTER_PATH}?${params}`;
+}
+
+/** Rejects any URL that is not one of the fixed saltwater feeds. */
+export function assertSaltIntrusionUpstream(target: string): URL {
+  let url: URL;
+  try {
+    url = new URL(target);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 400, "Saltwater relay URL is not absolute");
+  }
+  const href = url.href.toLowerCase();
+  if (url.protocol !== "https:" || url.username || url.password || !SALT_HOSTS.has(url.hostname) || href.includes("gwlevels") || href.includes("90410") || href.includes("product=salinity")) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "Saltwater relay host, legacy gwlevels, parameter 90410, or CO-OPS salinity is not allowlisted");
+  }
+  const path = url.pathname;
+  if (url.hostname === "api.waterdata.usgs.gov") {
+    const allowed: readonly string[] = [SALT_OGC_LATEST_CONTINUOUS_PATH, SALT_OGC_FIELD_MEASUREMENTS_PATH, SALT_OGC_MONITORING_LOCATIONS_PATH];
+    if (!allowed.includes(path)) throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS OGC path is not allowlisted for saltwater intrusion");
+    const parameter = url.searchParams.get("parameter_code");
+    if (parameter && parameter.split(",").some((code) => !SALT_PARAMETER_SET.has(code))) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS parameter is not allowlisted for saltwater intrusion");
+    }
+  } else if (url.hostname === "waterservices.usgs.gov") {
+    if (path !== "/nwis/iv/" && path !== "/nwis/iv") throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS IV path is not allowlisted");
+    const parameter = url.searchParams.get("parameterCd") ?? "";
+    if (!parameter || parameter.split(",").some((code) => !SALT_PARAMETER_SET.has(code))) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS IV parameter is not allowlisted");
+    }
+    const sites = url.searchParams.get("sites");
+    if (sites != null && !/^\d{8,15}(,\d{8,15}){0,2}$/.test(sites)) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS IV site list is not allowlisted");
+    }
+  } else if (path === SALT_COOPS_STATIONS_PATH) {
+    if (url.searchParams.get("type") !== "waterlevels") throw new RelayError("PATH_NOT_ALLOWED", 403, "CO-OPS station catalog type is not allowlisted");
+  } else if (SALT_DATUMS_PATH.test(path)) {
+    if (url.searchParams.get("units") !== "metric") throw new RelayError("PATH_NOT_ALLOWED", 403, "CO-OPS datums units are fixed to metric");
+  } else if (path === SALT_COOPS_DATAGETTER_PATH) {
+    if (url.searchParams.get("product") !== "water_level" || url.searchParams.get("datum") !== "MSL" || url.searchParams.get("time_zone") !== "gmt" || url.searchParams.get("units") !== "metric" || url.searchParams.get("format") !== "json" || url.searchParams.get("date") !== "latest" || !/^\d{7}$/.test(url.searchParams.get("station") ?? "")) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "CO-OPS water_level query is not the fixed request");
+    }
+  } else {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CO-OPS path is not allowlisted");
+  }
+  return url;
+}
+
+export interface SaltIntrusionQuery {
+  requestedLat: number;
+  requestedLon: number;
+  lat: number;
+  lon: number;
+  key: string;
+}
+
+function readSaltCoord(raw: string | null, min: number, max: number, name: string): number {
+  if (raw == null || !raw.trim() || !Number.isFinite(Number(raw))) throw new RelayError("INVALID_INPUT", 400, `Invalid ${name}`);
+  const n = Number(raw);
+  if (n < min || n > max) throw new RelayError("INVALID_INPUT", 400, `Invalid ${name}`);
+  return n;
+}
+
+export function normalizeSaltIntrusionRequest(request: Request): SaltIntrusionQuery {
+  if (request.method !== "GET") throw new RelayError("METHOD_NOT_ALLOWED", 405, "Read-only relay: GET only");
+  const url = new URL(request.url);
+  if (url.pathname !== "/api/salt-intrusion") throw new RelayError("PATH_NOT_ALLOWED", 404, "Unknown saltwater route");
+  for (const key of url.searchParams.keys()) {
+    if ((key !== "lat" && key !== "lon") || url.searchParams.getAll(key).length !== 1) {
+      throw new RelayError("INVALID_INPUT", 400, `Unsupported parameter: ${key}`);
+    }
+  }
+  const requestedLat = readSaltCoord(url.searchParams.get("lat"), -90, 90, "lat");
+  const requestedLon = readSaltCoord(url.searchParams.get("lon"), -180, 180, "lon");
+  if (requestedLat > 89.9 || requestedLat < -89.9 || requestedLon > 179.9 || requestedLon < -179.9) {
+    throw new RelayError("INVALID_INPUT", 400, "Saltwater window must stay inside ±89.9° and off the antimeridian");
+  }
+  const lat = Number(requestedLat.toFixed(4));
+  const lon = Number(requestedLon.toFixed(4));
+  return { requestedLat, requestedLon, lat, lon, key: `salt:v1:${lat.toFixed(4)},${lon.toFixed(4)}` };
+}
+
+/**
+ * Coastal hypoxia (M9) upstream allowlist.
+ * Additive only: this does not change normalizeRelayRequest or any older guard.
+ * Callers must pass a URL they built themselves. A client-supplied URL is never valid input.
+ */
+export const HYPOXIA_RELAY_TIMEOUT_MS = 8_000;
+export const HYPOXIA_USGS_ORIGIN = "https://waterservices.usgs.gov";
+export const HYPOXIA_NDBC_ORIGIN = "https://www.ndbc.noaa.gov";
+
+const HYPOXIA_USGS_PATHS = new Set(["/nwis/iv/", "/nwis/site/"]);
+const HYPOXIA_NDBC_PATH = "/data/latest_obs/latest_obs.txt";
+
+export function assertHypoxiaUpstreamUrl(raw: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "Hypoxia upstream URL is not allowlisted");
+  }
+  if (url.protocol !== "https:" || url.username || url.password) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "Hypoxia upstream URL is not allowlisted");
+  }
+  if (url.origin === HYPOXIA_USGS_ORIGIN && HYPOXIA_USGS_PATHS.has(url.pathname)) return url;
+  if (url.origin === HYPOXIA_NDBC_ORIGIN && url.pathname === HYPOXIA_NDBC_PATH) return url;
+  throw new RelayError("PATH_NOT_ALLOWED", 403, "Hypoxia upstream URL is not allowlisted");
+}
+
 /**
  * Fixed NOAA hosts for the M3 Coral Reef Watch relay.
  * This list does not widen `published` paths or the FieldKit / USGS / GNSS station guards.
@@ -188,4 +654,212 @@ export function assertNhcUpstream(url: string): void {
   if (parsed.search !== "" || parsed.username !== "" || parsed.password !== "" || parsed.hash !== "") {
     throw new RelayError("PATH_NOT_ALLOWED", 403, "NHC URL must be a fixed product");
   }
+}
+
+/**
+ * M5 addition. NOAA CoastWatch ERDDAP on coastwatch.noaa.gov only.
+ * coastwatch.pfeg.noaa.gov and PacIOOS are not allowlisted.
+ * The client never supplies the URL, the dataset id, or the time window.
+ */
+export const COASTWATCH_ERDDAP_ORIGIN = "https://coastwatch.noaa.gov";
+export const COASTWATCH_CHL_DATASET = "noaacwN20VIIRSchlaDaily";
+export const COASTWATCH_CHL_VARIABLE = "chlor_a";
+export const COASTWATCH_KD_VARIABLE = "kd_490";
+export const COASTWATCH_RELAY_TIMEOUT_MS = 8_000;
+/** Inclusive lookback used by the relay is 44 days, which stays inside this cap. */
+export const COASTWATCH_MAX_WINDOW_MS = 45 * 86_400_000;
+export const COASTWATCH_KD_DATASETS = [
+  "noaacwNPPVIIRSkd490SectorUWDaily",
+  "noaacwNPPVIIRSkd490SectorUXDaily",
+  "noaacwNPPVIIRSkd490SectorUYDaily",
+  "noaacwNPPVIIRSkd490SectorUZDaily",
+  "noaacwNPPVIIRSkd490SectorVWDaily",
+  "noaacwNPPVIIRSkd490SectorVXDaily",
+  "noaacwNPPVIIRSkd490SectorVYDaily",
+  "noaacwNPPVIIRSkd490SectorVZDaily",
+  "noaacwNPPVIIRSkd490SectorWUDaily",
+  "noaacwNPPVIIRSkd490SectorWXDaily",
+  "noaacwNPPVIIRSkd490SectorWYDaily",
+  "noaacwNPPVIIRSkd490SectorWZDaily",
+  "noaacwNPPVIIRSkd490SectorXWDaily",
+  "noaacwNPPVIIRSkd490SectorXXDaily",
+  "noaacwNPPVIIRSkd490SectorXYDaily",
+  "noaacwNPPVIIRSkd490SectorXZDaily",
+  "noaacwNPPVIIRSkd490SectorYWDaily",
+  "noaacwNPPVIIRSkd490SectorYXDaily",
+  "noaacwNPPVIIRSkd490SectorYYDaily",
+  "noaacwNPPVIIRSkd490SectorYZDaily",
+  "noaacwNPPVIIRSkd490SectorZWDaily",
+  "noaacwNPPVIIRSkd490SectorZXDaily",
+  "noaacwNPPVIIRSkd490SectorZYDaily",
+  "noaacwNPPVIIRSkd490SectorZZDaily",
+] as const;
+
+const COASTWATCH_KD_DATASET_SET = new Set<string>(COASTWATCH_KD_DATASETS);
+
+export interface CoastWatchUrlParts {
+  dataset: string;
+  variable: typeof COASTWATCH_CHL_VARIABLE | typeof COASTWATCH_KD_VARIABLE;
+}
+
+function coastWatchCoord(text: string, min: number, max: number): void {
+  if (!/^[-+]?\d+\.\d{4}$/.test(text)) throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch coordinate is not allowlisted");
+  const value = Number(text);
+  const canonical = Object.is(value, -0) ? "0.0000" : value.toFixed(4);
+  if (!Number.isFinite(value) || value < min || value > max || canonical !== text) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch coordinate is not allowlisted");
+  }
+}
+
+/** Accept only a point CSV constraint on an allowlisted dataset. Rejects every other host and path. */
+export function assertCoastWatchErddapUrl(url: string): CoastWatchUrlParts {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch URL is not allowlisted");
+  }
+  if (parsed.origin !== COASTWATCH_ERDDAP_ORIGIN || parsed.username || parsed.password || parsed.hash) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch host is not allowlisted");
+  }
+  const path = /^\/erddap\/griddap\/([A-Za-z0-9]+)\.csv$/.exec(parsed.pathname);
+  const dataset = path?.[1];
+  if (!dataset) throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch path is not allowlisted");
+  const variable = dataset === COASTWATCH_CHL_DATASET
+    ? COASTWATCH_CHL_VARIABLE
+    : COASTWATCH_KD_DATASET_SET.has(dataset)
+      ? COASTWATCH_KD_VARIABLE
+      : null;
+  if (!variable) throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch dataset is not allowlisted");
+  let query = "";
+  try {
+    query = decodeURIComponent(parsed.search.startsWith("?") ? parsed.search.slice(1) : parsed.search);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch query is not allowlisted");
+  }
+  if (query.includes("&") || query.includes("://")) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch query is not allowlisted");
+  }
+  const constraint = new RegExp(
+    `^${variable}\\[((?:\\(last\\))|(?:\\(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z\\):1:\\(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z\\)))\\]\\[\\(0\\.0\\)\\]\\[\\(([-+]?\\d+\\.\\d{4})\\)\\]\\[\\(([-+]?\\d+\\.\\d{4})\\)\\]$`,
+  ).exec(query);
+  const time = constraint?.[1];
+  const lat = constraint?.[2];
+  const lon = constraint?.[3];
+  if (!time || !lat || !lon) throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch query is not allowlisted");
+  coastWatchCoord(lat, -90, 90);
+  coastWatchCoord(lon, -180, 180);
+  if (time !== "(last)") {
+    const range = /^\((\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\):1:\((\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\)$/.exec(time);
+    const start = range?.[1];
+    const end = range?.[2];
+    const startMs = start ? Date.parse(start) : Number.NaN;
+    const endMs = end ? Date.parse(end) : Number.NaN;
+    if (!start || !end || !Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs || endMs - startMs > COASTWATCH_MAX_WINDOW_MS) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "CoastWatch time window is not allowlisted");
+    }
+  }
+  return { dataset, variable };
+}
+
+/**
+ * Sediment-budget relay (M8). Additions only: fixed hosts, paths and query shapes.
+ * Existing USGS / NDBC / climatology guards above are unchanged.
+ * The whole sediment relay attempt is bounded by SEDIMENT_RELAY_TIMEOUT_MS.
+ */
+export const SEDIMENT_RELAY_TIMEOUT_MS = 8_000;
+export const NDBC_SEDIMENT_MAX_KM = 250;
+export const NDBC_SEDIMENT_STATION_IDS = ["41043", "41053", "44065"] as const;
+export const NDBC_SEDIMENT_SUFFIXES = ["txt", "spec", "adcp", "ocean"] as const;
+export const SEDIMENT_USGS_PARAMETERS = "00060,63680,80154";
+export const SEDIMENT_PR_LAKE_SITE = "USGS-50048570";
+export const SEDIMENT_NYC_BBOX = PRESETS.nyc.bbox.join(",");
+export const OPEN_METEO_SEDIMENT_MARINE_HOURLY = "wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,ocean_current_velocity,ocean_current_direction";
+export const OPEN_METEO_MARINE_CURRENT = "wave_height,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,ocean_current_velocity,ocean_current_direction";
+
+const NDBC_SEDIMENT_HOST = "www.ndbc.noaa.gov";
+const OPEN_METEO_MARINE_HOST = "marine-api.open-meteo.com";
+const USGS_WATERDATA_HOST = "api.waterdata.usgs.gov";
+const USGS_CONTINUOUS_PATH = "/ogcapi/v0/collections/latest-continuous/items";
+const USGS_LOCATIONS_PATH = "/ogcapi/v0/collections/monitoring-locations/items";
+const NDBC_ID_SET = new Set<string>(NDBC_SEDIMENT_STATION_IDS);
+const NDBC_SUFFIX_SET = new Set<string>(NDBC_SEDIMENT_SUFFIXES);
+
+function rejectSediment(message = "Sediment upstream URL is not allowlisted"): never {
+  throw new RelayError("PATH_NOT_ALLOWED", 403, message);
+}
+
+function singleQuery(url: URL, key: string): string {
+  const values = url.searchParams.getAll(key);
+  if (values.length !== 1) rejectSediment();
+  return values[0] ?? "";
+}
+
+/** Fixed-host allowlist for the sediment relay. Rejects any other origin, path or query shape. */
+export function assertSedimentUpstream(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    rejectSediment();
+  }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash) rejectSediment();
+  if (parsed.host === NDBC_SEDIMENT_HOST) {
+    const match = /^\/data\/realtime2\/(\d{5})\.(txt|spec|adcp|ocean)$/.exec(parsed.pathname);
+    if (!match || parsed.search) rejectSediment();
+    if (!NDBC_ID_SET.has(match[1] ?? "") || !NDBC_SUFFIX_SET.has(match[2] ?? "")) rejectSediment();
+    return;
+  }
+  if (parsed.host === OPEN_METEO_MARINE_HOST) {
+    if (parsed.pathname !== "/v1/marine") rejectSediment();
+    const allowed = ["latitude", "longitude", "hourly", "current", "timezone", "forecast_days", "cell_selection"];
+    for (const key of parsed.searchParams.keys()) {
+      if (!allowed.includes(key) || parsed.searchParams.getAll(key).length !== 1) rejectSediment();
+    }
+    for (const key of allowed) if (!parsed.searchParams.get(key)) rejectSediment();
+    const lat = singleQuery(parsed, "latitude");
+    const lon = singleQuery(parsed, "longitude");
+    if (!/^-?\d{1,3}\.\d{3}$/.test(lat) || !/^-?\d{1,3}\.\d{3}$/.test(lon)) rejectSediment();
+    const latN = Number(lat);
+    const lonN = Number(lon);
+    if (latN < -90 || latN > 90 || lonN < -180 || lonN > 180) rejectSediment();
+    if (singleQuery(parsed, "hourly") !== OPEN_METEO_SEDIMENT_MARINE_HOURLY) rejectSediment();
+    if (singleQuery(parsed, "current") !== OPEN_METEO_MARINE_CURRENT) rejectSediment();
+    if (singleQuery(parsed, "timezone") !== "UTC") rejectSediment();
+    if (singleQuery(parsed, "forecast_days") !== "2") rejectSediment();
+    if (singleQuery(parsed, "cell_selection") !== "sea") rejectSediment();
+    return;
+  }
+  if (parsed.host === USGS_WATERDATA_HOST) {
+    if (parsed.pathname === USGS_CONTINUOUS_PATH) {
+      const bbox = parsed.searchParams.get("bbox");
+      const site = parsed.searchParams.get("monitoring_location_id");
+      if (Boolean(bbox) === Boolean(site)) rejectSediment();
+      if (singleQuery(parsed, "f") !== "json") rejectSediment();
+      if (singleQuery(parsed, "parameter_code") !== SEDIMENT_USGS_PARAMETERS) rejectSediment();
+      const allowed = new Set(["f", "parameter_code", "limit", bbox ? "bbox" : "monitoring_location_id"]);
+      for (const key of parsed.searchParams.keys()) {
+        if (!allowed.has(key) || parsed.searchParams.getAll(key).length !== 1) rejectSediment();
+      }
+      if (bbox) {
+        if (bbox !== SEDIMENT_NYC_BBOX || singleQuery(parsed, "limit") !== "100") rejectSediment();
+      } else if (site !== SEDIMENT_PR_LAKE_SITE || singleQuery(parsed, "limit") !== "20") {
+        rejectSediment();
+      }
+      return;
+    }
+    if (parsed.pathname === USGS_LOCATIONS_PATH) {
+      const allowed = new Set(["f", "limit", "filter", "filter-lang"]);
+      for (const key of parsed.searchParams.keys()) {
+        if (!allowed.has(key) || parsed.searchParams.getAll(key).length !== 1) rejectSediment();
+      }
+      if (singleQuery(parsed, "f") !== "json") rejectSediment();
+      if (singleQuery(parsed, "limit") !== "20") rejectSediment();
+      if (singleQuery(parsed, "filter-lang") !== "cql2-text") rejectSediment();
+      const filter = singleQuery(parsed, "filter");
+      if (!/^id IN \('USGS-\d{1,20}'(?:,'USGS-\d{1,20}'){0,19}\)$/.test(filter)) rejectSediment();
+      return;
+    }
+  }
+  rejectSediment();
 }
