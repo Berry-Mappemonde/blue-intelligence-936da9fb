@@ -60,7 +60,7 @@ describe("header", () => {
     const { rerender } = render(<Header {...props} mode="projects" />);
     const onProjects = screen.getByTestId("run-selector-slot");
     expect(onProjects).not.toHaveAttribute("aria-hidden");
-    expect(onProjects.className).toBe("contents");
+    expect(onProjects.className).not.toContain("invisible");
     rerender(<Header {...props} mode="science" />);
     const elsewhere = screen.getByTestId("run-selector-slot");
     expect(elsewhere.className).toContain("invisible");

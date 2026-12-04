@@ -86,10 +86,10 @@ export default function RunSelector({ mode, mapRun, onSelect, t, enabled = true 
         data-testid="run-selector-btn"
         onClick={toggle}
         title={t("runSelectorTitle")}
-        className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border-l border-line transition-colors ${
+        className={`flex items-center gap-1 h-7 px-2.5 text-[13px] font-medium rounded-md transition-colors ${
           mapRun || open
-            ? "bg-accent/15 text-accent"
-            : "text-slate-400 hover:text-slate-200 hover:bg-raised"
+            ? "bg-m-selected text-m-fg"
+            : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"
         }`}
       >
         {/* Visible label (the chevron alone was easy to miss) */}

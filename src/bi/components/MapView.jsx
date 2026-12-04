@@ -158,6 +158,8 @@ export default function MapView({
     });
     // Presentation only: each provider once in the attribution bar.
     installAttributionDedupe(map.attributionControl);
+    // Keep the Leaflet credit, without the flag icon Leaflet adds by default.
+    map.attributionControl?.setPrefix?.('<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>');
     // Escape closes an open popup from anywhere and returns focus to the element
     // that opened it (a sidebar row or port name, a marker, the map itself).
     let popupTrigger = null;
@@ -517,8 +519,8 @@ export default function MapView({
         className="absolute z-[1000] bottom-7 left-3 max-w-[22rem] px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
       >
         <span className="font-medium text-m-fg">{t("seaMapDisclaimerTitle")}.</span>
-        {" "}
-        {t("seaMapDisclaimerBody")}
+        {/* Phones keep the one-line title; the sentence stays in the DOM for screen readers. */}
+        <span className="max-md:sr-only">{" "}{t("seaMapDisclaimerBody")}</span>
       </div>
       {mapRun && emptyCount === 0 ? (
         <div

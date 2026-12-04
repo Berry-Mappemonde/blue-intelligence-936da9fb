@@ -1,36 +1,29 @@
-
 /* ---------- Mode theme tokens ----------
- * Projects mode    → cyan accent + neutral surfaces
- * Marinas mode     → red accent + red-tinted surfaces
- * Formalities mode → amberx accent + amber-tinted surfaces
- * AMP mode         → green accent + green-tinted surfaces
- *
- * Every UI element uses `accent`/`surface`/`raised`/`line` (via Tailwind
- * bindings in tailwind.config.js) so the whole app repaints on data-mode change.
- * Hard-coded `alert`/`sonar`/`amberx` classes have been progressively removed
- * from panels — the exceptions are semantic (icon color for "no source
- * warning" alert red is intentional, kept as alert).
+ * Every tab shares the Meridian neutral surfaces and the one Meridian accent
+ * (see DESIGN.md). Each mode keeps its own map colour in --marker-fill, used
+ * on the map and in legends only: ports amber, marinas red, protected areas
+ * green, science violet, climatology teal, projects cyan.
  */
 :root,
 [data-mode="projects"] {
-  --accent-rgb: 0 240 255;         /* #00f0ff — cyan */
-  --accent-glow: rgba(0, 240, 255, 0.35);
-  --accent-tint: rgba(0, 240, 255, 0.06);
-  --accent-tint-strong: rgba(0, 240, 255, 0.10);
-  --surface-rgb: 15 23 42;         /* #0f172a — slate-900 */
-  --raised-rgb: 30 41 59;          /* #1e293b — slate-800 */
-  --line-rgb: 51 65 85;            /* #334155 — slate-700 */
+  --accent-rgb: 79 140 255;        /* Meridian accent (one UI accent in every tab) */
+  --accent-glow: rgba(79, 140, 255, 0.22);
+  --accent-tint: rgba(79, 140, 255, 0.05);
+  --accent-tint-strong: rgba(79, 140, 255, 0.08);
+  --surface-rgb: 22 22 22;         /* Meridian shell */
+  --raised-rgb: 31 31 31;          /* Meridian raised */
+  --line-rgb: 38 38 38;            /* Meridian line */
   --marker-fill: #00f0ff;
   --marker-stroke: #0f172a;
 }
 [data-mode="marinas"] {
-  --accent-rgb: 255 74 74;         /* #ff4a4a — alert red */
-  --accent-glow: rgba(255, 74, 74, 0.35);
-  --accent-tint: rgba(255, 74, 74, 0.05);
-  --accent-tint-strong: rgba(255, 74, 74, 0.08);
-  --surface-rgb: 24 15 18;         /* slate-900 tinted red */
-  --raised-rgb: 42 22 26;
-  --line-rgb: 82 43 49;
+  --accent-rgb: 79 140 255;        /* Meridian accent (one UI accent in every tab) */
+  --accent-glow: rgba(79, 140, 255, 0.22);
+  --accent-tint: rgba(79, 140, 255, 0.05);
+  --accent-tint-strong: rgba(79, 140, 255, 0.08);
+  --surface-rgb: 22 22 22;         /* Meridian shell */
+  --raised-rgb: 31 31 31;          /* Meridian raised */
+  --line-rgb: 38 38 38;            /* Meridian line */
   --marker-fill: #ff4a4a;
   --marker-stroke: #0f172a;
 }
@@ -48,46 +41,46 @@
   --marker-stroke: #121212;
 }
 [data-mode="capitaineries"] {
-  --accent-rgb: 56 189 248;        /* #38bdf8 — sky */
-  --accent-glow: rgba(56, 189, 248, 0.35);
-  --accent-tint: rgba(56, 189, 248, 0.05);
-  --accent-tint-strong: rgba(56, 189, 248, 0.10);
-  --surface-rgb: 12 22 32;
-  --raised-rgb: 20 36 52;
-  --line-rgb: 36 64 90;
+  --accent-rgb: 79 140 255;        /* Meridian accent (one UI accent in every tab) */
+  --accent-glow: rgba(79, 140, 255, 0.22);
+  --accent-tint: rgba(79, 140, 255, 0.05);
+  --accent-tint-strong: rgba(79, 140, 255, 0.08);
+  --surface-rgb: 22 22 22;         /* Meridian shell */
+  --raised-rgb: 31 31 31;          /* Meridian raised */
+  --line-rgb: 38 38 38;            /* Meridian line */
   --marker-fill: #38bdf8;
   --marker-stroke: #0f172a;
 }
 [data-mode="amp"] {
-  --accent-rgb: 74 222 128;        /* #4ade80 — green-400 */
-  --accent-glow: rgba(74, 222, 128, 0.35);
-  --accent-tint: rgba(74, 222, 128, 0.05);
-  --accent-tint-strong: rgba(74, 222, 128, 0.10);
-  --surface-rgb: 15 24 18;         /* slate-900 tinted green */
-  --raised-rgb: 22 42 30;
-  --line-rgb: 36 74 52;
+  --accent-rgb: 79 140 255;        /* Meridian accent (one UI accent in every tab) */
+  --accent-glow: rgba(79, 140, 255, 0.22);
+  --accent-tint: rgba(79, 140, 255, 0.05);
+  --accent-tint-strong: rgba(79, 140, 255, 0.08);
+  --surface-rgb: 22 22 22;         /* Meridian shell */
+  --raised-rgb: 31 31 31;          /* Meridian raised */
+  --line-rgb: 38 38 38;            /* Meridian line */
   --marker-fill: #4ade80;
   --marker-stroke: #0f172a;
 }
 [data-mode="science"] {
-  --accent-rgb: 167 139 250;       /* #a78bfa — violet-400 */
-  --accent-glow: rgba(167, 139, 250, 0.35);
-  --accent-tint: rgba(167, 139, 250, 0.05);
-  --accent-tint-strong: rgba(167, 139, 250, 0.10);
-  --surface-rgb: 20 17 32;         /* slate-900 tinted violet */
-  --raised-rgb: 33 28 52;
-  --line-rgb: 58 50 90;
+  --accent-rgb: 79 140 255;        /* Meridian accent (one UI accent in every tab) */
+  --accent-glow: rgba(79, 140, 255, 0.22);
+  --accent-tint: rgba(79, 140, 255, 0.05);
+  --accent-tint-strong: rgba(79, 140, 255, 0.08);
+  --surface-rgb: 22 22 22;         /* Meridian shell */
+  --raised-rgb: 31 31 31;          /* Meridian raised */
+  --line-rgb: 38 38 38;            /* Meridian line */
   --marker-fill: #a78bfa;
   --marker-stroke: #0f172a;
 }
 [data-mode="climatology"] {
-  --accent-rgb: 45 212 191;        /* #2dd4bf — teal-400 */
-  --accent-glow: rgba(45, 212, 191, 0.35);
-  --accent-tint: rgba(45, 212, 191, 0.05);
-  --accent-tint-strong: rgba(45, 212, 191, 0.10);
-  --surface-rgb: 12 24 24;         /* slate-900 tinted teal */
-  --raised-rgb: 20 40 40;
-  --line-rgb: 36 74 72;
+  --accent-rgb: 79 140 255;        /* Meridian accent (one UI accent in every tab) */
+  --accent-glow: rgba(79, 140, 255, 0.22);
+  --accent-tint: rgba(79, 140, 255, 0.05);
+  --accent-tint-strong: rgba(79, 140, 255, 0.08);
+  --surface-rgb: 22 22 22;         /* Meridian shell */
+  --raised-rgb: 31 31 31;          /* Meridian raised */
+  --line-rgb: 38 38 38;            /* Meridian line */
   --marker-fill: #2dd4bf;
   --marker-stroke: #0f172a;
 }
@@ -95,22 +88,22 @@
 html, body, #root {
   height: 100%;
   margin: 0;
-  background: #020617;
-  color: #e2e8f0;
+  background: rgb(var(--m-canvas));
+  color: rgb(var(--m-fg));
   font-family: "Manrope", sans-serif;
 }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: rgb(var(--surface-rgb)); }
 ::-webkit-scrollbar-thumb {
-  background: rgba(var(--accent-rgb), 0.35);
+  background: rgb(var(--m-line-strong));
   border-radius: 4px;
   transition: background 0.2s ease;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(var(--accent-rgb), 0.65); }
-* { scrollbar-color: rgba(var(--accent-rgb), 0.4) rgb(var(--surface-rgb)); }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--m-fg-4)); }
+* { scrollbar-color: rgb(var(--m-line-strong)) transparent; scrollbar-width: thin; }
 
-::selection { background: rgba(var(--accent-rgb), 0.20); color: rgb(var(--accent-rgb)); }
+::selection { background: rgb(var(--m-accent) / 0.28); color: rgb(var(--m-fg)); }
 
 .console-scanlines {
   position: relative;
@@ -415,9 +408,12 @@ button { transition: background-color 0.15s ease, border-color 0.15s ease, color
   color: rgb(var(--m-fg-2));
   transition: background-color 120ms var(--m-ease), color 120ms var(--m-ease);
 }
-.nav-tab:hover { color: rgb(var(--m-fg)); background: rgb(var(--raised-rgb)); }
+.nav-tab:hover { color: rgb(var(--m-fg)); background: rgb(var(--m-raised)); }
+/* Selected = the selected fill, everywhere (tabs, chips, place views); the
+   accent marks only the active mode's icon, the open list row and focus. */
 .nav-tab[aria-current="true"],
-.nav-tab[aria-pressed="true"] { color: rgb(var(--m-fg)); background: rgb(var(--raised-rgb)); }
+.nav-tab[aria-pressed="true"] { color: rgb(var(--m-fg)); background: rgb(var(--m-selected)); }
+.nav-tab[aria-current="true"] svg { color: rgb(var(--m-accent)); }
 .nav-tab:focus-visible { outline: 2px solid rgb(var(--m-accent)); outline-offset: -2px; }
 .nav-tab svg { flex: none; }
 .nav-group {
@@ -426,6 +422,8 @@ button { transition: background-color 0.15s ease, border-color 0.15s ease, color
   border-radius: 6px;
   overflow: hidden;
 }
+/* .nav-group is unlayered CSS, so Tailwind's layered `hidden` cannot override it. */
+.nav-group.hidden { display: none; }
 .nav-group > .nav-tab + .nav-tab,
 .nav-group > div + .nav-tab { border-left: 1px solid rgb(var(--line-rgb)); }
 /* RunSelector (Clément's) sits inside the view group: match the tab metrics. */
@@ -637,7 +635,8 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
 
 /* Attribution bar: never clipped at the map edge; neutral overlay surface in every mode */
 .leaflet-control-attribution { max-width: min(70vw, 960px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgb(var(--m-overlay) / 0.92) !important; color: rgb(var(--m-fg-3)); font-family: var(--m-font); font-size: 11px; line-height: 16px; padding: 2px 8px; }
-.leaflet-control-attribution a { color: rgb(var(--m-fg-2)); }
+.leaflet-container .leaflet-control-attribution a { color: rgb(var(--m-fg-2)); text-decoration: none; }
+.leaflet-container .leaflet-control-attribution a:hover { color: rgb(var(--m-fg)); text-decoration: underline; }
 
 /* Legend swatches */
 .legend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
@@ -661,21 +660,32 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
 
 .bi-sidebar { display: flex; min-height: 0; flex: none; }
 .bi-panel-toggle { display: none; }
-.bi-preset-bar { flex: none; padding: 6px 16px; display: flex; flex-direction: column; gap: 3px; }
+.bi-preset-bar { flex: none; padding: 8px 16px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; row-gap: 4px; }
+.bi-preset-bar > div:last-child:empty { display: none; }
 .bi-place-card { width: 350px; max-width: 35vw; min-height: 0; flex: none; display: flex; flex-direction: column; }
 .bi-sheet-handle { display: none; }
-.bi-header { grid-template-columns: minmax(0, 1fr); }
-.bi-nav { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
-.bi-nav > * { flex-shrink: 0; }
+/* Header: wordmark + tools on the first row, the mode switch under them;
+   from 1200 px everything sits on one row. */
+.bi-header { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand tools" "nav nav"; }
+.bi-header > .brand { grid-area: brand; }
+.bi-header > .bi-nav { grid-area: nav; }
+.bi-header > .bi-tools { grid-area: tools; }
+.bi-nav { max-width: 100%; }
+/* Below 1200 px only the mode switch scrolls sideways; language, map style and
+   layers stay pinned and reachable. */
+.bi-nav [data-testid="mode-switch"] { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.bi-nav > *, .bi-tools > * { flex-shrink: 0; }
 .legend-toggle[aria-expanded="true"],
 [aria-label="Organization order"] button[aria-pressed="true"],
 [aria-label="Ordre des organisations"] button[aria-pressed="true"] { background: rgb(var(--m-selected)); color: rgb(var(--m-fg)); }
 @media (min-width: 1200px) {
-  .bi-header { display: grid; grid-template-columns: minmax(180px, 1fr) auto; }
+  .bi-header { display: grid; grid-template-columns: minmax(180px, 1fr) auto auto; grid-template-areas: "brand nav tools"; }
   .bi-nav { overflow: visible; }
+  .bi-nav [data-testid="mode-switch"] { overflow: hidden; }
 }
 @media (max-width: 767px) {
-  .bi-preset-bar { padding: 4px 10px; gap: 2px; }
+  .bi-nav .nav-tab, .bi-nav .nav-icon-btn, .bi-tools .nav-tab, .bi-tools .nav-icon-btn { min-height: 44px; min-width: 44px; }
+  .bi-preset-bar { padding: 4px 12px; gap: 2px; }
   .bi-preset-bar > div:first-child { flex-wrap: nowrap; overflow-x: auto; }
   .bi-preset-bar > div:first-child > button { flex: none; max-width: 230px; }
   .bi-preset-bar > div:last-child { max-height: 48px; overflow-y: auto; }
@@ -685,16 +695,59 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
   .bi-workspace[data-place-open="true"] { grid-template-rows: minmax(100px, 1fr) auto auto; }
   .bi-workspace[data-place-open="true"] .bi-sidebar { display: none; }
   .bi-workspace[data-place-open="true"][data-panel-open="true"] .bi-place-card { display: none; }
-  .bi-header { gap: 4px; padding: 8px 12px; }
+  .bi-header { gap: 4px; padding: 4px 12px 6px; }
+  /* Map first on phones: wordmark and info links share one row, the dataset
+     status line goes (the place list shows the same count), rows scroll
+     sideways with a soft edge instead of clipping. */
   .bi-header .brand { min-height: 28px; }
+  .bi-nav [data-testid="mode-switch"] { flex: 1 1 0; mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+  .bi-nav [data-testid="mode-switch"] > .nav-tab { flex: none; }
+  .bi-preset-bar > div:first-child { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 20px; }
+  .bi-preset-bar .bi-chip { min-height: 44px; }
+  .nav-group.invisible { display: none; }
+  [data-testid="place-view-toggle"] [role="tablist"] { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 20px; }
+  .bi-preset-bar [data-testid^="snapshot-"] { display: none; }
+  .bi-preset-bar { flex-wrap: nowrap; }
+  .bi-preset-bar > div:first-child { flex: 1; min-width: 0; scrollbar-width: none; }
+  .bi-preset-bar > div:last-child { flex: none; }
   .bi-header .brand-sub { display: none; }
-  .bi-nav .nav-tab, .bi-nav .nav-icon-btn { min-height: 44px; min-width: 44px; }
+  .bi-tools { gap: 4px; }
+  .bi-tools [role="group"] .nav-tab { min-width: 36px; }
+  .bi-header .bi-info-nav { display: none; }
   .bi-nav [data-testid="run-selector-btn"] { min-height: 44px; }
   .bi-workspace { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .bi-workspace > main { grid-column: 1; grid-row: 1; min-height: 0; }
   .bi-panel-toggle { display: inline-flex; grid-column: 1; grid-row: 3; min-height: 44px; border-top: 1px solid rgb(var(--m-line)); border-radius: 0; }
   .bi-sidebar { display: none; grid-column: 1; grid-row: 2; min-height: 0; height: min(42dvh, 360px); }
   .bi-workspace[data-panel-open="true"] { grid-template-rows: minmax(0, 1fr) auto auto; }
-  .bi-workspace[data-panel-open="true"] .bi-sidebar { display: flex; }
+  .bi-workspace[data-panel-open="true"] .bi-sidebar { display: flex; flex-direction: column; }
+  .bi-sidebar > aside { flex: 1 1 auto; min-height: 0; }
+  .bi-sidebar-links { flex: none; }
   .bi-sidebar > aside { width: 100%; max-width: 100%; border-right: 0; border-top: 1px solid rgb(var(--m-line)); }
 }
+
+/* ---- Menus (map style picker) ---- */
+.bi-menu {
+  padding: 4px;
+  border-radius: 8px;
+  background: rgb(var(--m-overlay));
+  box-shadow: var(--m-shadow-float);
+  transform-origin: top right;
+  animation: bi-menu-in 150ms var(--m-ease);
+}
+.bi-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: rgb(var(--m-fg-2));
+}
+.bi-menu-item:hover, .bi-menu-item:focus { background: rgb(var(--m-line-strong)); color: rgb(var(--m-fg)); outline: none; }
+.bi-menu-item:focus-visible { outline: 2px solid rgb(var(--m-accent)); outline-offset: -2px; }
+.bi-menu-item[aria-checked="true"] { color: rgb(var(--m-fg)); }
+@keyframes bi-menu-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .bi-menu { animation: none; } }

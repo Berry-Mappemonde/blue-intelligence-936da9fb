@@ -1,23 +1,18 @@
-import { Anchor, ClipboardCheck, Compass, Eye, FlaskConical, Map as MapIcon, Moon, Radar, Radio, ScrollText, Settings, Shield, Ship, Sun, UserPlus, Wind } from "lucide-react";
+import { Anchor, ClipboardCheck, Compass, Eye, FlaskConical, Map as MapIcon, Radar, Radio, ScrollText, Layers, Shield, UserPlus, Wind } from "lucide-react";
 import RunSelector from "./RunSelector";
 import { reviewToggleClass, reviewToggleLabelClass } from "./headerState";
 import { HELLOASSO_MEMBERSHIP_URL } from "../config/helloasso";
-import { nextBasemap } from "./map/basemaps";
+import BasemapMenu from "./BasemapMenu";
 import { SiteMenu } from "@/components/SiteMenu";
 
-// Icon and label of the NEXT basemap (the button announces its destination).
-const BASEMAP_NEXT_UI = {
-  dark: { Icon: Moon, titleKey: "darkMap" },
-  light: { Icon: Sun, titleKey: "lightMap" },
-  sea: { Icon: Ship, titleKey: "seaMap" },
-};
 
 // Seven data modes: projects / marinas / capitaineries / formalities / amp / science / climatology.
 // Explicit test ids (the backend source checks look for the literals).
 const MODES = [
   { id: "projects", testId: "mode-toggle-projects", Icon: Compass, labelKey: "modeProjects" },
   { id: "marinas", testId: "mode-toggle-marinas", Icon: Anchor, labelKey: "modeMarinas" },
-  { id: "capitaineries", testId: "mode-toggle-capitaineries", Icon: Radio, labelKey: "modeCapitaineries" },
+  // Offices (capitaineries) stays out of the switch until the public map has harbour offices.
+  { id: "capitaineries", testId: "mode-toggle-capitaineries", Icon: Radio, labelKey: "modeCapitaineries", hidden: true },
   { id: "formalities", testId: "mode-toggle-formalities", Icon: ScrollText, labelKey: "modeFormalities" },
   { id: "amp", testId: "mode-toggle-amp", Icon: Shield, labelKey: "modeAmp" },
   { id: "science", testId: "mode-toggle-science", Icon: FlaskConical, labelKey: "modeScience" },
@@ -35,8 +30,6 @@ export default function Header({
   showReview = false,
   onToggleShowReview,
 }) {
-  const next = nextBasemap(basemap);
-  const { Icon: BasemapIcon, titleKey } = BASEMAP_NEXT_UI[next] || BASEMAP_NEXT_UI.dark;
   return (
     <header className="bi-header shrink-0 grid grid-cols-[minmax(0,1fr)] items-center gap-2 px-4 py-2 border-b border-m-line bg-m-shell z-[1200] font-ui text-[13px] whitespace-nowrap">
       <div className="brand flex flex-col items-start justify-center min-w-0 flex-1">
@@ -60,10 +53,27 @@ export default function Header({
           </span>
         )}
       </div>
-      <nav className="bi-nav flex items-center gap-1.5 min-w-0" aria-label={t("modeSwitchTitle")}>
+      <nav className="bi-nav flex items-center gap-2 min-w-0" aria-label={t("modeSwitchTitle")}>
+        {/* "Runs ›" — the run shown on the map, Projects only. Always rendered, in
+            its own group, so the header keeps the same width on every tab:
+            outside Projects it is invisible and inert (no empty box, no focus). */}
+        <span
+          data-testid="run-selector-slot"
+          className={mode === "projects" ? "nav-group" : "nav-group invisible max-md:hidden"}
+          aria-hidden={mode === "projects" ? undefined : true}
+          inert={mode === "projects" ? undefined : true}
+        >
+          <RunSelector
+            mode={mode}
+            enabled={mode === "projects"}
+            mapRun={mapRun}
+            t={t}
+            onSelect={(run) => { onSelectMapRun(run); setView("map"); }}
+          />
+        </span>
         {/* Seven-mode switch — projects / marinas / capitaineries / formalities / amp / science / climatology */}
         <div className="nav-group" title={t("modeSwitchTitle")} data-testid="mode-switch">
-          {MODES.map(({ id, testId, Icon, labelKey }) => (
+          {MODES.filter((m) => !m.hidden || m.id === mode).map(({ id, testId, Icon, labelKey }) => (
             <button
               key={id}
               type="button"
@@ -75,11 +85,13 @@ export default function Header({
               title={id === "climatology" ? t("modeClimatologyFull") : t(labelKey)}
             >
               {/* Below 1480 px only the active mode keeps its label; every tab keeps its title. */}
-              <Icon {...ICON} /> <span className={mode === id ? "inline" : "hidden min-[1480px]:inline"}>{t(labelKey)}</span>
+              <Icon {...ICON} /> <span className={mode === id ? "inline" : "hidden min-[1360px]:inline"}>{t(labelKey)}</span>
             </button>
           ))}
         </div>
-        <div className="nav-group">
+        {/* Visitors only ever have the map: the one-tab group shows for admins,
+            who can switch to the review view. */}
+        <div className={isAdmin ? "nav-group" : "nav-group hidden"}>
           <button
             type="button"
             data-testid="view-toggle-map"
@@ -89,27 +101,9 @@ export default function Header({
           >
             <MapIcon {...ICON} /> {t("map")}
           </button>
-          {/* "Runs ›" — selector for the run shown on the map (per mode).
-              Hidden in Science mode: the harvest writes the live map
-              directly (no per-run geojson). */}
-          {/* Always rendered so the header keeps the same width on every tab;
-              outside Projects it is invisible and inert, so it cannot be
-              focused or clicked. */}
-          <span
-            data-testid="run-selector-slot"
-            className={mode === "projects" ? "contents" : "invisible max-md:hidden"}
-            aria-hidden={mode === "projects" ? undefined : true}
-            inert={mode === "projects" ? undefined : true}
-          >
-            <RunSelector
-              mode={mode}
-              enabled={mode === "projects"}
-              mapRun={mapRun}
-              t={t}
-              onSelect={(run) => { onSelectMapRun(run); setView("map"); }}
-            />
-          </span>
         </div>
+      </nav>
+      <div className="bi-tools flex items-center gap-2 justify-end">
         <a
           href={HELLOASSO_MEMBERSHIP_URL}
           target="_blank"
@@ -153,28 +147,19 @@ export default function Header({
             <span className={reviewToggleLabelClass(showReview)}>{t("reviewShowReview")}</span>
           </button>
         )}
-        <button
-          type="button"
-          data-testid="basemap-toggle-btn"
-          onClick={() => setBasemap(next)}
-          className="nav-icon-btn"
-          title={t(titleKey)}
-          aria-label={t(titleKey)}
-        >
-          <BasemapIcon {...ICON} />
-        </button>
+        <BasemapMenu basemap={basemap} setBasemap={setBasemap} t={t} iconProps={ICON} />
         <button
           type="button"
           data-testid="settings-toggle-btn"
           onClick={() => setShowSettings(!showSettings)}
           className="nav-icon-btn"
           aria-pressed={showSettings}
-          title={t("settings")}
-          aria-label={t("settings")}
+          title={t("mapLayersTitle")}
+          aria-label={t("mapLayersTitle")}
         >
-          <Settings {...ICON} />
+          <Layers {...ICON} />
         </button>
-      </nav>
+      </div>
     </header>
   );
 }

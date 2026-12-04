@@ -116,6 +116,7 @@ export const DICT = {
     viewAgent: "View agent",
     orgFilter: "Organisation filter",
     searchPlaceholder: "Search projects…",
+    mapStyle: "Map style",
     lightMap: "Light map",
     darkMap: "Dark map",
     seaMap: "Nautical chart",
@@ -126,9 +127,9 @@ export const DICT = {
     notForNavModalHint: "Tick the box to confirm you have read this. We remember it on this computer. If the wording changes, we will ask again. A short reminder stays at the bottom of the map.",
     notForNavAck: "I understand: I will not use this to navigate.",
     notForNavAccept: "Enter the site",
-    overlayBiToggle: "BI data (week)",
+    overlayBiToggle: "Blue Intelligence places (weekly)",
     mapLayersTitle: "Map layers",
-    safetyIsobath: "Safety isobath",
+    safetyIsobath: "Safety depth line",
     noaaAidsToggle: "US lights / buoys",
     tsunamiHazardToggle: "Seismic & tsunami hazard",
     tsunamiHeightNotReported: "height not reported",
@@ -607,8 +608,8 @@ export const DICT = {
     auditScienceHint: "GeoNetwork JSON API (Sextant + ODATIS), SeaDataNet EDMED SPARQL, Argo index via Ifremer ERDDAP, CSR cruise tracks via Ifremer SPARQL. Structured APIs only — no LLM, no scraping. No purge. WMS overlays: EMODnet bathymetry, seabed, cables.",
     auditScienceSources: "Sources",
     scienceAttribution: "Sextant © Ifremer/SISMER · ODATIS · EDMED © SeaDataNet · Argo (Coriolis) · CSR © SeaDataNet · WMS EMODnet",
-    scienceWmsTitle: "EMODnet",
-    scienceWmsHint: "Open the gear to show these layers. Bathymetry, seabed and cables start unchecked.",
+    scienceWmsTitle: "Seabed layers (Europe only)",
+    scienceWmsHint: "Bathymetry, seabed and cables from EMODnet. They cover European waters only.",
     scienceWmsBathymetry: "Shaded bathymetry",
     scienceWmsCables: "Submarine cables",
     scienceWmsSubstrate: "Seabed substrate",
@@ -862,6 +863,7 @@ export const DICT = {
     viewAgent: "Voir l'agent",
     orgFilter: "Filtre par organisation",
     searchPlaceholder: "Rechercher des projets…",
+    mapStyle: "Style de carte",
     lightMap: "Carte claire",
     darkMap: "Carte sombre",
     seaMap: "Carte marine",
@@ -872,9 +874,9 @@ export const DICT = {
     notForNavModalHint: "Cochez la case pour confirmer que vous avez lu cet avertissement. Nous le gardons en mémoire sur cet ordinateur. Si le texte change, nous vous le redemanderons. Un rappel reste visible en bas de la carte.",
     notForNavAck: "J’ai compris : je ne m’en sers pas pour naviguer.",
     notForNavAccept: "Entrer sur le site",
-    overlayBiToggle: "Données BI (semaine)",
+    overlayBiToggle: "Lieux Blue Intelligence (hebdo)",
     mapLayersTitle: "Couches carte",
-    safetyIsobath: "Isobathe de sécurité",
+    safetyIsobath: "Ligne de profondeur de sécurité",
     noaaAidsToggle: "Feux / bouées US",
     tsunamiHazardToggle: "Aléa sismique et tsunami",
     tsunamiHeightNotReported: "hauteur non signalée",
@@ -1350,8 +1352,8 @@ export const DICT = {
     auditScienceHint: "API JSON GeoNetwork (Sextant + ODATIS), SPARQL EDMED SeaDataNet, index Argo via ERDDAP Ifremer, tracés CSR via SPARQL Ifremer. API structurées uniquement — pas de LLM, pas de scraping. Pas de purge. Couches WMS EMODnet : bathymétrie, fonds, câbles.",
     auditScienceSources: "Sources",
     scienceAttribution: "Sextant © Ifremer/SISMER · ODATIS · EDMED © SeaDataNet · Argo (Coriolis) · CSR © SeaDataNet · WMS EMODnet",
-    scienceWmsTitle: "EMODnet",
-    scienceWmsHint: "Bathymétrie, fonds et câbles : tout décoché au départ. Cochez seulement ce que vous voulez voir.",
+    scienceWmsTitle: "Couches des fonds (Europe seulement)",
+    scienceWmsHint: "Bathymétrie, fonds et câbles d’EMODnet. Ils couvrent seulement les eaux européennes.",
     scienceWmsBathymetry: "Bathymétrie ombrée",
     scienceWmsCables: "Câbles sous-marins",
     scienceWmsSubstrate: "Nature des fonds",
@@ -1491,5 +1493,8 @@ export const DICT = {
 };
 
 export function makeT(lang) {
-  return (key) => DICT[lang][key] ?? key;
+  const t = (key) => DICT[lang][key] ?? key;
+  /** Counts with the language's thousands separator: 31,780 / 31 780. */
+  t.num = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB") : String(n));
+  return t;
 }

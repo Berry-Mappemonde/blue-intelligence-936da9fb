@@ -26,6 +26,7 @@ import ReviewView from "./components/ReviewView";
 import SettingsPanel from "./components/SettingsPanel";
 import ReportModal from "./components/ReportModal";
 import NotForNavModal from "./components/map/NotForNavModal";
+import { SiteMenu } from "@/components/SiteMenu";
 import { DEFAULT_SCIENCE_WMS } from "./components/MapLayersSidebar";
 import { DEFAULT_BASEMAP } from "./components/map/basemaps";
 import { DEFAULT_SAFETY_M } from "./components/map/safetyIsobathSpec";
@@ -72,7 +73,8 @@ const readInitialMode = () => {
     const fromUrl = new URLSearchParams(window.location.search).get("mode");
     if (MODES.includes(fromUrl)) return fromUrl;
     const v = localStorage.getItem("bi.mode");
-    if (MODES.includes(v)) return v;
+    // A remembered tab that is now hidden (Offices) falls back to the default.
+    if (MODES.includes(v) && v !== "capitaineries") return v;
   } catch (_) {
     /* localStorage disabled */
   }
@@ -236,6 +238,13 @@ export default function App() {
   const presetMarinas = shell.snapshots.marina;
   const presetPorts = shell.snapshots.port;
   const presetMpas = shell.snapshots.mpa;
+  // Source properties of the open place (a port's country, sources and check date) for the Clearance section.
+  const placeSourceProps = useMemo(() => {
+    const place = shell.place;
+    if (!place) return null;
+    const list = shell.snapshots[place.type]?.features || [];
+    return list.find((f) => String(f.properties?.id ?? f.properties?.site_id ?? f.properties?.osm_id ?? f.id) === String(place.id))?.properties || null;
+  }, [shell.place, shell.snapshots]);
   const boundedFc = (fc) => ({ ...fc, features: (fc?.features || []).filter(f => {
     const c = f.geometry?.coordinates;
     return f.geometry?.type !== "Point" || (Array.isArray(c) && containsPoint(PRESETS[shell.preset].bbox, c[0], c[1]));
@@ -616,7 +625,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
           refreshMapData();
         }}
       />
-      <PresetBar shell={shell} lang={lang} />
+      <PresetBar shell={shell} lang={lang} mode={mode} />
       <div className="bi-workspace flex flex-1 min-h-0" data-panel-open={panelOpen} data-place-open={Boolean(shell.place)}>
         <Button variant="ghost" className="bi-panel-toggle text-m-fg bg-m-shell" aria-expanded={panelOpen} aria-controls="bi-sidebar" onClick={() => setPanelOpen(!panelOpen)}>
           {panelOpen ? <X aria-hidden="true" /> : <SlidersHorizontal aria-hidden="true" />}{t(panelOpen ? "hidePanel" : "showPanel")}
@@ -653,7 +662,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             onRefresh={fetchCapitaineries}
           />
         )}
-        {view !== "review" && mode === "formalities" && !selectedZone && <PortPlaceList data={presetPorts} status={shell.states.port} onSelect={f => selectListFeature(f, "port")} onRetry={shell.retry} lang={lang} />}
+        {view !== "review" && mode === "formalities" && !selectedZone && <PortPlaceList data={presetPorts} status={shell.states.port} onSelect={f => selectListFeature(f, "port")} onRetry={shell.retry} lang={lang} selectedId={shell.place?.type === "port" ? shell.place.id : null} />}
         {view !== "review" && mode === "formalities" && selectedZone && (
           <FormalitiesPanel
             t={t}
@@ -707,6 +716,10 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             point={climoPoint}
           />
         )}
+        {/* Phones hide the info links from the header; they sit under the list instead. */}
+        <div className="bi-sidebar-links md:hidden border-t border-m-line bg-m-shell px-3">
+          <SiteMenu lang={lang === "fr" ? "fr" : "en"} placement="footer" />
+        </div>
         </div>
         <main className="flex-1 relative min-w-0">
           <div
@@ -780,7 +793,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             )
           ) : null}
         </main>
-        {shell.place && view === "map" && <PlaceCard key={`${shell.place.type}:${shell.place.id}`} place={shell.place} preset={shell.preset} lang={lang} t={t} onClose={shell.close} month={climoMonth} onMonth={setClimoMonth} />}
+        {shell.place && view === "map" && <PlaceCard key={`${shell.place.type}:${shell.place.id}`} place={shell.place} placeProps={placeSourceProps} preset={shell.preset} lang={lang} t={t} onClose={shell.close} month={climoMonth} onMonth={setClimoMonth} />}
           {showSettings && (
           <SettingsPanel t={t} lang={lang} mode={mode} settings={settings}
             isAdmin={isAdmin}

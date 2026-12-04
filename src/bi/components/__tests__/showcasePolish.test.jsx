@@ -1,0 +1,195 @@
+import { readFileSync } from "node:fs";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeT } from "../../i18n";
+import Header from "../Header";
+import BasemapMenu from "../BasemapMenu";
+import ClearanceSection, { entrySources, formatCheckedDate, hostOf, portSources, titleOf } from "../ClearanceSection";
+import { PortPlaceList, PresetBar, isUnnamed } from "../PlaceShell";
+import { OPS_VIEWS, VISIBLE_OPS_VIEWS } from "../../registry/opsViews";
+import { checkPmtilesArchive, looksLikePmtiles } from "../map/overlaySpec";
+import { formatUtc } from "../../lib/formatUtc";
+import api from "../../api";
+
+vi.mock("../../api", () => ({ default: { get: vi.fn() } }));
+afterEach(() => { cleanup(); vi.mocked(api.get).mockReset(); });
+
+const en = makeT("en");
+const bytes = (s) => new TextEncoder().encode(s);
+
+describe("weekly overlay archive check", () => {
+  it("accepts a PMTiles header and rejects an HTML page", () => {
+    expect(looksLikePmtiles(bytes("PMTiles\x03"))).toBe(true);
+    expect(looksLikePmtiles(bytes("<!doctype html>"))).toBe(false);
+    expect(looksLikePmtiles(bytes("PMT"))).toBe(false);
+    expect(looksLikePmtiles(null)).toBe(false);
+  });
+  it("keeps the overlay off when the archive URL serves the app shell", async () => {
+    const html = vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => bytes("<!DOCTYPE").buffer });
+    expect(await checkPmtilesArchive("https://x.test/a.pmtiles", html)).toBe(false);
+    const real = vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => bytes("PMTiles").buffer });
+    expect(await checkPmtilesArchive("https://x.test/b.pmtiles", real)).toBe(true);
+    expect(real).toHaveBeenCalledWith("https://x.test/b.pmtiles", { headers: { Range: "bytes=0-6" } });
+  });
+  it("treats a failed or refused fetch as no overlay, and asks once per URL", async () => {
+    const down = vi.fn().mockRejectedValue(new Error("offline"));
+    expect(await checkPmtilesArchive("https://x.test/c.pmtiles", down)).toBe(false);
+    const missing = vi.fn().mockResolvedValue({ ok: false });
+    expect(await checkPmtilesArchive("https://x.test/d.pmtiles", missing)).toBe(false);
+    await checkPmtilesArchive("https://x.test/d.pmtiles", missing);
+    expect(missing).toHaveBeenCalledTimes(1);
+    expect(await checkPmtilesArchive("https://x.test/e.pmtiles", null)).toBe(false);
+  });
+});
+
+describe("place views", () => {
+  it("hides the unfinished Shore and Land watch views but keeps them registered", () => {
+    const ids = VISIBLE_OPS_VIEWS.map((v) => v.id);
+    expect(ids).not.toContain("shore");
+    expect(ids).not.toContain("land-watch");
+    expect(OPS_VIEWS.map((v) => v.id)).toEqual(expect.arrayContaining(["shore", "land-watch"]));
+    expect(VISIBLE_OPS_VIEWS.find((v) => v.id === "science")?.labelEn).toBe("Overview");
+  });
+  it("names OSM places without a name by kind, not by their raw id", () => {
+    expect(isUnnamed({ id: "way/123", name: "way/123" })).toBe(true);
+    expect(isUnnamed({ id: "node/9", name: "Marina del Rey" })).toBe(false);
+    expect(isUnnamed({ id: "42", name: "42" })).toBe(false);
+  });
+});
+
+describe("tide times", () => {
+  it("reads as a day and time in UTC", () => {
+    expect(formatUtc("2026-12-04T02:56:00Z", "en")).toBe("Fri 4 Dec, 02:56 UTC");
+    expect(formatUtc("2026-12-04T02:56:00Z", "fr")).toMatch(/^ven\. 4 déc\.,? 02:56 UTC$/);
+  });
+});
+
+describe("Clearance section helpers", () => {
+  it("keeps http(s) sources only, without duplicates", () => {
+    const props = { source_urls: ["https://a.gov/x", { url: "https://a.gov/x" }, "javascript:alert(1)", { url: "http://b.org/y", title: "B" }, null] };
+    expect(portSources(props)).toEqual([{ url: "https://a.gov/x" }, { url: "http://b.org/y", title: "B" }]);
+    expect(portSources({})).toEqual([]);
+  });
+  it("uses the zone's entry sources, falls back to its main link, and skips what the port already lists", () => {
+    const fiche = { sources_td: [{ url: "https://gov.vg/entry" }, { url: "ftp://nope" }], url_td: { url: "https://gov.vg/main" } };
+    expect(entrySources(fiche)).toEqual([{ url: "https://gov.vg/entry" }]);
+    expect(entrySources({ sources_td: [], url_td: { url: "https://gov.vg/main" } })).toEqual([{ url: "https://gov.vg/main" }]);
+    expect(entrySources(fiche, ["https://gov.vg/entry"])).toEqual([]);
+    expect(entrySources(null)).toEqual([]);
+  });
+  it("titles a source from its path when it has no title", () => {
+    expect(titleOf({ url: "https://www.gov.vg/customs/entry-requirements.html" })).toBe("entry requirements");
+    expect(titleOf({ url: "https://www.gov.vg/", title: "BVI Customs" })).toBe("BVI Customs");
+    expect(titleOf({ url: "https://www.gov.vg/" })).toBe("gov.vg");
+    expect(hostOf("https://www.gov.vg/a")).toBe("gov.vg");
+  });
+  it("dates the check, and stays quiet on a bad date", () => {
+    expect(formatCheckedDate("2026-08-26T10:00:00Z", "en")).toBe("26 Aug 2026");
+    expect(formatCheckedDate("nope", "en")).toBe(null);
+  });
+});
+
+describe("Clearance section", () => {
+  const port = { name: "Road Town", city: "Road Town, Tortola", zone_name: "British Virgin Islands", mrgid: 8433, extracted_at: "2026-08-26T10:00:00Z", source_urls: ["https://bvi.gov.vg/ports"] };
+
+  it("shows where, when it was checked, the port's sources and the country's entry sources", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { sources_td: [{ url: "https://bvi.gov.vg/entry", title: "Entry rules" }] } });
+    render(<ClearanceSection props={port} lang="en" />);
+    expect(screen.getByText(/Official port of entry · Road Town, Tortola, British Virgin Islands/)).toBeInTheDocument();
+    expect(screen.getByTestId("clearance-checked")).toHaveTextContent("Last checked 26 Aug 2026");
+    expect(screen.getByTestId("clearance-port-sources").querySelector("a")).toHaveAttribute("href", "https://bvi.gov.vg/ports");
+    await waitFor(() => expect(screen.getByTestId("clearance-entry-sources")).toHaveTextContent("Entry rules"));
+    expect(api.get).toHaveBeenCalledWith("/poe/zones/8433");
+    for (const a of screen.getByTestId("place-clearance").querySelectorAll("a")) expect(a).toHaveAttribute("target", "_blank");
+  });
+  it("says so when no official source is recorded, and asks nothing without a zone id", () => {
+    render(<ClearanceSection props={{ ...port, mrgid: null, source_urls: [] }} lang="fr" />);
+    expect(screen.getByTestId("clearance-none")).toHaveTextContent("Aucune source officielle");
+    expect(api.get).not.toHaveBeenCalled();
+  });
+  it("keeps the port's sources when the zone lookup fails", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("502"));
+    render(<ClearanceSection props={port} lang="en" />);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(screen.getByTestId("clearance-port-sources")).toBeInTheDocument();
+    expect(screen.queryByTestId("clearance-entry-sources")).toBeNull();
+    expect(screen.getByTestId("clearance-error")).toBeInTheDocument();
+  });
+  it("does not say 'no official source' above the country's official sources", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { sources_td: [{ url: "https://bvi.gov.vg/entry" }] } });
+    render(<ClearanceSection props={{ ...port, source_urls: [] }} lang="en" />);
+    expect(screen.queryByTestId("clearance-none")).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("clearance-entry-sources")).toBeInTheDocument());
+    expect(screen.queryByTestId("clearance-none")).toBeNull();
+  });
+});
+
+describe("map style menu", () => {
+  it("shows the current style and picks one by name", () => {
+    const setBasemap = vi.fn();
+    render(<BasemapMenu basemap="sea" setBasemap={setBasemap} t={en} iconProps={{ size: 14 }} />);
+    const btn = screen.getByTestId("basemap-toggle-btn");
+    expect(btn).toHaveAttribute("aria-label", expect.stringContaining("Nautical"));
+    fireEvent.click(btn);
+    expect(screen.getByTestId("basemap-option-sea")).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByTestId("basemap-option-dark"));
+    expect(setBasemap).toHaveBeenCalledWith("dark");
+    expect(screen.queryByTestId("basemap-menu")).toBeNull();
+  });
+  it("closes on Escape", () => {
+    render(<BasemapMenu basemap="light" setBasemap={() => {}} t={en} iconProps={{}} />);
+    fireEvent.click(screen.getByTestId("basemap-toggle-btn"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("basemap-menu")).toBeNull();
+  });
+});
+
+describe("header modes", () => {
+  const props = { lang: "en", setLang: () => {}, view: "map", setView: () => {}, showSettings: false, setShowSettings: () => {}, status: null, t: en, basemap: "light", setBasemap: () => {}, setMode: () => {}, mapRun: null, onSelectMapRun: () => {} };
+  it("leaves Offices out of the switch until the public map has harbour offices", () => {
+    render(<Header {...props} mode="projects" />);
+    expect(screen.queryByTestId("mode-toggle-capitaineries")).toBeNull();
+    expect(screen.getByTestId("mode-toggle-formalities")).toBeInTheDocument();
+  });
+});
+
+describe("preset bar", () => {
+  const shell = (over = {}) => ({ preset: "world", choosePreset: () => {}, retry: () => {}, placeError: null,
+    snapshots: { port: {}, marina: {}, mpa: {} }, states: { port: "ok", marina: "ok", mpa: "ok" }, ...over });
+  it("shows only the dataset of the active tab", () => {
+    render(<PresetBar shell={shell()} lang="en" mode="marinas" />);
+    expect(screen.getByTestId("snapshot-marina")).toBeInTheDocument();
+    expect(screen.queryByTestId("snapshot-port")).toBeNull();
+    expect(screen.queryByTestId("snapshot-mpa")).toBeNull();
+  });
+  it("shows no place status or retry on tabs without places", () => {
+    render(<PresetBar shell={shell({ states: { port: "error", marina: "ok", mpa: "ok" } })} lang="en" mode="projects" />);
+    expect(screen.queryByTestId(/^snapshot-/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+});
+
+describe("Ports of entry list", () => {
+  it("marks the open port and gives each row its town and country", () => {
+    const data = { features: [{ type: "Feature", properties: { id: 1, name: "Road Town Jetty", city: "Road Town", zone_name: "British Virgin Islands" } }, { type: "Feature", properties: { id: 2, name: "Road Bay" } }] };
+    render(<PortPlaceList data={data} status="ok" onSelect={() => {}} onRetry={() => {}} lang="en" selectedId={1} />);
+    const open = screen.getByRole("button", { name: /Road Town Jetty/ });
+    expect(open).toHaveAttribute("aria-current", "true");
+    expect(open).toHaveTextContent("Road Town, British Virgin Islands");
+    expect(screen.getByRole("button", { name: "Road Bay" })).not.toHaveAttribute("aria-current");
+  });
+});
+
+describe("one theme across tabs", () => {
+  it("every tab uses the same accent and surfaces; only marker colours differ", () => {
+    const css = readFileSync("src/bi/bi.css", "utf8");
+    const blocks = [...css.matchAll(/\[data-mode="(\w+)"\]\s*\{([^}]*)\}/g)].filter(([, mode]) => mode !== "formalities");
+    expect(blocks.length).toBeGreaterThan(3);
+    for (const [, , body] of blocks) {
+      const accent = body.match(/--accent-rgb:\s*([\d ]+);/);
+      if (accent) expect(accent[1].trim()).toBe("79 140 255");
+      const surface = body.match(/--surface-rgb:\s*([\d ]+);/);
+      if (surface) expect(surface[1].trim()).toBe("22 22 22");
+    }
+  });
+});
