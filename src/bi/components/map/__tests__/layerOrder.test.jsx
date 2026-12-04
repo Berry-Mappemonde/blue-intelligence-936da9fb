@@ -7,13 +7,13 @@
  */
 import { LEAFLET_BUILTIN_PANES, PANES, createPanes } from "../layerOrder";
 import { SCIENCE_WMS_PANES } from "../useScienceWms";
-import { BASEMAPS, BASEMAP_CYCLE, nextBasemap, stripUnavailableSources } from "../basemaps";
+import { BASEMAPS, BASEMAP_CYCLE, DEFAULT_BASEMAP, MAP_MAX_ZOOM, OPEN_SEA_MAP, RASTER_TILE_OPTIONS, configureSeaStyle, nextBasemap, stripUnavailableSources } from "../basemaps";
 import { maplibreWorkerUrl } from "../maplibreWorker";
 
 describe("pane order (locked)", () => {
   test("the exact pane list cannot change without breaking this test", () => {
     expect(PANES.map((p) => `${p.name}@${p.zIndex}`)).toEqual([
-      "basemap-gl@190",
+      "basemap-gl@210",
       "bi-overlay@250",
       "climatology-raster@280",
       "climatology-vector@290",
@@ -31,8 +31,9 @@ describe("pane order (locked)", () => {
     expect(new Set(zs).size).toBe(zs.length);
 
     const z = Object.fromEntries(PANES.map((p) => [p.name, p.zIndex]));
-    // The sea-chart basemap stays UNDER raster tiles.
-    expect(z["basemap-gl"]).toBeLessThan(LEAFLET_BUILTIN_PANES.tilePane);
+    // The sea chart paints over the raster fallback and below WMS and data overlays.
+    expect(z["basemap-gl"]).toBeGreaterThan(LEAFLET_BUILTIN_PANES.tilePane);
+    expect(z["basemap-gl"]).toBeLessThan(SCIENCE_WMS_PANES["science-wms-bathy"]);
     // NAVIGUIDE route above tiles, under overlayPane.
     expect(z.route).toBeGreaterThan(LEAFLET_BUILTIN_PANES.tilePane);
     expect(z.route).toBeLessThan(LEAFLET_BUILTIN_PANES.overlayPane);
@@ -81,6 +82,36 @@ describe("pane order (locked)", () => {
 });
 
 describe("basemap registry (locked)", () => {
+  test("defaults to light Esri tiles and keeps the raster basemap through zoom 19", () => {
+    expect(DEFAULT_BASEMAP).toBe("light");
+    expect(BASEMAPS[DEFAULT_BASEMAP].url).toContain("World_Light_Gray_Base");
+    expect(BASEMAPS[DEFAULT_BASEMAP].attribution).toContain("Esri");
+    expect(RASTER_TILE_OPTIONS).toMatchObject({
+      maxNativeZoom: 16, maxZoom: 19, keepBuffer: 4, updateWhenZooming: false,
+    });
+    expect(MAP_MAX_ZOOM).toBe(19);
+  });
+
+  test("overzooms OpenSeaMap tiles and replaces missing tiles with transparent pixels", () => {
+    expect(OPEN_SEA_MAP.options).toMatchObject({ maxNativeZoom: 15, maxZoom: 19 });
+    expect(OPEN_SEA_MAP.options.errorTileUrl).toMatch(/^data:image\/png;base64,/);
+    expect(OPEN_SEA_MAP.options.attribution).toContain("OpenSeaMap");
+  });
+
+  test("caps Open Waters tile requests at 15 without raising lower source limits", () => {
+    const style = { sources: {
+      chart: { type: "vector", url: "pmtiles://chart" },
+      raster: { type: "raster", maxzoom: 19 },
+      lower: { type: "vector", maxzoom: 12 },
+      elevation: { type: "raster-dem" },
+    } };
+    const { sources } = configureSeaStyle(style);
+    expect(sources.chart.maxzoom).toBe(15);
+    expect(sources.raster.maxzoom).toBe(15);
+    expect(sources.lower.maxzoom).toBe(12);
+    expect(sources.elevation).toBeUndefined();
+    expect(style.sources.raster.maxzoom).toBe(19);
+  });
   test("exactly three basemaps: dark, light, sea", () => {
     expect(Object.keys(BASEMAPS)).toEqual(["dark", "light", "sea"]);
     expect(BASEMAP_CYCLE).toEqual(["dark", "light", "sea"]);

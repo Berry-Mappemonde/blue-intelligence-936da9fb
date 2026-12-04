@@ -8,7 +8,7 @@ import { slab2DepthContours } from "@/lib/slab2-contours";
 import { loadGridsOnce, loadSidecarsOnce } from "../../tsunamiAssets";
 
 export const TSUNAMI_LAYER_ATTRIBUTION = "USGS Slab2 (doi:10.5066/F7PV6JNV) · NOAA NCEI/WDS (doi:10.7289/V5PN93H7) · USGS ComCat · NOAA NDBC DART · NEAMTHM18 (INGV, CC BY 4.0)";
-const SONAR = "#00f0ff", ALERT = "#ff4a4a", AMBER = "#fbbf24";
+const SONAR = "var(--bi-hazard-sonar)", ALERT = "var(--bi-hazard-alert)", AMBER = "var(--bi-hazard-amber)";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const select = (kind, id) => window.dispatchEvent(new CustomEvent("bi:tsunami-select", { detail: { kind, id } }));
 const note = (t, text) => `<p style="font-size:10px;color:#64748b;margin:6px 0 0">${esc(text)}<br/>${esc(t("tsunamiSelectHint"))}</p>`;
@@ -33,7 +33,7 @@ export default function useTsunamiHazardLayer({ mapObj, enabled, tRef }) {
         etopo = grid;
         for (const { levelKm, segments } of slab2DepthContours(slab2)) {
           if (!segments.length) continue;
-          L.polyline(segments.map((seg) => seg.map((v) => [v.lat, v.lon])), { color: SONAR, weight: 1, opacity: 0.55, bubblingMouseEvents: false })
+          L.polyline(segments.map((seg) => seg.map((v) => [v.lat, v.lon])), { color: SONAR, weight: 1.25, opacity: 0.8, bubblingMouseEvents: false })
             .bindPopup(`<strong>${esc(t("tsunamiSlab2Depth"))} ${levelKm} km</strong><p style="font-size:10px;color:#64748b;margin:6px 0 0">USGS Slab2 (doi:10.5066/F7PV6JNV)</p>`).addTo(group);
         }
       }).catch(() => {});
@@ -50,7 +50,7 @@ export default function useTsunamiHazardLayer({ mapObj, enabled, tRef }) {
       }
       for (const e of usgs?.events ?? []) {
         const size = Math.round(6 + (e.mag - 6) * 5);
-        const m = L.marker([e.lat, e.lon], { bubblingMouseEvents: false, icon: L.divIcon({ className: "", iconSize: [size, size], html: `<div style="width:${size}px;height:${size}px;transform:rotate(45deg);border:1px solid ${AMBER};background:rgba(251,191,36,.35)"></div>` }) });
+        const m = L.marker([e.lat, e.lon], { bubblingMouseEvents: false, icon: L.divIcon({ className: "", iconSize: [size, size], html: `<div style="width:${size}px;height:${size}px;transform:rotate(45deg);border:1px solid ${AMBER};background:color-mix(in srgb, ${AMBER} 35%, transparent)"></div>` }) });
         m.bindPopup(`<strong>M${esc(e.mag)} · ${esc(e.time.slice(0, 10))}</strong><div style="font-size:11px;color:#94a3b8">${esc(e.id)} · ${esc(e.depthKm)} km</div>${note(t, usgs.attribution)}`);
         m.on("click", () => select("usgs", e.id));
         group.addLayer(m);
@@ -79,7 +79,7 @@ export default function useTsunamiHazardLayer({ mapObj, enabled, tRef }) {
         live2.addLayer(m);
       }
       const poi = neam?.poi;
-      if (poi) live2.addLayer(L.circleMarker([poi.lat, poi.lon], { radius: 6, color: "#39ff14", weight: 2, fillOpacity: 0.2, bubblingMouseEvents: false })
+      if (poi) live2.addLayer(L.circleMarker([poi.lat, poi.lon], { radius: 6, color: "var(--bi-hazard-green)", weight: 2, fillOpacity: 0.2, bubblingMouseEvents: false })
         .bindPopup(`<strong>NEAMTHM18 ${esc(poi.poi)}</strong><div style="font-size:11px;color:#94a3b8">${poi.table.map((r) => `${r.arpYears} yr: ${r.meanM ?? "—"} m`).join("<br/>")}</div><p style="font-size:10px;margin:6px 0 0"><a href="${esc(poi.hcLink)}" target="_blank" rel="noreferrer">Hazard curves</a> · ${esc(neam.attribution)}</p>`));
     };
     const onMove = () => { clearTimeout(timer); timer = setTimeout(refresh, 500); };

@@ -6,13 +6,30 @@
  * maplibre-gl-leaflet — ISC licence, maplibre-gl BSD-3-Clause,
  * pmtiles BSD-3-Clause; we do NOT depend on the @openwaters/seamap npm
  * package, GPL-3.0 — we consume the served style, licensed CC-BY 4.0).
- *
- * `REACT_APP_SEAMAP_STYLE_URL` points at the self-hosted mirror in
- * production (see infra/vps/seamap/); default is the public style.
  */
 import { TILE_URLS } from "./constants";
 
 export const SEAMAP_STYLE_URL = "https://tiles.openwaters.io/seamap/style.json";
+export const DEFAULT_BASEMAP = "light";
+export const MAP_MAX_ZOOM = 19;
+export const RASTER_TILE_OPTIONS = {
+  maxNativeZoom: 16,
+  maxZoom: MAP_MAX_ZOOM,
+  keepBuffer: 4,
+  updateWhenZooming: false,
+  className: "bi-basemap-tiles",
+};
+
+const NAUTICAL_NATIVE_ZOOM = 15;
+export const OPEN_SEA_MAP = {
+  url: "https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png",
+  options: {
+    attribution: '&copy; <a href="https://www.openseamap.org/">OpenSeaMap</a> &copy; OpenStreetMap contributors',
+    maxNativeZoom: NAUTICAL_NATIVE_ZOOM,
+    maxZoom: MAP_MAX_ZOOM,
+    errorTileUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  },
+};
 
 export const BASEMAPS = {
   dark: {
@@ -61,4 +78,16 @@ export function stripUnavailableSources(style, drop = SEAMAP_OPTIONAL_SOURCES) {
     next.layers = style.layers.filter((l) => !skip.has(l.source));
   }
   return next;
+}
+
+export function configureSeaStyle(style) {
+  const result = stripUnavailableSources(style);
+  if (!result?.sources) throw new Error("Missing Open Waters chart sources");
+  for (const [id, source] of Object.entries(result.sources)) {
+    // MapLibre overzooms tiled sources above maxzoom and leaves missing tiles unpainted.
+    if (source.type === "vector" || source.type === "raster") {
+      result.sources[id] = { ...source, maxzoom: Math.min(source.maxzoom ?? NAUTICAL_NATIVE_ZOOM, NAUTICAL_NATIVE_ZOOM) };
+    }
+  }
+  return result;
 }

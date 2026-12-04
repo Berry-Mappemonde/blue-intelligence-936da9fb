@@ -17,8 +17,8 @@ export const LEAFLET_BUILTIN_PANES = {
 };
 
 export const PANES = [
-  // Vector "Sea chart" basemap (MapLibre GL) — under raster tiles.
-  { name: "basemap-gl", zIndex: 190 },
+  // Vector sea chart and raster seamarks sit above the fallback basemap.
+  { name: "basemap-gl", zIndex: 210 },
   // Weekly tippecanoe overlay — above GL Seamap, under the 7th-mode atlas.
   // An opaque GL canvas here used to hide Hs / IBTrACS (those panes sat at 250/260).
   { name: "bi-overlay", zIndex: 250, pointerEvents: "none" },

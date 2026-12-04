@@ -35,7 +35,10 @@ export default function useProjectsLayer({
         const [lon, lat] = f.geometry.coordinates;
         const p = f.properties;
         const col = colorOf(p.category_group);
-        const marker = L.circleMarker([lat, lon], circleOpts(col, { zoom, renderer }));
+        const marker = L.circleMarker([lat, lon], {
+          ...circleOpts(col, { zoom, renderer, weight: 0.75, fillOpacity: 0.95 }),
+          color: "#24364a",
+        });
         const img = p.image ? `<img src="${p.image}" referrerpolicy="no-referrer" style="width:100%;height:110px;object-fit:cover;border-radius:3px;margin-bottom:8px;" onerror="this.remove()" />` : "";
         marker.bindPopup(() => {
           const t = tRef.current;

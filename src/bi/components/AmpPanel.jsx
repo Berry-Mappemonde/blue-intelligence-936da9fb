@@ -2,10 +2,11 @@ import Legend from "./Legend";
 import { ChevronRight, Info, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LFP_COLORS } from "./map/constants";
+import { Button } from "@/components/ui/button";
 
 const LIST_CAP = 80;
 
-export default function AmpPanel({ t, sites, sitesLoading, onFlyTo, lfpFilter = "All", onLfpFilter }) {
+export default function AmpPanel({ t, sites, sitesLoading, sitesError, onRetry, onFlyTo, lfpFilter = "All", onLfpFilter }) {
   const [q, setQ] = useState("");
   const setLfpFilter = onLfpFilter || (() => {});
 
@@ -32,9 +33,9 @@ export default function AmpPanel({ t, sites, sitesLoading, onFlyTo, lfpFilter = 
         <div className="flex items-baseline justify-between gap-3 mb-3">
           <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeAmp")}</h2>
           <span className="text-[12px] leading-4 text-m-fg3">ProtectedSeas</span>
-          <span className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num" data-testid="amp-count">
+          {!sitesLoading && !sitesError && <span className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num" data-testid="amp-count">
             {features.length} {t("ampCount")}
-          </span>
+          </span>}
         </div>
 
         <div data-testid="amp-disclaimer" className="flex items-start gap-2 text-[12px] leading-4 text-m-fg2 mb-3">
@@ -108,7 +109,11 @@ export default function AmpPanel({ t, sites, sitesLoading, onFlyTo, lfpFilter = 
             {t("mpaZoomHint")}
           </p>
         )}
-        {hint !== "zoom" && features.length === 0 && (
+        {sitesError && <div className="p-6 text-center text-m-fg2" role="status">
+          <span>{t("ampUnavailable")}</span>
+          <Button variant="ghost" onClick={onRetry} className="text-m-fg min-h-11">{t("retry")}</Button>
+        </div>}
+        {!sitesError && hint !== "zoom" && features.length === 0 && (
           <p className="p-6 text-center text-[13px] leading-[18px] text-m-fg3">
             {sitesLoading ? t("ampLoading") : t("ampEmpty")}
           </p>
