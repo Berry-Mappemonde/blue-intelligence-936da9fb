@@ -159,6 +159,13 @@ export function auditClientBundle(root: string): AuditFinding[] {
   return findings;
 }
 
+/** A committed .m file is safe when it is pure computation (no URL, webread, getenv or shell) or relay-only. */
+export function matlabFileIsSafe(text: string): boolean {
+  const code = text.replace(/%.*$/gm, "").replace(/~=/g, "");
+  const pureComputation = !/https?:\/\/|webread|websave|urlread|webwrite|getenv|system\s*\(|unix\s*\(|dos\s*\(|!/.test(code) && !/https?:\/\//.test(text);
+  return pureComputation || matlabScriptIsRelayOnly(text);
+}
+
 export function auditRepository(root = process.cwd()): AuditFinding[] {
   const findings: AuditFinding[] = [];
   const files = trackedFiles(root);
@@ -187,7 +194,7 @@ export function auditRepository(root = process.cwd()): AuditFinding[] {
       for (const hit of upstreamExposure(text)) findings.push({ severity: "block", code: "browser-upstream", path: file, detail: hit });
     }
     if (file.endsWith(".m")) {
-      if (!matlabScriptIsRelayOnly(text)) findings.push({ severity: "block", code: "matlab-relay", path: file, detail: "MATLAB script is not limited to the Blue Intelligence relay." });
+      if (!matlabFileIsSafe(text)) findings.push({ severity: "block", code: "matlab-relay", path: file, detail: "MATLAB script is not limited to the Blue Intelligence relay." });
     }
   }
   try {

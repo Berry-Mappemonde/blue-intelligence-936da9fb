@@ -1,6 +1,7 @@
 # Blue Intelligence
 
 [![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m)
+[![Open okada85.m in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/okada85.m)
 
 Blue Intelligence is an open maritime map by Clément Filisetti and Association Berry-Mappemonde. It shows sourced places, a 4,463-project catalogue, water, geodesy and historical climatology. It is not for navigation.
 
@@ -47,6 +48,18 @@ USGS discharge (00060) in cubic feet per second is shown in cubic metres per sec
 
 GNSS vertical velocity is an ordinary least-squares line on the Up component, only when the series spans at least 3 years and 100 epochs. The frame is NAM14 and the analysis centre is cwu. There is no seasonal model and no offsets. The one-sigma value is a white-noise formal uncertainty, so the true uncertainty is larger. FDSN station metadata is not a source of GNSS positions.
 
+## Tsunami hazard screening
+
+A screening indicator, **not an official warning** and not a full PTHA. Official tsunami products are NOAA NTWC / PTWC ([tsunami.gov](https://www.tsunami.gov)), NWS alerts and UNESCO IOC CARIBE-EWS.
+
+- Seafloor uplift: Okada (1985) rectangular dislocation, ν = 0.25, validated against Okada (1985) Table 2 case 2 in the test suite and in `matlab/okada85_check.m`.
+- Fault geometry from USGS Slab2 (doi:10.5066/F7PV6JNV), depth below the seafloor (NOAA ETOPO 2022 water depth removed). Rupture size from Wells & Coppersmith (1994) or Blaser et al. (2010), μ = 30 GPa.
+- Travel time: shortest path with c = √(gh) on ETOPO 2022 (doi:10.25921/fd45-gt74), 2-arc-minute grid. Green's law to a 10 m or 50 m reference depth plus cylindrical spreading. No inundation, run-up, landslide, volcanic or "tsunami earthquake" sources.
+- Hindcasts against the NOAA NCEI Global Historical Tsunami Database (doi:10.7289/V5PN93H7). Puerto Rico / USVI has only one usable post-1900 event (1918 Mona Passage).
+- First-order 50/100-year curve: Gutenberg–Richter (Aki–Utsu) on USGS ComCat, Slab2 sources (1 in 16), P = 1 − exp(−λT).
+- Live: NTWC/PTWC Atom/CAP and NWS alerts shown as issued, NOAA NDBC DART buoys, and NEAMTHM18 (Basili et al. 2018, INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0) in Europe/Mediterranean only, by probability of exceedance in 50 years.
+- `matlab/okada85.m` is a line-by-line base-MATLAB port of the TypeScript engine. The panel exports `<place>-okada85.m`, which recomputes the active scenario in MATLAB Online.
+
 ## Data sources and licences
 
 | Source | How it is used | Licence / credit |
@@ -59,6 +72,11 @@ GNSS vertical velocity is an ordinary least-squares line on the Up component, on
 | FieldKit / FloodNet | New York community sensors. Station 332 links to USGS `01376562` only when that station's metadata confirms the tidal source | CARE: collective benefit, authority to control, responsibility, ethics. Observations stay attributed to FloodNet and New York communities |
 | SciX / NASA ADS | At most the papers the relay returns for the place | Optional server secret `ADS_API_TOKEN`. Paper titles are untrusted text |
 | EMODnet bathymetry | `/api/depth`, shown when `on_land` is false | Reliable mainly in Europe. Not for navigation |
+| USGS Slab2 | Tsunami fault geometry | doi:10.5066/F7PV6JNV, public domain |
+| NOAA ETOPO 2022 | Water depth and travel time | doi:10.25921/fd45-gt74, public domain |
+| NOAA NCEI Global Historical Tsunami Database | Tsunami hindcasts and record | doi:10.7289/V5PN93H7, public domain |
+| NOAA NTWC / PTWC, NWS API, NDBC DART | Official bulletins (as issued) and buoys | Public domain |
+| NEAMTHM18 | Europe/Mediterranean tsunami hazard | Basili et al. (2018), INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0 |
 
 The project source is [MIT](LICENSE). Cite it with [CITATION.cff](CITATION.cff).
 
@@ -73,6 +91,8 @@ The response names the provider and the model that produced the brief. The place
 The model receives a validated ledger of structured facts. A server-side validator rejects an invented number, an altered unit, an altered status, an unknown source id, or an instruction-shaped payload. Rejection returns no brief. Accepted sentences are rendered from the ledger. The rest of the place card stays usable. The brief is not peer-reviewed and it is not for navigation.
 
 Opening the map, loading place data, and downloading MATLAB do not call a model provider.
+
+No AI is used in the tsunami physics: Okada, travel time, Green's law and probabilities are deterministic TypeScript checked by independent numeric tests. Tsunami facts enter the brief ledger like any other fact; a brief with warning or evacuation wording is rejected, and every tsunami brief ends with "Screening indicator only, not an official warning."
 
 ## Limitations
 

@@ -311,7 +311,7 @@ methodsEn.sections.push(
     "The peak uplift is taken as the initial sea-surface height (no Kajiura filter). Travel time is a shortest path with c = √(gh) on the ETOPO 2022 2-arc-minute grid. Green’s law (h_from/h_to)^1/4 to a 10 m or 50 m reference depth, plus cylindrical spreading, gives an offshore estimate.",
     "Limits: no inundation or run-up modelling, no landslide, volcanic or “tsunami earthquake” sources, no dispersion and no nonlinearity.",
     "Probabilistic curve: a Gutenberg–Richter (Aki–Utsu) fit on USGS ComCat, sources sampled from Slab2 (1 node in 16), and P = 1 − exp(−λT) for 50 and 100 years. It is a first-order screening, not a full PTHA. It is compared with the NOAA NCEI empirical record, which for Puerto Rico / USVI has only one usable post-1900 event (1918 Mona Passage).",
-    "NCEI event validity codes run from −1 to 4: −1 erroneous, 0 and 1 very doubtful, 2 questionable, 3 probable, 4 definite.",
+    "NCEI event validity codes run from −1 to 4: −1 erroneous, 0 seiche or inland river/lake disturbance only, 1 very doubtful, 2 questionable, 3 probable, 4 definite.",
   ] },
   { heading: "Live tsunami information", paragraphs: [
     "tsunami.gov NTWC / PTWC Atom and CAP feeds and NWS alerts are shown verbatim, as issued, with a link to the issuer. Blue Intelligence never rephrases them and never mixes them with the screening model.",
@@ -327,7 +327,7 @@ methodsFr.sections.push(
     "Le soulèvement maximal est pris comme hauteur initiale de la surface (sans filtre de Kajiura). Le temps de trajet est un plus court chemin avec c = √(gh) sur la grille ETOPO 2022 à 2 minutes d’arc. La loi de Green (h_from/h_to)^1/4 vers une profondeur de référence de 10 m ou 50 m, plus l’étalement cylindrique, donne une estimation au large.",
     "Limites : pas de modélisation de l’inondation ni du run-up, pas de sources glissement de terrain, volcaniques ou « séisme tsunamigène lent », pas de dispersion ni de non-linéarité.",
     "Courbe probabiliste : ajustement de Gutenberg–Richter (Aki–Utsu) sur USGS ComCat, sources échantillonnées dans Slab2 (1 nœud sur 16), et P = 1 − exp(−λT) pour 50 et 100 ans. C’est un criblage de premier ordre, pas une PTHA complète. Elle est comparée au registre empirique NOAA NCEI, qui pour Porto Rico / USVI ne contient qu’un seul événement exploitable après 1900 (1918, passage de Mona).",
-    "Les codes de validité NCEI vont de −1 à 4 : −1 erroné, 0 et 1 très douteux, 2 discutable, 3 probable, 4 certain.",
+    "Les codes de validité NCEI vont de −1 à 4 : −1 erroné, 0 seiche ou perturbation fluviale/lacustre seulement, 1 très douteux, 2 discutable, 3 probable, 4 certain.",
   ] },
   { heading: "Informations tsunami en direct", paragraphs: [
     "Les flux Atom et CAP NTWC / PTWC de tsunami.gov et les alertes NWS sont affichés tels qu’émis, avec un lien vers l’émetteur. Blue Intelligence ne les reformule jamais et ne les mélange jamais au modèle de criblage.",
