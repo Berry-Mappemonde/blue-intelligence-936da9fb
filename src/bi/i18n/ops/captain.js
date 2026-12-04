@@ -32,6 +32,7 @@ export const CAPTAIN_STRINGS = {
     derivedTag: "Derived",
     absentTag: "Absent",
     meters: "m",
+    v2Loading: "Loading swell, flush and anchor readings…",
   },
   fr: {
     notForNavigation: "Ne pas utiliser pour la navigation",
@@ -65,5 +66,6 @@ export const CAPTAIN_STRINGS = {
     derivedTag: "Dérivé",
     absentTag: "Absent",
     meters: "m",
+    v2Loading: "Chargement des lectures de houle, de chasse et d’évitage…",
   },
 };

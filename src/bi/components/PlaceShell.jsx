@@ -356,7 +356,7 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
           <div className="pt-2"><PlaceExports place={place} preset={preset} lang={lang} month={month} /></div>
         </AccordionSection>
       </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-        <CaptainView place={place} lang={lang} />
+        <CaptainView place={place} preset={preset} lang={lang} />
       </Suspense> : opsView === "land-watch" ? <Suspense fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
     <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>

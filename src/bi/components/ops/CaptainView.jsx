@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { captainV2FromSediment } from "@/lib/captain-v2-view";
 import { readCoopsBundle } from "@/lib/compound-flood";
 import { DEMO_VESSEL_PRESET_ID, demoVesselFromPreset, validateDemoVessel } from "@/lib/demo-vessel";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import { resolvePreset } from "@/lib/places";
 import {
   buildCaptainFacts,
   captainFactToLedger,
@@ -11,18 +13,21 @@ import {
   underKeelClearance,
 } from "@/lib/tide-window";
 import { CAPTAIN_STRINGS } from "../../i18n/ops/captain";
+import { AnchorSwingCard, FlushHazardCard, SwellCard } from "./captain-v2";
 
 function formatMeters(value, lang) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
   return `${new Intl.NumberFormat(lang, { maximumFractionDigits: 3 }).format(value)} m`;
 }
 
-export default function CaptainView({ place, lang = "en" }) {
+export default function CaptainView({ place, lang = "en", preset = "world" }) {
   const s = CAPTAIN_STRINGS[lang] ?? CAPTAIN_STRINGS.en;
   const ledger = useLandfallLedgerOptional();
   const [revision, setRevision] = useState(0);
   const [vessel, setVessel] = useState(() => demoVesselFromPreset());
   const [load, setLoad] = useState({ status: "loading", bundle: null });
+  const [sediment, setSediment] = useState({ status: "loading", cards: null });
+  const presetId = resolvePreset(preset);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,14 +45,42 @@ export default function CaptainView({ place, lang = "en" }) {
     return () => controller.abort();
   }, [place.lat, place.lon, revision]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setSediment({ status: "loading", cards: null });
+    const params = new URLSearchParams({
+      lat: String(place.lat),
+      lon: String(place.lon),
+      preset: presetId,
+    });
+    fetch(`/api/sediment-budget?${params}`, { signal: controller.signal })
+      .then(async (response) => {
+        let body = null;
+        try {
+          body = await response.json();
+        } catch {
+          body = null;
+        }
+        if (controller.signal.aborted) return;
+        const payload = response.ok ? body : { error: body?.error ?? { code: "UPSTREAM_OUTAGE" } };
+        setSediment({ status: "ready", cards: captainV2FromSediment(payload) });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setSediment({ status: "ready", cards: captainV2FromSediment(null) });
+        }
+      });
+    return () => controller.abort();
+  }, [place.lat, place.lon, presetId, revision]);
+
   const validation = validateDemoVessel(vessel);
-  const preset = demoVesselFromPreset();
+  const vesselPreset = demoVesselFromPreset();
   const edited =
     validation.ok &&
-    (vessel.draftM !== preset.draftM ||
-      vessel.safetyMarginM !== preset.safetyMarginM ||
-      vessel.chartSoundingM !== preset.chartSoundingM ||
-      vessel.dockHeightAboveMllwM !== preset.dockHeightAboveMllwM);
+    (vessel.draftM !== vesselPreset.draftM ||
+      vessel.safetyMarginM !== vesselPreset.safetyMarginM ||
+      vessel.chartSoundingM !== vesselPreset.chartSoundingM ||
+      vessel.dockHeightAboveMllwM !== vesselPreset.dockHeightAboveMllwM);
   const event = useMemo(
     () =>
       load.bundle
@@ -237,6 +270,16 @@ export default function CaptainView({ place, lang = "en" }) {
           ))}
         </ul>
       ) : null}
+      <div data-testid="captain-v2" className="space-y-3 border-t border-m-line-soft pt-2">
+        {sediment.status === "loading" ? <p data-testid="captain-v2-loading">{s.v2Loading}</p> : null}
+        {sediment.cards ? (
+          <>
+            <SwellCard lang={lang} snapshot={sediment.cards.swell} embedded />
+            <FlushHazardCard lang={lang} snapshot={sediment.cards.flush} embedded />
+            <AnchorSwingCard lang={lang} snapshot={sediment.cards.anchor} embedded />
+          </>
+        ) : null}
+      </div>
     </section>
   );
 }
