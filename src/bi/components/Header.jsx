@@ -38,20 +38,21 @@ export default function Header({
   const next = nextBasemap(basemap);
   const { Icon: BasemapIcon, titleKey } = BASEMAP_NEXT_UI[next] || BASEMAP_NEXT_UI.dark;
   return (
-    <header className="bi-header shrink-0 grid grid-cols-[minmax(0,1fr)] items-center gap-2 px-4 py-2 border-b border-line bg-surface z-[1200] font-ui text-[13px] whitespace-nowrap">
-      <div className="brand flex items-center gap-3 min-w-0 flex-1">
+    <header className="bi-header shrink-0 grid grid-cols-[minmax(0,1fr)] items-center gap-2 px-4 py-2 border-b border-m-line bg-m-shell z-[1200] font-ui text-[13px] whitespace-nowrap">
+      <div className="brand flex flex-col items-start justify-center min-w-0 flex-1">
         {/* Wordmark only (no invented logo): title and attribution on one baseline.
             The block shrinks before the nav does: the title never gives way, the
             attribution truncates when the row is short (Show review label expanded). */}
-        <h1 className="m-0 flex flex-col gap-0.5 min-w-0" title={t("subtitle")}>
-          <span className="flex items-baseline gap-2 whitespace-nowrap">
-            <span className="shrink-0 text-[14px] leading-7 font-semibold text-m-fg">Blue Intelligence</span>
-            <span className="brand-sub min-w-0 truncate text-[12px] leading-7 text-m-fg3">by Berry-Mappemonde</span>
-          </span>
-          <span className="text-[10px] leading-4 text-m-fg3 truncate" data-testid="landfall-ledger-edition">
-            {lang === "fr" ? "Édition Landfall Ledger" : "Landfall Ledger edition"}
+        {/* One line for the wordmark and edition, one short line for the info pages:
+            the header no longer spends a full row on four links. */}
+        <h1 className="m-0 flex items-baseline gap-2 min-w-0 max-w-full whitespace-nowrap" title={t("subtitle")}>
+          <span className="shrink-0 text-[14px] leading-7 font-semibold text-m-fg">Blue Intelligence</span>
+          <span className="brand-sub min-w-0 truncate text-[12px] leading-7 text-m-fg3">by Berry-Mappemonde</span>
+          <span className="brand-sub min-w-0 truncate text-[11px] leading-7 text-m-fg3" data-testid="landfall-ledger-edition">
+            {lang === "fr" ? "· Édition Landfall Ledger" : "· Landfall Ledger edition"}
           </span>
         </h1>
+        <SiteMenu lang={lang === "fr" ? "fr" : "en"} placement="header" compact />
         {status?.running && (
           <span className="ml-1 inline-flex items-center gap-2 h-6 px-2 border border-line rounded-md text-[12px] text-m-fg2" data-testid="swarm-running">
             <span className="w-1.5 h-1.5 rounded-full bg-bio animate-pulse" aria-hidden="true" />
@@ -165,7 +166,6 @@ export default function Header({
           <Settings {...ICON} />
         </button>
       </nav>
-      <SiteMenu lang={lang === "fr" ? "fr" : "en"} placement="header" />
     </header>
   );
 }

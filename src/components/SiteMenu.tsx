@@ -1,16 +1,18 @@
 import { SITE_LINKS } from "@/lib/site-pages";
 
-export function SiteMenu({ lang, placement, currentPath, showLanguage = false, onLanguage }: {
+export function SiteMenu({ lang, placement, currentPath, showLanguage = false, onLanguage, compact = false }: {
   lang: "en" | "fr";
   placement: "header" | "footer";
   currentPath?: string;
   showLanguage?: boolean;
   onLanguage?: (lang: "en" | "fr") => void;
+  /** One short line under the map header's wordmark instead of a row of its own; full tap height on phones. */
+  compact?: boolean;
 }) {
   return (
-    <nav className={`flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-normal text-[12px] text-m-fg2 ${placement === "header" ? "bi-info-nav col-span-full" : ""}`} aria-label={lang === "fr" ? "Pages Blue Intelligence" : "Blue Intelligence pages"} data-testid={`site-menu-${placement}`}>
+    <nav className={`flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-normal text-[12px] text-m-fg2 ${placement === "header" ? (compact ? "bi-info-nav" : "bi-info-nav col-span-full") : ""}`} aria-label={lang === "fr" ? "Pages Blue Intelligence" : "Blue Intelligence pages"} data-testid={`site-menu-${placement}`}>
       {SITE_LINKS.map((link) => (
-        <a key={link.path} href={link.path} aria-current={currentPath === link.path ? "page" : undefined} className="inline-flex min-h-11 items-center hover:text-m-fg hover:underline">
+        <a key={link.path} href={link.path} aria-current={currentPath === link.path ? "page" : undefined} className={`inline-flex ${compact ? "min-h-6 max-md:min-h-11" : "min-h-11"} items-center hover:text-m-fg hover:underline`}>
           {link.label[lang]}
         </a>
       ))}
