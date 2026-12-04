@@ -717,6 +717,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             <MapView
               mode={mode}
               preset={shell.preset}
+              presetFitKey={shell.presetFitKey}
               selectedPlace={shell.place}
               onSelectPlace={shell.select}
               ampData={presetMpas}

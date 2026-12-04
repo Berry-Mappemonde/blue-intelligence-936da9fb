@@ -26,6 +26,7 @@ import useTsunamiHazardLayer from "./map/useTsunamiHazardLayer";
 import useClimatologyLayer from "./map/useClimatologyLayer";
 import { DEFAULT_SAFETY_M } from "./map/safetyIsobathSpec";
 import { PRESETS } from "@/lib/places";
+import { projectFlyZoom } from "./map/flyZoom";
 
 import { applyPenRadii, makePointGroup, POPUP_OPTS } from "./map/points";
 import { DEFAULT_CLIMO_FILTERS } from "../lib/climoDefaults";
@@ -35,7 +36,7 @@ import { DEFAULT_CLIMO_FILTERS } from "../lib/climoDefaults";
  */
 export default function MapView({
   mode = "projects",
-  preset = "world", selectedPlace, onSelectPlace, ampData,
+  preset = "world", presetFitKey = 0, selectedPlace, onSelectPlace, ampData,
   projects,
   marinas,
   capitaineries,
@@ -357,7 +358,7 @@ export default function MapView({
     const bounds = L.latLngBounds([s, w], [n, e]);
     map.stop(); map.setMaxBounds(bounds);
     map.fitBounds(bounds, { padding: [16, 16], animate: false });
-  }, [preset]);
+  }, [preset, presetFitKey]);
   useEffect(() => {
     const map = mapObj.current;
     if (!map || !selectedPlace || selectedPlace.selectionSource === "map") return;
@@ -462,7 +463,7 @@ export default function MapView({
     const map = mapObj.current;
     if (!map || flyToProject.lat == null || flyToProject.lon == null) return;
     const m = projectMarkersById.current.get(flyToProject.id);
-    map.flyTo([flyToProject.lat, flyToProject.lon], Math.max(map.getZoom(), 10), { duration: 0.7 });
+    map.flyTo([flyToProject.lat, flyToProject.lon], projectFlyZoom(map.getZoom()), { duration: 0.7 });
     setTimeout(() => { if (m) m.openPopup(); }, 800);
   }, [flyToProject]);
 
