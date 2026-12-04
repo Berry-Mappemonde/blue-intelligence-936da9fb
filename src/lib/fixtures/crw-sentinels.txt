@@ -1,0 +1,4 @@
+# Parser fixture in NOAA CRW regional virtual-station column layout. Values are sentinels, not a station excerpt.
+YYYY MM DD SST_MIN SST_MAX SST@90th_HS SSTA@90th_HS 90th_HS>0 DHW_from_90th_HS>1 BAA_7day_max
+2020 01 01 -999 MM NaN -999.0 -999 MM 0
+2020 01 02 26.0 27.0 26.5 0.2 1.5 4.0 2

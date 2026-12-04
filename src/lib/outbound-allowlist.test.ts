@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { CRW_UPSTREAM_HOSTS, isCrwUpstreamHost, normalizeRelayRequest } from "./bi-relay-policy";
 import { COOPS_TIMEOUT_MS, isAllowlistedCoopsHost } from "./bi-relay-policy";
 import { createCoopsRelay } from "./coops-relay.server";
 import { createFieldKitRelay } from "./fieldkit-relay.server";
@@ -337,6 +338,22 @@ describe("Saharan dust / SAL outbound allowlist", () => {
     expect(() => assertCamsAirQualityUpstream(`${url}&apikey=secret`)).toThrow(/parameter/i);
     expect(() => assertCamsAirQualityUpstream(url.replace("hourly=dust%2Cpm2_5%2Cpm10%2Caerosol_optical_depth", "hourly=ozone"))).toThrow(/hourly/i);
     expect(() => buildCamsAirQualityUrl(91, 0)).toThrow();
+  });
+});
+
+describe("CRW upstream hosts", () => {
+  it("allowlists only coralreefwatch.noaa.gov and coastwatch.noaa.gov", () => {
+    expect([...CRW_UPSTREAM_HOSTS]).toEqual(["coralreefwatch.noaa.gov", "coastwatch.noaa.gov"]);
+    expect(isCrwUpstreamHost("coralreefwatch.noaa.gov")).toBe(true);
+    expect(isCrwUpstreamHost("coastwatch.noaa.gov")).toBe(true);
+    expect(isCrwUpstreamHost("CORALREEFWATCH.NOAA.GOV.")).toBe(true);
+    expect(isCrwUpstreamHost("coralreefwatch.noaa.gov.evil.com")).toBe(false);
+    expect(isCrwUpstreamHost("coastwatch.pfeg.noaa.gov")).toBe(false);
+    expect(isCrwUpstreamHost("example.com")).toBe(false);
+  });
+
+  it("keeps /api/crw off the published Blue Intelligence proxy", () => {
+    expect(() => normalizeRelayRequest(new Request(`${app}/api/crw`))).toThrow(/not published/);
   });
 });
 
