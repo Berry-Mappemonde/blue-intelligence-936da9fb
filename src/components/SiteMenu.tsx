@@ -30,7 +30,7 @@ export function SiteMenu({ lang, placement, currentPath, showLanguage = false, o
 export function SiteFooter({ lang }: { lang: "en" | "fr" }) {
   return (
     <footer className="shrink-0 border-t border-m-line bg-m-shell px-4 py-2 text-[12px] text-m-fg2" data-testid="site-footer">
-      <p className="mb-1">Blue Intelligence by Berry-Mappemonde. Not for navigation.</p>
+      <p className="mb-1">{lang === "fr" ? "Blue Intelligence par Berry-Mappemonde. Ne pas utiliser pour la navigation." : "Blue Intelligence by Berry-Mappemonde. Not for navigation."}</p>
       <SiteMenu lang={lang} placement="footer" />
     </footer>
   );

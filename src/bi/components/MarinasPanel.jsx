@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/button";
 
 
 const LIST_CAP = 250;
+const nameOf = (f) => String(f?.properties?.name ?? "").trim();
+export function byNamedFirst(a, b) {
+  const na = nameOf(a), nb = nameOf(b);
+  if (!na !== !nb) return na ? -1 : 1;
+  return na.localeCompare(nb, undefined, { sensitivity: "base" });
+}
 
 export default function MarinasPanel({
   t,
@@ -15,17 +21,19 @@ export default function MarinasPanel({
   query = "", onQuery, isLoading = false, error = false,
 }) {
   const features = marinas?.features || [];
+  // Named marinas first (A–Z), unnamed OpenStreetMap entries after them.
+  const sorted = useMemo(() => [...features].sort(byNamedFirst), [features]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return features;
-    return features.filter((f) => {
+    if (!q) return sorted;
+    return sorted.filter((f) => {
       const p = f.properties || {};
       return (
         (p.name || "").toLowerCase().includes(q)
         || String(p.osm_id || "").toLowerCase().includes(q)
       );
     });
-  }, [features, query]);
+  }, [sorted, query]);
 
   const visible = filtered.slice(0, LIST_CAP);
   const truncated = filtered.length > LIST_CAP;
@@ -105,8 +113,8 @@ export default function MarinasPanel({
                   <div className="text-[13px] leading-[18px] font-medium text-m-fg truncate">
                     {p.name || t("marinasUnnamed")}
                   </div>
-                  <div className="m-code text-m-fg3 mt-0.5 truncate">
-                    {p.osm_id || `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`}
+                  <div className="m-code text-m-fg3 mt-0.5 truncate" title={p.osm_id ? String(p.osm_id) : undefined}>
+                    {`${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`}
                   </div>
                   <div className="flex items-center gap-1.5 mt-1.5">
                     <span className="text-[12px] leading-4 text-m-fg3">

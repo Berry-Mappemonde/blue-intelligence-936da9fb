@@ -13,6 +13,7 @@ import { mergeVerifyIntoFiche } from "./components/poeRegistry";
 import { applyDocumentLang, installDisclosureToggles, installInputModality } from "./lib/a11y";
 import Header from "./components/Header";
 import { SiteFooter } from "@/components/SiteMenu";
+import { CLIMO_STORAGE_KEY, readInitialClimoFilters } from "./lib/climoDefaults";
 import SwarmPanel from "./components/SwarmPanel";
 import MarinasPanel from "./components/MarinasPanel";
 import CapitaineriesPanel from "./components/CapitaineriesPanel";
@@ -154,26 +155,14 @@ export default function App() {
   const [tsunamiOn, setTsunamiOn] = useState(false);
   const [climoMonth, setClimoMonth] = useState(() => new Date().getMonth() + 1);
   const [climoFilters, setClimoFilters] = useState(() => {
-    try {
-      const only = new URLSearchParams(window.location.search).get("climo");
-      if (only) {
-        const parts = only.toLowerCase().split(/[,+\s]+/);
-        return {
-          wind: parts.includes("wind"),
-          wave: parts.includes("wave"),
-          current: parts.includes("current"),
-          cyclones: parts.includes("cyclones"),
-        };
-      }
-      const raw = localStorage.getItem("bi.climoFilters.v2");
-      if (raw) return { wind: true, wave: true, current: true, cyclones: true, ...JSON.parse(raw) };
-    } catch (_) { /* ignore */ }
-    return { wind: true, wave: true, current: true, cyclones: true };
+    let storage = null;
+    try { storage = localStorage; } catch (_) { /* private mode */ }
+    return readInitialClimoFilters(window.location.search, storage);
   });
   const toggleClimoFilter = useCallback((id, on) => {
     setClimoFilters((prev) => {
       const next = { ...prev, [id]: !!on };
-      try { localStorage.setItem("bi.climoFilters.v2", JSON.stringify(next)); } catch (_) { /* ignore */ }
+      try { localStorage.setItem(CLIMO_STORAGE_KEY, JSON.stringify(next)); } catch (_) { /* ignore */ }
       return next;
     });
   }, []);
