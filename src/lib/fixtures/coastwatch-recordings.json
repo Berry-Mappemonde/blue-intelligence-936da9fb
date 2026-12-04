@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-12-04",
+  "note": "CSV bodies were saved unchanged from NOAA CoastWatch ERDDAP. coastwatch.pfeg.noaa.gov and PacIOOS were not requested.",
+  "files": [
+    {
+      "file": "coastwatch-chl-sanjuan-harbor.csv",
+      "url": "https://coastwatch.noaa.gov/erddap/griddap/noaacwN20VIIRSchlaDaily.csv?chlor_a[(2026-10-05T12:00:00Z):1:(2026-11-18T12:00:00Z)][(0.0)][(18.4655)][(-66.1057)]",
+      "place": "San Juan Harbor 18.4655 N, 66.1057 W, nearest grid cell returned by ERDDAP"
+    },
+    {
+      "file": "coastwatch-chl-sanjuan-offshore-2026-11-18.csv",
+      "url": "https://coastwatch.noaa.gov/erddap/griddap/noaacwN20VIIRSchlaDaily.csv?chlor_a[(2026-11-18T12:00:00Z)][(0.0)][(18.50625)][(-66.09375)]",
+      "place": "Offshore grid cell whose recorded chlorophyll rounds to 0.218 mg m^-3 at 3 decimal places. Not the harbor nearest cell."
+    },
+    {
+      "file": "coastwatch-kd490-sanjuan-harbor.csv",
+      "url": "https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSkd490SectorVYDaily.csv?kd_490[(2026-10-06T19:14:31Z):1:(2026-11-19T19:14:31Z)][(0.0)][(18.4655)][(-66.1057)]",
+      "place": "San Juan Harbor nearest cell on S-NPP VIIRS Kd490 sector VY"
+    }
+  ]
+}

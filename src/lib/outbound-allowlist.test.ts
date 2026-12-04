@@ -4,6 +4,8 @@ import { CRW_UPSTREAM_HOSTS, isCrwUpstreamHost, normalizeRelayRequest } from "./
 import { COOPS_TIMEOUT_MS, isAllowlistedCoopsHost } from "./bi-relay-policy";
 import { createCoopsRelay } from "./coops-relay.server";
 import { assertHypoxiaUpstreamUrl, HYPOXIA_NDBC_ORIGIN, HYPOXIA_USGS_ORIGIN } from "./bi-relay-policy";
+import { createCoastWatchChlRelay } from "./coastwatch-chl-relay.server";
+import { COASTWATCH_RELAY_TIMEOUT_MS } from "./bi-relay-policy";
 import { createFieldKitRelay } from "./fieldkit-relay.server";
 import { createGnssRelay } from "./geo-relays.server";
 import { createHypoxiaRelay } from "./hypoxia-relay.server";
@@ -467,6 +469,24 @@ describe("Saharan dust / SAL outbound allowlist", () => {
     expect(() => assertCamsAirQualityUpstream(`${url}&apikey=secret`)).toThrow(/parameter/i);
     expect(() => assertCamsAirQualityUpstream(url.replace("hourly=dust%2Cpm2_5%2Cpm10%2Caerosol_optical_depth", "hourly=ozone"))).toThrow(/hourly/i);
     expect(() => buildCamsAirQualityUrl(91, 0)).toThrow();
+  it("rejects a CoastWatch client URL before any upstream fetch", async () => {
+    const lines = read("coastwatch-chl-sanjuan-harbor.csv").trim().split(/\r?\n/);
+    const lastOnly = `${lines[0]}\n${lines[1]}\n${lines[lines.length - 1]}\n`;
+    const fetcher = vi.fn(async (url: string) => {
+      expect(String(url).startsWith("https://coastwatch.noaa.gov/")).toBe(true);
+      expect(String(url)).not.toContain("pfeg");
+      expect(String(url)).not.toContain("pacioos");
+      return new Response(String(url).includes("(last)") ? lastOnly : read("coastwatch-chl-sanjuan-harbor.csv"), { status: 200 });
+    });
+    const relay = createCoastWatchChlRelay(createMemoryRelayStore(), fetcher as unknown as typeof fetch);
+    const response = await relay(new Request(`${app}/api/coastwatch-chl?lat=18.4655&lon=-66.1057&url=https://coastwatch.pfeg.noaa.gov/erddap`));
+    expect(response.status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(COASTWATCH_RELAY_TIMEOUT_MS).toBe(8_000);
+    const allowed = await relay(new Request(`${app}/api/coastwatch-chl?lat=90&lon=0`));
+    expect(allowed.status).toBe(200);
+    expect(urls(fetcher).every((url) => url.startsWith("https://coastwatch.noaa.gov/"))).toBe(true);
+    expect(urls(fetcher).some((url) => url.includes("pfeg") || url.includes("pacioos"))).toBe(false);
   });
 });
 

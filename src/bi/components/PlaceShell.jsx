@@ -31,6 +31,9 @@ const SargassumDrift = lazy(() => import("./SargassumDrift"));
 
 const SaltIntrusion = lazy(() => import("./SaltIntrusion"));
 const ExpeditionLeadView = lazy(() => import("./ops/ExpeditionLeadView"));
+import { plumeStrings } from "../i18n/landfall/plumes";
+
+const RiverPlumes = lazy(() => import("./RiverPlumes"));
 
 const StormSurge = lazy(() => import("./landfall/StormSurge"));
 const SalDust = lazy(() => import("./SalDust"));
@@ -80,10 +83,11 @@ function useContextRow(endpoint, place, month, revision) {
   }, [endpoint, place.lat, place.lon, month, revision]);
   return state;
 }
-function OpsViewShell({ viewId, lang }) {
+export function OpsViewShell({ viewId, lang }) {
   const def = OPS_VIEWS.find((v) => v.id === viewId) ?? OPS_VIEWS[0];
   const copy = sargassumCopy(lang);
   const operational = viewId === "captain" || viewId === "expedition";
+  const navigation = plumeStrings(lang).notForNavigation;
   return <div className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2" data-testid={`ops-view-${viewId}`}>
     {(viewId === "captain" || viewId === "expedition") && <NotForNavigationBanner lang={lang} />}
   const navigationBanner = viewId === "captain" || viewId === "expedition";
@@ -93,6 +97,7 @@ function OpsViewShell({ viewId, lang }) {
     {operational && <p role="note" data-testid={`ops-nav-banner-${viewId}`} className="text-xs font-medium text-amberx">{copy.notForNavigation}</p>}
     {operational && <p data-testid={`ops-demo-vessel-${viewId}`} className="text-xs text-m-fg2">{copy.vesselPresetCaption} {lang === "fr" ? DEMO_VESSEL_LABEL.fr : DEMO_VESSEL_LABEL.en}</p>}
     <p className="text-xs text-m-fg2 leading-5">{lang === "fr" ? def.shellBodyFr : def.shellBodyEn}</p>
+    {(viewId === "captain" || viewId === "expedition") && <p className="text-xs text-amberx" data-testid="ops-not-for-navigation">{navigation}</p>}
   </div>;
 }
 
@@ -270,6 +275,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         </AccordionSection>
         <AccordionSection id="science-floods" title={s.floods} lang={lang} defaultOpen sourceBadge="FloodNet" testId="accordion-floods">
           <FloodNet place={place} preset={preset} lang={lang} title={s.floods} inAccordion />
+        </AccordionSection>
+        <AccordionSection
+          id="science-plumes"
+          title={scienceModules.find((m) => m.id === "plumes")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("plumes")}
+          sourceBadge="CoastWatch / USGS"
+          testId="accordion-plumes"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{plumeStrings(lang).loading}</p>}>
+            <RiverPlumes place={place} preset={preset} lang={lang} />
+          </Suspense>
         </AccordionSection>
         <AccordionSection id="science-datasets" title={s.datasets} lang={lang} defaultOpen sourceBadge="HydroShare" testId="accordion-datasets">
           <HydroShare place={place} preset={preset} lang={lang} inAccordion />
