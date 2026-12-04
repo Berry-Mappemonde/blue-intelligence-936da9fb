@@ -14,6 +14,7 @@ export type ScienceModuleId =
   | "storm-surge"
   | "sargassum"
   | "sal-dust"
+  | "m11"
   | "floods"
   | "plumes"
   | "datasets"
@@ -45,6 +46,7 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "storm-surge", titleEn: "Storm surge & cyclonic setup", titleFr: "Surcote et setup cyclonique", testId: "place-section-storm-surge", order: 66, defaultOpen: false },
   { id: "sargassum", titleEn: "Sargassum drift", titleFr: "Dérive des sargasses", testId: "place-section-sargassum", order: 67, defaultOpen: false },
   { id: "sal-dust", titleEn: "Saharan dust (SAL)", titleFr: "Poussière saharienne (SAL)", testId: "place-section-sal-dust", order: 68, defaultOpen: false },
+  { id: "m11", titleEn: "Port resilience", titleFr: "Résilience portuaire", testId: "place-section-m11", order: 69, defaultOpen: false },
   { id: "floods", titleEn: "Floods (FloodNet)", titleFr: "Inondations (FloodNet)", testId: "place-section-floods", order: 70, defaultOpen: true },
   { id: "plumes", titleEn: "River plumes, turbidity and HAB conditions", titleFr: "Panaches fluviaux, turbidité et conditions d’HAB", testId: "place-section-plumes", order: 75, defaultOpen: false },
   { id: "datasets", titleEn: "Datasets", titleFr: "Jeux de données", testId: "place-section-datasets", order: 80, defaultOpen: true },

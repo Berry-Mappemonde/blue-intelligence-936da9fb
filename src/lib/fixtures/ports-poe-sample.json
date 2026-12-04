@@ -1,0 +1,74 @@
+{
+  "schema": "blue-intelligence-ports-fixture-v1",
+  "retrievedAtUtc": "2026-12-04T03:00:30Z",
+  "sourceUrl": "https://lovable.blueintelligence.online/api/poe/ports",
+  "attribution": "Flanders Marine Institute — Marine Regions, Maritime Boundaries v12 (CC-BY 4.0) · Geocoding © OpenStreetMap/Nominatim (ODbL)",
+  "note": "Features copied from the live /api/poe/ports collection. No property was added or rewritten.",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -61.629889,
+          10.6704767
+        ]
+      },
+      "properties": {
+        "id": "4f8f6a84-7634-4176-b4b3-5bdcb6b07779",
+        "name": "Point Gourde",
+        "city": "Chaguaramas",
+        "note": "Poste de douane et clearance maritime (Berth 9A).",
+        "mrgid": 8420,
+        "zone_name": "Trinidad and Tobago",
+        "country_iso2": "TT",
+        "validated": true,
+        "distance_km": 0.0,
+        "geocode_source": "nominatim",
+        "source_urls": [
+          "http://www.customs.gov.tt/importing/ports-of-entry",
+          "http://laws.gov.tt/ttdll-web/revision/download/79428?type=act"
+        ],
+        "url_bu": null,
+        "extracted_at": "2026-08-26T12:37:57Z",
+        "osm_confidence": null,
+        "osm_tags": null,
+        "spatial_anomaly": false,
+        "confidence": null,
+        "confidence_reasons": null,
+        "spatial_kind": null
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -64.6230914,
+          18.425766
+        ]
+      },
+      "properties": {
+        "id": "eaae5788-f777-4041-90bb-370360eefaa4",
+        "name": "Road Town Jetty / Port of Road Town",
+        "city": "Road Town, Tortola",
+        "note": null,
+        "mrgid": 8411,
+        "zone_name": "British Virgin Islands",
+        "country_iso2": "VG",
+        "validated": true,
+        "distance_km": 0.0,
+        "geocode_source": "nominatim",
+        "source_urls": [],
+        "url_bu": null,
+        "extracted_at": "2026-08-26T10:50:39Z",
+        "osm_confidence": null,
+        "osm_tags": null,
+        "spatial_anomaly": false,
+        "confidence": null,
+        "confidence_reasons": null,
+        "spatial_kind": null
+      }
+    }
+  ]
+}
