@@ -26,7 +26,7 @@ describe("outbound station allowlists", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("serves FloodNet 332 and a station the server discovered in project 174", async () => {
+  it("serves only FloodNet 332 and rejects other project stations", async () => {
     const project = JSON.parse(read("fieldkit-project-174.json"));
     const station332 = JSON.parse(read("fieldkit-station-332.json"));
     const station331 = JSON.parse(read("fieldkit-station-331.json"));
@@ -49,9 +49,10 @@ describe("outbound station allowlists", () => {
     const active = await relay(new Request(`${app}/api/fieldkit?station=332`));
     expect(active.status).toBe(200);
     expect((await active.json()).stationId).toBe(332);
+    const fetchesAfterActive = fetcher.mock.calls.length;
     const discovered = await relay(new Request(`${app}/api/fieldkit?station=331`));
-    expect(discovered.status).toBe(200);
-    expect((await discovered.json()).stationId).toBe(331);
+    expect(discovered.status).toBe(403);
+    expect(fetcher).toHaveBeenCalledTimes(fetchesAfterActive);
     const before = fetcher.mock.calls.length;
     const rejected = await relay(new Request(`${app}/api/fieldkit?station=123456`));
     expect(rejected.status).toBe(403);
@@ -74,7 +75,7 @@ describe("outbound station allowlists", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("calls USGS for the allowlisted bridge site and for a site the server discovered", async () => {
+  it("calls USGS only for the allowlisted bridge site", async () => {
     const discovered = {
       type: "FeatureCollection",
       features: [
@@ -108,9 +109,10 @@ describe("outbound station allowlists", () => {
     const follow = await proxy(
       new Request(`${app}/api/usgs-proxy?bbox=${nycBbox}&monitoring_location_id=USGS-01376534`),
     );
-    expect(follow.status).toBe(200);
+    // Even a discovered site is not a visitor-selectable filter: only the bridge site is relayed.
+    expect(follow.status).toBe(403);
     expect(urls(fetcher).some((url) => url.includes("monitoring_location_id=USGS-01376534"))).toBe(
-      true,
+      false,
     );
     const before = fetcher.mock.calls.length;
     const otherCell = await proxy(

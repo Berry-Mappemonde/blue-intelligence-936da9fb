@@ -230,7 +230,7 @@ describe("FieldKit relay", () => {
     expect(body.depth.unit).toBeNull();
     expect(body.depth.value).toBe(0);
   });
-  it("serves an inactive station with its last record date", async () => {
+  it("rejects a project station the app does not show", async () => {
     const { relay, store } = relayWith({ station: station331, tail: { data: [] } });
     await store.set(fieldKitProjectCacheKey, {
       text: JSON.stringify(projectStationIds(project174)),
@@ -238,12 +238,9 @@ describe("FieldKit relay", () => {
       headers: [["Content-Type", "application/json"]],
       expires: NOW + FIELDKIT_META_TTL * 1000,
     });
-    const body = await (await relay(new Request(`${app}/api/fieldkit?station=331`))).json();
-    expect(body.activity).toBe("inactive");
-    expect(body.lastMeasurementDate).toBe("2023-06-01");
-    expect(body.attribution).toBe("FloodNet / NYC community sensors via FieldKit");
-    expect(body.principles).toBe("CARE");
-    expect(body.projectUrl).toBe("https://www.floodnet.nyc/");
+    // Station 331 is in project 174 but is not the station the app shows, so it is not relayed.
+    const response = await relay(new Request(`${app}/api/fieldkit?station=331`));
+    expect(response.status).toBe(403);
   });
   it("does not follow redirects and types a rate limit", async () => {
     const limited = relayWith({ status: 429 });

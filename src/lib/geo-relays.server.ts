@@ -17,6 +17,7 @@ export const createStationRelay = (store: RelayStore, fetcher?: Fetcher, now?: (
 }, store, fetcher, now);
 
 const GNSS_SOURCE = 'EarthScope GNSS (UNAVCO web services)';
+export const GNSS_POSITION_SITES = 3;
 const DISCOVERY_GRACE_MS = 7 * 86400000;
 function gnssError(error: PartnerError) {
   return Response.json({ error: { code: error.code, message: error.message, source: GNSS_SOURCE, retryable: error.status === 429 || error.status >= 500 } }, { status: error.status, headers: { 'Cache-Control': 'no-store' } });
@@ -38,7 +39,8 @@ async function approvedGnssSite(store: RelayStore, lat: number, lon: number, sit
   try { entry = await store.get(gnssSitesCacheKey(lat, lon)); }
   catch { throw new PartnerError('CACHE_UNAVAILABLE', 503, 'Relay cache is unavailable'); }
   if (!entry || now - entry.expires > DISCOVERY_GRACE_MS) return null;
-  return discoveredGnssIds(entry).find((id) => id === site) ?? null;
+  // Server-chosen allowlist: only the nearest discovered sites the place card shows.
+  return discoveredGnssIds(entry).slice(0, GNSS_POSITION_SITES).find((id) => id === site) ?? null;
 }
 export const createGnssRelay = (store: RelayStore, fetcher?: Fetcher, now: () => number = Date.now, budget: RequestBudget = createRequestBudget(120, 60_000)) => {
   const inner = createPartnerRelay({
