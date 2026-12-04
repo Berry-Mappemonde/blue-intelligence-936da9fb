@@ -101,7 +101,7 @@ function applyFilter(markers, tracks, group, tracksLayer, sourceFilter) {
  */
 export default function useScienceLayer({
   mapObj, clusterRef, tracksLayerRef, markersById, science, tRef,
-  sourceFilter = "argo",
+  sourceFilter = "all",
 }) {
   const sigRef = useRef("");
   const builtRef = useRef({ markers: [], tracks: [] });

@@ -86,7 +86,7 @@ function popupHtml(kind, p, t) {
   }
   return `<div style="min-width:200px;max-width:280px;" data-testid="climatology-popup">
     <div style="font-weight:700;color:#fff;font-size:12px;">${esc(t("modeClimatologyFull"))}</div>
-    <div style="font-family:monospace;font-size:9px;color:${COLOR};margin:4px 0;">kind: climatology · month ${esc(p.month)}</div>
+    <div style="font-size:10px;color:${COLOR};margin:4px 0;">${esc(t("climoMonth"))} ${esc(p.month)}</div>
     ${rows.map((r) => `<div style="font-size:11px;color:#e2e8f0;margin-top:3px;">${r}</div>`).join("")}
     <div style="font-size:10px;color:#94a3b8;margin-top:8px;">${esc(t("climoDisclaimer"))}</div>
   </div>`;

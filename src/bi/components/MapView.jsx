@@ -48,7 +48,7 @@ export default function MapView({
   safetyM = DEFAULT_SAFETY_M,
   noaaAidsOn = false,
   tsunamiOn = false,
-  scienceSourceFilter = "argo",
+  scienceSourceFilter = "all",
   climoMonth = 1,
   climoFilters = DEFAULT_CLIMO_FILTERS,
   climoWaveStat = "mean",

@@ -16,6 +16,20 @@ export function disclaimerFingerprint(title, body) {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
+/**
+ * The text that acceptance is keyed on: every UI language's title and
+ * body together. Switching language therefore keeps the acceptance, while
+ * a change to the wording in any language still asks again.
+ */
+export const NOT_FOR_NAV_LANGS = ["en", "fr"];
+export function notForNavAcceptanceText(makeT, langs = NOT_FOR_NAV_LANGS) {
+  const ts = langs.map((lang) => makeT(lang));
+  return {
+    title: ts.map((t) => t("notForNavTitle")).join("\n"),
+    body: ts.map((t) => t("notForNavBody")).join("\n"),
+  };
+}
+
 export function readNotForNavAccepted(storage, title, body) {
   try {
     const raw = (storage || localStorage).getItem(NOT_FOR_NAV_STORAGE_KEY);
