@@ -80,6 +80,6 @@ describe("Expedition lead", () => {
     expect(view.getByTestId("module-m8-pending").textContent).toBe("Not available yet");
     fireEvent.click(view.getByTestId("place-view-captain"));
     // Captain view v1 (from main) renders its own not-for-navigation banner.
-    expect(view.getByTestId("captain-not-for-nav").textContent).toContain("Not for navigation");
+    expect((await view.findByTestId("captain-not-for-nav")).textContent).toContain("Not for navigation");
   });
 });

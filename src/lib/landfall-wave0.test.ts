@@ -103,3 +103,10 @@ describe("committed static assets", () => {
     expect(nyMeta).toContain("10.25921/fd45-gt74");
   });
 });
+describe("science registry ordering (integration-w2-w3)", () => {
+  it("gives every science module a unique order", async () => {
+    const { SCIENCE_MODULES } = await import("@/bi/registry/scienceModules");
+    const orders = SCIENCE_MODULES.map((m) => m.order);
+    expect(new Set(orders).size).toBe(orders.length);
+  });
+});

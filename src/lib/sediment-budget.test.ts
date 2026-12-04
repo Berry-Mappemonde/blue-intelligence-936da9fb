@@ -281,7 +281,7 @@ describe("sediment export and registry", () => {
   });
 
   it("registers the sediment accordion without a captain view file", () => {
-    expect(scienceModuleById("sediment")).toMatchObject({ order: 45, defaultOpen: false, testId: "place-section-sediment" });
+    expect(scienceModuleById("sediment")).toMatchObject({ order: 47, defaultOpen: false, testId: "place-section-sediment" });
     const shell = readFileSync("src/bi/components/PlaceShell.jsx", "utf8");
     expect(shell).toContain('lazy(() => import("./SedimentBudget"))');
     expect(shell).toContain('testId="place-section-sediment"');

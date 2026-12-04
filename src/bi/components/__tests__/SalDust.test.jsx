@@ -149,16 +149,17 @@ describe("Place card SAL accordion", () => {
     expect(view.queryByTestId("place-section-sal-dust")).toBeNull();
     fireEvent.click(view.getByTestId("place-view-captain"));
     // Captain view v1 (from main) renders its own banner.
-    expect(view.getByTestId("captain-not-for-nav").textContent).toContain("Not for navigation");
+    expect((await view.findByTestId("captain-not-for-nav")).textContent).toContain("Not for navigation");
     fireEvent.click(view.getByTestId("place-view-expedition"));
-    expect(view.getByTestId("not-for-navigation-expedition").textContent).toBe("Not for navigation");
+    // Expedition now renders ExpeditionLeadView (LL-M7), which carries its own banner.
+    expect((await view.findByTestId("ops-nav-banner")).textContent).toBe("Not for navigation");
     fireEvent.click(view.getByTestId("place-view-science"));
     fireEvent.click(view.getByTestId("accordion-sal-dust").querySelector("button"));
     await waitFor(() => expect(view.getByTestId("sal-dust-value").textContent).toBe("0"));
     expect(view.getByTestId("place-section-sal-dust")).toBeTruthy();
   });
 
-  it("uses the French navigation banner on the captain view", () => {
+  it("uses the French navigation banner on the captain view", async () => {
     apiGet.mockImplementation(async (path) => {
       if (String(path).includes("depth")) return { data: { depth_m: 18.2, on_land: false } };
       if (String(path).includes("climatology")) return { data: { relay: { sampled: { lat: 18.5, lon: -66 } } } };
@@ -175,7 +176,7 @@ describe("Place card SAL accordion", () => {
     );
     fireEvent.click(view.getByTestId("place-view-captain"));
     // Captain view v1 (from main) renders its own banner.
-    expect(view.getByTestId("captain-not-for-nav").textContent).toContain("Ne pas utiliser pour la navigation");
+    expect((await view.findByTestId("captain-not-for-nav")).textContent).toContain("Ne pas utiliser pour la navigation");
     expect(view.queryByTestId("accordion-sal-dust")).toBeNull();
   });
 });

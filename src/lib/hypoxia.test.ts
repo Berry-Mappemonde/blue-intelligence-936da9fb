@@ -287,7 +287,7 @@ describe("hypoxia copy, registry, and export", () => {
   });
 
   it("registers a closed hypoxia accordion and a pure MATLAB export", () => {
-    expect(scienceModuleById("hypoxia")?.order).toBe(45);
+    expect(scienceModuleById("hypoxia")?.order).toBe(46);
     expect(scienceModuleById("hypoxia")?.defaultOpen).toBe(false);
     const shell = readFileSync("src/bi/components/PlaceShell.jsx", "utf8");
     expect(shell).toContain('lazy(() => import("./CoastalHypoxia"))');

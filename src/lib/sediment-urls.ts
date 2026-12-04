@@ -2,7 +2,7 @@ import {
   NDBC_SEDIMENT_STATION_IDS,
   NDBC_SEDIMENT_SUFFIXES,
   OPEN_METEO_MARINE_CURRENT,
-  OPEN_METEO_MARINE_HOURLY,
+  OPEN_METEO_SEDIMENT_MARINE_HOURLY,
   SEDIMENT_NYC_BBOX,
   SEDIMENT_PR_LAKE_SITE,
   SEDIMENT_USGS_PARAMETERS,
@@ -27,7 +27,7 @@ export function openMeteoMarineUrl(lat: number, lon: number): string {
   const params = new URLSearchParams({
     latitude: lat.toFixed(3),
     longitude: lon.toFixed(3),
-    hourly: OPEN_METEO_MARINE_HOURLY,
+    hourly: OPEN_METEO_SEDIMENT_MARINE_HOURLY,
     current: OPEN_METEO_MARINE_CURRENT,
     timezone: "UTC",
     forecast_days: "2",

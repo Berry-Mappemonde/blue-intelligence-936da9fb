@@ -12,8 +12,6 @@ import HydroShare from "./HydroShare";
 import SciX from "./SciX";
 import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
-import CompoundFlood from "./landfall/CompoundFlood";
-import CaptainView from "./ops/CaptainView";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
@@ -90,17 +88,14 @@ export function OpsViewShell({ viewId, lang }) {
   const def = OPS_VIEWS.find((v) => v.id === viewId) ?? OPS_VIEWS[0];
   const copy = sargassumCopy(lang);
   const operational = viewId === "captain" || viewId === "expedition";
-  const navigation = plumeStrings(lang).notForNavigation;
-  return <div className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2" data-testid={`ops-view-${viewId}`}>
-    {(viewId === "captain" || viewId === "expedition") && <NotForNavigationBanner lang={lang} />}
   const navigationBanner = viewId === "captain" || viewId === "expedition";
   return <div className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2" data-testid={`ops-view-${viewId}`}>
+    {(viewId === "captain" || viewId === "expedition") && <NotForNavigationBanner lang={lang} />}
     {navigationBanner && <p role="note" data-testid={`not-for-navigation-${viewId}`} className="text-xs font-medium text-amberx">{salDustCopy(lang).notForNavigation}</p>}
     <h3 className="text-sm font-medium">{lang === "fr" ? def.shellTitleFr : def.shellTitleEn}</h3>
     {operational && <p role="note" data-testid={`ops-nav-banner-${viewId}`} className="text-xs font-medium text-amberx">{copy.notForNavigation}</p>}
     {operational && <p data-testid={`ops-demo-vessel-${viewId}`} className="text-xs text-m-fg2">{copy.vesselPresetCaption} {lang === "fr" ? DEMO_VESSEL_LABEL.fr : DEMO_VESSEL_LABEL.en}</p>}
     <p className="text-xs text-m-fg2 leading-5">{lang === "fr" ? def.shellBodyFr : def.shellBodyEn}</p>
-    {(viewId === "captain" || viewId === "expedition") && <p className="text-xs text-amberx" data-testid="ops-not-for-navigation">{navigation}</p>}
   </div>;
 }
 
@@ -216,6 +211,9 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         >
           <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
             <SaltIntrusion place={place} lang={lang} />
+          </Suspense>
+        </AccordionSection>
+        <AccordionSection
           id="science-hypoxia"
           title={scienceModules.find((m) => m.id === "hypoxia")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
@@ -225,6 +223,9 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         >
           <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
             <CoastalHypoxia place={place} lang={lang} />
+          </Suspense>
+        </AccordionSection>
+        <AccordionSection
           id="science-sediment"
           title={scienceModules.find((m) => m.id === "sediment")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
@@ -276,6 +277,9 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         >
           <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
             <SargassumDrift place={place} lang={lang} />
+          </Suspense>
+        </AccordionSection>
+        <AccordionSection
           id="science-sal-dust"
           title={scienceModules.find((m) => m.id === "sal-dust")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
@@ -311,8 +315,7 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         <AccordionSection id="science-exports" title={s.exports} lang={lang} testId="accordion-exports">
           <div className="pt-2"><PlaceExports place={place} preset={preset} lang={lang} month={month} /></div>
         </AccordionSection>
-      </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <CaptainView place={place} lang={lang} /> : <OpsViewShell viewId={opsView} lang={lang} />}
-      </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "captain" ? <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+      </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
         <CaptainView place={place} lang={lang} />
       </Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
