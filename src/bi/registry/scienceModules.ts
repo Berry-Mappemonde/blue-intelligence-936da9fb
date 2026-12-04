@@ -13,6 +13,7 @@ export type ScienceModuleId =
   | "floods"
   | "datasets"
   | "papers"
+  | "mhw"
   | "exports";
 
 export interface ScienceModuleDef {
@@ -28,6 +29,7 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "coords", titleEn: "Coordinates", titleFr: "Coordonnées", order: 10, defaultOpen: true },
   { id: "depth", titleEn: "Approach depth", titleFr: "Profondeur d’approche", testId: "place-depth", order: 20, defaultOpen: true },
   { id: "climatology", titleEn: "Climatology", titleFr: "Climatologie", testId: "place-climatology", order: 30, defaultOpen: true },
+  { id: "mhw", titleEn: "Marine heatwaves & DHW", titleFr: "Canicules marines et DHW", testId: "place-section-mhw", order: 35, defaultOpen: false },
   { id: "water", titleEn: "USGS water", titleFr: "Eau USGS", testId: "place-section-water", order: 40, defaultOpen: true },
   { id: "hypoxia", titleEn: "Coastal hypoxia", titleFr: "Hypoxie côtière", testId: "place-section-hypoxia", order: 45, defaultOpen: false },
   { id: "seismic", titleEn: "Seismic & GNSS", titleFr: "Sismicité et GNSS", testId: "place-section-seismic", order: 50, defaultOpen: true },
