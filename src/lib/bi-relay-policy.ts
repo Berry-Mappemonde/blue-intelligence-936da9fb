@@ -265,6 +265,172 @@ export function assertOpenMeteoForecastUrl(raw: string): void {
 }
 
 /**
+ * M7 saltwater intrusion.
+ * Additions only: existing relay guards in this file are unchanged.
+ * Fixed hosts and paths. The relay never accepts a client-supplied URL.
+ */
+export const SALT_RELAY_TIMEOUT_MS = 8_000;
+export const SALT_USGS_OGC_ORIGIN = "https://api.waterdata.usgs.gov";
+export const SALT_USGS_IV_ORIGIN = "https://waterservices.usgs.gov";
+export const SALT_COOPS_ORIGIN = "https://api.tidesandcurrents.noaa.gov";
+export const SALT_OGC_LATEST_CONTINUOUS_PATH = "/ogcapi/v0/collections/latest-continuous/items";
+export const SALT_OGC_FIELD_MEASUREMENTS_PATH = "/ogcapi/v0/collections/field-measurements/items";
+export const SALT_OGC_MONITORING_LOCATIONS_PATH = "/ogcapi/v0/collections/monitoring-locations/items";
+export const SALT_IV_PATH = "/nwis/iv/";
+export const SALT_COOPS_STATIONS_PATH = "/mdapi/prod/webapi/stations.json";
+export const SALT_COOPS_DATAGETTER_PATH = "/api/prod/datagetter";
+export const SALT_PARAMETERS = ["00010", "00060", "00095", "72019"] as const;
+export const SALT_EXCLUDED_PARAMETERS = ["90410"] as const;
+export const SALT_WINDOW_DEG = 0.1;
+export const COOPS_SEARCH_RADIUS_KM = 50;
+
+const SALT_PARAMETER_SET = new Set<string>(SALT_PARAMETERS);
+const SALT_HOSTS = new Set(["api.waterdata.usgs.gov", "waterservices.usgs.gov", "api.tidesandcurrents.noaa.gov"]);
+const SALT_DATUMS_PATH = /^\/mdapi\/prod\/webapi\/stations\/\d{7}\/datums\.json$/;
+
+export function saltWindow(lat: number, lon: number): { bbox: string; west: string; south: string; east: string; north: string } {
+  const west = (lon - SALT_WINDOW_DEG).toFixed(4);
+  const south = (lat - SALT_WINDOW_DEG).toFixed(4);
+  const east = (lon + SALT_WINDOW_DEG).toFixed(4);
+  const north = (lat + SALT_WINDOW_DEG).toFixed(4);
+  return { west, south, east, north, bbox: `${west},${south},${east},${north}` };
+}
+
+export function saltLatestContinuousUrl(lat: number, lon: number): string {
+  const window = saltWindow(lat, lon);
+  const params = new URLSearchParams({ f: "json", bbox: window.bbox, limit: "100", parameter_code: "00010,00060,00095" });
+  return `${SALT_USGS_OGC_ORIGIN}${SALT_OGC_LATEST_CONTINUOUS_PATH}?${params}`;
+}
+
+export function saltFieldMeasurementUrl(lat: number, lon: number): string {
+  const window = saltWindow(lat, lon);
+  const params = new URLSearchParams({ f: "json", bbox: window.bbox, limit: "50", parameter_code: "72019" });
+  return `${SALT_USGS_OGC_ORIGIN}${SALT_OGC_FIELD_MEASUREMENTS_PATH}?${params}`;
+}
+
+export function saltMonitoringLocationsUrl(lat: number, lon: number): string {
+  const window = saltWindow(lat, lon);
+  const params = new URLSearchParams({ f: "json", bbox: window.bbox, limit: "100" });
+  return `${SALT_USGS_OGC_ORIGIN}${SALT_OGC_MONITORING_LOCATIONS_PATH}?${params}`;
+}
+
+export function saltIvWellsUrl(lat: number, lon: number): string {
+  const window = saltWindow(lat, lon);
+  const params = new URLSearchParams({ format: "json", bBox: window.bbox, parameterCd: "72019", siteStatus: "all" });
+  return `${SALT_USGS_IV_ORIGIN}${SALT_IV_PATH}?${params}`;
+}
+
+export function saltIvSeriesUrl(siteNumbers: readonly string[]): string {
+  const params = new URLSearchParams({
+    format: "json",
+    sites: siteNumbers.join(","),
+    parameterCd: "00010,00060,00095",
+    period: "PT24H",
+    siteStatus: "all",
+  });
+  return `${SALT_USGS_IV_ORIGIN}${SALT_IV_PATH}?${params}`;
+}
+
+export function saltCoopsStationsUrl(): string {
+  return `${SALT_COOPS_ORIGIN}${SALT_COOPS_STATIONS_PATH}?type=waterlevels`;
+}
+
+export function saltCoopsDatumsUrl(stationId: string): string {
+  return `${SALT_COOPS_ORIGIN}/mdapi/prod/webapi/stations/${stationId}/datums.json?units=metric`;
+}
+
+export function saltCoopsWaterLevelUrl(stationId: string): string {
+  const params = new URLSearchParams({
+    date: "latest",
+    station: stationId,
+    product: "water_level",
+    datum: "MSL",
+    time_zone: "gmt",
+    units: "metric",
+    format: "json",
+  });
+  return `${SALT_COOPS_ORIGIN}${SALT_COOPS_DATAGETTER_PATH}?${params}`;
+}
+
+/** Rejects any URL that is not one of the fixed saltwater feeds. */
+export function assertSaltIntrusionUpstream(target: string): URL {
+  let url: URL;
+  try {
+    url = new URL(target);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 400, "Saltwater relay URL is not absolute");
+  }
+  const href = url.href.toLowerCase();
+  if (url.protocol !== "https:" || url.username || url.password || !SALT_HOSTS.has(url.hostname) || href.includes("gwlevels") || href.includes("90410") || href.includes("product=salinity")) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "Saltwater relay host, legacy gwlevels, parameter 90410, or CO-OPS salinity is not allowlisted");
+  }
+  const path = url.pathname;
+  if (url.hostname === "api.waterdata.usgs.gov") {
+    const allowed: readonly string[] = [SALT_OGC_LATEST_CONTINUOUS_PATH, SALT_OGC_FIELD_MEASUREMENTS_PATH, SALT_OGC_MONITORING_LOCATIONS_PATH];
+    if (!allowed.includes(path)) throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS OGC path is not allowlisted for saltwater intrusion");
+    const parameter = url.searchParams.get("parameter_code");
+    if (parameter && parameter.split(",").some((code) => !SALT_PARAMETER_SET.has(code))) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS parameter is not allowlisted for saltwater intrusion");
+    }
+  } else if (url.hostname === "waterservices.usgs.gov") {
+    if (path !== "/nwis/iv/" && path !== "/nwis/iv") throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS IV path is not allowlisted");
+    const parameter = url.searchParams.get("parameterCd") ?? "";
+    if (!parameter || parameter.split(",").some((code) => !SALT_PARAMETER_SET.has(code))) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS IV parameter is not allowlisted");
+    }
+    const sites = url.searchParams.get("sites");
+    if (sites != null && !/^\d{8,15}(,\d{8,15}){0,2}$/.test(sites)) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "USGS IV site list is not allowlisted");
+    }
+  } else if (path === SALT_COOPS_STATIONS_PATH) {
+    if (url.searchParams.get("type") !== "waterlevels") throw new RelayError("PATH_NOT_ALLOWED", 403, "CO-OPS station catalog type is not allowlisted");
+  } else if (SALT_DATUMS_PATH.test(path)) {
+    if (url.searchParams.get("units") !== "metric") throw new RelayError("PATH_NOT_ALLOWED", 403, "CO-OPS datums units are fixed to metric");
+  } else if (path === SALT_COOPS_DATAGETTER_PATH) {
+    if (url.searchParams.get("product") !== "water_level" || url.searchParams.get("datum") !== "MSL" || url.searchParams.get("time_zone") !== "gmt" || url.searchParams.get("units") !== "metric" || url.searchParams.get("format") !== "json" || url.searchParams.get("date") !== "latest" || !/^\d{7}$/.test(url.searchParams.get("station") ?? "")) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, "CO-OPS water_level query is not the fixed request");
+    }
+  } else {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CO-OPS path is not allowlisted");
+  }
+  return url;
+}
+
+export interface SaltIntrusionQuery {
+  requestedLat: number;
+  requestedLon: number;
+  lat: number;
+  lon: number;
+  key: string;
+}
+
+function readSaltCoord(raw: string | null, min: number, max: number, name: string): number {
+  if (raw == null || !raw.trim() || !Number.isFinite(Number(raw))) throw new RelayError("INVALID_INPUT", 400, `Invalid ${name}`);
+  const n = Number(raw);
+  if (n < min || n > max) throw new RelayError("INVALID_INPUT", 400, `Invalid ${name}`);
+  return n;
+}
+
+export function normalizeSaltIntrusionRequest(request: Request): SaltIntrusionQuery {
+  if (request.method !== "GET") throw new RelayError("METHOD_NOT_ALLOWED", 405, "Read-only relay: GET only");
+  const url = new URL(request.url);
+  if (url.pathname !== "/api/salt-intrusion") throw new RelayError("PATH_NOT_ALLOWED", 404, "Unknown saltwater route");
+  for (const key of url.searchParams.keys()) {
+    if ((key !== "lat" && key !== "lon") || url.searchParams.getAll(key).length !== 1) {
+      throw new RelayError("INVALID_INPUT", 400, `Unsupported parameter: ${key}`);
+    }
+  }
+  const requestedLat = readSaltCoord(url.searchParams.get("lat"), -90, 90, "lat");
+  const requestedLon = readSaltCoord(url.searchParams.get("lon"), -180, 180, "lon");
+  if (requestedLat > 89.9 || requestedLat < -89.9 || requestedLon > 179.9 || requestedLon < -179.9) {
+    throw new RelayError("INVALID_INPUT", 400, "Saltwater window must stay inside ±89.9° and off the antimeridian");
+  }
+  const lat = Number(requestedLat.toFixed(4));
+  const lon = Number(requestedLon.toFixed(4));
+  return { requestedLat, requestedLon, lat, lon, key: `salt:v1:${lat.toFixed(4)},${lon.toFixed(4)}` };
+}
+
+/**
  * Fixed NOAA hosts for the M3 Coral Reef Watch relay.
  * This list does not widen `published` paths or the FieldKit / USGS / GNSS station guards.
  * `/api/crw` stays off the Blue Intelligence upstream proxy; only the CRW relay may call these hosts.

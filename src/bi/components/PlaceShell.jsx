@@ -25,6 +25,9 @@ import { sargassumCopy } from "../i18n/landfall/sargassum";
 
 const SargassumDrift = lazy(() => import("./SargassumDrift"));
 
+const SaltIntrusion = lazy(() => import("./SaltIntrusion"));
+const ExpeditionLeadView = lazy(() => import("./ops/ExpeditionLeadView"));
+
 const StormSurge = lazy(() => import("./landfall/StormSurge"));
 
 export const PLACE_STRINGS = {
@@ -186,6 +189,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         <AccordionSection id="science-water" title={s.water} lang={lang} defaultOpen sourceBadge="USGS" testId="accordion-water">
           <UsgsWater place={place} lang={lang} inAccordion />
         </AccordionSection>
+        <AccordionSection
+          id="science-salt"
+          title={scienceModules.find((m) => m.id === "salt")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("salt")}
+          sourceBadge="USGS / CO-OPS"
+          testId="accordion-salt"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <SaltIntrusion place={place} lang={lang} />
+          </Suspense>
+        </AccordionSection>
         <AccordionSection id="science-seismic" title={s.seismic} lang={lang} defaultOpen sourceBadge="EarthScope / USGS" testId="accordion-seismic">
           <SeismicGeodesy place={place} lang={lang} title={s.seismic} inAccordion />
         </AccordionSection>
@@ -238,7 +253,7 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         <AccordionSection id="science-exports" title={s.exports} lang={lang} testId="accordion-exports">
           <div className="pt-2"><PlaceExports place={place} preset={preset} lang={lang} month={month} /></div>
         </AccordionSection>
-      </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "captain" ? <CaptainView place={place} lang={lang} /> : <OpsViewShell viewId={opsView} lang={lang} />}
+      </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <CaptainView place={place} lang={lang} /> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
     <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>
   </aside>;

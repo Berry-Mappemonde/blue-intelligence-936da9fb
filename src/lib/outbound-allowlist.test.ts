@@ -12,6 +12,8 @@ import { assertAomlAfaiUrl, assertOpenMeteoForecastUrl, assertOpenMeteoMarineUrl
 import { createSargassumAfaiRelay, createSargassumForcingRelay } from "./sargassum-relay.server";
 import { afaiGriddapUrl, afaiWindow } from "./sargassum-afai";
 import { forcingGrid, openMeteoForecastUrl, openMeteoMarineUrl } from "./sargassum-forcing";
+import { assertSaltIntrusionUpstream } from "./bi-relay-policy";
+import { createSaltIntrusionRelay } from "./salt-intrusion-relay.server";
 
 const app = "https://app.test";
 const read = (name: string) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
@@ -323,6 +325,34 @@ describe("sargassum outbound allowlist", () => {
     expect(fetcher).not.toHaveBeenCalled();
     const hosts = urls(fetcher);
     expect(hosts.every((url) => url.startsWith("https://cwcgom.aoml.noaa.gov/") || url.startsWith("https://marine-api.open-meteo.com/") || url.startsWith("https://api.open-meteo.com/"))).toBe(true);
+describe("saltwater outbound allowlist", () => {
+  const sanJuan = `${app}/api/salt-intrusion?lat=18.4655&lon=-66.1057`;
+  const allowed = new Set(["api.waterdata.usgs.gov", "waterservices.usgs.gov", "api.tidesandcurrents.noaa.gov"]);
+
+  it("rejects a client URL, a non-GET, and excluded feeds before any fetch", async () => {
+    const fetcher = vi.fn();
+    const relay = createSaltIntrusionRelay(createMemoryRelayStore(), fetcher, () => 1_700_000_000_000);
+    expect((await relay(new Request(sanJuan, { method: "POST" }))).status).toBe(405);
+    expect((await relay(new Request(`${sanJuan}&url=https://evil.example`))).status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+    for (const target of [
+      "https://evil.example/nwis/iv/",
+      "https://waterservices.usgs.gov/nwis/gwlevels/?format=json",
+      "https://waterservices.usgs.gov/nwis/iv/?format=json&parameterCd=90410",
+      "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=salinity&station=8518750",
+    ]) {
+      expect(() => assertSaltIntrusionUpstream(target)).toThrow();
+    }
+  });
+
+  it("fetches only the fixed USGS and CO-OPS hosts", async () => {
+    const fetcher = vi.fn(async () => Response.json({}));
+    const relay = createSaltIntrusionRelay(createMemoryRelayStore(), fetcher as unknown as typeof fetch, () => 1_700_000_000_000);
+    expect((await relay(new Request(sanJuan))).status).toBe(200);
+    const called = urls(fetcher);
+    expect(called.length).toBeGreaterThan(0);
+    expect(called.every((url) => allowed.has(new URL(url).hostname))).toBe(true);
+    expect(called.some((url) => /gwlevels|90410|product=salinity/i.test(url))).toBe(false);
   });
 });
 

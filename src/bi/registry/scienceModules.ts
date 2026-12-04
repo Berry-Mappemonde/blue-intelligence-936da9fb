@@ -5,6 +5,7 @@ export type ScienceModuleId =
   | "depth"
   | "climatology"
   | "water"
+  | "salt"
   | "seismic"
   | "tsunami"
   | "m1"
@@ -31,6 +32,7 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "climatology", titleEn: "Climatology", titleFr: "Climatologie", testId: "place-climatology", order: 30, defaultOpen: true },
   { id: "mhw", titleEn: "Marine heatwaves & DHW", titleFr: "Canicules marines et DHW", testId: "place-section-mhw", order: 35, defaultOpen: false },
   { id: "water", titleEn: "USGS water", titleFr: "Eau USGS", testId: "place-section-water", order: 40, defaultOpen: true },
+  { id: "salt", titleEn: "Saltwater intrusion", titleFr: "Intrusion saline", testId: "place-section-salt", order: 45, defaultOpen: false },
   { id: "seismic", titleEn: "Seismic & GNSS", titleFr: "Sismicité et GNSS", testId: "place-section-seismic", order: 50, defaultOpen: true },
   { id: "tsunami", titleEn: "Tsunami hazard screening", titleFr: "Criblage de l’aléa tsunami", testId: "place-section-tsunami", order: 60, defaultOpen: true },
   { id: "m1", titleEn: "Compound coastal flooding", titleFr: "Submersion côtière composée", testId: "place-section-m1", order: 65, defaultOpen: false },
