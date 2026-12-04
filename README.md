@@ -136,4 +136,6 @@ The place card includes a tsunami screening panel (Puerto Rico / USVI regional c
 
 [![Open okada85.m in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/okada85.m)
 
+A longer methods/sources/limits write-up is in [docs/tsunami-hazard-screening.md](docs/tsunami-hazard-screening.md).
+
 Sources: USGS Slab2 (doi:10.5066/F7PV6JNV), NOAA ETOPO 2022 (doi:10.25921/fd45-gt74), NOAA NCEI Global Historical Tsunami Database (doi:10.7289/V5PN93H7), USGS ComCat, tsunami.gov, NWS API, NOAA NDBC DART, NEAMTHM18 — Basili et al. (2018), INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0.
