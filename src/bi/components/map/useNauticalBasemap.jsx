@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import L from "leaflet";
 
-import { BASEMAPS, stripUnavailableSources } from "./basemaps";
+import { BASEMAPS, DEFAULT_BASEMAP, OPEN_SEA_MAP, configureSeaStyle } from "./basemaps";
 import { maplibreWorkerUrl } from "./maplibreWorker";
 
 /**
@@ -46,7 +46,7 @@ function loadSeaStyle(styleUrl) {
         if (!r.ok) throw new Error(`style ${r.status}`);
         return r.json();
       })
-      .then((style) => stripUnavailableSources(style))
+      .then(configureSeaStyle)
       .catch((err) => {
         seaStyleLoader = null;
         throw err;
@@ -55,113 +55,85 @@ function loadSeaStyle(styleUrl) {
   return seaStyleLoader;
 }
 
-function restoreRaster(map, tileRef) {
-  if (!map || !tileRef.current) return;
-  if (!map.hasLayer(tileRef.current)) tileRef.current.addTo(map);
-}
-
-function dropGlLayer(map, glRef) {
-  if (!glRef.current) return;
-  try {
-    if (map && map.hasLayer(glRef.current)) map.removeLayer(glRef.current);
-  } catch (_) { /* layer already destroyed */ }
-  glRef.current = null;
-}
-
 function isWebGlFailure(err) {
   const msg = String(err?.message || err || "");
   return /WebGL|GPUInitialization|Failed to initialize/i.test(msg);
 }
 
-/**
- * Toggle raster basemap (Esri) ↔ vector sea chart (Open Waters: Seamap).
- * Returns `true` when the sea chart is shown — the caller then displays
- * the "Not for navigation" warning.
- */
-export default function useNauticalBasemap({
-  mapObj, tileRef, basemap, enabled = true, onGlMap,
-}) {
-  const glRef = useRef(null);
+/** Switch between the raster basemap and the optional Open Waters chart. */
+export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, onGlMap }) {
   const [nauticalActive, setNauticalActive] = useState(false);
-  const onGlMapRef = useRef(onGlMap);
-  onGlMapRef.current = onGlMap;
-
-  // Preload on mount: on HTTP/1.1 the browser has only 6 connections
-  // per origin, quickly saturated by long API requests.
-  // If requested later (on click), the maplibre chunk would sit in the
-  // queue behind them until the webpack timeout.
-  useEffect(() => {
-    loadGl().catch(() => {});
-  }, []);
 
   useEffect(() => {
     const map = mapObj.current;
-    if (!map) return undefined;
-    const conf = BASEMAPS[basemap] || BASEMAPS.dark;
-    let cancelled = false;
-    const wantGl = conf.kind === "gl" && enabled !== false;
+    const tiles = tileRef.current;
+    if (!map || !tiles) return undefined;
 
-    if (wantGl) {
-      Promise.all([
-        loadGl(),
-        loadSeaStyle(conf.styleUrl).catch(() => conf.styleUrl),
-      ])
-        .then(([, style]) => {
-          if (cancelled || !mapObj.current) return;
-          const m = mapObj.current;
-          if (!glRef.current) {
-            glRef.current = L.maplibreGL({
-              style,
-              pane: "basemap-gl",
-              attribution: conf.attribution,
-            });
-          }
-          // Keep raster tiles under the sea chart. Removing them left a black
-          // void when the GL canvas failed or painted an opaque ocean.
-          restoreRaster(m, tileRef);
-          try {
-            if (!m.hasLayer(glRef.current)) glRef.current.addTo(m);
-          } catch (err) {
-            dropGlLayer(m, glRef);
-            restoreRaster(m, tileRef);
-            throw err;
-          }
-          const glMap = glRef.current.getMaplibreMap?.() || glRef.current._glMap;
-          setNauticalActive(true);
-          if (typeof onGlMapRef.current === "function") onGlMapRef.current(glMap || null);
-          if (glMap && typeof glMap.on === "function") {
-            glMap.on("error", (ev) => {
-              const err = ev?.error || ev;
-              if (!isWebGlFailure(err)) return;
-              console.error("[carte marine] chargement impossible :", err);
-              dropGlLayer(m, glRef);
-              restoreRaster(m, tileRef);
-              setNauticalActive(false);
-              if (typeof onGlMapRef.current === "function") onGlMapRef.current(null);
-            });
-          }
-        })
-        .catch((err) => {
-          // maplibre unavailable (offline, no WebGL…): keep the current raster.
-          console.error("[carte marine] chargement impossible :", err);
-          dropGlLayer(mapObj.current, glRef);
-          restoreRaster(mapObj.current, tileRef);
-          setNauticalActive(false);
-          if (typeof onGlMapRef.current === "function") onGlMapRef.current(null);
-        });
-    } else {
-      dropGlLayer(map, glRef);
-      restoreRaster(map, tileRef);
-      if (tileRef.current) {
-        const raster = conf.kind === "raster" ? conf : BASEMAPS.dark;
-        tileRef.current.setUrl(raster.url);
+    const conf = BASEMAPS[basemap] || BASEMAPS[DEFAULT_BASEMAP];
+    const raster = conf.kind === "raster" ? conf : BASEMAPS[DEFAULT_BASEMAP];
+    tiles.setUrl(raster.url);
+    setNauticalActive(false);
+    onGlMap(null);
+    if (conf.kind !== "gl" || !enabled) return undefined;
+
+    let cancelled = false;
+    let chartLayer = null;
+    let seamarks = null;
+    let glMap = null;
+    const removeChart = () => {
+      glMap?.off("error", onChartError);
+      chartLayer?.remove();
+      chartLayer = null;
+      glMap = null;
+    };
+    const showSeamarks = (error) => {
+      if (cancelled) return;
+      console.warn("[sea chart] Open Waters unavailable; showing OpenSeaMap", error);
+      removeChart();
+      seamarks ??= L.tileLayer(OPEN_SEA_MAP.url, {
+        ...OPEN_SEA_MAP.options,
+        pane: "basemap-gl",
+        noWrap: true,
+      }).addTo(map);
+      onGlMap(null);
+    };
+    function onChartError(event) {
+      const error = event?.error || event;
+      if (isWebGlFailure(error)) {
+        showSeamarks(error);
+        setNauticalActive(false);
       }
-      setNauticalActive(false);
-      if (typeof onGlMapRef.current === "function") onGlMapRef.current(null);
     }
-    return () => { cancelled = true; };
-    // eslint-disable-next-line
-  }, [basemap, enabled]);
+
+    Promise.all([loadGl(), loadSeaStyle(conf.styleUrl)])
+      .then(([, style]) => {
+        if (cancelled) return;
+        const layer = L.maplibreGL({
+          style,
+          pane: "basemap-gl",
+          attributionControl: { customAttribution: conf.attribution },
+        });
+        // WebGL can throw after the plugin appends its container but before it creates a map.
+        const onRemove = layer.onRemove.bind(layer);
+        layer.onRemove = (owner) => {
+          if (layer.getMaplibreMap()) onRemove(owner);
+          else layer.getContainer()?.remove();
+        };
+        chartLayer = layer;
+        layer.addTo(map);
+        glMap = layer.getMaplibreMap();
+        glMap.on("error", onChartError);
+        setNauticalActive(true);
+        onGlMap(glMap);
+      })
+      .catch(showSeamarks);
+
+    return () => {
+      cancelled = true;
+      removeChart();
+      seamarks?.remove();
+    };
+  }, [mapObj, tileRef, basemap, enabled, onGlMap]);
 
   return nauticalActive;
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 
-import { FALLBACK_COLORS, TILE_URLS, ampStyle, zoneStyle } from "./map/constants";
+import { FALLBACK_COLORS, ampStyle, zoneStyle } from "./map/constants";
+import { BASEMAPS, DEFAULT_BASEMAP, MAP_MAX_ZOOM, RASTER_TILE_OPTIONS } from "./map/basemaps";
 import { createPanes } from "./map/layerOrder";
 import { installAttributionDedupe } from "./map/attribution";
 import { isEscapeKey, restoreFocus } from "../lib/a11y";
@@ -74,7 +75,7 @@ export default function MapView({
   searchQuery,
   t,
   minZoom,
-  basemap,
+  basemap = DEFAULT_BASEMAP,
   categories,
   categoryFilter,
   mapVisible = true,
@@ -115,6 +116,7 @@ export default function MapView({
   langRef.current = lang;
   const basemapRef = useRef(basemap);
   basemapRef.current = basemap;
+  const rasterBasemap = BASEMAPS[basemap]?.kind === "raster" ? basemap : DEFAULT_BASEMAP;
 
   const tRef = useRef(t);
   const onSelectPlaceRef = useRef(onSelectPlace);
@@ -147,7 +149,7 @@ export default function MapView({
       zoom: recette ? recette.z : 2,
       zoomSnap: 0.25,
       minZoom: minZoom || 2,
-      maxZoom: 18,
+      maxZoom: MAP_MAX_ZOOM,
       zoomControl: true,
       maxBounds: WORLD,
       maxBoundsViscosity: 1.0,
@@ -171,15 +173,14 @@ export default function MapView({
     };
     document.addEventListener("keydown", onEscape);
     map.once("unload", () => document.removeEventListener("keydown", onEscape));
-    tileRef.current = L.tileLayer(TILE_URLS.dark, {
-      attribution: "&copy; Esri &copy; OpenStreetMap contributors",
-      maxZoom: 16,
+    const initialBasemap = BASEMAPS[basemapRef.current];
+    const raster = initialBasemap?.kind === "raster" ? initialBasemap : BASEMAPS[DEFAULT_BASEMAP];
+    tileRef.current = L.tileLayer(raster.url, {
+      ...RASTER_TILE_OPTIONS,
+      attribution: raster.attribution,
       noWrap: true,
       bounds: WORLD,
-    });
-    if (basemapRef.current !== "sea") {
-      tileRef.current.addTo(map);
-    }
+    }).addTo(map);
     const fitMinZoom = () => {
       const mz = Math.max(minZoom || 2, map.getBoundsZoom(WORLD, true));
       map.setMinZoom(mz);
@@ -506,7 +507,7 @@ export default function MapView({
 
   return (
     <div className="w-full h-full relative">
-      <div ref={mapRef} data-testid="map-container" className="w-full h-full" />
+      <div ref={mapRef} data-testid="map-container" data-raster-basemap={rasterBasemap} className="w-full h-full" />
       {/* The reminder the first-load dialog promises: on every basemap, compact, never over the data. */}
       <div
         data-testid="nautical-disclaimer"

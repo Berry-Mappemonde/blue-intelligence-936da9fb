@@ -2,7 +2,7 @@ import { CLIMATOLOGY_TTL_SECONDS, emodnetEuropeCovers, normalizeRelayRequest, RE
 import { projectMarinas, selectMarinas } from "./marina-snapshot";
 import { createMemoryRelayStore, type RelayEntry, type RelayStore } from "./relay-store";
 import { createCloudRelayStore } from "./relay-store.server";
-import { buildPlaceSnapshot, SNAPSHOT_PATHS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION } from "./place-snapshots";
+import { buildPlaceSnapshot, SNAPSHOT_PATHS, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION } from "./place-snapshots";
 import { createPlace, PRESETS, type PlaceType, type PresetId, type PlaceFeature } from "./places";
 
 const UPSTREAM = "https://blueintelligence.online";
@@ -48,10 +48,11 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
       const { path, params } = normalized;
       if (path === "/api/place-snapshot") {
         const preset = params.get("preset") as PresetId, type = params.get("type") as PlaceType;
-        const key = `${SNAPSHOT_VERSION}:${preset}:${type}:${params.get("place") || ""}`;
-        let entry = await store.get(key, "snapshot");
-        const hit = entry && entry.expires > now();
-        if (!hit) {
+        const selectedId = params.get("place");
+        const key = `${SNAPSHOT_VERSION}:${preset}:${type}:${selectedId || ""}`;
+        const cached = await store.get(key, "snapshot");
+        const cacheScope = store.scope;
+        const refresh = () => {
           let job = pending.get(key);
           if (!job) {
             job = (async () => {
@@ -68,7 +69,6 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
                   sourceJob = (async () => {
                     const { text } = await fetchUpstream(sourcePath, sourceParams, undefined, false, 60_000);
                     const result: Entry = { text, status: 200, headers: [["Content-Type", "application/json"]], expires: now() + SNAPSHOT_TTL_SECONDS * 1000 };
-                    // Validate before caching; invalid data must be retried, not preserved.
                     const parsed = JSON.parse(text);
                     if (!Array.isArray(parsed?.features)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place collection");
                     await store.set(sourceKey, result);
@@ -78,27 +78,42 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
                 }
                 source = await sourceJob;
               }
-              const text = source.text;
-              let data: unknown; try { data = JSON.parse(text); } catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place snapshot"); }
-              const selectedId = params.get("place");
+              let data: unknown; try { data = JSON.parse(source.text); } catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place snapshot"); }
               if (selectedId && data && typeof data === "object" && "features" in data && Array.isArray(data.features)) {
                 data = { ...data, features: (data.features as PlaceFeature[]).filter(f => createPlace(f, type, "deep-link")?.id === selectedId) };
               }
               let snapshot; try { snapshot = buildPlaceSnapshot(data, type, preset, new Date(now()).toISOString()); }
               catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place snapshot"); }
-              const result: Entry = { text: JSON.stringify(snapshot), status: 200, headers: [["Content-Type", "application/geo+json"]], expires: now() + SNAPSHOT_TTL_SECONDS * 1000 };
+              const result: Entry = { text: JSON.stringify(snapshot), status: 200, headers: [["Content-Type", "application/json"]], expires: now() + SNAPSHOT_TTL_SECONDS * 1000 };
               await store.set(key, result, "snapshot");
               return result;
             })().finally(() => pending.delete(key));
             pending.set(key, job);
           }
-          entry = await job;
+          return job;
+        };
+
+        const hit = cached && cached.expires > now();
+        const stale = cached && !hit && !selectedId && cached.expires + SNAPSHOT_STALE_SECONDS * 1000 > now();
+        if (stale) {
+          const revalidation = refresh().catch(() => { /* keep the last published snapshot until its stale window closes */ });
+          (request as Request & { waitUntil?: (job: Promise<unknown>) => void }).waitUntil?.(revalidation);
         }
-        if (!entry) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Missing snapshot");
+        const entry = cached && (hit || stale) ? cached : await refresh();
         const snapshot = JSON.parse(entry.text);
-        snapshot.snapshot.storageScope = store.scope;
+        const scope = hit || stale ? cacheScope : store.scope;
+        snapshot.snapshot.storageScope = scope;
         for (let i = 0; i < 3; i++) snapshot.snapshot.bytes = new TextEncoder().encode(JSON.stringify(snapshot)).length;
-        return request.method === "HEAD" ? new Response(null, { headers: { "X-BI-Cache-Scope": store.scope } }) : Response.json(snapshot, { headers: { "X-BI-Cache": hit ? "hit" : "miss", "X-BI-Cache-Scope": store.scope, "Cache-Control": "no-store" } });
+        const headers = new Headers(entry.headers);
+        headers.set("X-BI-Cache", hit ? "hit" : stale ? "stale" : "miss");
+        headers.set("X-BI-Cache-Scope", scope);
+        headers.set("Cache-Control", selectedId ? "no-store" : `public, max-age=${SNAPSHOT_TTL_SECONDS}, stale-while-revalidate=${SNAPSHOT_STALE_SECONDS}`);
+        if (!selectedId) {
+          const age = Math.max(0, Math.floor((now() - Date.parse(snapshot.snapshot.generatedAt)) / 1000));
+          // Preserve age when serving from storage so an HTTP cache cannot restart the freshness window.
+          headers.set("Age", String(stale ? Math.max(age, SNAPSHOT_TTL_SECONDS) : age));
+        }
+        return new Response(request.method === "HEAD" ? null : JSON.stringify(snapshot), { headers });
       }
       if (path.startsWith("/tiles/")) {
         const range = request.headers.get("range");

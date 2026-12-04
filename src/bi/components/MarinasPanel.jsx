@@ -1,5 +1,5 @@
 import Legend from "./Legend";
-import { ChevronRight, Anchor, ExternalLink, MapPin, Search } from "lucide-react";
+import { Anchor, ExternalLink, LoaderCircle, MapPin, Search } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -12,7 +12,7 @@ export default function MarinasPanel({
   onFlyTo,
   onRefresh,
   onRefreshAnchorages,
-  query = "", onQuery, loading = false, error = false,
+  query = "", onQuery, isLoading = false, error = false,
 }) {
   const features = marinas?.features || [];
   const filtered = useMemo(() => {
@@ -29,15 +29,16 @@ export default function MarinasPanel({
 
   const visible = filtered.slice(0, LIST_CAP);
   const truncated = filtered.length > LIST_CAP;
+  const total = marinas?.snapshot?.total ?? marinas?.total ?? features.length;
 
   return (
     <aside className="w-[360px] max-w-full shrink-0 flex flex-col border-r border-m-line bg-m-shell min-h-0 font-ui text-[13px] leading-[18px] text-m-fg" data-testid="marinas-panel">
       <div className="px-4 pt-4 pb-3 border-b border-m-line shrink-0 max-h-[65%] overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]">
         <div className="flex items-baseline justify-between gap-3 mb-3">
           <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeMarinas")}</h2>
-          <span className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num" data-testid="marinas-count">
-            {marinas?.total ?? features.length} {t("marinasCount")}
-          </span>
+          {!isLoading && !error && <span className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num" data-testid="marinas-count">
+            {total} {t("marinasCount")}
+          </span>}
         </div>
         <div className="relative mb-3">
           <Search size={14} strokeWidth={1.75} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none" aria-hidden="true" />
@@ -72,10 +73,10 @@ export default function MarinasPanel({
       </div>
 
       <div className="px-4 py-2 text-xs text-m-fg2" aria-live="polite">
-        {loading ? t("marinaLoading") : error ? <><span>{t("marinaError")}</span><Button variant="ghost" onClick={onRefresh} className="text-m-fg min-h-11">{t("retry")}</Button></> : t("marinaSubset").replace("{shown}", String(features.length)).replace("{matched}", String(marinas?.matched ?? features.length)).replace("{total}", String(marinas?.total ?? features.length))}
+        {isLoading ? <div role="status" className="flex items-center gap-2"><LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />{t("marinaLoading")}</div> : error ? <><span>{t("marinaError")}</span><Button variant="ghost" onClick={onRefresh} className="text-m-fg min-h-11">{t("retry")}</Button></> : t("marinaSubset").replace("{shown}", String(visible.length)).replace("{matched}", String(filtered.length)).replace("{total}", String(total))}
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]" data-testid="marinas-list">
-        {features.length === 0 && (
+        {!isLoading && !error && features.length === 0 && (
           <div className="p-6 text-center text-[13px] leading-[18px] text-m-fg3">
             <Anchor size={24} strokeWidth={1.75} className="mx-auto mb-3 text-m-fg4" aria-hidden="true" />
             {t("marinasEmpty")}

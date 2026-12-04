@@ -137,7 +137,21 @@ html, body, #root {
 }
 
 /* Leaflet dark theme overrides */
-.leaflet-container { background: #020617; font-family: "Manrope", sans-serif; }
+.leaflet-container {
+  background-color: #f4f1ea !important;
+  font-family: "Manrope", sans-serif;
+  --bi-hazard-sonar: #007081;
+  --bi-hazard-alert: #b82b3c;
+  --bi-hazard-amber: #925508;
+  --bi-hazard-green: #246b36;
+}
+.leaflet-container[data-raster-basemap="light"] .bi-basemap-tiles { filter: sepia(0.16); }
+.leaflet-container[data-raster-basemap="dark"] {
+  --bi-hazard-sonar: #00f0ff;
+  --bi-hazard-alert: #ff4a4a;
+  --bi-hazard-amber: #fbbf24;
+  --bi-hazard-green: #39ff14;
+}
 /* GL canvases must stay transparent so Esri/Carto tiles remain visible. */
 .leaflet-bi-overlay-pane canvas,
 .leaflet-basemap-gl-pane canvas { background: transparent; }
@@ -582,7 +596,6 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
   border-color: rgb(var(--m-line-strong)) !important;
 }
 [data-mode="formalities"] .leaflet-bar a:hover { background: rgb(var(--m-raised)) !important; color: rgb(var(--m-fg)) !important; }
-[data-mode="formalities"] .leaflet-container { background: rgb(var(--m-canvas)); }
 
 /* Popup markup (zone sheet + port) shared by zonePopup.js and useFormalitiesLayers.js */
 .poe-popup { font-family: var(--m-font); color: rgb(var(--m-fg)); font-size: 13px; line-height: 18px; }

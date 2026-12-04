@@ -27,6 +27,7 @@ import SettingsPanel from "./components/SettingsPanel";
 import ReportModal from "./components/ReportModal";
 import NotForNavModal from "./components/map/NotForNavModal";
 import { DEFAULT_SCIENCE_WMS } from "./components/MapLayersSidebar";
+import { DEFAULT_BASEMAP } from "./components/map/basemaps";
 import { DEFAULT_SAFETY_M } from "./components/map/safetyIsobathSpec";
 import {
   readNotForNavAccepted,
@@ -81,7 +82,7 @@ const readInitialBasemap = () => {
     const v = localStorage.getItem("bi.basemap");
     if (v === "dark" || v === "light" || v === "sea") return v;
   } catch (_) { /* disabled */ }
-  return "sea";
+  return DEFAULT_BASEMAP;
 };
 
 export default function App() {
@@ -246,7 +247,7 @@ export default function App() {
     if ((m === "science" || m === "climatology") && viewRef.current === "review") setView("map");
   }, []);
 
-  const shell = usePlaces(setMode);
+  const shell = usePlaces(setMode, mode, projectsState.status !== "loading");
   const presetMarinas = shell.snapshots.marina;
   const presetPorts = shell.snapshots.port;
   const presetMpas = shell.snapshots.mpa;
@@ -559,6 +560,9 @@ export default function App() {
     // Tiny payload, drives the projects legend: no longer delayed now that
     // the heavy per-mode dumps are not fetched at boot.
     fetchCategories();
+  }, [fetchStatus, fetchProjects, fetchSettings, fetchClimoMeta, fetchCategories]);
+
+  useEffect(() => {
     const unlessReview = (fn) => () => {
       if (viewRef.current === "review") return;
       fn();
@@ -583,7 +587,7 @@ export default function App() {
       clearInterval(s); clearInterval(p); clearInterval(c); clearInterval(m);
       clearInterval(cap); clearInterval(a); clearInterval(sci); clearInterval(z); clearInterval(pp);
     };
-  }, [fetchStatus, fetchProjects, fetchSettings, fetchCategories, fetchMarinas, fetchCapitaineries, fetchAnchorages, fetchScience, fetchClimoMeta, fetchPoeZones, fetchPoePorts, isWanted]);
+  }, [fetchStatus, fetchProjects, fetchCategories, fetchMarinas, fetchCapitaineries, fetchAnchorages, fetchScience, fetchPoeZones, fetchPoePorts, isWanted]);
 
   // Select a run to display (null = live map) for the current mode.
   const handleSelectMapRun = useCallback((run) => {
@@ -760,7 +764,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             t={t}
             marinas={presetMarinas}
             query={marinaQuery} onQuery={setMarinaQuery}
-            loading={shell.states.marina === "loading"} error={shell.states.marina === "error"}
+            isLoading={shell.states.marina === "loading"} error={shell.states.marina === "error"}
             onFlyTo={(...args) => { handleFlyToMarina(...args); setPanelOpen(false); }}
             onRefresh={shell.retry}
             onRefreshAnchorages={fetchAnchorages}
@@ -795,6 +799,8 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             t={t}
             sites={presetMpas}
             sitesLoading={shell.states.mpa === "loading"}
+            sitesError={shell.states.mpa === "error"}
+            onRetry={shell.retry}
             lfpFilter={ampLfpFilter}
             onLfpFilter={setAmpLfpFilter}
             onFlyTo={handleFlyToAmp}

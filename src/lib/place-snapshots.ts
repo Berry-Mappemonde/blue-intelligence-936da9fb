@@ -1,7 +1,8 @@
 import { containsPoint, createPlace, PRESETS, type PlaceFeature, type PlaceType, type PresetId } from "./places";
 export const SNAPSHOT_VERSION = "places-v1";
 export const SNAPSHOT_MAX_BYTES = 500_000;
-export const SNAPSHOT_TTL_SECONDS = 300;
+export const SNAPSHOT_TTL_SECONDS = 86_400;
+export const SNAPSHOT_STALE_SECONDS = 604_800;
 export const SNAPSHOT_PATHS = { port: "/api/poe/ports", marina: "/api/marinas", mpa: "/api/amp" };
 export interface PlaceSnapshot {
   type: "FeatureCollection"; features: PlaceFeature[];

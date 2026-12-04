@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_TTL_SECONDS } from "./place-snapshots";
+import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS } from "./place-snapshots";
 import { PRESETS, createPlace, type PlaceFeature, type PlaceType, type PresetId } from "./places";
 import { createBiRelay } from "./upstream-proxy.server";
 import { createMemoryRelayStore } from "./relay-store";
@@ -55,13 +55,58 @@ describe("snapshot relay and persistent adapter boundary", () => {
     expect((await response.json()).snapshot.generatedAt).toBe(first.snapshot.generatedAt);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
-  it("refreshes snapshots and source indexes at the prior 300-second TTL", async () => {
-    expect(SNAPSHOT_TTL_SECONDS).toBe(300);
+  it.each(["port", "marina", "mpa"] as const)("serves a stored %s snapshot with public cache headers on GET and HEAD", async type => {
+    const store = createMemoryRelayStore();
+    const snapshot = buildPlaceSnapshot({ features: [fixture("pr")] }, type, "pr-usvi", new Date(0).toISOString());
+    await store.set(`places-v1:pr-usvi:${type}:`, {
+      text: JSON.stringify(snapshot), status: 200, headers: [["Content-Type", "application/json"]], expires: SNAPSHOT_TTL_SECONDS * 1000,
+    }, "snapshot");
+    const fetcher = vi.fn<typeof fetch>();
+    const relay = createBiRelay(fetcher, () => 60_000, store);
+    const get = await relay(req("pr-usvi", type));
+    const head = await relay(new Request(req("pr-usvi", type), { method: "HEAD" }));
+    for (const response of [get, head]) {
+      expect(response.headers.get("Cache-Control")).toBe("public, max-age=86400, stale-while-revalidate=604800");
+      expect(response.headers.get("X-BI-Cache")).toBe("hit");
+      expect(response.headers.get("Age")).toBe("60");
+    }
+    expect((await get.json()).features).toEqual(snapshot.features);
+    expect(await head.text()).toBe("");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("serves the last snapshot while a slow revalidation runs in the background", async () => {
     let time = 0;
-    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => Response.json({ features: [fixture("pr")] }));
+    let finish!: (response: Response) => void;
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ features: [fixture("old")] }))
+      .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const relay = createBiRelay(fetcher, () => time);
-    await relay(req()); time = 299999; await relay(req()); expect(fetcher).toHaveBeenCalledTimes(1);
-    time = 300000; await relay(req()); expect(fetcher).toHaveBeenCalledTimes(2);
+    await relay(req());
+    time = SNAPSHOT_TTL_SECONDS * 1000;
+    const waitUntil = vi.fn<(job: Promise<unknown>) => void>();
+    const request = Object.assign(req(), { waitUntil });
+    const stale = await relay(request);
+    expect(stale.headers.get("X-BI-Cache")).toBe("stale");
+    expect(stale.headers.get("Age")).toBe("86400");
+    expect((await stale.json()).features[0].properties.id).toBe("old");
+    finish(Response.json({ features: [fixture("new")] }));
+    expect(waitUntil).toHaveBeenCalledOnce();
+    await waitUntil.mock.calls[0]?.[0];
+    expect((await (await relay(req())).json()).features[0].properties.id).toBe("new");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it("returns a retryable error when the stale window has elapsed and the source fails", async () => {
+    let time = 0;
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ features: [fixture("old")] }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    const relay = createBiRelay(fetcher, () => time);
+    await relay(req());
+    time = (SNAPSHOT_TTL_SECONDS + SNAPSHOT_STALE_SECONDS) * 1000;
+    const response = await relay(req());
+    expect(response.status).toBe(502);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toMatchObject({ error: { retryable: true } });
   });
   it.each(["preset=invalid&type=marina", "preset=world&type=invalid", "preset=world&type=port&url=https://other.test"])("rejects invalid snapshot input %s", async query => {
     const fetcher = vi.fn<typeof fetch>();
@@ -70,7 +115,9 @@ describe("snapshot relay and persistent adapter boundary", () => {
   });
   it("resolves a source ID through the relay without rounding or arbitrary URLs", async () => {
     const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => Response.json({ features: [fixture("one"), fixture("two")] }));
-    const result = await (await createBiRelay(fetcher)(req("pr-usvi", "port", "&place=two"))).json();
+    const response = await createBiRelay(fetcher)(req("pr-usvi", "port", "&place=two"));
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    const result = await response.json();
     expect(result.features).toHaveLength(1);
     expect(result.features[0].geometry.coordinates).toEqual([-66.12345678, 18.45678901]);
     expect(result.features[0].properties.id).toBe("two");

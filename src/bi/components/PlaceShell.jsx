@@ -102,9 +102,9 @@ export function OpsViewShell({ viewId, lang }) {
 
 function PlaceViewToggle({ lang, view, onView }) {
   const s = PLACE_STRINGS[lang];
-  return <div className="px-4 py-2 border-b border-m-line bg-m-shell/80" data-testid="place-view-toggle">
+  return <div className="min-w-0 px-4 py-2.5 border-b border-m-line bg-m-shell/80" data-testid="place-view-toggle">
     <p className="text-[10px] uppercase tracking-wide text-m-fg3 mb-1.5">{s.placeView}</p>
-    <div className="flex flex-wrap gap-1" role="tablist" aria-label={s.placeView}>
+    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={s.placeView}>
       {OPS_VIEWS.map((v) => (
         <button
           key={v.id}
@@ -112,7 +112,7 @@ function PlaceViewToggle({ lang, view, onView }) {
           role="tab"
           aria-selected={view === v.id}
           data-testid={`place-view-${v.id}`}
-          className={`text-[11px] px-2 py-1 rounded border min-h-8 ${view === v.id ? "border-m-accent-fg bg-m-selected text-m-fg" : "border-m-line-soft text-m-fg2"}`}
+          className={`min-h-8 max-w-full text-[11px] px-2 py-1 rounded border ${view === v.id ? "border-m-accent-fg bg-m-selected text-m-fg" : "border-m-line-soft text-m-fg2"}`}
           onClick={() => onView(v.id)}
         >
           {lang === "fr" ? v.labelFr : v.labelEn}
