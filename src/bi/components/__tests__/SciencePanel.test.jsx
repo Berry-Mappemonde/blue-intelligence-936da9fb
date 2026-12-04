@@ -1,0 +1,60 @@
+import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
+import { makeT } from "../../i18n";
+import SciencePanel from "../SciencePanel";
+
+const t = makeT("en");
+const feature = (id, source, kind = "dataset") => ({
+  type: "Feature",
+  geometry: { type: "Point", coordinates: [-66, 18] },
+  properties: { id, name: `Item ${id}`, source, kind },
+});
+// No Argo floats in this view: the case that used to open on "0 items".
+const science = {
+  type: "FeatureCollection",
+  features: [feature("s1", "sextant"), feature("e1", "edmed"), feature("c1", "csr")],
+};
+
+// SciencePanel is controlled by App; this wrapper mirrors App's state.
+function Controlled({ initial, ...props }) {
+  const [sourceFilter, setSourceFilter] = useState(initial);
+  return <SciencePanel t={t} science={science} sourceFilter={sourceFilter} onSourceFilter={setSourceFilter} {...props} />;
+}
+
+describe("Science sidebar", () => {
+  it("opens on All sources and lists every item", () => {
+    render(<SciencePanel t={t} science={science} />);
+    expect(screen.getByTestId("science-filter-all")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("science-row-s1")).toBeInTheDocument();
+    expect(screen.getByTestId("science-row-e1")).toBeInTheDocument();
+    expect(screen.queryByTestId("science-filter-empty")).toBeNull();
+  });
+
+  it("shows a loading state, not an empty map, before the first load", () => {
+    const empty = { type: "FeatureCollection", features: [] };
+    const { rerender } = render(<SciencePanel t={t} science={empty} loading />);
+    expect(screen.getByRole("status")).toHaveTextContent(t("scienceLoading"));
+    expect(screen.queryByText(t("scienceEmpty"))).toBeNull();
+    expect(screen.queryByTestId("science-count")).toBeNull();
+
+    rerender(<SciencePanel t={t} science={empty} />);
+    expect(screen.getByText(t("scienceEmpty"))).toBeInTheDocument();
+    expect(screen.getByTestId("science-count")).toHaveTextContent("0");
+  });
+
+  it("explains an empty source filter and offers a way back to All", () => {
+    render(<Controlled initial="argo" />);
+    expect(screen.getByTestId("science-filter-empty")).toHaveTextContent(t("scienceSourceEmpty"));
+    fireEvent.click(screen.getByTestId("science-filter-empty-show-all"));
+    expect(screen.getByTestId("science-filter-all")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("science-row-s1")).toBeInTheDocument();
+  });
+
+  it("says no match for an empty search under All, without a redundant button", () => {
+    render(<Controlled initial="all" />);
+    fireEvent.change(screen.getByTestId("science-search-input"), { target: { value: "zzz-nothing" } });
+    expect(screen.getByTestId("science-filter-empty")).toHaveTextContent(t("scienceNoMatch"));
+    expect(screen.queryByTestId("science-filter-empty-show-all")).toBeNull();
+  });
+});
