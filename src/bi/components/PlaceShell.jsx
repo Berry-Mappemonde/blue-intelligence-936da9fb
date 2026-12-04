@@ -20,6 +20,10 @@ import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
 import StoryModeView from "./ops/StoryModeView";
 
 const MarineHeatwave = lazy(() => import("./landfall/MarineHeatwave.jsx"));
+import { DEMO_VESSEL_LABEL } from "@/lib/demo-vessel";
+import { sargassumCopy } from "../i18n/landfall/sargassum";
+
+const SargassumDrift = lazy(() => import("./SargassumDrift"));
 
 const StormSurge = lazy(() => import("./landfall/StormSurge"));
 
@@ -70,8 +74,12 @@ function useContextRow(endpoint, place, month, revision) {
 }
 function OpsViewShell({ viewId, lang }) {
   const def = OPS_VIEWS.find((v) => v.id === viewId) ?? OPS_VIEWS[0];
+  const copy = sargassumCopy(lang);
+  const operational = viewId === "captain" || viewId === "expedition";
   return <div className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2" data-testid={`ops-view-${viewId}`}>
     <h3 className="text-sm font-medium">{lang === "fr" ? def.shellTitleFr : def.shellTitleEn}</h3>
+    {operational && <p role="note" data-testid={`ops-nav-banner-${viewId}`} className="text-xs font-medium text-amberx">{copy.notForNavigation}</p>}
+    {operational && <p data-testid={`ops-demo-vessel-${viewId}`} className="text-xs text-m-fg2">{copy.vesselPresetCaption} {lang === "fr" ? DEMO_VESSEL_LABEL.fr : DEMO_VESSEL_LABEL.en}</p>}
     <p className="text-xs text-m-fg2 leading-5">{lang === "fr" ? def.shellBodyFr : def.shellBodyEn}</p>
   </div>;
 }
@@ -204,6 +212,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         >
           <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
             <StormSurge place={place} lang={lang} />
+          </Suspense>
+        </AccordionSection>
+        <AccordionSection
+          id="science-sargassum"
+          title={scienceModules.find((m) => m.id === "sargassum")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("sargassum")}
+          sourceBadge="AOML AFAI"
+          testId="accordion-sargassum"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <SargassumDrift place={place} lang={lang} />
           </Suspense>
         </AccordionSection>
         <AccordionSection id="science-floods" title={s.floods} lang={lang} defaultOpen sourceBadge="FloodNet" testId="accordion-floods">

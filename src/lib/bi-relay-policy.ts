@@ -154,6 +154,116 @@ export function normalizeRelayRequest(request: Request) {
     key: `${RELAY_VERSION}:${path}?${params.toString()}` };
 }
 
+/** Sargassum relays (AOML AFAI + Open-Meteo). Additions only — existing guards above are unchanged. */
+export const SARGASSUM_RELAY_TIMEOUT_MS = 8_000;
+
+export const AOML_AFAI_ORIGIN = "https://cwcgom.aoml.noaa.gov";
+export const AOML_AFAI_DATASETS = [
+  "noaa_aoml_atlantic_oceanwatch_AFAI_1D",
+  "noaa_aoml_atlantic_oceanwatch_AFAI_3D",
+  "noaa_aoml_atlantic_oceanwatch_AFAI_7D",
+] as const;
+
+export const OPEN_METEO_MARINE_ORIGIN = "https://marine-api.open-meteo.com";
+export const OPEN_METEO_FORECAST_ORIGIN = "https://api.open-meteo.com";
+export const OPEN_METEO_MARINE_HOURLY = "ocean_current_velocity,ocean_current_direction";
+export const OPEN_METEO_FORECAST_HOURLY = "wind_speed_10m,wind_direction_10m";
+const OPEN_METEO_MAX_POINTS = 121;
+
+const AFAI_DATASET_IDS = new Set<string>(AOML_AFAI_DATASETS);
+
+function rejectRelayUrl(message: string, status = 403): never {
+  throw new RelayError(status === 400 ? "INVALID_INPUT" : "PATH_NOT_ALLOWED", status, message);
+}
+
+function parseFixedHttps(raw: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    rejectRelayUrl("Invalid relay URL");
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port || url.hash) {
+    rejectRelayUrl("Relay URL must be fixed-origin HTTPS");
+  }
+  return url;
+}
+
+function assertExactParams(url: URL, allowed: readonly string[]) {
+  const keys = [...url.searchParams.keys()];
+  if (keys.length !== allowed.length || allowed.some((key) => !keys.includes(key))) {
+    rejectRelayUrl("Unexpected relay parameter");
+  }
+  for (const key of keys) {
+    if (url.searchParams.getAll(key).length !== 1) rejectRelayUrl("Repeated relay parameter", 400);
+  }
+}
+
+function parseCoordList(raw: string | null, min: number, max: number): number[] {
+  if (raw == null) rejectRelayUrl("Coordinates are required", 400);
+  const parts = raw.split(",");
+  if (parts.length < 1 || parts.length > OPEN_METEO_MAX_POINTS) rejectRelayUrl("Invalid coordinate list", 400);
+  return parts.map((part) => {
+    if (!/^-?\d+(?:\.\d+)?$/.test(part)) rejectRelayUrl("Invalid coordinate list", 400);
+    const value = Number(part);
+    if (!Number.isFinite(value) || value < min || value > max) rejectRelayUrl("Invalid coordinate list", 400);
+    return value;
+  });
+}
+
+/** Fixed AOML ERDDAP griddap URL: last time step, bounded lat/lon window, no client path. */
+export function assertAomlAfaiUrl(raw: string): void {
+  const url = parseFixedHttps(raw);
+  if (url.origin !== AOML_AFAI_ORIGIN) rejectRelayUrl("AFAI host is not allowlisted");
+  const dataset = /^\/erddap\/griddap\/([A-Za-z0-9_]+)\.json$/.exec(url.pathname)?.[1];
+  if (!dataset || !AFAI_DATASET_IDS.has(dataset)) rejectRelayUrl("AFAI dataset is not allowlisted");
+  const encoded = url.search.startsWith("?") ? url.search.slice(1) : url.search;
+  let query: string;
+  try {
+    query = decodeURIComponent(encoded);
+  } catch {
+    rejectRelayUrl("AFAI query is not the fixed last-step window");
+  }
+  const match = /^AFAI\[\(last\)\]\[\(([0-9]+(?:\.[0-9]+)?)\)\:\(([0-9]+(?:\.[0-9]+)?)\)\]\[\((-?[0-9]+(?:\.[0-9]+)?)\)\:\((-?[0-9]+(?:\.[0-9]+)?)\)\]$/.exec(query);
+  if (!match) rejectRelayUrl("AFAI query is not the fixed last-step window");
+  const south = Number(match[1]);
+  const north = Number(match[2]);
+  const west = Number(match[3]);
+  const east = Number(match[4]);
+  if (!(south < north) || !(west < east) || north - south > 1 || east - west > 1) {
+    rejectRelayUrl("AFAI window is too large", 400);
+  }
+  if (south < 0 || north > 38 || west < -98 || east > -38) rejectRelayUrl("AFAI window is outside the dataset", 400);
+}
+
+function assertOpenMeteoCommon(url: URL, hourly: string) {
+  if (url.searchParams.get("hourly") !== hourly) rejectRelayUrl("Open-Meteo variables are not allowlisted");
+  if (url.searchParams.get("forecast_days") !== "8") rejectRelayUrl("Open-Meteo forecast length is not allowlisted");
+  if (url.searchParams.get("timezone") !== "GMT") rejectRelayUrl("Open-Meteo timezone is not allowlisted");
+  if (url.searchParams.get("wind_speed_unit") !== "ms") rejectRelayUrl("Open-Meteo speed unit is not allowlisted");
+  if (url.searchParams.get("timeformat") !== "iso8601") rejectRelayUrl("Open-Meteo time format is not allowlisted");
+  const lat = parseCoordList(url.searchParams.get("latitude"), -90, 90);
+  const lon = parseCoordList(url.searchParams.get("longitude"), -180, 180);
+  if (lat.length !== lon.length) rejectRelayUrl("Open-Meteo coordinate lists do not match", 400);
+}
+
+/** Fixed Open-Meteo Marine current request. No API key and no client-supplied URL. */
+export function assertOpenMeteoMarineUrl(raw: string): void {
+  const url = parseFixedHttps(raw);
+  if (url.origin !== OPEN_METEO_MARINE_ORIGIN || url.pathname !== "/v1/marine") rejectRelayUrl("Marine host is not allowlisted");
+  assertExactParams(url, ["latitude", "longitude", "hourly", "forecast_days", "cell_selection", "timezone", "wind_speed_unit", "timeformat"]);
+  if (url.searchParams.get("cell_selection") !== "sea") rejectRelayUrl("Marine cell selection is not allowlisted");
+  assertOpenMeteoCommon(url, OPEN_METEO_MARINE_HOURLY);
+}
+
+/** Fixed Open-Meteo Forecast 10 m wind request. No API key and no client-supplied URL. */
+export function assertOpenMeteoForecastUrl(raw: string): void {
+  const url = parseFixedHttps(raw);
+  if (url.origin !== OPEN_METEO_FORECAST_ORIGIN || url.pathname !== "/v1/forecast") rejectRelayUrl("Forecast host is not allowlisted");
+  assertExactParams(url, ["latitude", "longitude", "hourly", "forecast_days", "timezone", "wind_speed_unit", "timeformat"]);
+  assertOpenMeteoCommon(url, OPEN_METEO_FORECAST_HOURLY);
+}
+
 /**
  * Fixed NOAA hosts for the M3 Coral Reef Watch relay.
  * This list does not widen `published` paths or the FieldKit / USGS / GNSS station guards.
