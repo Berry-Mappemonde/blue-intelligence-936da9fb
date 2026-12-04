@@ -283,6 +283,18 @@ describe("port call OBIS and iNaturalist", () => {
     expect(csv).toContain("https://obis.org/taxon/137206");
   });
 
+  it("neutralises spreadsheet formulas in exported text but keeps negative numbers", () => {
+    const base = { factId: "f", kind: "measured", labelFr: "x", unit: null, sourceUrl: "https://osm.org", license: "ODbL", caveatEn: null, caveatFr: null };
+    const csv = buildPortCallCsv([
+      { ...base, labelEn: "=HYPERLINK(\"http://x\")", value: -3 },
+      { ...base, labelEn: "@SUM(A1)", value: "+1" },
+    ] as never);
+    const rows = csv.trim().split("\n").slice(1);
+    expect(rows[0]).toContain("\"'=HYPERLINK(\"\"http://x\"\")\"");
+    expect(rows[0]).toContain(",-3,");
+    expect(rows[1]).toContain(",'@SUM(A1),'+1,");
+  });
+
   it("relays the redlist flag on the fixed OBIS host and Plantae counts from iNaturalist", async () => {
     const fetcher = vi.fn(async (url: string) => {
       const target = String(url);

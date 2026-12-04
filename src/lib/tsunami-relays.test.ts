@@ -33,9 +33,18 @@ describe('tsunami relay parsing and fixed origins', () => {
     expect(new Headers(init?.headers).get('User-Agent')).toBe(PARTNER_UA);
   });
 
+  it('refuses run-ups for NCEI events no place query returned, without fetching', async () => {
+    const f = fetcher(runupFixture);
+    const response = await createNceiTsunamiRelay(createMemoryRelayStore(), f)(new Request(`${app}/api/ncei-tsunamis?runupsFor=999999`));
+    expect(response.status).toBe(403);
+    expect(f).not.toHaveBeenCalled();
+  });
+
   it('returns real run-up records for the requested NCEI event', async () => {
     const f = fetcher(runupFixture);
-    const response = await createNceiTsunamiRelay(createMemoryRelayStore(), f)(new Request(`${app}/api/ncei-tsunamis?runupsFor=1458`));
+    const store = createMemoryRelayStore();
+    await store.set('ncei:known-event:v1:1458', { text: '1', status: 200, headers: [], expires: Date.now() + 60_000 });
+    const response = await createNceiTsunamiRelay(store, f)(new Request(`${app}/api/ncei-tsunamis?runupsFor=1458`));
     const data = await response.json();
     expect(response.status).toBe(200);
     expect(data.runups).toHaveLength(21);

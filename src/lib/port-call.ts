@@ -959,7 +959,8 @@ export function assemblePortCall(input: PortCallAssembleInput): PortCallModel {
 
 function csvCell(value: number | string | null): string {
   if (value == null) return "";
-  const text = String(value);
+  // Neutralise spreadsheet formulas in external text (e.g. OpenStreetMap names); numbers stay numeric.
+  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
   if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
 }

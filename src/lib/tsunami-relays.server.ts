@@ -14,6 +14,10 @@ const USGS = 'https://earthquake.usgs.gov';
 const NCEI_PATH = '/hazel/hazard-service/api/v1/tsunamis';
 const MAX_NCEI_PAGES = 5;
 const DAY_SECONDS = 86400;
+const KNOWN_EVENT_TTL_MS = 30 * DAY_SECONDS * 1000;
+// Run-ups are only relayed for NCEI events this server already returned from a place (bbox) query,
+// so callers cannot make the app fetch arbitrary NCEI records.
+const knownEventKey = (id: number) => `ncei:known-event:v1:${id}`;
 
 interface Bbox { minLat: number; maxLat: number; minLon: number; maxLon: number }
 type NceiQuery =
@@ -118,10 +122,16 @@ export const createNceiTsunamiRelay = (store: RelayStore, fetcher?: Fetcher, now
   source: 'NOAA NCEI tsunamis', normalize: normalizeNceiRequest, ttlSeconds: () => DAY_SECONDS, timeoutMs: 15000,
   run: async (q, f, signal) => {
     if (q.kind === 'runups') {
+      let known;
+      try { known = await store.get(knownEventKey(q.runupsFor)); } catch { throw new PartnerError('CACHE_UNAVAILABLE', 503, 'Relay cache is unavailable'); }
+      if (!known || known.expires <= (now ?? Date.now)()) throw new PartnerError('EVENT_NOT_ALLOWED', 403, 'Run-ups are only available for NCEI events returned by a place query');
       const result = await pagedNcei(f, signal, (page) => `${NCEI}${NCEI_PATH}/runups?${new URLSearchParams({ tsunamiEventId: String(q.runupsFor), page: String(page) })}`, parseNceiRunupPage, 'NOAA NCEI run-ups');
       return { kind: q.kind, runups: result.items, query: { runupsFor: q.runupsFor }, totalPages: result.totalPages, totalItems: result.totalItems, truncated: result.truncated, source: result.pages[0] ?? null, pages: result.pages, attribution: NCEI_ATTRIBUTION };
     }
     const result = await pagedNcei(f, signal, (page) => `${NCEI}${NCEI_PATH}/events?${new URLSearchParams({ ...bboxParams(q), page: String(page) })}`, parseNceiEventPage, 'NOAA NCEI tsunami events');
+    const expires = (now ?? Date.now)() + KNOWN_EVENT_TTL_MS;
+    const ids = [...new Set(result.items.map((event) => (event as { id?: unknown }).id).filter((id): id is number => Number.isSafeInteger(id)))];
+    await Promise.all(ids.map((id) => store.set(knownEventKey(id), { text: '1', status: 200, headers: [], expires }).catch(() => undefined)));
     return { kind: q.kind, events: result.items, benchmarks: rankBenchmarks(result.items), query: { minLat: q.minLat, maxLat: q.maxLat, minLon: q.minLon, maxLon: q.maxLon }, totalPages: result.totalPages, totalItems: result.totalItems, truncated: result.truncated, source: result.pages[0] ?? null, pages: result.pages, attribution: NCEI_ATTRIBUTION };
   },
 }, store, fetcher, now);
