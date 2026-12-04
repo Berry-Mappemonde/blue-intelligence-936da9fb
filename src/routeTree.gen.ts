@@ -16,8 +16,8 @@ import { Route as DataLicencesRouteImport } from './routes/data-licences'
 import { Route as MethodsRouteImport } from './routes/methods'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiAiBriefRouteImport } from './routes/api/ai-brief'
-import { Route as ApiCrwRouteImport } from './routes/api/crw'
 import { Route as ApiCoopsRouteImport } from './routes/api/coops'
+import { Route as ApiCrwRouteImport } from './routes/api/crw'
 import { Route as ApiDartBuoysRouteImport } from './routes/api/dart-buoys'
 import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthscope-stations'
 import { Route as ApiFieldkitRouteImport } from './routes/api/fieldkit'
@@ -69,14 +69,14 @@ const ApiAiBriefRoute = ApiAiBriefRouteImport.update({
   path: '/api/ai-brief',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiCrwRoute = ApiCrwRouteImport.update({
-  id: '/api/crw',
-  path: '/api/crw',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiCoopsRoute = ApiCoopsRouteImport.update({
   id: '/api/coops',
   path: '/api/coops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCrwRoute = ApiCrwRouteImport.update({
+  id: '/api/crw',
+  path: '/api/crw',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDartBuoysRoute = ApiDartBuoysRouteImport.update({
@@ -163,8 +163,8 @@ export interface FileRoutesByFullPath {
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
-  '/api/crw': typeof ApiCrwRoute
   '/api/coops': typeof ApiCoopsRoute
+  '/api/crw': typeof ApiCrwRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
@@ -189,8 +189,8 @@ export interface FileRoutesByTo {
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
-  '/api/crw': typeof ApiCrwRoute
   '/api/coops': typeof ApiCoopsRoute
+  '/api/crw': typeof ApiCrwRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
@@ -216,8 +216,8 @@ export interface FileRoutesById {
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
-  '/api/crw': typeof ApiCrwRoute
   '/api/coops': typeof ApiCoopsRoute
+  '/api/crw': typeof ApiCrwRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
@@ -244,8 +244,8 @@ export interface FileRouteTypes {
     | '/methods'
     | '/api/$'
     | '/api/ai-brief'
-    | '/api/crw'
     | '/api/coops'
+    | '/api/crw'
     | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
@@ -270,8 +270,8 @@ export interface FileRouteTypes {
     | '/methods'
     | '/api/$'
     | '/api/ai-brief'
-    | '/api/crw'
     | '/api/coops'
+    | '/api/crw'
     | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
@@ -296,8 +296,8 @@ export interface FileRouteTypes {
     | '/methods'
     | '/api/$'
     | '/api/ai-brief'
-    | '/api/crw'
     | '/api/coops'
+    | '/api/crw'
     | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
@@ -323,8 +323,8 @@ export interface RootRouteChildren {
   MethodsRoute: typeof MethodsRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ApiAiBriefRoute: typeof ApiAiBriefRoute
-  ApiCrwRoute: typeof ApiCrwRoute
   ApiCoopsRoute: typeof ApiCoopsRoute
+  ApiCrwRoute: typeof ApiCrwRoute
   ApiDartBuoysRoute: typeof ApiDartBuoysRoute
   ApiEarthscopeStationsRoute: typeof ApiEarthscopeStationsRoute
   ApiFieldkitRoute: typeof ApiFieldkitRoute
@@ -393,18 +393,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiBriefRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/crw': {
-      id: '/api/crw'
-      path: '/api/crw'
-      fullPath: '/api/crw'
-      preLoaderRoute: typeof ApiCrwRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/coops': {
       id: '/api/coops'
       path: '/api/coops'
       fullPath: '/api/coops'
       preLoaderRoute: typeof ApiCoopsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/crw': {
+      id: '/api/crw'
+      path: '/api/crw'
+      fullPath: '/api/crw'
+      preLoaderRoute: typeof ApiCrwRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/dart-buoys': {
@@ -523,8 +523,8 @@ const rootRouteChildren: RootRouteChildren = {
   MethodsRoute: MethodsRoute,
   ApiSplatRoute: ApiSplatRoute,
   ApiAiBriefRoute: ApiAiBriefRoute,
-  ApiCrwRoute: ApiCrwRoute,
   ApiCoopsRoute: ApiCoopsRoute,
+  ApiCrwRoute: ApiCrwRoute,
   ApiDartBuoysRoute: ApiDartBuoysRoute,
   ApiEarthscopeStationsRoute: ApiEarthscopeStationsRoute,
   ApiFieldkitRoute: ApiFieldkitRoute,
