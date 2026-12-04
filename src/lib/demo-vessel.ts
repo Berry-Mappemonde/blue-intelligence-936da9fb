@@ -3,8 +3,8 @@
 export const DEMO_VESSEL_PRESET_ID = "leopard-46-demo";
 
 export const DEMO_VESSEL_LABEL = {
-  en: "User input (demo preset: Leopard 46)",
-  fr: "Entrée utilisateur (exemple démo : Leopard 46)",
+  en: "demo user input (demo preset: Leopard 46)",
+  fr: "entrée utilisateur de démonstration (exemple démo : Leopard 46)",
 } as const;
 
 export interface DemoVesselPreset {

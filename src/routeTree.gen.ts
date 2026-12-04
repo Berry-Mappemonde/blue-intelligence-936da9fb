@@ -21,6 +21,7 @@ import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthsco
 import { Route as ApiFieldkitRouteImport } from './routes/api/fieldkit'
 import { Route as ApiGnssRelayRouteImport } from './routes/api/gnss-relay'
 import { Route as ApiHydroshareRouteImport } from './routes/api/hydroshare'
+import { Route as ApiHypoxiaRouteImport } from './routes/api/hypoxia'
 import { Route as ApiNceiTsunamisRouteImport } from './routes/api/ncei-tsunamis'
 import { Route as ApiNeamthm18RouteImport } from './routes/api/neamthm18'
 import { Route as ApiScixRouteImport } from './routes/api/scix'
@@ -91,6 +92,11 @@ const ApiHydroshareRoute = ApiHydroshareRouteImport.update({
   path: '/api/hydroshare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHypoxiaRoute = ApiHypoxiaRouteImport.update({
+  id: '/api/hypoxia',
+  path: '/api/hypoxia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNceiTsunamisRoute = ApiNceiTsunamisRouteImport.update({
   id: '/api/ncei-tsunamis',
   path: '/api/ncei-tsunamis',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
+  '/api/hypoxia': typeof ApiHypoxiaRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/scix': typeof ApiScixRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
+  '/api/hypoxia': typeof ApiHypoxiaRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/scix': typeof ApiScixRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
+  '/api/hypoxia': typeof ApiHypoxiaRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/scix': typeof ApiScixRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
+    | '/api/hypoxia'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/scix'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
+    | '/api/hypoxia'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/scix'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
+    | '/api/hypoxia'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/scix'
@@ -292,6 +304,7 @@ export interface RootRouteChildren {
   ApiFieldkitRoute: typeof ApiFieldkitRoute
   ApiGnssRelayRoute: typeof ApiGnssRelayRoute
   ApiHydroshareRoute: typeof ApiHydroshareRoute
+  ApiHypoxiaRoute: typeof ApiHypoxiaRoute
   ApiNceiTsunamisRoute: typeof ApiNceiTsunamisRoute
   ApiNeamthm18Route: typeof ApiNeamthm18Route
   ApiScixRoute: typeof ApiScixRoute
@@ -389,6 +402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHydroshareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/hypoxia': {
+      id: '/api/hypoxia'
+      path: '/api/hypoxia'
+      fullPath: '/api/hypoxia'
+      preLoaderRoute: typeof ApiHypoxiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ncei-tsunamis': {
       id: '/api/ncei-tsunamis'
       path: '/api/ncei-tsunamis'
@@ -468,6 +488,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFieldkitRoute: ApiFieldkitRoute,
   ApiGnssRelayRoute: ApiGnssRelayRoute,
   ApiHydroshareRoute: ApiHydroshareRoute,
+  ApiHypoxiaRoute: ApiHypoxiaRoute,
   ApiNceiTsunamisRoute: ApiNceiTsunamisRoute,
   ApiNeamthm18Route: ApiNeamthm18Route,
   ApiScixRoute: ApiScixRoute,

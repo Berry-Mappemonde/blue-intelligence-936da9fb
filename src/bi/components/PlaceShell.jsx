@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Globe2, MapPin, RefreshCw, X, Anchor, Shield, Waves, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
@@ -12,6 +12,9 @@ import HydroShare from "./HydroShare";
 import SciX from "./SciX";
 import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
+import NotForNavigationBanner from "./NotForNavigationBanner";
+
+const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
@@ -64,6 +67,7 @@ function useContextRow(endpoint, place, month, revision) {
 function OpsViewShell({ viewId, lang }) {
   const def = OPS_VIEWS.find((v) => v.id === viewId) ?? OPS_VIEWS[0];
   return <div className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2" data-testid={`ops-view-${viewId}`}>
+    {(viewId === "captain" || viewId === "expedition") && <NotForNavigationBanner lang={lang} />}
     <h3 className="text-sm font-medium">{lang === "fr" ? def.shellTitleFr : def.shellTitleEn}</h3>
     <p className="text-xs text-m-fg2 leading-5">{lang === "fr" ? def.shellBodyFr : def.shellBodyEn}</p>
   </div>;
@@ -158,6 +162,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         </AccordionSection>
         <AccordionSection id="science-water" title={s.water} lang={lang} defaultOpen sourceBadge="USGS" testId="accordion-water">
           <UsgsWater place={place} lang={lang} inAccordion />
+        </AccordionSection>
+        <AccordionSection
+          id="science-hypoxia"
+          title={scienceModules.find((m) => m.id === "hypoxia")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("hypoxia")}
+          sourceBadge="USGS / NDBC"
+          testId="accordion-hypoxia"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <CoastalHypoxia place={place} lang={lang} />
+          </Suspense>
         </AccordionSection>
         <AccordionSection id="science-seismic" title={s.seismic} lang={lang} defaultOpen sourceBadge="EarthScope / USGS" testId="accordion-seismic">
           <SeismicGeodesy place={place} lang={lang} title={s.seismic} inAccordion />
