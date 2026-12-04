@@ -134,3 +134,27 @@ export function normalizeRelayRequest(request: Request) {
   return { path, params, requested, sampled, depth, climatology: path.startsWith("/api/climatology/"),
     key: `${RELAY_VERSION}:${path}?${params.toString()}` };
 }
+
+/**
+ * Fixed NHC origin for the storm-surge relay.
+ * Added beside the f2e6531 request guards above; those guards are unchanged.
+ * Callers may not supply an upstream URL. Only these two product paths are valid.
+ */
+export const NHC_UPSTREAM_ORIGIN = "https://www.nhc.noaa.gov";
+export const NHC_UPSTREAM_PATHS = ["/CurrentStorms.json", "/index-at.xml"] as const;
+
+export function assertNhcUpstream(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "NHC URL is not allowlisted");
+  }
+  if (parsed.origin !== NHC_UPSTREAM_ORIGIN) throw new RelayError("PATH_NOT_ALLOWED", 403, "NHC origin is not allowlisted");
+  if (!(NHC_UPSTREAM_PATHS as readonly string[]).includes(parsed.pathname)) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "NHC path is not allowlisted");
+  }
+  if (parsed.search !== "" || parsed.username !== "" || parsed.password !== "" || parsed.hash !== "") {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "NHC URL must be a fixed product");
+  }
+}
