@@ -26,9 +26,9 @@ import useTsunamiHazardLayer from "./map/useTsunamiHazardLayer";
 import useClimatologyLayer from "./map/useClimatologyLayer";
 import { DEFAULT_SAFETY_M } from "./map/safetyIsobathSpec";
 import { PRESETS } from "@/lib/places";
-import { DEFAULT_CLIMO_FILTERS } from "../lib/climoDefaults";
 
 import { applyPenRadii, makePointGroup, POPUP_OPTS } from "./map/points";
+import { DEFAULT_CLIMO_FILTERS } from "../lib/climoDefaults";
 
 /**
  * MapView — persistent Leaflet map, canvas dots, no clustering.
