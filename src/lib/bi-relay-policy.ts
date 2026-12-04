@@ -134,3 +134,164 @@ export function normalizeRelayRequest(request: Request) {
   return { path, params, requested, sampled, depth, climatology: path.startsWith("/api/climatology/"),
     key: `${RELAY_VERSION}:${path}?${params.toString()}` };
 }
+
+// --- Saharan dust / SAL (M10). Additive allowlists only. Do not relax the guards above. ---
+
+/** Per-request ceiling for the AERONET and Open-Meteo air-quality relays. */
+export const SAL_DUST_TIMEOUT_MS = 8_000;
+
+export const AERONET_ORIGIN = "https://aeronet.gsfc.nasa.gov";
+export const AERONET_DAILY_PATH = "/cgi-bin/print_web_data_v3";
+export const CAMS_AQ_ORIGIN = "https://air-quality-api.open-meteo.com";
+export const CAMS_AQ_PATH = "/v1/air-quality";
+
+/** Primary Caribbean sites plus the nearby names the place card may list. */
+export const AERONET_SITES = ["Cape_San_Juan", "La_Parguera", "Ragged_Point", "Barbados"] as const;
+export type AeronetSiteId = (typeof AERONET_SITES)[number];
+export const AERONET_LEVELS = ["1.5", "2.0"] as const;
+export type AeronetLevelId = (typeof AERONET_LEVELS)[number];
+
+/** Fixed seasons. The client cannot supply a free date range or a URL. */
+export const AERONET_SEASONS = {
+  "2026-nd": { year: 2026, month: 11, day: 1, year2: 2026, month2: 12, day2: 31 },
+  "2020-06": { year: 2020, month: 6, day: 1, year2: 2020, month2: 6, day2: 30 },
+} as const;
+export type AeronetSeasonId = keyof typeof AERONET_SEASONS;
+
+export const CAMS_HOURLY_VARIABLES = "dust,pm2_5,pm10,aerosol_optical_depth";
+export const CAMS_PAST_HOURS = "36";
+export const CAMS_FORECAST_HOURS = "6";
+
+const AERONET_QUERY_KEYS = ["site", "year", "month", "day", "year2", "month2", "day2", "AOD15", "AOD20", "AVG", "if_no_html"] as const;
+const CAMS_QUERY_KEYS = ["latitude", "longitude", "hourly", "timezone", "past_hours", "forecast_hours", "domains", "cell_selection"] as const;
+
+function assertHttpsAllowlist(raw: string, origin: string, pathname: string, label: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} URL is not absolute`);
+  }
+  if (url.protocol !== "https:" || url.origin !== origin) throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} origin is not allowlisted`);
+  if (url.pathname !== pathname) throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} path is not allowlisted`);
+  if (url.username || url.password || url.hash) throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} URL must not carry credentials or a fragment`);
+  return url;
+}
+
+function assertExactKeys(url: URL, allowed: readonly string[], label: string) {
+  for (const key of url.searchParams.keys()) {
+    if (!allowed.includes(key) || url.searchParams.getAll(key).length !== 1) {
+      throw new RelayError("PATH_NOT_ALLOWED", 403, `${label} parameter is not allowlisted: ${key}`);
+    }
+  }
+}
+
+export function isAeronetSite(value: string): value is AeronetSiteId {
+  return (AERONET_SITES as readonly string[]).includes(value);
+}
+
+export function isAeronetLevel(value: string): value is AeronetLevelId {
+  return (AERONET_LEVELS as readonly string[]).includes(value);
+}
+
+export function isAeronetSeason(value: string): value is AeronetSeasonId {
+  return Object.prototype.hasOwnProperty.call(AERONET_SEASONS, value);
+}
+
+/** Daily-mean (AVG=20) direct-sun URL. Host, path, site, level and season are fixed. */
+export function buildAeronetDailyUrl(site: AeronetSiteId, level: AeronetLevelId, season: AeronetSeasonId): string {
+  if (!isAeronetSite(site) || !isAeronetLevel(level) || !isAeronetSeason(season)) {
+    throw new RelayError("INVALID_INPUT", 400, "AERONET site, level or season is not allowlisted");
+  }
+  const window = AERONET_SEASONS[season];
+  const params = new URLSearchParams({
+    site,
+    year: String(window.year),
+    month: String(window.month),
+    day: String(window.day),
+    year2: String(window.year2),
+    month2: String(window.month2),
+    day2: String(window.day2),
+    AVG: "20",
+    if_no_html: "1",
+  });
+  params.set(level === "1.5" ? "AOD15" : "AOD20", "1");
+  const url = `${AERONET_ORIGIN}${AERONET_DAILY_PATH}?${params.toString()}`;
+  assertAeronetUpstream(url);
+  return url;
+}
+
+/** Reject any AERONET URL that is not one of the fixed daily-mean downloads. */
+export function assertAeronetUpstream(raw: string): URL {
+  const url = assertHttpsAllowlist(raw, AERONET_ORIGIN, AERONET_DAILY_PATH, "AERONET");
+  assertExactKeys(url, AERONET_QUERY_KEYS, "AERONET");
+  const site = url.searchParams.get("site");
+  if (!site || !isAeronetSite(site)) throw new RelayError("PATH_NOT_ALLOWED", 403, "AERONET site is not allowlisted");
+  if (url.searchParams.get("AVG") !== "20") throw new RelayError("PATH_NOT_ALLOWED", 403, "AERONET daily means only (AVG=20)");
+  if (url.searchParams.get("if_no_html") !== "1") throw new RelayError("PATH_NOT_ALLOWED", 403, "AERONET if_no_html must be 1");
+  const level15 = url.searchParams.get("AOD15") === "1" && url.searchParams.get("AOD20") == null;
+  const level20 = url.searchParams.get("AOD20") === "1" && url.searchParams.get("AOD15") == null;
+  if (!level15 && !level20) throw new RelayError("PATH_NOT_ALLOWED", 403, "Choose exactly one AERONET AOD level");
+  const seasonOk = (Object.keys(AERONET_SEASONS) as AeronetSeasonId[]).some((id) => {
+    const season = AERONET_SEASONS[id];
+    return url.searchParams.get("year") === String(season.year)
+      && url.searchParams.get("month") === String(season.month)
+      && url.searchParams.get("day") === String(season.day)
+      && url.searchParams.get("year2") === String(season.year2)
+      && url.searchParams.get("month2") === String(season.month2)
+      && url.searchParams.get("day2") === String(season.day2);
+  });
+  if (!seasonOk) throw new RelayError("PATH_NOT_ALLOWED", 403, "AERONET season is not allowlisted");
+  return url;
+}
+
+export function canonicalDegree(value: number): string {
+  if (!Number.isFinite(value) || Math.abs(value) > 180) throw new RelayError("INVALID_INPUT", 400, "Invalid coordinate");
+  const text = value.toFixed(4);
+  return text === "-0.0000" ? "0.0000" : text;
+}
+
+/**
+ * CAMS global hourly dust, PM2.5, PM10 and AOD at 550 nm.
+ * `domains=cams_global` is required: the European CAMS domain does not cover Puerto Rico.
+ * Coordinates are sent at 4 decimal degrees. That is request precision, not a 0.25° sample.
+ */
+export function buildCamsAirQualityUrl(lat: number, lon: number): string {
+  if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) {
+    throw new RelayError("INVALID_INPUT", 400, "Invalid coordinates");
+  }
+  const params = new URLSearchParams({
+    latitude: canonicalDegree(lat),
+    longitude: canonicalDegree(lon),
+    hourly: CAMS_HOURLY_VARIABLES,
+    timezone: "UTC",
+    past_hours: CAMS_PAST_HOURS,
+    forecast_hours: CAMS_FORECAST_HOURS,
+    domains: "cams_global",
+    cell_selection: "nearest",
+  });
+  const url = `${CAMS_AQ_ORIGIN}${CAMS_AQ_PATH}?${params.toString()}`;
+  assertCamsAirQualityUpstream(url);
+  return url;
+}
+
+/** Reject any air-quality URL that is not the fixed CAMS-global hourly request. */
+export function assertCamsAirQualityUpstream(raw: string): URL {
+  const url = assertHttpsAllowlist(raw, CAMS_AQ_ORIGIN, CAMS_AQ_PATH, "CAMS");
+  assertExactKeys(url, CAMS_QUERY_KEYS, "CAMS");
+  if (url.searchParams.get("hourly") !== CAMS_HOURLY_VARIABLES) throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS hourly variables are fixed");
+  if (url.searchParams.get("timezone") !== "UTC") throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS timezone must be UTC");
+  if (url.searchParams.get("past_hours") !== CAMS_PAST_HOURS) throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS past_hours is fixed");
+  if (url.searchParams.get("forecast_hours") !== CAMS_FORECAST_HOURS) throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS forecast_hours is fixed");
+  if (url.searchParams.get("domains") !== "cams_global") throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS domain must be cams_global");
+  if (url.searchParams.get("cell_selection") !== "nearest") throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS cell_selection must be nearest");
+  const lat = Number(url.searchParams.get("latitude"));
+  const lon = Number(url.searchParams.get("longitude"));
+  if (!Number.isFinite(lat) || Math.abs(lat) > 90 || url.searchParams.get("latitude") !== canonicalDegree(lat)) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS latitude is not canonical");
+  }
+  if (!Number.isFinite(lon) || Math.abs(lon) > 180 || url.searchParams.get("longitude") !== canonicalDegree(lon)) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CAMS longitude is not canonical");
+  }
+  return url;
+}

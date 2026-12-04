@@ -15,7 +15,9 @@ import { Route as AiDisclosureRouteImport } from './routes/ai-disclosure'
 import { Route as DataLicencesRouteImport } from './routes/data-licences'
 import { Route as MethodsRouteImport } from './routes/methods'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as ApiAeronetRouteImport } from './routes/api/aeronet'
 import { Route as ApiAiBriefRouteImport } from './routes/api/ai-brief'
+import { Route as ApiCamsAqRouteImport } from './routes/api/cams-aq'
 import { Route as ApiDartBuoysRouteImport } from './routes/api/dart-buoys'
 import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthscope-stations'
 import { Route as ApiFieldkitRouteImport } from './routes/api/fieldkit'
@@ -61,9 +63,19 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAeronetRoute = ApiAeronetRouteImport.update({
+  id: '/api/aeronet',
+  path: '/api/aeronet',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAiBriefRoute = ApiAiBriefRouteImport.update({
   id: '/api/ai-brief',
   path: '/api/ai-brief',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCamsAqRoute = ApiCamsAqRouteImport.update({
+  id: '/api/cams-aq',
+  path: '/api/cams-aq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDartBuoysRoute = ApiDartBuoysRouteImport.update({
@@ -144,7 +156,9 @@ export interface FileRoutesByFullPath {
   '/data-licences': typeof DataLicencesRoute
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/cams-aq': typeof ApiCamsAqRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
@@ -167,7 +181,9 @@ export interface FileRoutesByTo {
   '/data-licences': typeof DataLicencesRoute
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/cams-aq': typeof ApiCamsAqRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
@@ -191,7 +207,9 @@ export interface FileRoutesById {
   '/data-licences': typeof DataLicencesRoute
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/cams-aq': typeof ApiCamsAqRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
   '/api/earthscope-stations': typeof ApiEarthscopeStationsRoute
   '/api/fieldkit': typeof ApiFieldkitRoute
@@ -216,7 +234,9 @@ export interface FileRouteTypes {
     | '/data-licences'
     | '/methods'
     | '/api/$'
+    | '/api/aeronet'
     | '/api/ai-brief'
+    | '/api/cams-aq'
     | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
@@ -239,7 +259,9 @@ export interface FileRouteTypes {
     | '/data-licences'
     | '/methods'
     | '/api/$'
+    | '/api/aeronet'
     | '/api/ai-brief'
+    | '/api/cams-aq'
     | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
@@ -262,7 +284,9 @@ export interface FileRouteTypes {
     | '/data-licences'
     | '/methods'
     | '/api/$'
+    | '/api/aeronet'
     | '/api/ai-brief'
+    | '/api/cams-aq'
     | '/api/dart-buoys'
     | '/api/earthscope-stations'
     | '/api/fieldkit'
@@ -286,7 +310,9 @@ export interface RootRouteChildren {
   DataLicencesRoute: typeof DataLicencesRoute
   MethodsRoute: typeof MethodsRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  ApiAeronetRoute: typeof ApiAeronetRoute
   ApiAiBriefRoute: typeof ApiAiBriefRoute
+  ApiCamsAqRoute: typeof ApiCamsAqRoute
   ApiDartBuoysRoute: typeof ApiDartBuoysRoute
   ApiEarthscopeStationsRoute: typeof ApiEarthscopeStationsRoute
   ApiFieldkitRoute: typeof ApiFieldkitRoute
@@ -347,11 +373,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/aeronet': {
+      id: '/api/aeronet'
+      path: '/api/aeronet'
+      fullPath: '/api/aeronet'
+      preLoaderRoute: typeof ApiAeronetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ai-brief': {
       id: '/api/ai-brief'
       path: '/api/ai-brief'
       fullPath: '/api/ai-brief'
       preLoaderRoute: typeof ApiAiBriefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cams-aq': {
+      id: '/api/cams-aq'
+      path: '/api/cams-aq'
+      fullPath: '/api/cams-aq'
+      preLoaderRoute: typeof ApiCamsAqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/dart-buoys': {
@@ -462,7 +502,9 @@ const rootRouteChildren: RootRouteChildren = {
   DataLicencesRoute: DataLicencesRoute,
   MethodsRoute: MethodsRoute,
   ApiSplatRoute: ApiSplatRoute,
+  ApiAeronetRoute: ApiAeronetRoute,
   ApiAiBriefRoute: ApiAiBriefRoute,
+  ApiCamsAqRoute: ApiCamsAqRoute,
   ApiDartBuoysRoute: ApiDartBuoysRoute,
   ApiEarthscopeStationsRoute: ApiEarthscopeStationsRoute,
   ApiFieldkitRoute: ApiFieldkitRoute,

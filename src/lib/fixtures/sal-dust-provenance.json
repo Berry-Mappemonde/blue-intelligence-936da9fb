@@ -1,0 +1,54 @@
+{
+  "retrievedAt": "2026-12-04T02:47:15Z",
+  "note": "Bodies were copied unmodified from the sourceUrl GET responses. retrievedAt is the UTC time the files were saved in this session; the HTTP responses were fetched earlier in the same UTC hour. No value in these files was edited.",
+  "files": {
+    "capeL15": {
+      "file": "aeronet-cape-san-juan-2026-nd-l15.txt",
+      "sourceUrl": "https://aeronet.gsfc.nasa.gov/cgi-bin/print_web_data_v3?site=Cape_San_Juan&year=2026&month=11&day=1&year2=2026&month2=12&day2=31&AOD15=1&AVG=20&if_no_html=1",
+      "windowStart": "2026-11-01",
+      "windowEnd": "2026-12-31"
+    },
+    "capeL20": {
+      "file": "aeronet-cape-san-juan-2026-nd-l20.txt",
+      "sourceUrl": "https://aeronet.gsfc.nasa.gov/cgi-bin/print_web_data_v3?site=Cape_San_Juan&year=2026&month=11&day=1&year2=2026&month2=12&day2=31&AOD20=1&AVG=20&if_no_html=1",
+      "windowStart": "2026-11-01",
+      "windowEnd": "2026-12-31"
+    },
+    "pargueraL15": {
+      "file": "aeronet-la-parguera-2026-nd-l15.txt",
+      "sourceUrl": "https://aeronet.gsfc.nasa.gov/cgi-bin/print_web_data_v3?site=La_Parguera&year=2026&month=11&day=1&year2=2026&month2=12&day2=31&AOD15=1&AVG=20&if_no_html=1",
+      "windowStart": "2026-11-01",
+      "windowEnd": "2026-12-31"
+    },
+    "pargueraL20": {
+      "file": "aeronet-la-parguera-2026-nd-l20.txt",
+      "sourceUrl": "https://aeronet.gsfc.nasa.gov/cgi-bin/print_web_data_v3?site=La_Parguera&year=2026&month=11&day=1&year2=2026&month2=12&day2=31&AOD20=1&AVG=20&if_no_html=1",
+      "windowStart": "2026-11-01",
+      "windowEnd": "2026-12-31"
+    },
+    "ragged2026": {
+      "file": "aeronet-ragged-point-2026-1101-1204-l15.txt",
+      "sourceUrl": "https://aeronet.gsfc.nasa.gov/cgi-bin/print_web_data_v3?site=Ragged_Point&year=2026&month=11&day=1&year2=2026&month2=12&day2=4&AOD15=1&AVG=20&if_no_html=1",
+      "windowStart": "2026-11-01",
+      "windowEnd": "2026-12-04"
+    },
+    "barbados2026": {
+      "file": "aeronet-barbados-2026-1101-1204-l15.txt",
+      "sourceUrl": "https://aeronet.gsfc.nasa.gov/cgi-bin/print_web_data_v3?site=Barbados&year=2026&month=11&day=1&year2=2026&month2=12&day2=4&AOD15=1&AVG=20&if_no_html=1",
+      "windowStart": "2026-11-01",
+      "windowEnd": "2026-12-04"
+    },
+    "ragged2020": {
+      "file": "aeronet-ragged-point-2020-06-l20.txt",
+      "sourceUrl": "https://aeronet.gsfc.nasa.gov/cgi-bin/print_web_data_v3?site=Ragged_Point&year=2020&month=6&day=1&year2=2020&month2=6&day2=30&AOD20=1&AVG=20&if_no_html=1",
+      "windowStart": "2020-06-01",
+      "windowEnd": "2020-06-30"
+    },
+    "camsSanJuan": {
+      "file": "cams-aq-sanjuan-2026-12-04.json",
+      "sourceUrl": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=18.4655&longitude=-66.1057&hourly=dust,pm2_5,pm10,aerosol_optical_depth&timezone=UTC&past_hours=36&forecast_hours=6&domains=cams_global&cell_selection=nearest",
+      "requestedLat": 18.4655,
+      "requestedLon": -66.1057
+    }
+  }
+}

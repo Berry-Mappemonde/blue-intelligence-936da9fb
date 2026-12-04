@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Globe2, MapPin, RefreshCw, X, Anchor, Shield, Waves, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
@@ -14,7 +14,10 @@ import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
 import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
+import { salDustCopy } from "../i18n/landfall/sal-dust";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
+
+const SalDust = lazy(() => import("./SalDust"));
 
 export const PLACE_STRINGS = {
   en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", exports: "Exports & brief" },
@@ -63,7 +66,9 @@ function useContextRow(endpoint, place, month, revision) {
 }
 function OpsViewShell({ viewId, lang }) {
   const def = OPS_VIEWS.find((v) => v.id === viewId) ?? OPS_VIEWS[0];
+  const navigationBanner = viewId === "captain" || viewId === "expedition";
   return <div className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2" data-testid={`ops-view-${viewId}`}>
+    {navigationBanner && <p role="note" data-testid={`not-for-navigation-${viewId}`} className="text-xs font-medium text-amberx">{salDustCopy(lang).notForNavigation}</p>}
     <h3 className="text-sm font-medium">{lang === "fr" ? def.shellTitleFr : def.shellTitleEn}</h3>
     <p className="text-xs text-m-fg2 leading-5">{lang === "fr" ? def.shellBodyFr : def.shellBodyEn}</p>
   </div>;
@@ -164,6 +169,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         </AccordionSection>
         <AccordionSection id="science-tsunami" title={s.tsunami} lang={lang} defaultOpen sourceBadge="Slab2 / NCEI" testId="accordion-tsunami">
           <TsunamiScreening place={place} lang={lang} title={s.tsunami} inAccordion />
+        </AccordionSection>
+        <AccordionSection
+          id="science-sal-dust"
+          title={scienceModules.find((m) => m.id === "sal-dust")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("sal-dust")}
+          sourceBadge="AERONET / CAMS"
+          testId="accordion-sal-dust"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <SalDust place={place} lang={lang} />
+          </Suspense>
         </AccordionSection>
         <AccordionSection id="science-floods" title={s.floods} lang={lang} defaultOpen sourceBadge="FloodNet" testId="accordion-floods">
           <FloodNet place={place} preset={preset} lang={lang} title={s.floods} inAccordion />

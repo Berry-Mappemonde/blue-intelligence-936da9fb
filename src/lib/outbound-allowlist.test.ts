@@ -5,6 +5,13 @@ import { createGnssRelay } from "./geo-relays.server";
 import { createMemoryRelayStore } from "./relay-store";
 import { createRequestBudget } from "./relay-budget";
 import { createUsgsProxy } from "./usgs-proxy.server";
+import {
+  SAL_DUST_TIMEOUT_MS,
+  assertAeronetUpstream,
+  assertCamsAirQualityUpstream,
+  buildAeronetDailyUrl,
+  buildCamsAirQualityUrl,
+} from "./bi-relay-policy";
 
 const app = "https://app.test";
 const read = (name: string) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
@@ -225,5 +232,45 @@ describe("outbound station allowlists", () => {
       (await relay(new Request(second, { headers: { "x-forwarded-for": "203.0.113.11" } }))).status,
     ).toBe(200);
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Saharan dust / SAL outbound allowlist", () => {
+  it("accepts only the fixed AERONET daily-mean URLs", () => {
+    for (const site of ["Cape_San_Juan", "La_Parguera", "Ragged_Point", "Barbados"] as const) {
+      for (const level of ["1.5", "2.0"] as const) {
+        const url = buildAeronetDailyUrl(site, level, "2026-nd");
+        expect(assertAeronetUpstream(url).origin).toBe("https://aeronet.gsfc.nasa.gov");
+        expect(url).toContain("AVG=20");
+        expect(url).toContain(level === "1.5" ? "AOD15=1" : "AOD20=1");
+        expect(url).not.toContain(level === "1.5" ? "AOD20=" : "AOD15=");
+      }
+    }
+    expect(buildAeronetDailyUrl("Ragged_Point", "2.0", "2020-06")).toContain("year=2020");
+  });
+
+  it("rejects a client-supplied AERONET host, path, site or URL before any fetch", () => {
+    expect(() => assertAeronetUpstream("https://evil.example/cgi-bin/print_web_data_v3?site=Cape_San_Juan&AVG=20&AOD15=1&if_no_html=1&year=2026&month=11&day=1&year2=2026&month2=12&day2=31")).toThrow(/origin/i);
+    expect(() => assertAeronetUpstream("https://aeronet.gsfc.nasa.gov/cgi-bin/other?site=Cape_San_Juan")).toThrow(/path/i);
+    expect(() => assertAeronetUpstream(`${buildAeronetDailyUrl("Cape_San_Juan", "1.5", "2026-nd")}&url=https://evil.example`)).toThrow(/parameter/i);
+    expect(() => buildAeronetDailyUrl("Evil_Site" as "Cape_San_Juan", "1.5", "2026-nd")).toThrow();
+    const allPoints = buildAeronetDailyUrl("Cape_San_Juan", "1.5", "2026-nd").replace("AVG=20", "AVG=10");
+    expect(() => assertAeronetUpstream(allPoints)).toThrow(/AVG=20/);
+    expect(SAL_DUST_TIMEOUT_MS).toBe(8_000);
+  });
+
+  it("accepts only the fixed CAMS global hourly URL and rejects Europe, keys and extra variables", () => {
+    const url = buildCamsAirQualityUrl(18.4655, -66.1057);
+    const parsed = assertCamsAirQualityUpstream(url);
+    expect(parsed.origin).toBe("https://air-quality-api.open-meteo.com");
+    expect(parsed.searchParams.get("domains")).toBe("cams_global");
+    expect(parsed.searchParams.get("hourly")).toBe("dust,pm2_5,pm10,aerosol_optical_depth");
+    expect(parsed.searchParams.get("latitude")).toBe("18.4655");
+    expect(parsed.searchParams.get("longitude")).toBe("-66.1057");
+    expect(parsed.searchParams.get("past_hours")).toBe("36");
+    expect(() => assertCamsAirQualityUpstream(url.replace("domains=cams_global", "domains=cams_europe"))).toThrow(/cams_global/);
+    expect(() => assertCamsAirQualityUpstream(`${url}&apikey=secret`)).toThrow(/parameter/i);
+    expect(() => assertCamsAirQualityUpstream(url.replace("hourly=dust%2Cpm2_5%2Cpm10%2Caerosol_optical_depth", "hourly=ozone"))).toThrow(/hourly/i);
+    expect(() => buildCamsAirQualityUrl(91, 0)).toThrow();
   });
 });
