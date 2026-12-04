@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { CRW_UPSTREAM_HOSTS, isCrwUpstreamHost, normalizeRelayRequest } from "./bi-relay-policy";
 import { COOPS_TIMEOUT_MS, isAllowlistedCoopsHost } from "./bi-relay-policy";
 import { createCoopsRelay } from "./coops-relay.server";
 import { createCoastWatchChlRelay } from "./coastwatch-chl-relay.server";
@@ -312,6 +313,22 @@ describe("outbound station allowlists", () => {
     expect(allowed.status).toBe(200);
     expect(urls(fetcher).every((url) => url.startsWith("https://coastwatch.noaa.gov/"))).toBe(true);
     expect(urls(fetcher).some((url) => url.includes("pfeg") || url.includes("pacioos"))).toBe(false);
+  });
+});
+
+describe("CRW upstream hosts", () => {
+  it("allowlists only coralreefwatch.noaa.gov and coastwatch.noaa.gov", () => {
+    expect([...CRW_UPSTREAM_HOSTS]).toEqual(["coralreefwatch.noaa.gov", "coastwatch.noaa.gov"]);
+    expect(isCrwUpstreamHost("coralreefwatch.noaa.gov")).toBe(true);
+    expect(isCrwUpstreamHost("coastwatch.noaa.gov")).toBe(true);
+    expect(isCrwUpstreamHost("CORALREEFWATCH.NOAA.GOV.")).toBe(true);
+    expect(isCrwUpstreamHost("coralreefwatch.noaa.gov.evil.com")).toBe(false);
+    expect(isCrwUpstreamHost("coastwatch.pfeg.noaa.gov")).toBe(false);
+    expect(isCrwUpstreamHost("example.com")).toBe(false);
+  });
+
+  it("keeps /api/crw off the published Blue Intelligence proxy", () => {
+    expect(() => normalizeRelayRequest(new Request(`${app}/api/crw`))).toThrow(/not published/);
   });
 });
 
