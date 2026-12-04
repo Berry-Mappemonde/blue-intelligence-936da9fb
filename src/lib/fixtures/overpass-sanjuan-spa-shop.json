@@ -1,0 +1,142 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.7 375dc00a",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-04T03:12:30Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 2834749400,
+  "lat": 18.4577016,
+  "lon": -66.0753811,
+  "tags": {
+    "addr:housenumber": "1054",
+    "addr:postcode": "00907",
+    "addr:street": "Avenida Ashford",
+    "leisure": "spa",
+    "name": "Zen Spa",
+    "name:en": "Zen Spa",
+    "name:es": "Zen Spa",
+    "shop": "cosmetics"
+  }
+},
+{
+  "type": "node",
+  "id": 3101312819,
+  "lat": 18.4491781,
+  "lon": -66.0720703,
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:housenumber": "1317",
+    "addr:postcode": "00907",
+    "addr:state": "PR",
+    "addr:street": "Avenida Juan Ponce de León",
+    "name": "Nutrición Pura Vida",
+    "shop": "herbalist"
+  }
+},
+{
+  "type": "node",
+  "id": 4729486289,
+  "lat": 18.4519231,
+  "lon": -66.0798320,
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:housenumber": "622",
+    "addr:postcode": "00907",
+    "addr:state": "PR",
+    "addr:street": "Calle Cerra",
+    "name": "Santos Hair Styling",
+    "name:es": "Santos Hair Styling",
+    "phone": "+1 787-643-3552",
+    "shop": "cosmetics"
+  }
+},
+{
+  "type": "node",
+  "id": 4781674223,
+  "lat": 18.4497474,
+  "lon": -66.0776938,
+  "tags": {
+    "addr:street": "Calle San Juan",
+    "name": "Zoe Salón",
+    "name:es": "Zoe Salón",
+    "phone": "+1 787-962-9311",
+    "shop": "cosmetics"
+  }
+},
+{
+  "type": "node",
+  "id": 4907922523,
+  "lat": 18.4583844,
+  "lon": -66.0765821,
+  "tags": {
+    "addr:housenumber": "1052",
+    "addr:postcode": "00907",
+    "addr:street": "Calle Barranquitas",
+    "name": "Artes Misticas",
+    "name:en": "Artes Misticas",
+    "name:es": "Artes Misticas",
+    "shop": "cosmetics"
+  }
+},
+{
+  "type": "node",
+  "id": 7849303369,
+  "lat": 18.4648091,
+  "lon": -66.1179419,
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:housenumber": "206",
+    "addr:postcode": "00901",
+    "addr:state": "PR",
+    "addr:street": "Calle del Cristo",
+    "description": "Bumble Bee Botanicals is Puerto Rico's first kratom dedicated retail store.We carry kratom powders, kratom capsules, liquid kratom extracts and powdered kratom extracts. Maeng Da Kratom, Bali Kratom, Borneo Kratom, Thai Kratom, Vietnam Kratom, Indo Kratom",
+    "name": "Bumble Bee Botanicals",
+    "opening_hours": "Mo-Su 10:00-19:00",
+    "phone": "+1 305-521-0966",
+    "shop": "herbalist",
+    "website": "https://bumblebeesd.com/kratom-puerto-rico"
+  }
+},
+{
+  "type": "node",
+  "id": 10594438445,
+  "lat": 18.4681593,
+  "lon": -66.1205899,
+  "tags": {
+    "addr:city": "San Juan",
+    "addr:postcode": "00901",
+    "addr:state": "PR",
+    "addr:street": "Calle de Norzagaray",
+    "currency:XBT": "yes",
+    "email": "info@apothecaviva.love",
+    "name": "Apotheca Viva at Mercado Agrícola Natural VSJ",
+    "opening_hours": "Sa 08:00-13:00",
+    "payment:cash": "yes",
+    "payment:lightning": "yes",
+    "payment:lightning_contactless": "yes",
+    "payment:onchain": "yes",
+    "shop": "herbalist",
+    "survey:date": "2023-12-23",
+    "website": "https://apothecaviva.love"
+  }
+},
+{
+  "type": "node",
+  "id": 12859823502,
+  "lat": 18.4490559,
+  "lon": -66.0759751,
+  "tags": {
+    "addr:housenumber": "1205",
+    "addr:street": "Avenida Fernández Juncos",
+    "name": "Menjunjes",
+    "shop": "herbalist"
+  }
+}
+
+  ]
+}

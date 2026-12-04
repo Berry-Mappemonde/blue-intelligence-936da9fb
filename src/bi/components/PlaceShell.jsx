@@ -41,6 +41,7 @@ const CaptainView = lazy(() => import("./ops/CaptainView"));
 const PortResilience = lazy(() => import("./landfall/PortResilience"));
 const MultiHazard = lazy(() => import("./landfall/MultiHazard"));
 const LandSafetyWatch = lazy(() => import("./ops/LandSafetyWatch"));
+const PortCallView = lazy(() => import("./ops/PortCallView.jsx"));
 
 export const PLACE_STRINGS = {
   en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", exports: "Exports & brief" },
@@ -353,7 +354,7 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         </AccordionSection>
       </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense key="expedition" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <Suspense key="captain" fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
         <CaptainView place={place} preset={preset} lang={lang} />
-      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
+      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
     <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>
   </aside>;
