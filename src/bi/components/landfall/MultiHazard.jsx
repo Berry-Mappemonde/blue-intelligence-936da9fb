@@ -57,6 +57,7 @@ export default function MultiHazard({ lang = "en", surface = "science" }) {
         <div>
           <p className="font-medium">{copy.notForNavigation}</p>
           <p className="text-m-fg2 mt-1">{copy.notForNavigationBody}</p>
+          {surface === "ops" && <p className="text-m-fg2 mt-1">{copy.officialWarning}</p>}
         </div>
       </div>
       {surface === "ops" ? (

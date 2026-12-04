@@ -45,14 +45,26 @@ function Measured({ sample, lang, s }) {
   </span>;
 }
 
-function SeriesList({ samples, lang, s, testId }) {
-  if (!samples.length) return <p className="text-xs text-m-fg2">{s.noSatellite}</p>;
+function PassTime({ time, now, lang, s }) {
+  const pass = Date.parse(time);
+  const elapsedDays = Math.floor((now - pass) / 86_400_000);
+  const age = Number.isFinite(elapsedDays) && elapsedDays >= 0
+    ? s.passAgeDays(num(lang, elapsedDays))
+    : s.unavailable;
+  return <>
+    {time ? <time dateTime={time} className="font-mono text-m-fg">{time}</time> : s.unavailable}
+    {" · "}{s.passAge} {age}
+  </>;
+}
+
+function SeriesList({ samples, now, lang, s, testId }) {
+  if (!samples.length) return <p className="text-xs text-m-fg2" data-state="unavailable">{s.noSatellite}</p>;
   const latest = samples[samples.length - 1];
   return <div className="space-y-1">
-    <p className="text-xs text-m-fg2" data-testid={`${testId}-latest`}>{s.latestPass}: <span className="font-mono text-m-fg">{latest.time}</span></p>
+    <p className="text-xs text-m-fg2" data-testid={`${testId}-latest`}>{s.latestPass}: <PassTime time={latest.time} now={now} lang={lang} s={s} /></p>
     <ul className="max-h-40 overflow-auto space-y-1">
       {samples.map((sample) => <li key={`${testId}-${sample.time}`} data-testid={testId} className="text-xs grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <span className="text-m-fg2">{s.passDate}<br /><span className="font-mono text-m-fg">{sample.time}</span></span>
+        <span className="text-m-fg2">{s.passDate}<br /><PassTime time={sample.time} now={now} lang={lang} s={s} /></span>
         <Measured sample={sample} lang={lang} s={s} />
       </li>)}
     </ul>
@@ -109,7 +121,8 @@ export default function RiverPlumes({ place, preset, lang }) {
 
   const error = coast.error || water.error;
   const hab = analysis?.hab?.state === "favourable" ? s.favourable : analysis?.hab?.state === "not_favourable" ? s.notFavourable : s.notAssessed;
-  const exportHeader = { placeName: place.name, lat: place.lat, lon: place.lon, generatedAt: new Date().toISOString() };
+  const now = Date.now();
+  const exportHeader = { placeName: place.name, lat: place.lat, lon: place.lon, generatedAt: new Date(now).toISOString() };
 
   return <section className="pt-2 space-y-3 text-xs" data-testid="place-section-plumes" aria-live="polite">
     <NotForNavigationBanner lang={lang} testId="plume-not-for-navigation" />
@@ -125,18 +138,18 @@ export default function RiverPlumes({ place, preset, lang }) {
       <p className="text-m-fg3">{s.dataset}: <span className="font-mono">{coast.data.chlorophyll.dataset}</span></p>
       <p className="text-m-fg2">{s.gridCell}: <span className="font-mono">{coast.data.chlorophyll.sampled?.latitude}, {coast.data.chlorophyll.sampled?.longitude}</span></p>
       {coast.data.chlorophyll.partial && <p className="text-amberx">{s.partialWindow}</p>}
-      <SeriesList samples={chlorophyll} lang={lang} s={s} testId="chl-sample" />
+      <SeriesList samples={chlorophyll} now={now} lang={lang} s={s} testId="chl-sample" />
       {coast.data.chlorophyll.page && <a href={coast.data.chlorophyll.page} target="_blank" rel="noreferrer" className="text-m-accent-fg inline-flex items-center">{s.source}<ExternalLink className="size-3 ml-0.5" /></a>}
     </div>}
 
     <div className="space-y-1 border-t border-m-line-soft pt-2" data-testid="plume-kd490">
       <h4 className="font-medium">{s.kd490}</h4>
-      {coast.data?.kd490Coverage === "outside" && <p className="text-m-fg2">{s.outsideSector}</p>}
+      {coast.data?.kd490Coverage === "outside" && <p className="text-m-fg2" data-state="unavailable">{s.outsideSector}</p>}
       {coast.data?.kd490 && <>
         <p className="text-m-fg3">{s.dataset}: <span className="font-mono">{coast.data.kd490.dataset}</span></p>
         <p className="text-m-fg2">{s.gridCell}: <span className="font-mono">{coast.data.kd490.sampled?.latitude}, {coast.data.kd490.sampled?.longitude}</span></p>
         {coast.data.kd490.partial && <p className="text-amberx">{s.partialWindow}</p>}
-        <SeriesList samples={kd490} lang={lang} s={s} testId="kd-sample" />
+        <SeriesList samples={kd490} now={now} lang={lang} s={s} testId="kd-sample" />
       </>}
     </div>
 
@@ -186,8 +199,8 @@ export default function RiverPlumes({ place, preset, lang }) {
         <p className="text-m-fg3">{s.derived} · {s.floodPeaks}</p>
         {analysis.floods.length === 0 ? <p>{analysis.dischargeP90.p90 == null ? reasonText(s, analysis.dischargeP90.reason) : s.noFlood}</p> : <ul>{analysis.floods.map((event) => <li key={event.peakTime} className="font-mono">{event.peakTime} · {num(lang, event.peakValue)} · n={event.n}</li>)}</ul>}
       </div>
-      <AnomalyBlock title={s.chlorophyll} window={analysis.chlorophyll} s={s} lang={lang} testId="plume-chl-anomaly" />
-      <AnomalyBlock title={s.kd490} window={analysis.kd490} s={s} lang={lang} testId="plume-kd-anomaly" />
+      <AnomalyBlock title={s.chlorophyll} window={analysis.chlorophyll} now={now} s={s} lang={lang} testId="plume-chl-anomaly" />
+      <AnomalyBlock title={s.kd490} window={analysis.kd490} now={now} s={s} lang={lang} testId="plume-kd-anomaly" />
       <div>
         <p className="text-m-fg3">{s.derived} · {s.chlorophyll}</p>
         <CorrelationTable rows={analysis.correlations.chlorophyll} s={s} lang={lang} testId="correlation-chl" />
@@ -208,10 +221,10 @@ export default function RiverPlumes({ place, preset, lang }) {
   </section>;
 }
 
-function AnomalyBlock({ title, window, s, lang, testId }) {
+function AnomalyBlock({ title, window, now, s, lang, testId }) {
   return <div data-testid={testId}>
     <p className="text-m-fg3">{s.derived} · {title} · {s.anomaly}</p>
     {window.reason ? <p>{reasonText(s, window.reason)}</p> : <p className="font-mono">{s.baseline}: {num(lang, window.baselineMean)} · n={window.baselineN}</p>}
-    <ul>{window.rows.map((row) => <li key={row.time} className="font-mono">{row.time} · {row.anomaly == null ? reasonText(s, row.reason) : `${s.anomaly} ${num(lang, row.anomaly)}`}</li>)}</ul>
+    <ul>{window.rows.map((row) => <li key={row.time} className="font-mono"><PassTime time={row.time} now={now} lang={lang} s={s} /> · {row.anomaly == null ? reasonText(s, row.reason) : `${s.anomaly} ${num(lang, row.anomaly)}`}</li>)}</ul>
   </div>;
 }

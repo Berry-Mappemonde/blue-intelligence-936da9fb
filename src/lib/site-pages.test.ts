@@ -5,7 +5,7 @@ import { Route as RootRoute } from "@/routes/__root";
 import { SITE_ORIGIN } from "./site-config";
 import { robotsTxt, sitemapXml } from "./site-files";
 import { AI_BRIEF_MODEL_ID, NVIDIA_NIM_MODEL_ID, NVIDIA_NIM_URL } from "./ai-brief";
-import { FULL_CATALOGUE_COUNT, PUBLIC_PATHS, infoHead, pagePlainText, type PageId } from "./site-pages";
+import { FULL_CATALOGUE_COUNT, PUBLIC_PATHS, infoHead, pageCopy, pagePlainText, type PageId } from "./site-pages";
 
 const PAGES: PageId[] = ["about", "methods", "data-licences", "ai-disclosure"];
 const APEX = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])/i;
@@ -136,5 +136,31 @@ describe("tsunami module pages", () => {
     expect(all).toContain(lang === "en" ? "not an official warning" : "pas une alerte officielle");
     expect(all).toContain("Table 2 case 2");
     for (const n of ["0.25".replace(".", lang === "fr" ? "," : "."), "30 GPa", "1918", "1 − exp(−λT)", "12"]) expect(all).toContain(n);
+  });
+});
+
+describe("Landfall Ledger public pages", () => {
+  it.each(["en", "fr"] as const)("%s covers the modules, views, source terms and AI boundary", (lang) => {
+    const methods = pagePlainText("methods", lang);
+    expect(methods).toContain("Landfall Ledger");
+    for (let module = 1; module <= 12; module++) expect(methods).toContain(`M${module} ·`);
+    for (const view of ["Captain", "Expedition Lead", "Shore Watchroom", "Story Mode", "Port Call"]) {
+      expect(methods).toContain(view);
+    }
+    const data = pagePlainText("data-licences", lang);
+    for (const source of [
+      "Landfall Ledger", "CO-OPS", "HURDAT2", "NDBC", "Coral Reef Watch", "CoastWatch", "AOML", "NWIS",
+      "AR6 / FACTS", "Open-Meteo", "CAMS", "AERONET", "Overpass", "ODbL", "CC BY-SA 4.0",
+      "Macrostrat", "CC BY 4.0", "OBIS", "CC0", "CC BY-NC", "iNaturalist", "NEAMTHM18",
+    ]) expect(data).toContain(source);
+    const usgs = pageCopy("data-licences", lang).sections.find((section) => section.heading === "USGS");
+    expect(usgs?.links?.map((link) => link.href)).toContain("https://www.usgs.gov/");
+
+    const ai = pagePlainText("ai-disclosure", lang);
+    for (const phrase of ["Landfall Ledger", "Watch Briefing", "Story Mode", "LLM", "user_input"]) {
+      expect(ai).toContain(phrase);
+    }
+    expect(ai).toContain(lang === "en" ? "never cited as measurements" : "ne sont jamais cités comme des mesures");
+    expect(ai).toContain(lang === "en" ? "fails closed when grounding fails" : "Si la validation échoue, aucun résumé n’est publié");
   });
 });

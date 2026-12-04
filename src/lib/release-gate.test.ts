@@ -91,6 +91,13 @@ describe("release assets and hygiene", () => {
     expect(description).toContain("Blue Intelligence");
     expect(description).toContain(AI_GATEWAY_URL);
     expect(description).toContain(AI_BRIEF_MODEL_ID);
+    for (const phrase of [
+      "Landfall Ledger", "Association Berry-Mappemonde (https://berrymappemonde.org)",
+      "zero-invented-data", "13 science capabilities", "M1–M12",
+      "five operational views", "Captain, Expedition Lead, Shore Watchroom, Story Mode and Port Call",
+      "toolbox-free MATLAB Online (.m)", "CSV", "FAIR ZIP", `${SITE_ORIGIN}/methods`, "Not for navigation",
+    ]) expect(description).toContain(phrase);
+    expect(description).not.toContain("Clément Filisetti");
   });
 
   it("gives the full catalogue a 60 second client timeout", async () => {

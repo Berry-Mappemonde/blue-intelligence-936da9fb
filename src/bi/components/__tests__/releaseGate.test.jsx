@@ -4,11 +4,15 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import PlaceCard, { PresetBar } from "../PlaceShell";
 import Header from "../Header";
+import RiverPlumes from "../RiverPlumes";
+import LandSafetyWatch from "../ops/LandSafetyWatch";
+import SargassumDrift from "../SargassumDrift";
 import { makeT } from "../../i18n";
 import { InfoPage } from "@/components/InfoPage";
 import { waterBbox } from "@/lib/usgs-water";
 import { tsunamiFetch } from "./tsunamiFetch";
 import { assembleFieldKit, projectStation, projectStationIds, projectTail } from "@/lib/fieldkit";
+import { renderStory } from "@/lib/story-mode";
 
 const apiGet = vi.hoisted(() => vi.fn());
 vi.mock("../../api", () => ({ default: { get: (...args) => apiGet(...args) }, verifyZonePoe: vi.fn() }));
@@ -150,9 +154,89 @@ const greatKills = place({ id: "gk", name: "Great Kills", lat: 40.54, lon: -74.1
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   apiGet.mockReset();
   localStorage.clear();
   document.documentElement.lang = "en";
+});
+
+describe("Landfall Ledger release gate", () => {
+  it("keeps the EN/FR dictionary keys and non-empty copy aligned", () => {
+    const modules = import.meta.glob(["../../i18n/landfall/*.js", "../../i18n/ops/*.js"], { eager: true });
+    function checkPair(en, fr, path) {
+      expect(Object.keys(fr).sort(), path).toEqual(Object.keys(en).sort());
+      for (const [key, value] of Object.entries(en)) {
+        const label = `${path}.${key}`;
+        expect(typeof fr[key], label).toBe(typeof value);
+        if (typeof value === "object") checkPair(value, fr[key], label);
+        if (typeof value === "string") {
+          expect(value.trim(), label).not.toBe("");
+          expect(fr[key].trim(), label).not.toBe("");
+        }
+        if (typeof value === "function") {
+          expect(value(1, 2).trim(), label).not.toBe("");
+          expect(fr[key](1, 2).trim(), label).not.toBe("");
+        }
+      }
+    }
+    for (const [path, module] of Object.entries(modules)) {
+      const dictionaries = Object.values(module).filter((value) => value?.en && value?.fr);
+      expect(dictionaries.length, path).toBeGreaterThan(0);
+      for (const { en, fr } of dictionaries) checkPair(en, fr, path);
+    }
+  });
+
+  it.each([
+    ["en", "Age: 2 d", "This watch is not an official warning product."],
+    ["fr", "Âge : 2 j", "Cette veille n’est pas un produit d’alerte officiel."],
+  ])("renders satellite ages and the Shore Watchroom warning in %s", async (lang, age, warning) => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    vi.stubGlobal("Worker", undefined);
+    const time = "2026-11-30T12:00:00Z";
+    const sample = { time, value: 0.25, text: "0.25", reason: null };
+    const product = { dataset: "test-product", samples: [sample], sampled: {} };
+    vi.stubGlobal("fetch", vi.fn(async (url) => Response.json(
+      String(url).startsWith("/api/coastwatch-chl")
+        ? { chlorophyll: { ...product, units: "mg m^-3" }, kd490: { ...product, units: "m^-1" } }
+        : {},
+    )));
+    const view = render(<>
+      <RiverPlumes place={sanJuan} preset="pr-usvi" lang={lang} />
+      <LandSafetyWatch lang={lang} />
+    </>);
+    for (const id of ["chl-sample", "kd-sample", "chl-sample-latest", "kd-sample-latest"]) {
+      const row = await view.findByTestId(id);
+      expect(row.querySelector("time")).toHaveAttribute("datetime", time);
+      expect(row.textContent).toContain(age);
+    }
+    expect(view.getByTestId("m6-not-for-nav").textContent).toContain(warning);
+  });
+
+  it("keeps an uncovered Marseille drift estimate empty", () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const marseille = place({ id: "marseille", name: "Marseille", lat: 43.2965, lon: 5.3698 });
+    const view = render(<SargassumDrift place={marseille} lang="en" />);
+    expect(view.getByTestId("sargassum-outside").textContent).toMatch(/Outside the AOML AFAI domain/);
+    expect(view.queryByTestId("sargassum-risk-3")).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("keeps FloodNet depth empty outside New York at St. Croix", async () => {
+    vi.stubGlobal("Worker", undefined);
+    const fetcher = vi.fn(async () => Response.json({}));
+    vi.stubGlobal("fetch", fetcher);
+    const stCroix = place({ id: "st-croix", name: "St. Croix", lat: 17.7466, lon: -64.7049 });
+    const view = render(<RiverPlumes place={stCroix} preset="pr-usvi" lang="fr" />);
+    expect(view.getByTestId("plume-fieldkit")).toHaveTextContent("Ce lieu est en dehors de cette couverture.");
+    expect(view.getByTestId("plume-fieldkit")).not.toHaveTextContent(/mesuré|\d+ m/i);
+    await waitFor(() => expect(view.getByTestId("plume-hydroshare")).toHaveTextContent("mot-clé"));
+    expect(fetcher.mock.calls.every(([url]) => !String(url).includes("/api/fieldkit"))).toBe(true);
+  });
+
+  it("omits user input from Story Mode even if it has a supported fact ID", () => {
+    expect(renderStory([{ factId: "fact:etopo-depth", kind: "user_input", value: 42, unit: "m" }], "en")).toEqual([]);
+  });
 });
 
 describe("ten-location release gate", () => {

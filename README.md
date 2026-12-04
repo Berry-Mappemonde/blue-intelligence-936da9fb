@@ -3,7 +3,7 @@
 [![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m)
 [![Open okada85.m in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/okada85.m)
 
-Blue Intelligence is an open maritime map by Clément Filisetti and Association Berry-Mappemonde. It shows sourced places, a 4,463-project catalogue, water, geodesy and historical climatology. It is not for navigation.
+Blue Intelligence is an open maritime map by Clément Filisetti and [Association Berry-Mappemonde](https://berrymappemonde.org). The Landfall Ledger edition labels each value as measured, computed from a stated formula, user input or unavailable. Not for navigation.
 
 **Live app:** https://lovable.blueintelligence.online
 
@@ -14,6 +14,13 @@ Blue Intelligence is an open maritime map by Clément Filisetti and Association 
 The map opens on the full live project catalogue (4,463 projects; audited count 4463). A place card can be a port of entry, a marina, or a marine protected area, in Puerto Rico and the US Virgin Islands, New York / FloodNet, or the world. The default language is English. French is a toggle on the map and on the public pages.
 
 Each partner panel loads on its own. If one panel fails, the rest of the card stays usable.
+
+Landfall Ledger offers 13 science capabilities (tsunami screening and M1–M12) and five operational views (Captain, Expedition Lead, Shore Watchroom, Story Mode and Port Call). Exports include toolbox-free MATLAB Online scripts, CSV and a FAIR ZIP with provenance, stated licences and uncertainty. Watch Briefing and Story Mode use deterministic templates without a model call.
+
+- [Methods](https://lovable.blueintelligence.online/methods)
+- [Data and licences](https://lovable.blueintelligence.online/data-licences)
+- [AI disclosure](https://lovable.blueintelligence.online/ai-disclosure)
+- [AGU26 showcase description](docs/agu26-submission-description.md)
 
 ## Architecture
 

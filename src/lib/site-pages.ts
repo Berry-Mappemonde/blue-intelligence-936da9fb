@@ -180,26 +180,26 @@ const dataFr: PageCopy = {
     { heading: "Édition Landfall Ledger", paragraphs: [LANDFALL_LEDGER_EDITION.taglineFr] },
     { heading: "USGS", paragraphs: [
       "Les données d’eau et de séismes USGS sont des œuvres du gouvernement des États-Unis, dans le domaine public (public domain). Blue Intelligence les lit via son propre relais en lecture seule. La clé optionnelle USGS_API_KEY reste sur le serveur et n’est jamais écrite dans une URL MATLAB.",
-    ], links: dataEn.sections[0]?.links ?? [] },
+    ], links: dataEn.sections[1]?.links ?? [] },
     { heading: "Copernicus Marine et IBTrACS", paragraphs: [
       "Generated using E.U. Copernicus Marine Service Information.",
       "Les trajectoires de cyclones utilisent IBTrACS v04r01, NOAA NCEI. Chaque produit conserve la période livrée avec ses métadonnées.",
-    ], links: dataEn.sections[1]?.links ?? [] },
+    ], links: dataEn.sections[2]?.links ?? [] },
     { heading: "EarthScope", paragraphs: [
       "Les métadonnées de stations FDSN EarthScope et les services web GNSS EarthScope sont affichés avec cette attribution. Une réponse FDSN est une métadonnée de station, pas une position GNSS. Les vitesses GNSS sont calculées dans Blue Intelligence à partir de la série Up nettoyée.",
-    ], links: dataEn.sections[2]?.links ?? [] },
+    ], links: dataEn.sections[3]?.links ?? [] },
     { heading: "FloodNet et capteurs communautaires", paragraphs: [
       "FloodNet / NYC community sensors sont crédités quand une fiche montre leurs séries. Ces observations restent attribuées à la communauté qui les a collectées, selon les principes CARE : bénéfice collectif, autorité de contrôle, responsabilité et éthique. Blue Intelligence ne les traite pas comme un extrait sans crédit.",
     ] },
     { heading: "CUAHSI HydroShare", paragraphs: [
       "Les ressources CUAHSI HydroShare gardent leurs auteurs, dates et liens. Un DOI n’est montré que si HydroShare marque la ressource comme publiée. La recherche spatiale amont est désactivée : une ressource sans emprise est étiquetée comme correspondance régionale par mot-clé.",
-    ], links: dataEn.sections[4]?.links ?? [] },
+    ], links: dataEn.sections[5]?.links ?? [] },
     { heading: "SciX / NASA ADS", paragraphs: [
       "Les citations d’articles, quand la fiche en contient, sont des notices SciX / NASA ADS. Un titre d’article est un texte non fiable, pas une instruction. Le secret serveur optionnel s’appelle ADS_API_TOKEN et n’est pas stocké dans cette page, dans le paquet navigateur, ni dans un script MATLAB.",
-    ], links: dataEn.sections[5]?.links ?? [] },
+    ], links: dataEn.sections[6]?.links ?? [] },
     { heading: "EMODnet", paragraphs: [
       "La bathymétrie EMODnet est lue par le relais GET autorisé /api/depth et affichée quand on_land vaut false. La couverture est fiable surtout en Europe. Ce n’est pas fait pour naviguer.",
-    ], links: dataEn.sections[6]?.links ?? [] },
+    ], links: dataEn.sections[7]?.links ?? [] },
   ],
 };
 
@@ -386,4 +386,92 @@ aiFr.sections.push({ heading: "Module tsunami et IA", paragraphs: [
   "Aucune IA n’intervient dans un calcul physique : Okada, temps de trajet, loi de Green et probabilités sont du TypeScript déterministe, vérifié par des tests numériques indépendants.",
   "L’IA ne génère ni ne reformule jamais d’alerte officielle. Le texte des bulletins officiels reste une donnée non fiable et n’est affiché que tel qu’émis. Chaque résumé tsunami se termine par : pas une alerte officielle.",
   "Le développement a été assisté par des outils d’IA ; les résultats sont vérifiés par des tests.",
+] });
+
+methodsEn.sections.push(
+  { heading: "Landfall Ledger science modules", paragraphs: [
+    "M1 · Compound flooding. RSL(t) = AR6(t) − (v_up / 1000) × (t − 2005), using the IPCC AR6 station slices and GNSS Up in mm/year. NOAA CO-OPS provides tide datums and the water-level record. The minor flood threshold is 0.04 × GT + 0.50 m above MHHW. GEV/Gumbel return levels need at least 30 annual maxima. Missing projections or inputs stay unavailable. ETOPO is excluded.",
+    "M2 · Storm surge. NHC HURDAT2 supplies track fixes; NOAA ETOPO 2022 supplies the shelf transect. The Holland cyclostrophic model uses V² = (B/ρₐ) × x × Δp × exp(−x), with x = (Rmax/r)^B. Coastal inverse-barometer rise Δp/(ρw g) is added to 1-D bathystrophic wind setup. This is an order-of-magnitude sensitivity screen for the reference shelf. The model excludes breaking-wave setup and inundation.",
+    "M3 · Marine heatwaves and coral heat stress. NOAA Coral Reef Watch and CoastWatch CoralTemp supply regional data. The Hobday calculation requires at least five days above the local 90th-percentile climatology, merging gaps of at most two days. Recomputed degree heating weeks sum HotSpot values ≥ 1 °C over 84 consecutive days and divide by seven. The 5 km satellite skin temperature cannot establish coral mortality. Station coverage is regional.",
+    "M4 · Sargassum drift. Seed particles from NOAA AOML AFAI pixels above the threshold. Integrate dx/dt = u_current + α U10 with hourly midpoint steps over seven days using the Open-Meteo current and wind forecasts. Arrival is the fraction of seeds reaching a coastal target by day 3, 5 or 7. Missing forcing leaves tracks unresolved. AFAI is a satellite index; the simulation gives neither biomass nor a beaching forecast.",
+    "M5 · River plumes. Screen USGS discharge above the one-site P90 using at least 10 finite values. For NOAA CoastWatch chlorophyll and Kd490, subtract the mean of at least three pre-peak samples and assess days 0–10. Lagged Pearson r uses paired UTC days and a Fisher interval with at least four pairs. Positive medians for both products indicate conditions favourable to HAB. Each pass shows its date and age. The indicator cannot identify toxins, and gaps are left empty.",
+    "M6 · Multi-hazard synthesis. Read Landfall Ledger facts and their provenance. Show cited pathways when both hazards are present and rank comparable measured values within the same unit. Missing facts stay absent. The synthesis has no weighted or composite score and issues no forecast.",
+    "M7 · Saltwater intrusion. Convert USGS specific conductance at 25 °C with PSS-78. Estimate an ideal hydrostatic interface as z = ρf/(ρs − ρf) × h only with positive freshwater head on a common marine datum from USGS well metadata and NOAA CO-OPS. A front needs same-estuary gauges with known along-channel positions and salinities that bracket the selected threshold. This screens observations, without calibrating an estuary or predicting the front.",
+    "M8 · Sediment budget. NOAA NDBC and Open-Meteo supply separate wave inputs, and USGS supplies discharge and sediment observations where available. Deep-water wave power per metre is ρg²Hs²Te/(64π). Suspended sediment load is derived in tonnes/day as 0.0864 × Q × SSC, using measured discharge and concentration. Turbidity × Q stays a proxy. CERC longshore transport uses a user-supplied breaker angle and is parametric. The panel provides no navigable depth.",
+    "M9 · Coastal hypoxia. Screen USGS dissolved oxygen at the sensor (below 2 mg/L for hypoxia, below 3 mg/L for stress). Benson–Krause saturation uses temperature, salinity and pressure, with a labelled 1 atm assumption in the panel. NOAA NDBC ocean observations give context. Missing values or intervals longer than twice the median spacing break low-oxygen runs. Surface and river sensors cannot establish bottom conditions or stratification.",
+    "M10 · Saharan dust. Screen AERONET AOD440 ≥ 0.4 and Ångström exponent 440–870 ≤ 0.2. CAMS via Open-Meteo supplies modelled dust concentration C. Conditional dry deposition uses F = C × v_d with an assumed velocity, and the iron fraction is a labelled 3.5% assumption. Missing data remain unavailable. Deposition and iron are estimates, with no measured flux.",
+    "M11 · Port resilience. Quay freeboard is F = Z_quay − (HAT + η_T + ΔSLR(t) − v_up × Δt) on one station datum; GNSS Up is converted to m/year. Inputs are user-supplied quay elevation, NOAA CO-OPS HAT where documented, a tide-free ledger anomaly, GNSS and AR6. Missing or incompatible inputs leave freeboard unavailable. The result gives no channel depth or clearance.",
+    "M12 · FAIR export. Package ledger facts, provenance, uncertainty and stated licences with CSV, metadata and toolbox-free MATLAB scripts. Unavailable values remain empty and user inputs are labelled. The ZIP registers no DOI and adds no physical result.",
+  ] },
+  { heading: "Operational views", paragraphs: [
+    "Captain. NOAA CO-OPS predictions and same-time observations give the tide window and set-down, max(0, predicted − observed). Clearance is chart sounding + tide − draft − margin − set-down, using user chart sounding and vessel inputs. ETOPO is excluded. The additional cards show wave power and local observations separately from clearance. Not for navigation.",
+    "Expedition Lead. Rank public port and marina positions by great-circle distance within the chosen radius. List USGS conductance-derived salinity against a user threshold and show FloodNet depth where covered. Missing module data stay unavailable. Proximity cannot establish harbour safety or drinking-water quality. Not for navigation.",
+    "Shore Watchroom (Land Safety Watch). Use the M6 ledger, its within-unit ranks and cited pathways, and a deterministic Watch Briefing. Missing sources stay visible as gaps. This watch is not an official warning product.",
+    "Story Mode. Fixed templates cite ledger fact identifiers for depth, trench distance, discharge, quake magnitude and coral heat stress when available. The discharge illustration divides a day’s equivalent volume by 2,500 m³ per pool. It adds no observations and uses no language model.",
+    "Port Call. Relayed OpenStreetMap points are sorted by great-circle distance. An MPA point-in-polygon test supplies local protected-area context. Macrostrat, Wikipedia, OBIS and iNaturalist add shore context. The metronome interval uses the measured dominant wave period Tp in seconds where available. Sites, opening hours and records may be incomplete; this view makes no berth or navigation assessment.",
+  ] },
+);
+methodsFr.sections.push(
+  { heading: "Modules scientifiques de Landfall Ledger", paragraphs: [
+    "M1 · Submersion composée. RSL(t) = AR6(t) − (v_up / 1000) × (t − 2005), à partir des projections par station du GIEC AR6 et de la composante verticale GNSS en mm/an. NOAA CO-OPS fournit les références de marée et les niveaux d’eau. Le seuil de submersion mineure est 0,04 × GT + 0,50 m au-dessus de MHHW. Les niveaux de retour GEV/Gumbel exigent au moins 30 maxima annuels. Les projections ou entrées manquantes restent indisponibles. ETOPO est exclu.",
+    "M2 · Surcote. HURDAT2 du NHC fournit les points de trajectoire, et NOAA ETOPO 2022 le profil du plateau. Le modèle cyclostrophique de Holland emploie V² = (B/ρₐ) × x × Δp × exp(−x), avec x = (Rmax/r)^B. L’élévation barométrique côtière Δp/(ρw g) s’ajoute à la surcote bathystrophique du vent en 1D. Ce criblage donne un ordre de grandeur et sa sensibilité pour le plateau de référence. Il exclut le déferlement et l’inondation.",
+    "M3 · Canicules marines et stress thermique corallien. NOAA Coral Reef Watch et CoastWatch CoralTemp fournissent les données régionales. Le calcul de Hobday exige au moins cinq jours au-dessus du 90e percentile climatologique local et regroupe les écarts de deux jours au plus. Les degrés-semaines de chauffage recalculés somment les HotSpots ≥ 1 °C sur 84 jours consécutifs et divisent par sept. La température de peau mesurée par satellite à 5 km ne permet pas d’établir la mortalité du corail. La couverture des stations est régionale.",
+    "M4 · Dérive des sargasses. Les particules partent des pixels AFAI de NOAA AOML au-dessus du seuil. Le modèle intègre dx/dt = u_current + α U10 par la méthode du point milieu, à pas horaire pendant sept jours, avec les prévisions de courant et de vent Open-Meteo. La fraction d’arrivée compte les particules qui atteignent une cible côtière aux jours 3, 5 ou 7. Une lacune de forçage laisse la trajectoire indéterminée. L’AFAI est un indice satellite. La simulation ne donne ni biomasse ni prévision d’échouage.",
+    "M5 · Panaches fluviaux. Le criblage retient le débit USGS au-dessus du P90 d’un seul site, calculé sur au moins 10 valeurs finies. Pour la chlorophylle et le Kd490 de NOAA CoastWatch, soustraire la moyenne d’au moins trois échantillons antérieurs au pic et examiner les jours 0 à 10. Le r de Pearson décalé utilise des jours UTC appariés et un intervalle de Fisher à partir de quatre paires. Deux médianes positives indiquent des conditions favorables aux HAB. Chaque passage affiche sa date et son âge. L’indicateur ne détecte pas les toxines et les lacunes restent vides.",
+    "M6 · Synthèse multialéas. Lire les faits de Landfall Ledger et leur provenance. Afficher les voies documentées lorsque les deux aléas sont présents et classer les mesures comparables dans une même unité. Les faits manquants restent absents. La synthèse ne produit ni score pondéré ou composite ni prévision.",
+    "M7 · Intrusion saline. Convertir la conductance spécifique USGS à 25 °C avec PSS-78. Estimer l’interface hydrostatique idéale z = ρf/(ρs − ρf) × h seulement pour une charge d’eau douce positive sur un référentiel marin commun établi à partir des métadonnées de puits USGS et de NOAA CO-OPS. Un front exige des stations du même estuaire dont les positions le long du chenal sont connues et dont les salinités encadrent le seuil choisi. Ce criblage n’étalonne pas l’estuaire et ne prévoit pas le front.",
+    "M8 · Bilan sédimentaire. NOAA NDBC et Open-Meteo fournissent des données de vagues distinctes. L’USGS fournit le débit et les observations sédimentaires disponibles. La puissance des vagues en eau profonde par mètre vaut ρg²Hs²Te/(64π). La charge en suspension est calculée en tonnes/jour par 0,0864 × Q × SSC, à partir du débit et de la concentration mesurés. Turbidité × Q reste un indicateur indirect. Le transport littoral CERC utilise un angle de déferlement saisi par l’utilisateur et reste paramétrique. Ce volet ne fournit aucune profondeur navigable.",
+    "M9 · Hypoxie côtière. Examiner l’oxygène dissous USGS au capteur (hypoxie sous 2 mg/L, stress sous 3 mg/L). La saturation de Benson–Krause utilise la température, la salinité et la pression, avec une hypothèse signalée de 1 atm dans le panneau. Les observations océaniques NOAA NDBC donnent du contexte. Une valeur manquante ou un intervalle supérieur au double du pas médian interrompt une séquence. Les capteurs de surface et de rivière ne caractérisent ni le fond ni la stratification.",
+    "M10 · Poussière saharienne. Le criblage AERONET retient AOD440 ≥ 0,4 et un exposant d’Ångström 440–870 ≤ 0,2. CAMS via Open-Meteo fournit la concentration de poussière modélisée C. Le dépôt sec conditionnel suit F = C × v_d avec une vitesse supposée. La fraction massique de fer de 3,5 % est une hypothèse. Les lacunes restent indisponibles. Le dépôt et le fer sont des estimations sans flux mesuré.",
+    "M11 · Résilience portuaire. Le franc-bord du quai vaut F = Z_quay − (HAT + η_T + ΔSLR(t) − v_up × Δt) sur un même référentiel de station. La vitesse verticale GNSS est convertie en m/an. Les entrées sont la cote de quai saisie, HAT de NOAA CO-OPS lorsqu’elle est documentée, une anomalie de niveau hors marée du registre, le GNSS et AR6. Toute entrée absente ou incompatible laisse le résultat indisponible. Le calcul ne donne ni profondeur du chenal ni marge sous quille.",
+    "M12 · Export FAIR. Archiver les faits du registre, leur provenance, leurs incertitudes et les licences déclarées, avec des CSV, des métadonnées et des scripts MATLAB sans boîte à outils. Les valeurs indisponibles restent vides et les entrées utilisateur sont identifiées. Le ZIP n’enregistre aucun DOI et n’ajoute aucun résultat physique.",
+  ] },
+  { heading: "Vues opérationnelles", paragraphs: [
+    "Capitaine (Captain). Les prévisions NOAA CO-OPS et les observations de même horodatage donnent la fenêtre de marée et la décote, max(0, prévision − observation). La marge sous quille vaut sonde de carte + marée − tirant d’eau − marge − décote, à partir d’une sonde et de paramètres navire saisis. ETOPO est exclu. Les cartes supplémentaires présentent la puissance des vagues et les observations locales séparément de la marge. Ne pas utiliser pour la navigation.",
+    "Responsable d’expédition (Expedition Lead). Classer les ports et marinas publics selon la distance orthodromique dans le rayon choisi. Comparer la salinité dérivée de la conductance USGS à un seuil saisi et afficher la hauteur d’eau FloodNet là où elle est couverte. Les résultats manquants restent indisponibles. La proximité n’établit ni la sécurité d’un port ni la potabilité. Ne pas utiliser pour la navigation.",
+    "PC Sécurité Terre (Shore Watchroom). Utiliser le registre M6, ses classements par unité et ses voies documentées, et produire un bulletin de veille déterministe. Les lacunes restent visibles. Cette veille n’est pas un produit d’alerte officiel.",
+    "Mode récit (Story Mode). Des gabarits fixes citent les identifiants du registre pour la profondeur, la distance à la fosse, le débit, la magnitude d’un séisme et le stress thermique corallien lorsque ces faits sont disponibles. L’illustration de débit divise le volume équivalent d’une journée par 2 500 m³ par bassin. Elle n’ajoute aucune observation et n’utilise aucun modèle de langage.",
+    "Escale (Port Call). Les points OpenStreetMap relayés sont triés par distance orthodromique. Un test point-polygone indique la présence dans une aire marine protégée. Macrostrat, Wikipédia, OBIS et iNaturalist documentent le contexte à terre. L’intervalle du métronome reprend la période dominante Tp mesurée en secondes, lorsqu’elle est disponible. Les lieux, horaires et relevés peuvent être incomplets. La vue n’évalue ni l’accostage ni la navigation.",
+  ] },
+);
+
+const landfallDataLinks = [
+  { href: "https://tidesandcurrents.noaa.gov/", label: "NOAA CO-OPS" },
+  { href: "https://www.nhc.noaa.gov/data/", label: "NOAA NHC / HURDAT2" },
+  { href: "https://www.ndbc.noaa.gov/", label: "NOAA NDBC" },
+  { href: "https://coralreefwatch.noaa.gov/", label: "NOAA Coral Reef Watch" },
+  { href: "https://coastwatch.noaa.gov/", label: "NOAA CoastWatch" },
+  { href: "https://cwcgom.aoml.noaa.gov/", label: "NOAA AOML" },
+  { href: "https://doi.org/10.5281/zenodo.6382554", label: "IPCC AR6 / FACTS" },
+  { href: "https://open-meteo.com/en/terms", label: "Open-Meteo" },
+  { href: "https://atmosphere.copernicus.eu/", label: "Copernicus Atmosphere Monitoring Service (CAMS)" },
+  { href: "https://aeronet.gsfc.nasa.gov/new_web/data_usage.html", label: "AERONET" },
+  { href: "https://www.openstreetmap.org/copyright", label: "OpenStreetMap" },
+  { href: "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use", label: "Wikimedia" },
+  { href: "https://www.macrostrat.org/about", label: "Macrostrat" },
+  { href: "https://manual.obis.org/policy.html", label: "OBIS" },
+  { href: "https://www.inaturalist.org/pages/terms", label: "iNaturalist" },
+];
+dataEn.sections.push({ heading: "Landfall Ledger sources", paragraphs: [
+  "U.S. government data from NOAA and USGS are public domain. The NOAA sources include CO-OPS tides and datums, NHC active products and HURDAT2 tracks, NDBC buoy observations, Coral Reef Watch and CoastWatch CoralTemp and VIIRS (chlorophyll and Kd490), and AOML AFAI. USGS water observations come from Water Data for the Nation and NWIS. Credit the agency and product. AR6 projections cite the IPCC AR6 / FACTS archive.",
+  "Open-Meteo marine and weather forecast data and the air-quality API output use CC BY 4.0. Credit Open-Meteo and the underlying Copernicus Atmosphere Monitoring Service (CAMS) for the dust data. The free API also has non-commercial use and request limits.",
+  "NASA / International AERONET Federation data are public domain. Follow AERONET’s citation policy: cite the relevant AERONET papers and site publications, credit site investigators and consult them where practical.",
+  "OpenStreetMap contributors supply points via Overpass under the Open Database License (ODbL). The English and French Wikipedia extracts use CC BY-SA 4.0, with a link back to the article for attribution. Images can have different terms. Macrostrat map data use CC BY 4.0. Credit Macrostrat and the original map source.",
+  "Ocean Biodiversity Information System (OBIS) occurrences retain the licence reported for their dataset or record, including CC0, CC BY and CC BY-NC. Cite OBIS and the relevant datasets. iNaturalist supplies nearby plant species counts and contributor photos. Photo rights vary by item; use the reported credit and licence wherever supplied.",
+], links: landfallDataLinks });
+dataFr.sections.push({ heading: "Sources de Landfall Ledger", paragraphs: [
+  "Les données du gouvernement des États-Unis produites par la NOAA et l’USGS relèvent du domaine public. Les sources NOAA incluent les marées et références CO-OPS, les produits actifs et trajectoires HURDAT2 du NHC, les bouées NDBC, Coral Reef Watch, CoralTemp et VIIRS de CoastWatch (chlorophylle et Kd490), et l’AFAI d’AOML. Les observations hydrologiques USGS proviennent de Water Data for the Nation et de NWIS. Citer l’agence et le produit. Les projections AR6 citent l’archive GIEC AR6 / FACTS.",
+  "Les prévisions marines et météorologiques Open-Meteo et les résultats de l’API de qualité de l’air sont sous CC BY 4.0. Citer Open-Meteo et le service Copernicus de surveillance de l’atmosphère (CAMS) pour les poussières. L’API gratuite est aussi soumise à un usage non commercial et à des limites de requêtes.",
+  "Les données de la NASA et de la fédération internationale AERONET relèvent du domaine public. Suivre la politique de citation AERONET en citant les articles pertinents du réseau et des stations, en créditant les responsables des sites et en les consultant si possible.",
+  "Les contributeurs OpenStreetMap fournissent les points via Overpass sous licence Open Database License (ODbL). Les extraits Wikipédia en anglais et en français sont sous CC BY-SA 4.0, avec un lien vers l’article pour l’attribution. Les images peuvent avoir des conditions différentes. Les données cartographiques Macrostrat sont sous CC BY 4.0. Citer Macrostrat et la source d’origine de la carte.",
+  "Les occurrences de l’Ocean Biodiversity Information System (OBIS) conservent la licence déclarée par jeu de données ou par relevé, dont CC0, CC BY et CC BY-NC. Citer OBIS et les jeux concernés. iNaturalist fournit les décomptes d’espèces végétales proches et les photos des contributeurs. Les droits des photos varient selon l’élément. Reprendre le crédit et la licence indiqués lorsqu’ils sont fournis.",
+], links: landfallDataLinks });
+
+aiEn.sections.push({ heading: "Landfall Ledger templates and inputs", paragraphs: [
+  "Watch Briefing and Story Mode render deterministic templates from ledger facts. Neither makes an LLM call. Facts tagged user_input, including the Leopard 46 example and operator assumptions, are never cited as measurements.",
+  "The optional AI brief selects and copies facts from its validated ledger only. It fails closed when grounding fails, leaving sourced facts available on the place card.",
+] });
+aiFr.sections.push({ heading: "Gabarits et entrées de Landfall Ledger", paragraphs: [
+  "Le bulletin de veille (Watch Briefing) et le mode récit (Story Mode) appliquent des gabarits déterministes aux faits du registre sans appel à un modèle de langage (LLM). Les faits étiquetés user_input, dont l’exemple Leopard 46 et les hypothèses saisies, ne sont jamais cités comme des mesures.",
+  "Le résumé IA optionnel sélectionne et recopie uniquement les faits de son registre validé. Si la validation échoue, aucun résumé n’est publié et les faits sourcés restent visibles sur la fiche.",
 ] });
