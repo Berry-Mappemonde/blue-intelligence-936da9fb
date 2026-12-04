@@ -1,0 +1,267 @@
+{
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "value": {
+    "queryInfo": {
+      "note": "excerpt of waterservices.usgs.gov/nwis/iv sites=50048565 parameterCd=00095,00010 period=PT6H recorded 2026-12-04; first 3 values of each series, unmodified"
+    },
+    "timeSeries": [
+      {
+        "sourceInfo": {
+          "siteName": "QUEBRADA SANTA CATALINA NEAR GUAYNABO, PR",
+          "siteCode": [
+            {
+              "value": "50048565",
+              "network": "NWIS",
+              "agencyCode": "USGS"
+            }
+          ],
+          "timeZoneInfo": {
+            "defaultTimeZone": {
+              "zoneOffset": "-04:00",
+              "zoneAbbreviation": "AST"
+            },
+            "daylightSavingsTimeZone": {
+              "zoneOffset": "-03:00",
+              "zoneAbbreviation": "ADT"
+            },
+            "siteUsesDaylightSavingsTime": false
+          },
+          "geoLocation": {
+            "geogLocation": {
+              "srs": "EPSG:4326",
+              "latitude": 18.409028,
+              "longitude": -66.118472
+            },
+            "localSiteXY": []
+          },
+          "note": [],
+          "siteType": [],
+          "siteProperty": [
+            {
+              "value": "ST",
+              "name": "siteTypeCd"
+            },
+            {
+              "value": "210100050503",
+              "name": "hucCd"
+            },
+            {
+              "value": "72",
+              "name": "stateCd"
+            },
+            {
+              "value": "72061",
+              "name": "countyCd"
+            }
+          ]
+        },
+        "variable": {
+          "variableCode": [
+            {
+              "value": "00010",
+              "network": "NWIS",
+              "vocabulary": "NWIS:UnitValues",
+              "variableID": 45807042,
+              "default": true
+            }
+          ],
+          "variableName": "Temperature, water, &#176;C",
+          "variableDescription": "Temperature, water, degrees Celsius",
+          "valueType": "Derived Value",
+          "unit": {
+            "unitCode": "deg C"
+          },
+          "options": {
+            "option": [
+              {
+                "name": "Statistic",
+                "optionCode": "00000"
+              }
+            ]
+          },
+          "note": [],
+          "noDataValue": -999999.0,
+          "variableProperty": [],
+          "oid": "45807042"
+        },
+        "values": [
+          {
+            "qualifier": [
+              {
+                "qualifierCode": "P",
+                "qualifierDescription": "Provisional data subject to revision.",
+                "qualifierID": 0,
+                "network": "NWIS",
+                "vocabulary": "uv_rmk_cd"
+              }
+            ],
+            "qualityControlLevel": [],
+            "method": [
+              {
+                "methodDescription": "",
+                "methodID": 123987
+              }
+            ],
+            "source": [],
+            "offset": [],
+            "sample": [],
+            "censorCode": [],
+            "value": [
+              {
+                "value": "27.5",
+                "qualifiers": [
+                  "P"
+                ],
+                "dateTime": "2026-12-03T16:45:00.000-04:00"
+              },
+              {
+                "value": "27.5",
+                "qualifiers": [
+                  "P"
+                ],
+                "dateTime": "2026-12-03T17:00:00.000-04:00"
+              },
+              {
+                "value": "27.5",
+                "qualifiers": [
+                  "P"
+                ],
+                "dateTime": "2026-12-03T17:15:00.000-04:00"
+              }
+            ]
+          }
+        ],
+        "name": "USGS:50048565:00010:00000"
+      },
+      {
+        "sourceInfo": {
+          "siteName": "QUEBRADA SANTA CATALINA NEAR GUAYNABO, PR",
+          "siteCode": [
+            {
+              "value": "50048565",
+              "network": "NWIS",
+              "agencyCode": "USGS"
+            }
+          ],
+          "timeZoneInfo": {
+            "defaultTimeZone": {
+              "zoneOffset": "-04:00",
+              "zoneAbbreviation": "AST"
+            },
+            "daylightSavingsTimeZone": {
+              "zoneOffset": "-03:00",
+              "zoneAbbreviation": "ADT"
+            },
+            "siteUsesDaylightSavingsTime": false
+          },
+          "geoLocation": {
+            "geogLocation": {
+              "srs": "EPSG:4326",
+              "latitude": 18.409028,
+              "longitude": -66.118472
+            },
+            "localSiteXY": []
+          },
+          "note": [],
+          "siteType": [],
+          "siteProperty": [
+            {
+              "value": "ST",
+              "name": "siteTypeCd"
+            },
+            {
+              "value": "210100050503",
+              "name": "hucCd"
+            },
+            {
+              "value": "72",
+              "name": "stateCd"
+            },
+            {
+              "value": "72061",
+              "name": "countyCd"
+            }
+          ]
+        },
+        "variable": {
+          "variableCode": [
+            {
+              "value": "00095",
+              "network": "NWIS",
+              "vocabulary": "NWIS:UnitValues",
+              "variableID": 45807295,
+              "default": true
+            }
+          ],
+          "variableName": "Specific conductance, water, unfiltered, microsiemens per centimeter at 25&#176;C",
+          "variableDescription": "Specific conductance, water, unfiltered, microsiemens per centimeter at 25 degrees Celsius",
+          "valueType": "Derived Value",
+          "unit": {
+            "unitCode": "uS/cm @25C"
+          },
+          "options": {
+            "option": [
+              {
+                "name": "Statistic",
+                "optionCode": "00000"
+              }
+            ]
+          },
+          "note": [],
+          "noDataValue": -999999.0,
+          "variableProperty": [],
+          "oid": "45807295"
+        },
+        "values": [
+          {
+            "qualifier": [
+              {
+                "qualifierCode": "P",
+                "qualifierDescription": "Provisional data subject to revision.",
+                "qualifierID": 0,
+                "network": "NWIS",
+                "vocabulary": "uv_rmk_cd"
+              }
+            ],
+            "qualityControlLevel": [],
+            "method": [
+              {
+                "methodDescription": "",
+                "methodID": 123988
+              }
+            ],
+            "source": [],
+            "offset": [],
+            "sample": [],
+            "censorCode": [],
+            "value": [
+              {
+                "value": "408",
+                "qualifiers": [
+                  "P"
+                ],
+                "dateTime": "2026-12-03T16:45:00.000-04:00"
+              },
+              {
+                "value": "409",
+                "qualifiers": [
+                  "P"
+                ],
+                "dateTime": "2026-12-03T17:00:00.000-04:00"
+              },
+              {
+                "value": "411",
+                "qualifiers": [
+                  "P"
+                ],
+                "dateTime": "2026-12-03T17:15:00.000-04:00"
+              }
+            ]
+          }
+        ],
+        "name": "USGS:50048565:00095:00000"
+      }
+    ]
+  }
+}

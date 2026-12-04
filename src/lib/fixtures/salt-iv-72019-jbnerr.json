@@ -1,0 +1,123 @@
+{
+  "value": {
+    "queryInfo": {
+      "note": "excerpt of waterservices.usgs.gov/nwis/iv parameterCd=72019 bBox around Salinas recorded 2026-12-04; series 175711066143600 unmodified"
+    },
+    "timeSeries": [
+      {
+        "sourceInfo": {
+          "siteName": "PIEZOMETER JBNERR EAST 1 SALINAS, PR",
+          "siteCode": [
+            {
+              "value": "175711066143600",
+              "network": "NWIS",
+              "agencyCode": "USGS"
+            }
+          ],
+          "timeZoneInfo": {
+            "defaultTimeZone": {
+              "zoneOffset": "-04:00",
+              "zoneAbbreviation": "AST"
+            },
+            "daylightSavingsTimeZone": {
+              "zoneOffset": "-03:00",
+              "zoneAbbreviation": "ADT"
+            },
+            "siteUsesDaylightSavingsTime": false
+          },
+          "geoLocation": {
+            "geogLocation": {
+              "srs": "EPSG:4326",
+              "latitude": 17.951022,
+              "longitude": -66.242861
+            },
+            "localSiteXY": []
+          },
+          "note": [],
+          "siteType": [],
+          "siteProperty": [
+            {
+              "value": "GW",
+              "name": "siteTypeCd"
+            },
+            {
+              "value": "210100040415",
+              "name": "hucCd"
+            },
+            {
+              "value": "72",
+              "name": "stateCd"
+            },
+            {
+              "value": "72123",
+              "name": "countyCd"
+            }
+          ]
+        },
+        "variable": {
+          "variableCode": [
+            {
+              "value": "72019",
+              "network": "NWIS",
+              "vocabulary": "NWIS:UnitValues",
+              "variableID": 52331280,
+              "default": true
+            }
+          ],
+          "variableName": "Depth to water level, ft below land surface",
+          "variableDescription": "Depth to water level, feet below land surface",
+          "valueType": "Derived Value",
+          "unit": {
+            "unitCode": "ft"
+          },
+          "options": {
+            "option": [
+              {
+                "name": "Statistic",
+                "optionCode": "00000"
+              }
+            ]
+          },
+          "note": [],
+          "noDataValue": -999999.0,
+          "variableProperty": [],
+          "oid": "52331280"
+        },
+        "values": [
+          {
+            "value": [
+              {
+                "value": "2.40",
+                "qualifiers": [
+                  "P"
+                ],
+                "dateTime": "2026-09-11T16:00:00.000-04:00"
+              }
+            ],
+            "qualifier": [
+              {
+                "qualifierCode": "P",
+                "qualifierDescription": "Provisional data subject to revision.",
+                "qualifierID": 0,
+                "network": "NWIS",
+                "vocabulary": "uv_rmk_cd"
+              }
+            ],
+            "qualityControlLevel": [],
+            "method": [
+              {
+                "methodDescription": "",
+                "methodID": 165603
+              }
+            ],
+            "source": [],
+            "offset": [],
+            "sample": [],
+            "censorCode": []
+          }
+        ],
+        "name": "USGS:175711066143600:72019:00000"
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "role": "formula-check",
+  "note": "Algebraic inputs for the log-log and salt-front formulas. Not observations and not shown as place data.",
+  "logLogPairs": [
+    {
+      "conductanceMicroSiemens": 100,
+      "dischargeM3s": 10
+    },
+    {
+      "conductanceMicroSiemens": 1000,
+      "dischargeM3s": 100
+    },
+    {
+      "conductanceMicroSiemens": 10000,
+      "dischargeM3s": 1000
+    }
+  ],
+  "saltFrontGauges": [
+    {
+      "estuaryId": "formula-estuary",
+      "riverKm": 0,
+      "salinity": 30
+    },
+    {
+      "estuaryId": "formula-estuary",
+      "riverKm": 10,
+      "salinity": 0
+    }
+  ],
+  "saltFrontThresholdPsu": 15,
+  "expectedFrontRiverKm": 5
+}
