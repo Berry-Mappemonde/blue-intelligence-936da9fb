@@ -11,6 +11,7 @@ import { distanceKm, parseAeronetDaily, parseCams } from "@/lib/sal-dust";
 import { buildAeronetCsv, buildCamsCsv, buildSalDustMatlab } from "@/lib/sal-dust-export";
 import { salDustCopy } from "../i18n/landfall/sal-dust";
 import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
+import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSalDust } from "../salDustJob";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 
@@ -324,7 +325,7 @@ export default function SalDust({ place, lang }) {
 
   return (
     <section className="pt-2 space-y-3 text-xs text-m-fg" data-testid="place-section-sal-dust" lang={lang === "fr" ? "fr" : "en"}>
-      <p role="note" data-testid="sal-not-for-navigation" className="text-amberx font-medium">{copy.notForNavigation}</p>
+      <NotForNavigationBanner lang={lang} testId="sal-not-for-navigation" />
       <div data-testid="sal-limits" className="space-y-1 text-m-fg2">
         <h4 className="text-m-fg font-medium">{copy.limitsHeading}</h4>
         <p>{copy.lowDecember}</p>

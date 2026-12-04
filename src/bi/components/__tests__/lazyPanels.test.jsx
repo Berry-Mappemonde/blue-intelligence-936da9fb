@@ -73,7 +73,7 @@ describe("lazy CompoundFlood and CaptainView", () => {
 
     fireEvent.click(view.getByTestId("place-view-captain"));
     await waitFor(() => expect(view.getByTestId("captain-view")).toBeTruthy());
-    expect(view.getByTestId("captain-not-for-nav").textContent).toContain("Not for navigation");
+    expect(view.getByTestId("ops-not-for-navigation").textContent).toContain("Not for navigation");
     expect(view.getByTestId("captain-demo-label").textContent).toContain("Demo user input — Leopard 46");
     expect(view.queryByTestId("place-section-m1")).toBeNull();
 
@@ -85,7 +85,7 @@ describe("lazy CompoundFlood and CaptainView", () => {
     await waitFor(() => expect(french.getByTestId("m1-not-for-nav").textContent).toContain("Ne pas utiliser pour la navigation"));
     fireEvent.click(french.getByTestId("place-view-captain"));
     await waitFor(() => expect(french.getByTestId("captain-view")).toBeTruthy());
-    expect(french.getByTestId("captain-not-for-nav").textContent).toContain("Ne pas utiliser pour la navigation");
+    expect(french.getByTestId("ops-not-for-navigation").textContent).toContain("Ne pas utiliser pour la navigation");
     expect(french.getByTestId("captain-demo-label").textContent).toContain("Entrée utilisateur de démo — Leopard 46");
   });
 });

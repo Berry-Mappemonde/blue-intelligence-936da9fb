@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sargassumCopy } from "../i18n/landfall/sargassum";
 import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
+import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSargassumDrift } from "../sargassumRun";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import {
@@ -194,7 +195,7 @@ export default function SargassumDrift({ place, lang }) {
   const counts = afaiState.data?.counts;
 
   return <section className="pt-2 space-y-3 text-xs text-m-fg" data-testid="sargassum-panel" data-coverage={covered && afaiState.status !== "outside" ? afaiState.status === "loading" ? "loading" : "inside" : "outside"}>
-    <p role="note" data-testid="sargassum-nav-banner" className="font-medium text-amberx">{copy.notForNavigation}</p>
+    <NotForNavigationBanner lang={lang} testId="sargassum-nav-banner" />
     <p>{copy.intro}</p>
     <p className="text-m-fg2">{copy.limits}</p>
     <p className="text-m-fg2">{copy.sources}</p>
