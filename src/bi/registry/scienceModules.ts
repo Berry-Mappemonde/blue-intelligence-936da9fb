@@ -12,6 +12,7 @@ export type ScienceModuleId =
   | "floods"
   | "datasets"
   | "papers"
+  | "m12"
   | "exports";
 
 export interface ScienceModuleDef {
@@ -35,6 +36,7 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "floods", titleEn: "Floods (FloodNet)", titleFr: "Inondations (FloodNet)", testId: "place-section-floods", order: 70, defaultOpen: true },
   { id: "datasets", titleEn: "Datasets", titleFr: "Jeux de données", testId: "place-section-datasets", order: 80, defaultOpen: true },
   { id: "papers", titleEn: "Papers", titleFr: "Publications", testId: "place-section-papers", order: 90, defaultOpen: true },
+  { id: "m12", titleEn: "FAIR data paper bundle", titleFr: "Paquet FAIR (article de données)", testId: "place-section-m12", order: 95, defaultOpen: false },
   { id: "exports", titleEn: "Exports & brief", titleFr: "Exports et résumé", order: 100, defaultOpen: false },
 ] as const;
 
