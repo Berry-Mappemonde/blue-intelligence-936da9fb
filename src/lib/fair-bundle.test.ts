@@ -193,6 +193,24 @@ describe("FAIR bundle", () => {
     const captain = readFileSync("src/bi/i18n/ops/captain.js", "utf8");
     expect(captain).toContain(`demoUserInput: "${DEMO_USER_INPUT_EN}"`);
     expect(captain).toContain(`demoUserInput: "${DEMO_USER_INPUT_FR}"`);
+    const draftFact = fixture.facts.find((fact) => fact.factId === "captain:draft");
+    expect(draftFact?.source.labelEn).toBe(DEMO_USER_INPUT_EN);
+    expect(draftFact?.source.labelFr).toBe(DEMO_USER_INPUT_FR);
+    expect(draftFact?.caveatEn).toBe(DEMO_USER_INPUT_EN);
+    expect(draftFact?.caveatFr).toBe(DEMO_USER_INPUT_FR);
+    expect(draft[column(facts, "source_label_en")]).toBe(DEMO_USER_INPUT_EN);
+    expect(draft[column(facts, "source_label_fr")]).toBe(DEMO_USER_INPUT_FR);
+    expect(draft[column(facts, "provenance_en")]).toBe(DEMO_USER_INPUT_EN);
+    expect(draft[column(facts, "provenance_fr")]).toBe(DEMO_USER_INPUT_FR);
+    for (const file of built.files) {
+      expect(file.text, file.path).not.toContain("demo preset");
+      expect(file.text, file.path).not.toContain("exemple démo");
+    }
+    for (const entry of parseStoredZip(built.zip).entries) {
+      const exported = new TextDecoder().decode(entry.data);
+      expect(exported, entry.path).not.toContain("demo preset");
+      expect(exported, entry.path).not.toContain("exemple démo");
+    }
     const subsets = [
       "data/us-public-domain.csv",
       "data/cc-by-4.0.csv",

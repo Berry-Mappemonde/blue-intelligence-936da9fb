@@ -73,12 +73,12 @@
       "kind": "user_input",
       "source": {
         "id": "user-input",
-        "labelEn": "User input (demo preset: Leopard 46)",
-        "labelFr": "Entrée utilisateur (exemple démo : Leopard 46)"
+        "labelEn": "Demo user input — Leopard 46",
+        "labelFr": "Entrée utilisateur de démo — Leopard 46"
       },
       "uncertainty": null,
-      "caveatEn": "User input (demo preset: Leopard 46)",
-      "caveatFr": "Entrée utilisateur (exemple démo : Leopard 46)"
+      "caveatEn": "Demo user input — Leopard 46",
+      "caveatFr": "Entrée utilisateur de démo — Leopard 46"
     },
     {
       "moduleId": "water",
