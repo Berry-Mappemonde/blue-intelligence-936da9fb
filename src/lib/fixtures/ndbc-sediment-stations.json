@@ -1,0 +1,34 @@
+{
+  "stations": [
+    {
+      "id": "41043",
+      "lat": 21.083,
+      "lon": -64.853,
+      "name": "NE PUERTO RICO - 170 NM NNE of San Juan, PR",
+      "owner": "NDBC",
+      "type": "buoy",
+      "currents": false,
+      "met": true
+    },
+    {
+      "id": "41053",
+      "lat": 18.474,
+      "lon": -66.099,
+      "name": "San Juan, PR",
+      "owner": "Caribbean Integrated Coastal Ocean Observing System (CarICoos)",
+      "type": "buoy",
+      "currents": true,
+      "met": true
+    },
+    {
+      "id": "44065",
+      "lat": 40.368,
+      "lon": -73.701,
+      "name": "New York Harbor Entrance - 15 NM SE of Breezy Point , NY",
+      "owner": "NDBC",
+      "type": "buoy",
+      "currents": false,
+      "met": true
+    }
+  ]
+}

@@ -28,6 +28,7 @@ import { Route as ApiNceiTsunamisRouteImport } from './routes/api/ncei-tsunamis'
 import { Route as ApiNeamthm18RouteImport } from './routes/api/neamthm18'
 import { Route as ApiNhcRouteImport } from './routes/api/nhc'
 import { Route as ApiScixRouteImport } from './routes/api/scix'
+import { Route as ApiSedimentBudgetRouteImport } from './routes/api/sediment-budget'
 import { Route as ApiTsunamiBulletinsRouteImport } from './routes/api/tsunami-bulletins'
 import { Route as ApiUsgsProxyRouteImport } from './routes/api/usgs-proxy'
 import { Route as ApiUsgsQuakeRouteImport } from './routes/api/usgs-quake'
@@ -130,6 +131,11 @@ const ApiScixRoute = ApiScixRouteImport.update({
   path: '/api/scix',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSedimentBudgetRoute = ApiSedimentBudgetRouteImport.update({
+  id: '/api/sediment-budget',
+  path: '/api/sediment-budget',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTsunamiBulletinsRoute = ApiTsunamiBulletinsRouteImport.update({
   id: '/api/tsunami-bulletins',
   path: '/api/tsunami-bulletins',
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
   '/api/scix': typeof ApiScixRoute
+  '/api/sediment-budget': typeof ApiSedimentBudgetRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
   '/api/scix': typeof ApiScixRoute
+  '/api/sediment-budget': typeof ApiSedimentBudgetRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
@@ -236,6 +244,7 @@ export interface FileRoutesById {
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
   '/api/scix': typeof ApiScixRoute
+  '/api/sediment-budget': typeof ApiSedimentBudgetRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
@@ -265,6 +274,7 @@ export interface FileRouteTypes {
     | '/api/neamthm18'
     | '/api/nhc'
     | '/api/scix'
+    | '/api/sediment-budget'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
@@ -292,6 +302,7 @@ export interface FileRouteTypes {
     | '/api/neamthm18'
     | '/api/nhc'
     | '/api/scix'
+    | '/api/sediment-budget'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
@@ -319,6 +330,7 @@ export interface FileRouteTypes {
     | '/api/neamthm18'
     | '/api/nhc'
     | '/api/scix'
+    | '/api/sediment-budget'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
@@ -347,6 +359,7 @@ export interface RootRouteChildren {
   ApiNeamthm18Route: typeof ApiNeamthm18Route
   ApiNhcRoute: typeof ApiNhcRoute
   ApiScixRoute: typeof ApiScixRoute
+  ApiSedimentBudgetRoute: typeof ApiSedimentBudgetRoute
   ApiTsunamiBulletinsRoute: typeof ApiTsunamiBulletinsRoute
   ApiUsgsProxyRoute: typeof ApiUsgsProxyRoute
   ApiUsgsQuakeRoute: typeof ApiUsgsQuakeRoute
@@ -490,6 +503,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiScixRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sediment-budget': {
+      id: '/api/sediment-budget'
+      path: '/api/sediment-budget'
+      fullPath: '/api/sediment-budget'
+      preLoaderRoute: typeof ApiSedimentBudgetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/tsunami-bulletins': {
       id: '/api/tsunami-bulletins'
       path: '/api/tsunami-bulletins'
@@ -555,6 +575,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiNeamthm18Route: ApiNeamthm18Route,
   ApiNhcRoute: ApiNhcRoute,
   ApiScixRoute: ApiScixRoute,
+  ApiSedimentBudgetRoute: ApiSedimentBudgetRoute,
   ApiTsunamiBulletinsRoute: ApiTsunamiBulletinsRoute,
   ApiUsgsProxyRoute: ApiUsgsProxyRoute,
   ApiUsgsQuakeRoute: ApiUsgsQuakeRoute,

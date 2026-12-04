@@ -17,6 +17,7 @@ import CaptainView from "./ops/CaptainView";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
+const SedimentBudget = lazy(() => import("./SedimentBudget"));
 import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
 import { salDustCopy } from "../i18n/landfall/sal-dust";
@@ -222,6 +223,15 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         >
           <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
             <CoastalHypoxia place={place} lang={lang} />
+          id="science-sediment"
+          title={scienceModules.find((m) => m.id === "sediment")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={false}
+          sourceBadge="USGS / NDBC / Open-Meteo"
+          testId="place-section-sediment"
+        >
+          <Suspense fallback={null}>
+            <SedimentBudget place={place} preset={preset} lang={lang} />
           </Suspense>
         </AccordionSection>
         <AccordionSection id="science-seismic" title={s.seismic} lang={lang} defaultOpen sourceBadge="EarthScope / USGS" testId="accordion-seismic">

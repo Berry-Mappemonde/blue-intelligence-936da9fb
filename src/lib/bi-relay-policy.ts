@@ -1,3 +1,5 @@
+import { PRESETS } from "./places";
+
 export const CLIMATOLOGY_TTL_SECONDS = 2_592_000;
 export const MARINA_LIMIT = 250;
 export const RELAY_TIMEOUT_MS = 25_000;
@@ -705,6 +707,40 @@ function coastWatchCoord(text: string, min: number, max: number): void {
 
 /** Accept only a point CSV constraint on an allowlisted dataset. Rejects every other host and path. */
 export function assertCoastWatchErddapUrl(url: string): CoastWatchUrlParts {
+ * Sediment-budget relay (M8). Additions only: fixed hosts, paths and query shapes.
+ * Existing USGS / NDBC / climatology guards above are unchanged.
+ * The whole sediment relay attempt is bounded by SEDIMENT_RELAY_TIMEOUT_MS.
+ */
+export const SEDIMENT_RELAY_TIMEOUT_MS = 8_000;
+export const NDBC_SEDIMENT_MAX_KM = 250;
+export const NDBC_SEDIMENT_STATION_IDS = ["41043", "41053", "44065"] as const;
+export const NDBC_SEDIMENT_SUFFIXES = ["txt", "spec", "adcp", "ocean"] as const;
+export const SEDIMENT_USGS_PARAMETERS = "00060,63680,80154";
+export const SEDIMENT_PR_LAKE_SITE = "USGS-50048570";
+export const SEDIMENT_NYC_BBOX = PRESETS.nyc.bbox.join(",");
+export const OPEN_METEO_MARINE_HOURLY = "wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,ocean_current_velocity,ocean_current_direction";
+export const OPEN_METEO_MARINE_CURRENT = "wave_height,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,ocean_current_velocity,ocean_current_direction";
+
+const NDBC_SEDIMENT_HOST = "www.ndbc.noaa.gov";
+const OPEN_METEO_MARINE_HOST = "marine-api.open-meteo.com";
+const USGS_WATERDATA_HOST = "api.waterdata.usgs.gov";
+const USGS_CONTINUOUS_PATH = "/ogcapi/v0/collections/latest-continuous/items";
+const USGS_LOCATIONS_PATH = "/ogcapi/v0/collections/monitoring-locations/items";
+const NDBC_ID_SET = new Set<string>(NDBC_SEDIMENT_STATION_IDS);
+const NDBC_SUFFIX_SET = new Set<string>(NDBC_SEDIMENT_SUFFIXES);
+
+function rejectSediment(message = "Sediment upstream URL is not allowlisted"): never {
+  throw new RelayError("PATH_NOT_ALLOWED", 403, message);
+}
+
+function singleQuery(url: URL, key: string): string {
+  const values = url.searchParams.getAll(key);
+  if (values.length !== 1) rejectSediment();
+  return values[0] ?? "";
+}
+
+/** Fixed-host allowlist for the sediment relay. Rejects any other origin, path or query shape. */
+export function assertSedimentUpstream(url: string): void {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -752,4 +788,65 @@ export function assertCoastWatchErddapUrl(url: string): CoastWatchUrlParts {
     }
   }
   return { dataset, variable };
+    rejectSediment();
+  }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash) rejectSediment();
+  if (parsed.host === NDBC_SEDIMENT_HOST) {
+    const match = /^\/data\/realtime2\/(\d{5})\.(txt|spec|adcp|ocean)$/.exec(parsed.pathname);
+    if (!match || parsed.search) rejectSediment();
+    if (!NDBC_ID_SET.has(match[1] ?? "") || !NDBC_SUFFIX_SET.has(match[2] ?? "")) rejectSediment();
+    return;
+  }
+  if (parsed.host === OPEN_METEO_MARINE_HOST) {
+    if (parsed.pathname !== "/v1/marine") rejectSediment();
+    const allowed = ["latitude", "longitude", "hourly", "current", "timezone", "forecast_days", "cell_selection"];
+    for (const key of parsed.searchParams.keys()) {
+      if (!allowed.includes(key) || parsed.searchParams.getAll(key).length !== 1) rejectSediment();
+    }
+    for (const key of allowed) if (!parsed.searchParams.get(key)) rejectSediment();
+    const lat = singleQuery(parsed, "latitude");
+    const lon = singleQuery(parsed, "longitude");
+    if (!/^-?\d{1,3}\.\d{3}$/.test(lat) || !/^-?\d{1,3}\.\d{3}$/.test(lon)) rejectSediment();
+    const latN = Number(lat);
+    const lonN = Number(lon);
+    if (latN < -90 || latN > 90 || lonN < -180 || lonN > 180) rejectSediment();
+    if (singleQuery(parsed, "hourly") !== OPEN_METEO_MARINE_HOURLY) rejectSediment();
+    if (singleQuery(parsed, "current") !== OPEN_METEO_MARINE_CURRENT) rejectSediment();
+    if (singleQuery(parsed, "timezone") !== "UTC") rejectSediment();
+    if (singleQuery(parsed, "forecast_days") !== "2") rejectSediment();
+    if (singleQuery(parsed, "cell_selection") !== "sea") rejectSediment();
+    return;
+  }
+  if (parsed.host === USGS_WATERDATA_HOST) {
+    if (parsed.pathname === USGS_CONTINUOUS_PATH) {
+      const bbox = parsed.searchParams.get("bbox");
+      const site = parsed.searchParams.get("monitoring_location_id");
+      if (Boolean(bbox) === Boolean(site)) rejectSediment();
+      if (singleQuery(parsed, "f") !== "json") rejectSediment();
+      if (singleQuery(parsed, "parameter_code") !== SEDIMENT_USGS_PARAMETERS) rejectSediment();
+      const allowed = new Set(["f", "parameter_code", "limit", bbox ? "bbox" : "monitoring_location_id"]);
+      for (const key of parsed.searchParams.keys()) {
+        if (!allowed.has(key) || parsed.searchParams.getAll(key).length !== 1) rejectSediment();
+      }
+      if (bbox) {
+        if (bbox !== SEDIMENT_NYC_BBOX || singleQuery(parsed, "limit") !== "100") rejectSediment();
+      } else if (site !== SEDIMENT_PR_LAKE_SITE || singleQuery(parsed, "limit") !== "20") {
+        rejectSediment();
+      }
+      return;
+    }
+    if (parsed.pathname === USGS_LOCATIONS_PATH) {
+      const allowed = new Set(["f", "limit", "filter", "filter-lang"]);
+      for (const key of parsed.searchParams.keys()) {
+        if (!allowed.has(key) || parsed.searchParams.getAll(key).length !== 1) rejectSediment();
+      }
+      if (singleQuery(parsed, "f") !== "json") rejectSediment();
+      if (singleQuery(parsed, "limit") !== "20") rejectSediment();
+      if (singleQuery(parsed, "filter-lang") !== "cql2-text") rejectSediment();
+      const filter = singleQuery(parsed, "filter");
+      if (!/^id IN \('USGS-\d{1,20}'(?:,'USGS-\d{1,20}'){0,19}\)$/.test(filter)) rejectSediment();
+      return;
+    }
+  }
+  rejectSediment();
 }

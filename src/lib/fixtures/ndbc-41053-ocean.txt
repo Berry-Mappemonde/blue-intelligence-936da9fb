@@ -1,0 +1,8 @@
+#YY  MM DD hh mm   DEPTH  OTMP   COND   SAL   O2% O2PPM  CLCON  TURB    PH    EH
+#yr  mo dy hr mn       m  degC  mS/cm   psu     %   ppm   ug/l   FTU     -    mv
+2026 12 04 02 00     1.0 29.48     MM 36.04    MM    MM     MM    MM    MM    MM
+2026 12 04 01 00     1.0 29.46     MM 36.02    MM    MM     MM    MM    MM    MM
+2026 12 04 00 00     1.0 29.46     MM 36.01    MM    MM     MM    MM    MM    MM
+2026 12 03 23 00     1.0 29.42     MM 35.96    MM    MM     MM    MM    MM    MM
+2026 12 03 22 00     1.0 29.51     MM 35.98    MM    MM     MM    MM    MM    MM
+2026 12 03 21 00     1.0 29.54     MM 35.97    MM    MM     MM    MM    MM    MM

@@ -7,6 +7,7 @@ export type ScienceModuleId =
   | "water"
   | "salt"
   | "hypoxia"
+  | "sediment"
   | "seismic"
   | "tsunami"
   | "m1"
@@ -37,6 +38,7 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "water", titleEn: "USGS water", titleFr: "Eau USGS", testId: "place-section-water", order: 40, defaultOpen: true },
   { id: "salt", titleEn: "Saltwater intrusion", titleFr: "Intrusion saline", testId: "place-section-salt", order: 45, defaultOpen: false },
   { id: "hypoxia", titleEn: "Coastal hypoxia", titleFr: "Hypoxie côtière", testId: "place-section-hypoxia", order: 45, defaultOpen: false },
+  { id: "sediment", titleEn: "Sediment budget", titleFr: "Bilan sédimentaire", testId: "place-section-sediment", order: 45, defaultOpen: false },
   { id: "seismic", titleEn: "Seismic & GNSS", titleFr: "Sismicité et GNSS", testId: "place-section-seismic", order: 50, defaultOpen: true },
   { id: "tsunami", titleEn: "Tsunami hazard screening", titleFr: "Criblage de l’aléa tsunami", testId: "place-section-tsunami", order: 60, defaultOpen: true },
   { id: "m1", titleEn: "Compound coastal flooding", titleFr: "Submersion côtière composée", testId: "place-section-m1", order: 65, defaultOpen: false },

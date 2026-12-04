@@ -25,6 +25,7 @@ import {
   buildAeronetDailyUrl,
   buildCamsAirQualityUrl,
 } from "./bi-relay-policy";
+import { createSedimentRelay } from "./sediment-relay.server";
 
 const app = "https://app.test";
 const read = (name: string) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
@@ -331,6 +332,10 @@ describe("outbound station allowlists", () => {
     const fetcher = vi.fn();
     const relay = createHypoxiaRelay(createMemoryRelayStore(), fetcher);
     const response = await relay(new Request(`${app}/api/hypoxia?lat=18.465&lon=-66.105&url=https://evil.test/nwis/iv/`));
+  it("rejects a sediment client URL before any upstream fetch", async () => {
+    const fetcher = vi.fn();
+    const relay = createSedimentRelay(createMemoryRelayStore(), fetcher);
+    const response = await relay(new Request(`${app}/api/sediment-budget?lat=40.544&lon=-74.133&url=https://example.com`));
     expect(response.status).toBe(400);
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -487,6 +492,24 @@ describe("Saharan dust / SAL outbound allowlist", () => {
     expect(allowed.status).toBe(200);
     expect(urls(fetcher).every((url) => url.startsWith("https://coastwatch.noaa.gov/"))).toBe(true);
     expect(urls(fetcher).some((url) => url.includes("pfeg") || url.includes("pacioos"))).toBe(false);
+  it("fetches sediment sources only from the fixed hosts", async () => {
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      const target = String(input);
+      if (target.includes("marine-api.open-meteo.com")) return new Response(read("open-meteo-marine-44065.json"), { headers: { "content-type": "application/json" } });
+      if (target.includes("latest-continuous")) return new Response(read("usgs-nyc-turbidity-latest.json"), { headers: { "content-type": "application/json" } });
+      if (target.includes("monitoring-locations")) return new Response(read("usgs-turbidity-location-names.json"), { headers: { "content-type": "application/json" } });
+      if (target.endsWith("44065.txt")) return new Response(read("ndbc-44065-realtime2.txt"), { headers: { "content-type": "text/plain" } });
+      return new Response("missing", { status: 404 });
+    });
+    const relay = createSedimentRelay(createMemoryRelayStore(), fetcher as unknown as typeof fetch);
+    const response = await relay(new Request(`${app}/api/sediment-budget?lat=40.544&lon=-74.133`));
+    expect(response.status).toBe(200);
+    expect(urls(fetcher).every((url) =>
+      url.startsWith("https://www.ndbc.noaa.gov/data/realtime2/")
+      || url.startsWith("https://marine-api.open-meteo.com/v1/marine?")
+      || url.startsWith("https://api.waterdata.usgs.gov/ogcapi/v0/collections/"),
+    )).toBe(true);
+    expect(urls(fetcher).some((url) => url.includes("44065.txt"))).toBe(true);
   });
 });
 
