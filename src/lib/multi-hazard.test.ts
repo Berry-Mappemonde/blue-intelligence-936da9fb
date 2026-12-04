@@ -138,7 +138,8 @@ describe("M6 sentinels and headline", () => {
       expect(row.reasonEn).toBe("module not available yet");
       expect(row.reasonFr).toBe("Pas encore disponible");
     }
-    expect(rowOf(synthesis, "mhw").inRegistry).toBe(false);
+    // M3 marine heatwaves (mhw) is on main since de5faaa, so it is now in the registry.
+    expect(rowOf(synthesis, "mhw").inRegistry).toBe(true);
     expect(rowOf(synthesis, "mhw").labelEn).toBe("Marine heatwaves");
     expect(rowOf(synthesis, "m8").inRegistry).toBe(false);
     expect(rowOf(synthesis, "storm-surge").inRegistry).toBe(true);
