@@ -30,10 +30,14 @@ import { DEFAULT_SCIENCE_WMS } from "./components/MapLayersSidebar";
 import { DEFAULT_BASEMAP } from "./components/map/basemaps";
 import { DEFAULT_SAFETY_M } from "./components/map/safetyIsobathSpec";
 import {
+  notForNavAcceptanceText,
   readNotForNavAccepted,
   siteEntryNeedsAccept,
   writeNotForNavAccepted,
 } from "./components/map/notForNav";
+
+// Acceptance covers every UI language, so switching EN/FR never re-asks.
+const NOT_FOR_NAV_TEXT = notForNavAcceptanceText(makeT);
 
 function latLngsFromFc(fc) {
   const pts = [];
@@ -117,7 +121,7 @@ export default function App() {
     setBasemapRaw(v);
     try { localStorage.setItem("bi.basemap", v); } catch (_) { /* ignore */ }
   }, []);
-  const [scienceSourceFilter, setScienceSourceFilter] = useState("argo");
+  const [scienceSourceFilter, setScienceSourceFilter] = useState("all");
   const [overlayOn, setOverlayOn] = useState(true);
   const [showReview, setShowReviewRaw] = useState(false);
   const showReviewRef = useRef(false);
@@ -126,12 +130,9 @@ export default function App() {
     showReviewRef.current = on;
     setShowReviewRaw(on);
   }, []);
-  const [notForNavOk, setNotForNavOk] = useState(() => {
-    const t0 = makeT(readInitialLang());
-    return readNotForNavAccepted(
-      undefined, t0("notForNavTitle"), t0("notForNavBody"),
-    );
-  });
+  const [notForNavOk, setNotForNavOk] = useState(() => readNotForNavAccepted(
+    undefined, NOT_FOR_NAV_TEXT.title, NOT_FOR_NAV_TEXT.body,
+  ));
   const [ampLfpFilter, setAmpLfpFilter] = useState("All");
   const [flyToProject, setFlyToProject] = useState(null);
   const [settings, setSettings] = useState(null);
@@ -139,11 +140,12 @@ export default function App() {
   const [categories, setCategories] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [marinas, setMarinas] = useState({ type: "FeatureCollection", features: [] });
-  const [flyToMarina, setFlyToMarina] = useState(null); // {id, lat, lon} used as a one-shot signal
   const [capitaineries, setCapitaineries] = useState({ type: "FeatureCollection", features: [] });
   const [flyToCapitainerie, setFlyToCapitainerie] = useState(null);
   // Science mode — ocean catalogues + Argo floats
   const [science, setScience] = useState({ type: "FeatureCollection", features: [] });
+  const [scienceLoaded, setScienceLoaded] = useState(false);
+  const [scienceError, setScienceError] = useState(false);
   const [flyToScience, setFlyToScience] = useState(null);
   const [scienceWms, setScienceWms] = useState(() => ({ ...DEFAULT_SCIENCE_WMS }));
   const toggleScienceWms = useCallback((id, on) => {
@@ -220,11 +222,6 @@ export default function App() {
   // creates a fresh `t` → MapView props change → the formalities marker
   // rebuild useEffect re-fires and the DOM briefly drops to 0 markers.
   const t = useMemo(() => makeT(lang), [lang]);
-  useEffect(() => {
-    setNotForNavOk(readNotForNavAccepted(
-      undefined, t("notForNavTitle"), t("notForNavBody"),
-    ));
-  }, [t]);
   const nauticalAllowed = notForNavOk;
   const notForNavOpen = siteEntryNeedsAccept(notForNavOk);
   const projectsRequestRef = useRef(0);
@@ -354,7 +351,11 @@ export default function App() {
     try {
       const { data } = await api.get("/science");
       setScience(data);
-    } catch (e) { /* transient */ }
+      setScienceError(false);
+    } catch (e) {
+      // Keep any data already shown; the panel only reports the failure when it has nothing to show.
+      setScienceError(true);
+    } finally { setScienceLoaded(true); }
   }, []);
 
   const fetchClimoMeta = useCallback(async (month) => {
@@ -407,120 +408,6 @@ export default function App() {
     if (isWanted("poePorts")) fetchPoePorts(true);
     setMapEpoch((n) => n + 1);
   }, [fetchProjects, fetchMarinas, fetchCapitaineries, fetchPoeZones, fetchPoePorts, isWanted]);
-
-  useEffect(() => {
-    // Phase 3.1 — async enrichment via 202 + poll status.
-    // Polls every 2.5s until state != "running" (max ~180s).
-    const pollUntilDone = async (endpoint, onDone, onErr, maxAttempts = 72) => {
-      for (let i = 0; i < maxAttempts; i++) {
-        // 2.5s between polls
-        await new Promise((res) => setTimeout(res, 2500));
-        try {
-          const st = await api.get(endpoint);
-          const s = st.data?.state;
-          if (s === "done") { onDone(st.data); return; }
-          if (s === "error") { onErr(st.data?.error || "enrichment failed"); return; }
-        } catch (e) { /* transient */ }
-      }
-      onErr("timeout after ~3min");
-    };
-
-    window.__biEnrichMarina = async (marinaId) => {
-      const btn = document.querySelector(`[data-testid="popup-enrich-btn"]`);
-      const setBtn = (label, color) => {
-        if (!btn) return;
-        btn.textContent = label;
-        if (color) btn.style.color = color;
-      };
-      try {
-        if (btn) btn.disabled = true;
-        setBtn("◆ " + (lang === "fr" ? "Enrichissement…" : "Enriching…"));
-        // 202 kick-off (<5s)
-        const kick = await api.post(`/marinas/${marinaId}/enrich`);
-        if (kick.status !== 202 && kick.status !== 200) {
-          setBtn("◆ " + (lang === "fr" ? "Échec" : "Failed"), "#fbbf24");
-          return;
-        }
-        // Poll
-        await pollUntilDone(
-          `/marinas/${marinaId}/enrich/status`,
-          async (data) => {
-            await fetchMarinas(true);
-            const m = data.result || {};
-            setFlyToMarina({ id: marinaId, lat: m.lat, lon: m.lon, ts: Date.now() });
-          },
-          (err) => {
-            setBtn("◆ " + (lang === "fr" ? "Échec" : "Failed"), "#fbbf24");
-            if (btn) btn.title = String(err).slice(0, 200);
-          },
-        );
-      } catch (e) {
-        // 409 = already running — attach the poller anyway
-        if (e?.response?.status === 409) {
-          await pollUntilDone(
-            `/marinas/${marinaId}/enrich/status`,
-            async (data) => {
-              await fetchMarinas(true);
-              const m = data.result || {};
-              setFlyToMarina({ id: marinaId, lat: m.lat, lon: m.lon, ts: Date.now() });
-            },
-            (err) => setBtn("◆ " + (lang === "fr" ? "Échec" : "Failed"), "#fbbf24"),
-          );
-        } else {
-          setBtn("◆ " + (lang === "fr" ? "Échec" : "Failed"), "#fbbf24");
-          console.warn("marina enrich failed", e);
-        }
-      }
-    };
-
-    window.__biEnrichProject = async (projectId) => {
-      const btn = document.querySelector(`[data-testid="popup-project-enrich-btn"]`);
-      const setBtn = (label, color) => {
-        if (!btn) return;
-        btn.textContent = label;
-        if (color) btn.style.color = color;
-      };
-      try {
-        if (btn) btn.disabled = true;
-        setBtn("↻ " + (lang === "fr" ? "Rafraîchissement…" : "Refreshing…"));
-        const kick = await api.post(`/projects/${projectId}/enrich`);
-        if (kick.status !== 202 && kick.status !== 200) {
-          setBtn("↻ " + (lang === "fr" ? "Échec" : "Failed"), "#fbbf24");
-          return;
-        }
-        await pollUntilDone(
-          `/projects/${projectId}/enrich/status`,
-          async () => {
-            await fetchProjects(true);
-            setBtn("✓ " + (lang === "fr" ? "Rafraîchi" : "Refreshed"), "#39ff14");
-          },
-          (err) => {
-            setBtn("↻ " + (lang === "fr" ? "Échec" : "Failed"), "#fbbf24");
-            if (btn) btn.title = String(err).slice(0, 200);
-          },
-        );
-      } catch (e) {
-        if (e?.response?.status === 409) {
-          await pollUntilDone(
-            `/projects/${projectId}/enrich/status`,
-            async () => {
-              await fetchProjects(true);
-              setBtn("✓ " + (lang === "fr" ? "Rafraîchi" : "Refreshed"), "#39ff14");
-            },
-            (err) => setBtn("↻ " + (lang === "fr" ? "Échec" : "Failed"), "#fbbf24"),
-          );
-        } else {
-          setBtn("↻ " + (lang === "fr" ? "Échec" : "Failed"), "#fbbf24");
-          console.warn("project enrich failed", e);
-        }
-      }
-    };
-
-    return () => {
-      delete window.__biEnrichMarina;
-      delete window.__biEnrichProject;
-    };
-  }, [fetchMarinas, fetchProjects, lang]);
 
   // Perf 2026-10 (Lighthouse mobile) — heavy per-mode datasets (marinas
   // ~15 MB, science ~8 MB, PoE ports ~0.8 MB, capitaineries, anchorages)
@@ -812,6 +699,8 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             science={science}
             onFlyTo={handleFlyToScience}
             onRefresh={fetchScience}
+            loading={!scienceLoaded}
+            error={scienceError}
             sourceFilter={scienceSourceFilter}
             onSourceFilter={setScienceSourceFilter}
           />
@@ -869,7 +758,6 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               selectedZone={selectedZone}
               lang={lang}
               onSelectZone={handleSelectZone}
-              flyToMarina={flyToMarina}
               flyToZone={flyToZone}
               flyToPoe={flyToPoe}
               flyToAmp={flyToAmp}
@@ -939,7 +827,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
         open={notForNavOpen}
         onAccept={() => {
           writeNotForNavAccepted(
-            undefined, t("notForNavTitle"), t("notForNavBody"),
+            undefined, NOT_FOR_NAV_TEXT.title, NOT_FOR_NAV_TEXT.body,
           );
           setNotForNavOk(true);
         }}
