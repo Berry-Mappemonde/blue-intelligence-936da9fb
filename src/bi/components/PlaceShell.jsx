@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Globe2, MapPin, RefreshCw, X, Anchor, Shield, Waves, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
@@ -12,6 +12,7 @@ import HydroShare from "./HydroShare";
 import SciX from "./SciX";
 import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
+const SedimentBudget = lazy(() => import("./SedimentBudget"));
 import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
@@ -158,6 +159,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         </AccordionSection>
         <AccordionSection id="science-water" title={s.water} lang={lang} defaultOpen sourceBadge="USGS" testId="accordion-water">
           <UsgsWater place={place} lang={lang} inAccordion />
+        </AccordionSection>
+        <AccordionSection
+          id="science-sediment"
+          title={scienceModules.find((m) => m.id === "sediment")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={false}
+          sourceBadge="USGS / NDBC / Open-Meteo"
+          testId="place-section-sediment"
+        >
+          <Suspense fallback={null}>
+            <SedimentBudget place={place} preset={preset} lang={lang} />
+          </Suspense>
         </AccordionSection>
         <AccordionSection id="science-seismic" title={s.seismic} lang={lang} defaultOpen sourceBadge="EarthScope / USGS" testId="accordion-seismic">
           <SeismicGeodesy place={place} lang={lang} title={s.seismic} inAccordion />
