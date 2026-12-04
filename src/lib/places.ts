@@ -10,7 +10,10 @@ export const PRESETS = {
   world: { bbox: [-180, -85, 180, 85] as Bbox, en: "World", fr: "Monde" },
 };
 export type PresetId = keyof typeof PRESETS;
-export const resolvePreset = (value: string | undefined): PresetId => value === "pr-usvi" || value === "nyc" ? value : "world";
+export const resolvePreset = (value: string | undefined): PresetId => {
+  if (value === "ny-floodnet") return "nyc";
+  return value === "pr-usvi" || value === "nyc" ? value : "world";
+};
 export const PLACE_MODE = { port: "formalities", marina: "marinas", mpa: "amp" };
 export function parsePlaceLink(value: string | undefined): { type: PlaceType; id: string } | null {
   if (!value) return null;

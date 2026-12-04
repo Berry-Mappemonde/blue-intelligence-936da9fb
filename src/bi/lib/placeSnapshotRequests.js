@@ -1,0 +1,56 @@
+import api from "../api";
+import { SNAPSHOT_VERSION } from "@/lib/place-snapshots";
+
+const MAX_ATTEMPTS = 3;
+const INITIAL_BACKOFF_MS = 500;
+
+function waitForRetry(delay, signal) {
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted();
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", cancel);
+      resolve();
+    }, delay);
+    function cancel() {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    signal.addEventListener("abort", cancel, { once: true });
+  });
+}
+
+function canRetry(error) {
+  const status = error?.response?.status;
+  return status == null || status === 408 || status === 429 || status >= 500;
+}
+
+export async function requestPlaceSnapshot(params, signal) {
+  for (let attempt = 1; ; attempt++) {
+    signal.throwIfAborted();
+    try {
+      const { data } = await api.get("/place-snapshot", { params, signal, timeout: 75000 });
+      if (data?.type !== "FeatureCollection" || !Array.isArray(data.features)) {
+        throw new Error("Invalid place snapshot");
+      }
+      return data;
+    } catch (error) {
+      if (signal.aborted || attempt === MAX_ATTEMPTS || !canRetry(error)) throw error;
+      await waitForRetry(INITIAL_BACKOFF_MS * 2 ** (attempt - 1), signal);
+    }
+  }
+}
+
+export async function readBundledPlaceSnapshot(preset, type, signal) {
+  const directory = preset === "nyc" ? "ny-floodnet" : preset;
+  const response = await fetch(`/data/${SNAPSHOT_VERSION}/${directory}/${type}.json`, { signal });
+  if (!response.ok) throw new Error("Bundled place snapshot unavailable");
+  const data = await response.json();
+  const snapshot = data?.snapshot;
+  if (data?.type !== "FeatureCollection" || !Array.isArray(data.features) ||
+      snapshot?.version !== SNAPSHOT_VERSION || snapshot.preset !== preset ||
+      snapshot.placeType !== type || snapshot.storageScope !== "bundled" ||
+      snapshot.returned !== data.features.length || !Number.isFinite(Date.parse(snapshot.generatedAt))) {
+    throw new Error("Invalid bundled place snapshot");
+  }
+  return data;
+}

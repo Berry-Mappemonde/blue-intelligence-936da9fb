@@ -44,12 +44,13 @@ const LandSafetyWatch = lazy(() => import("./ops/LandSafetyWatch"));
 const PortCallView = lazy(() => import("./ops/PortCallView.jsx"));
 
 export const PLACE_STRINGS = {
-  en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", exports: "Exports & brief" },
-  fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", subset: "sélection partielle", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", tsunami: "Criblage de l’aléa tsunami", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois", placeView: "Vue du lieu", exports: "Exports et résumé" },
+  en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", bundledSnapshot: "Bundled snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", exports: "Exports & brief" },
+  fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", bundledSnapshot: "Instantané intégré", subset: "sélection partielle", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", tsunami: "Criblage de l’aléa tsunami", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois", placeView: "Vue du lieu", exports: "Exports et résumé" },
 };
 const icons = { port: Anchor, marina: MapPin, mpa: Shield };
 export function PresetBar({ shell, lang }) {
   const s = PLACE_STRINGS[lang];
+  const hasBundledSnapshot = Object.values(shell.snapshots).some(d => d.snapshot?.storageScope === "bundled");
   return <div className="bi-preset-bar border-b border-m-line bg-m-shell text-m-fg font-ui">
     <div className="flex flex-wrap items-center gap-1">
       <Globe2 className="size-4 text-m-fg2 shrink-0" aria-hidden="true" />
@@ -57,10 +58,10 @@ export function PresetBar({ shell, lang }) {
     </div>
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-m-fg2" aria-live="polite">
       {Object.entries(shell.snapshots).map(([type, data]) => <span key={type} data-testid={`snapshot-${type}`}>
-        {s[type]} · {data.snapshot ? `${s.snapshot} ${data.snapshot.generatedAt.slice(0, 10)} · ${data.snapshot.version} · ${data.snapshot.returned}/${data.snapshot.total}${data.snapshot.truncated ? ` · ${s.subset}` : ""}` : s[shell.states[type]]}
+        {s[type]} · {data.snapshot ? `${data.snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${data.snapshot.generatedAt.slice(0, 10)} · ${data.snapshot.version} · ${data.snapshot.returned}/${data.snapshot.total}${data.snapshot.truncated ? ` · ${s.subset}` : ""}` : s[shell.states[type]]}
       </span>)}
       {Object.values(shell.snapshots).some(d => d.snapshot?.storageScope?.startsWith("process-local")) && <span className="text-amberx">{s.local}</span>}
-      {Object.values(shell.states).includes("error") && <Button variant="ghost" size="icon" onClick={shell.retry} aria-label={s.retry} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}
+      {(hasBundledSnapshot || shell.placeError || Object.values(shell.states).includes("error")) && <Button variant="ghost" size="icon" onClick={shell.retry} aria-label={s.retry} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}
       {shell.placeError && <span role="alert" className="text-m-danger-fg">{s.unavailable}</span>}
     </div>
   </div>;

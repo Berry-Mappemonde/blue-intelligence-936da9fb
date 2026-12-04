@@ -1,11 +1,42 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS } from "./place-snapshots";
-import { PRESETS, createPlace, type PlaceFeature, type PlaceType, type PresetId } from "./places";
+import { readFileSync } from "node:fs";
+import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, type PlaceSnapshot } from "./place-snapshots";
+import { PRESETS, containsPoint, createPlace, resolvePreset, type PlaceFeature, type PlaceType, type PresetId } from "./places";
 import { createBiRelay } from "./upstream-proxy.server";
 import { createMemoryRelayStore } from "./relay-store";
 
 const fixture = (id: string, lon = -66.12345678, lat = 18.45678901): PlaceFeature => ({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: { id, name: `Place ${id}`, unnecessary: "must not ship" } });
 const req = (preset = "pr-usvi", type = "marina", extra = "") => new Request(`https://app.test/api/place-snapshot?preset=${preset}&type=${type}${extra}`);
+
+describe("bundled place snapshots", () => {
+  it.each([
+    ["pr-usvi", "port"], ["pr-usvi", "marina"], ["pr-usvi", "mpa"],
+    ["ny-floodnet", "port"], ["ny-floodnet", "marina"], ["ny-floodnet", "mpa"],
+    ["world", "port"], ["world", "marina"], ["world", "mpa"],
+  ] as const)("preserves published coverage and provenance for %s/%s", (directory, type) => {
+    const preset = resolvePreset(directory);
+    const body = readFileSync(`public/data/places-v1/${directory}/${type}.json`);
+    const data = JSON.parse(body.toString()) as PlaceSnapshot & { snapshot: { sourceUrl: string } };
+    const { snapshot } = data;
+    const sourceUrl = preset === "nyc" && type === "mpa"
+      ? "https://lovable.blueintelligence.online/api/amp?bbox=-80%2C35%2C-66%2C47"
+      : `https://lovable.blueintelligence.online/api/place-snapshot?preset=${preset}&type=${type}`;
+    expect(data.type).toBe("FeatureCollection");
+    expect(snapshot).toMatchObject({
+      version: "places-v1", preset, placeType: type, storageScope: "bundled",
+      returned: data.features.length, bytes: body.length,
+      sourceUrl,
+    });
+    expect(body.length).toBeLessThanOrEqual(SNAPSHOT_MAX_BYTES);
+    expect(snapshot.truncated).toBe(snapshot.total > snapshot.returned);
+    expect(snapshot.total).toBeGreaterThanOrEqual(snapshot.returned);
+    for (const feature of data.features) {
+      const place = createPlace(feature, type, "list");
+      expect(place && containsPoint(PRESETS[preset].bbox, place.lon, place.lat)).toBe(true);
+    }
+  });
+});
+
 describe("light versioned place snapshots", () => {
   for (const preset of Object.keys(PRESETS) as PresetId[]) for (const type of ["port", "marina", "mpa"] as PlaceType[]) {
     it(`${preset}/${type} stays at or below 500,000 bytes`, () => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import api from "../api";
 import { createPlace, parsePlaceLink, resolvePreset, PLACE_MODE } from "@/lib/places";
+import { readBundledPlaceSnapshot, requestPlaceSnapshot } from "./placeSnapshotRequests";
 
 const route = getRouteApi("/");
 const empty = { type: "FeatureCollection", features: [] };
@@ -38,8 +38,13 @@ export default function usePlaces(setMode, mode, projectsSettled) {
     const { controller, started } = requests.current;
     if (!type || started.has(type)) return;
     started.add(type);
-    api.get("/place-snapshot", { params: { preset, type }, signal: controller.signal, timeout: 75000 })
-      .then(({ data }) => {
+    const { signal } = controller;
+    requestPlaceSnapshot({ preset, type }, signal)
+      .catch(() => {
+        signal.throwIfAborted();
+        return readBundledPlaceSnapshot(preset, type, signal);
+      })
+      .then(data => {
         if (controller.signal.aborted) return;
         const status = data.features.length ? "ok" : "no-data";
         setResult(prev => ({
@@ -88,16 +93,18 @@ export default function usePlaces(setMode, mode, projectsSettled) {
     if (selectedState === "loading") return undefined;
     const controller = new AbortController();
     setPlace(null);
-    api.get("/place-snapshot", { params: { preset, type, place: id }, signal: controller.signal, timeout: 75000 }).then(({ data }) => {
+    requestPlaceSnapshot({ preset, type, place: id }, controller.signal).then(data => {
       if (controller.signal.aborted) return;
       const selected = data.features[0] ? createPlace(data.features[0], type, "deep-link") : null;
       setPlace(selected); setPlaceError(!selected);
       if (selected) {
         setMode(PLACE_MODE[type]);
-        setResult(prev => ({
-          ...prev,
-          snapshots: { ...prev.snapshots, [type]: { ...selectedSnapshot, features: [...selectedSnapshot.features, data.features[0]] } },
-        }));
+        if (selectedSnapshot.snapshot?.storageScope !== "bundled") {
+          setResult(prev => ({
+            ...prev,
+            snapshots: { ...prev.snapshots, [type]: { ...selectedSnapshot, features: [...selectedSnapshot.features, data.features[0]] } },
+          }));
+        }
       }
     }).catch(() => { if (!controller.signal.aborted) setPlaceError(true); });
     return () => controller.abort();

@@ -1,4 +1,6 @@
-# Static scientific assets (tsunami hazard screening)
+# Static data assets
+
+## Tsunami hazard screening
 
 Real extracts from public sources. **No synthetic or invented values.** Regenerate with
 `scripts/extract-tsunami-assets.py` (Python + netCDF4); checksums are in the JSON sidecars.
@@ -14,3 +16,18 @@ Index: `row = round((lat − lat0)/dlat)`, `col = round((lon − lon0)/dlon)`, `
 Spot checks (also in `src/lib/fixtures/tsunami-asset-samples.json`):
 - ETOPO at (19.808°N, −66.492°) = −8367 m (Puerto Rico Trench); (18.508°N, −66.092°) = −394 m; (15.008°N, −67.992°) = −4570 m.
 - Slab2 at (19.00°N, −66.00°): depth −36.9 km, dip 27.09°, strike 91.96°, unc 13.96 km.
+
+
+## Place snapshots
+
+`places-v1/<preset>/<type>.json` holds successful captures of the published Blue
+Intelligence relay. Each file records its source URL and generation time.
+The feature records and coverage counts come from the published data.
+World captures are partial and retain the relay's truncation metadata.
+
+The New York / FloodNet files use the `ny-floodnet` directory and the existing
+`nyc` relay key. The empty New York ports file records a successful response
+with zero entries. The exact New York protected-area endpoint returned HTTP 502.
+The bundled file uses the same snapshot builder and original source anchors,
+filtered to the preset from a successful regional ProtectedSeas collection.
+[Published regional source](https://lovable.blueintelligence.online/api/amp?bbox=-80%2C35%2C-66%2C47)
