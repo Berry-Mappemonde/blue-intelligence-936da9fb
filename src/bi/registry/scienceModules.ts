@@ -8,6 +8,8 @@ export type ScienceModuleId =
   | "hypoxia"
   | "seismic"
   | "tsunami"
+  | "m1"
+  | "storm-surge"
   | "floods"
   | "datasets"
   | "papers"
@@ -30,6 +32,8 @@ export const SCIENCE_MODULES: readonly ScienceModuleDef[] = [
   { id: "hypoxia", titleEn: "Coastal hypoxia", titleFr: "Hypoxie côtière", testId: "place-section-hypoxia", order: 45, defaultOpen: false },
   { id: "seismic", titleEn: "Seismic & GNSS", titleFr: "Sismicité et GNSS", testId: "place-section-seismic", order: 50, defaultOpen: true },
   { id: "tsunami", titleEn: "Tsunami hazard screening", titleFr: "Criblage de l’aléa tsunami", testId: "place-section-tsunami", order: 60, defaultOpen: true },
+  { id: "m1", titleEn: "Compound coastal flooding", titleFr: "Submersion côtière composée", testId: "place-section-m1", order: 65, defaultOpen: false },
+  { id: "storm-surge", titleEn: "Storm surge & cyclonic setup", titleFr: "Surcote et setup cyclonique", testId: "place-section-storm-surge", order: 66, defaultOpen: false },
   { id: "floods", titleEn: "Floods (FloodNet)", titleFr: "Inondations (FloodNet)", testId: "place-section-floods", order: 70, defaultOpen: true },
   { id: "datasets", titleEn: "Datasets", titleFr: "Jeux de données", testId: "place-section-datasets", order: 80, defaultOpen: true },
   { id: "papers", titleEn: "Papers", titleFr: "Publications", testId: "place-section-papers", order: 90, defaultOpen: true },
