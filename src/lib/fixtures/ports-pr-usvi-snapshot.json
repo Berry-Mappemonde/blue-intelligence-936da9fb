@@ -1,0 +1,255 @@
+{
+  "schema": "blue-intelligence-ports-fixture-v1",
+  "retrievedAtUtc": "2026-12-04T03:00:11.339Z",
+  "sourceUrl": "https://lovable.blueintelligence.online/api/place-snapshot?preset=pr-usvi&type=port",
+  "attribution": null,
+  "snapshot": {
+    "version": "places-v1",
+    "generatedAt": "2026-12-04T03:00:11.339Z",
+    "source": "Blue Intelligence published data",
+    "preset": "pr-usvi",
+    "placeType": "port",
+    "total": 8,
+    "returned": 8,
+    "truncated": false,
+    "bytes": 4159,
+    "storageScope": "cloud"
+  },
+  "note": "Recorded place-snapshot for preset pr-usvi. Features are the published response, unmodified.",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.0948151,
+          18.1993278
+        ]
+      },
+      "properties": {
+        "id": "290f4bbc-dfc2-4b0c-b7e3-7eb40b524467",
+        "lat": 18.1993278,
+        "lon": -63.0948151,
+        "name": "Road Bay",
+        "mrgid": 8412,
+        "zone_name": "Anguilla",
+        "city": "Sandy Ground",
+        "validated": true,
+        "source_urls": [
+          "https://www.gov.uk/foreign-travel-advice/anguilla/entry-requirements"
+        ],
+        "extracted_at": "2026-08-26T10:43:01Z",
+        "source_bbox": [
+          -63.0948151,
+          18.1993278,
+          -63.0948151,
+          18.1993278
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -62.6567813,
+          17.2451375
+        ]
+      },
+      "properties": {
+        "id": "3b0e372f-ac80-4d85-8c14-9b4d8481dcaa",
+        "lat": 17.2451375,
+        "lon": -62.6567813,
+        "name": "Christophe Harbour",
+        "mrgid": 8413,
+        "zone_name": "Saint Kitts and Nevis",
+        "city": "South East Peninsula",
+        "validated": true,
+        "source_urls": [
+          "https://www.sknis.gov.kn/2021/02/11/immigration-officers-sport-new-uniforms-as-department-moulds-its-identity/"
+        ],
+        "extracted_at": "2026-08-26T12:23:14Z",
+        "source_bbox": [
+          -62.6567813,
+          17.2451375,
+          -62.6567813,
+          17.2451375
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -62.6224629,
+          17.1091037
+        ]
+      },
+      "properties": {
+        "id": "999cc983-267b-4d92-9f7a-a314454d1d9c",
+        "lat": 17.1091037,
+        "lon": -62.6224629,
+        "name": "Long Point Port",
+        "mrgid": 8413,
+        "zone_name": "Saint Kitts and Nevis",
+        "city": "Long Point",
+        "validated": true,
+        "source_urls": [
+          "https://www.sknis.gov.kn/2021/02/11/immigration-officers-sport-new-uniforms-as-department-moulds-its-identity/"
+        ],
+        "extracted_at": "2026-08-26T12:23:19Z",
+        "source_bbox": [
+          -62.6224629,
+          17.1091037,
+          -62.6224629,
+          17.1091037
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -64.7033916,
+          18.3875292
+        ]
+      },
+      "properties": {
+        "id": "bb9f7386-5861-42c2-980d-03f8cda3d433",
+        "lat": 18.3875292,
+        "lon": -64.7033916,
+        "name": "Soper’s Hole Dock / West End Ferry Terminal",
+        "mrgid": 8411,
+        "zone_name": "British Virgin Islands",
+        "city": "West End, Tortola",
+        "validated": true,
+        "source_urls": [],
+        "extracted_at": "2026-08-26T10:50:44Z",
+        "source_bbox": [
+          -64.7033916,
+          18.3875292,
+          -64.7033916,
+          18.3875292
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -62.7246007,
+          17.2925949
+        ]
+      },
+      "properties": {
+        "id": "be435370-311d-4be6-b5c3-b72a19aeb70c",
+        "lat": 17.2925949,
+        "lon": -62.7246007,
+        "name": "Port Zante Marina",
+        "mrgid": 8413,
+        "zone_name": "Saint Kitts and Nevis",
+        "city": "Basseterre",
+        "validated": true,
+        "source_urls": [
+          "https://www.sknis.gov.kn/2021/02/11/immigration-officers-sport-new-uniforms-as-department-moulds-its-identity/"
+        ],
+        "extracted_at": "2026-08-26T12:23:13Z",
+        "source_bbox": [
+          -62.7246007,
+          17.2925949,
+          -62.7246007,
+          17.2925949
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -64.7388412,
+          18.4365934
+        ]
+      },
+      "properties": {
+        "id": "c4158db1-4c2a-40b6-962c-295cca96fe37",
+        "lat": 18.4365934,
+        "lon": -64.7388412,
+        "name": "Great Harbour Jetty (Dog Hole Dock)",
+        "mrgid": 8411,
+        "zone_name": "British Virgin Islands",
+        "city": "Great Harbour, Jost Van Dyke",
+        "validated": true,
+        "source_urls": [],
+        "extracted_at": "2026-08-26T10:50:50Z",
+        "source_bbox": [
+          -64.7388412,
+          18.4365934,
+          -64.7388412,
+          18.4365934
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -62.6304273,
+          17.1388286
+        ]
+      },
+      "properties": {
+        "id": "c566eaa0-2787-4bf4-ba64-e1f41fa06808",
+        "lat": 17.1388286,
+        "lon": -62.6304273,
+        "name": "Charlestown Pier",
+        "mrgid": 8413,
+        "zone_name": "Saint Kitts and Nevis",
+        "city": "Charlestown",
+        "validated": true,
+        "source_urls": [
+          "https://www.sknis.gov.kn/2021/02/11/immigration-officers-sport-new-uniforms-as-department-moulds-its-identity/"
+        ],
+        "extracted_at": "2026-08-26T12:23:16Z",
+        "source_bbox": [
+          -62.6304273,
+          17.1388286,
+          -62.6304273,
+          17.1388286
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -64.6230914,
+          18.425766
+        ]
+      },
+      "properties": {
+        "id": "eaae5788-f777-4041-90bb-370360eefaa4",
+        "lat": 18.425766,
+        "lon": -64.6230914,
+        "name": "Road Town Jetty / Port of Road Town",
+        "mrgid": 8411,
+        "zone_name": "British Virgin Islands",
+        "city": "Road Town, Tortola",
+        "validated": true,
+        "source_urls": [],
+        "extracted_at": "2026-08-26T10:50:39Z",
+        "source_bbox": [
+          -64.6230914,
+          18.425766,
+          -64.6230914,
+          18.425766
+        ]
+      }
+    }
+  ]
+}

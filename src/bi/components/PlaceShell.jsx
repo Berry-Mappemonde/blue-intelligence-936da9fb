@@ -19,6 +19,7 @@ import { orderedScienceModules } from "../registry/scienceModules";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
 
 const StormSurge = lazy(() => import("./landfall/StormSurge"));
+const PortResilience = lazy(() => import("./landfall/PortResilience"));
 
 export const PLACE_STRINGS = {
   en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", exports: "Exports & brief" },
@@ -189,6 +190,18 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         >
           <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
             <StormSurge place={place} lang={lang} />
+          </Suspense>
+        </AccordionSection>
+        <AccordionSection
+          id="science-m11"
+          title={scienceModules.find((m) => m.id === "m11")?.[lang === "fr" ? "titleFr" : "titleEn"]}
+          lang={lang}
+          defaultOpen={moduleOpen("m11")}
+          sourceBadge="CO-OPS · AR6"
+          testId="accordion-m11"
+        >
+          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <PortResilience place={place} preset={preset} lang={lang} />
           </Suspense>
         </AccordionSection>
         <AccordionSection id="science-floods" title={s.floods} lang={lang} defaultOpen sourceBadge="FloodNet" testId="accordion-floods">
