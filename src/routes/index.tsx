@@ -13,13 +13,13 @@ export const Route = createFileRoute("/")({
   loader: () => getSiteOrigin(),
   head: ({ loaderData }) => ({
     meta: [
-      { title: "Blue Intelligence by Berry-Mappemonde — OSINT maritime" },
+      { title: "Blue Intelligence by Berry-Mappemonde — Landfall Ledger · OSINT maritime" },
       {
         name: "description",
         content:
           "Blue Intelligence by Berry-Mappemonde: sourced maritime OSINT, ports, marinas, protected areas and historical climatology.",
       },
-      { property: "og:title", content: "Blue Intelligence by Berry-Mappemonde — OSINT maritime" },
+      { property: "og:title", content: "Blue Intelligence by Berry-Mappemonde — Landfall Ledger · OSINT maritime" },
       {
         property: "og:description",
         content:

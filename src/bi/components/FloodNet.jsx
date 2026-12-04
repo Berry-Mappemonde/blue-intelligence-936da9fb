@@ -42,7 +42,7 @@ const tideText = (observation, lang, s) => {
   return observation.unit === observation.rawUnit ? shown : `${shown} (${String(observation.rawValue)} ${observation.rawUnit})`;
 };
 
-export default function FloodNet({ place, preset, lang, title }) {
+export default function FloodNet({ place, preset, lang, title, inAccordion = false }) {
   const s = S[lang] ?? S.en;
   const covered = preset === 'nyc' || containsPoint(PRESETS.nyc.bbox, place.lon, place.lat);
   const field = useRelay(covered ? `/api/fieldkit?station=${STATION}` : null);
@@ -52,7 +52,7 @@ export default function FloodNet({ place, preset, lang, title }) {
   const d = field.data;
   const tides = (usgs.data?.features ?? []).map(feature => mapObservation(feature, usgs.data.fetchedAt ?? '')).filter(observation => observation && observation.parameter === '62620' && observation.siteId === 'USGS-01376562');
   return <section className="py-4 space-y-2" data-testid="place-section-floods" data-state={status} aria-live="polite">
-    <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium flex items-center gap-2 min-w-0"><CloudRain className="size-4 text-m-accent-fg shrink-0" /><span className="truncate">{title}</span></h3>
+    <div className="flex items-center justify-between gap-2">{!inAccordion && <h3 className="text-sm font-medium flex items-center gap-2 min-w-0"><CloudRain className="size-4 text-m-accent-fg shrink-0" /><span className="truncate">{title}</span></h3>}
       <span className="flex items-center gap-1 shrink-0"><span className={`text-xs ${status === 'stale' ? 'text-amberx' : 'text-m-fg2'}`}>{s[status]}</span>{covered && (status === 'error' || status === 'stale') && <Button variant="ghost" size="icon" onClick={field.retry} aria-label={`${s.retry} ${title}`} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}</span></div>
     {!covered && <p className="text-xs text-m-fg2">{s.outside}</p>}
     {field.error && <p role="alert" className="text-xs text-m-danger-fg">{ERR[lang]?.[field.error] ?? ERR.en.UPSTREAM_OUTAGE}</p>}

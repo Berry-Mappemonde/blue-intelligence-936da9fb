@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { WATER_PARAMETERS, WATER_LABELS, waterBbox, mapObservation, selectWaterSites, observationFreshness } from '@/lib/usgs-water';
 const strings={en:{title:'USGS water',loading:'Loading…',empty:'No data',retry:'Retry',stale:'Stale',unknown:'Unknown',observed:'Observed',fetched:'Fetched',local:'local',partial:'Partial search',cached:'Stale cached data',fresh:'Available',Provisional:'Provisional',Approved:'Approved',Unknown:'Unknown'},fr:{title:'Eau USGS',loading:'Chargement…',empty:'Aucune donnée',retry:'Réessayer',stale:'Ancienne',unknown:'Inconnue',observed:'Observée',fetched:'Récupérée',local:'locale',partial:'Recherche partielle',cached:'Données en cache anciennes',fresh:'Disponible',Provisional:'Provisoire',Approved:'Approuvée',Unknown:'Inconnu'}};
 const errors={en:{RATE_LIMIT:'USGS rate limit reached',TIMEOUT:'USGS timed out',UPSTREAM_OUTAGE:'USGS unavailable',PARSE_FAILURE:'Invalid USGS response',CACHE_UNAVAILABLE:'Cache unavailable',UPSTREAM_REDIRECT:'USGS redirect rejected'},fr:{RATE_LIMIT:'Limite USGS atteinte',TIMEOUT:'Délai USGS dépassé',UPSTREAM_OUTAGE:'USGS indisponible',PARSE_FAILURE:'Réponse USGS invalide',CACHE_UNAVAILABLE:'Cache indisponible',UPSTREAM_REDIRECT:'Redirection USGS refusée'}};
-export default function UsgsWater({place,lang}) {
+export default function UsgsWater({place,lang,inAccordion=false}) {
  const s=strings[lang]??strings.en;
  const [revision,setRevision]=useState(0),[state,setState]=useState({sites:null,water:null,siteError:null,waterError:null});
  useEffect(()=>{
@@ -26,7 +26,7 @@ export default function UsgsWater({place,lang}) {
  const status=error?'error':loading?'loading':cached?'stale':sites.length&&observations.some(o=>sites.some(site=>site.id===o.siteId)&&o.value!==null)?'ok':'no-data';
  const retry=<Button variant="ghost" size="icon" onClick={()=>setRevision(v=>v+1)} aria-label={`${s.retry} ${s.title}`} title={s.retry} className="text-m-fg shrink-0"><RefreshCw /></Button>;
  return <section className="py-4 space-y-3" data-testid="place-section-water" data-state={status} aria-live="polite">
- <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium flex items-center gap-2"><Droplets className="size-4 text-m-accent-fg" />{s.title}</h3><span className="text-xs text-m-fg2">{status==='ok'?s.fresh:status==='no-data'?s.empty:status==='stale'?s.cached:status==='loading'?s.loading:''}</span>{(error||cached)&&retry}</div>
+ <div className="flex items-center justify-between gap-2">{!inAccordion&&<h3 className="text-sm font-medium flex items-center gap-2"><Droplets className="size-4 text-m-accent-fg" />{s.title}</h3>}<span className="text-xs text-m-fg2">{status==='ok'?s.fresh:status==='no-data'?s.empty:status==='stale'?s.cached:status==='loading'?s.loading:''}</span>{(error||cached)&&retry}</div>
  {error&&<p role="alert" className="text-xs text-m-danger-fg">{errors[lang]?.[error]??errors.en.UPSTREAM_OUTAGE}</p>}
  {cached&&<p className="text-xs text-amberx">{s.cached} · {errors[lang]?.[state.water?.warning?.code??state.sites?.warning?.code]??''}</p>}
  {(state.sites?.partial||state.water?.partial)&&<p className="text-xs text-amberx">{s.partial}</p>}

@@ -20,15 +20,57 @@ def write_i16(arr, path):
     open(path, "wb").write(b)
     return hashlib.sha256(b).hexdigest(), len(b)
 
-def etopo(out="public/data/etopo/etopo2022-pr-usvi-2arcmin"):
-    ds = nc.Dataset(ETOPO)
+def etopo_subset(ds, lat_min, lat_max, lon_min, lon_max, decimate=2):
     lat, lon = ds.variables["lat"][:], ds.variables["lon"][:]
-    i0, i1 = int(np.searchsorted(lat, 10.0)), int(np.searchsorted(lat, 23.0))
-    j0, j1 = int(np.searchsorted(lon, -72.0)), int(np.searchsorted(lon, -58.0))
-    z = np.ma.filled(ds.variables["z"][i0:i1 + 1:2, j0:j1 + 1:2].astype(float), np.nan)
-    la, lo = np.array(lat[i0:i1 + 1:2]), np.array(lon[j0:j1 + 1:2])
+    i0, i1 = int(np.searchsorted(lat, lat_min)), int(np.searchsorted(lat, lat_max))
+    j0, j1 = int(np.searchsorted(lon, lon_min)), int(np.searchsorted(lon, lon_max))
+    sl = slice(i0, i1 + 1, decimate)
+    sj = slice(j0, j1 + 1, decimate)
+    z = np.ma.filled(ds.variables["z"][sl, sj].astype(float), np.nan)
+    return z, np.array(lat[sl]), np.array(lon[sj])
+
+
+def etopo_write(out, z, la, lo, region_name):
     sha, n = write_i16(z, out + ".i16")
-    print("etopo", z.shape, sha, n, la[0], lo[0])
+    meta = {
+        "name": f"NOAA ETOPO 2022 (v1) 60 arc-second bedrock elevation — {region_name}",
+        "source_url": ETOPO,
+        "doi": "10.25921/fd45-gt74",
+        "licence": "Public domain (NOAA/NCEI). Cite: NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global Relief Model. doi:10.25921/fd45-gt74",
+        "variable": "z (bed elevation, metres, positive up; ocean depth h = -z)",
+        "method": "Exact source values, every 2nd sample of the 60 arc-second grid (no interpolation, no smoothing), rounded to integer metres",
+        "dtype": "int16 little-endian",
+        "nodata": NODATA,
+        "order": "row-major, rows south->north (lat ascending), columns west->east",
+        "nrows": int(z.shape[0]),
+        "ncols": int(z.shape[1]),
+        "lat0": float(la[0]),
+        "lon0": float(lo[0]),
+        "dlat": float(la[1] - la[0]) if len(la) > 1 else 0.03333333333334565,
+        "dlon": float(lo[1] - lo[0]) if len(lo) > 1 else 0.03333333333334565,
+        "lat_last": float(la[-1]),
+        "lon_last": float(lo[-1]),
+        "cell_registration": "cell centres as given by source lat/lon vectors",
+        "min_m": float(np.nanmin(z)),
+        "max_m": float(np.nanmax(z)),
+        "sha256": sha,
+        "bytes": n,
+        "extracted": datetime.datetime.utcnow().strftime("%Y-%m-%d"),
+    }
+    json.dump(meta, open(out + ".json", "w"), indent=2)
+    print("etopo", region_name, z.shape, sha, n, la[0], lo[0])
+
+
+def etopo_pr_usvi(out="public/data/etopo/etopo2022-pr-usvi-2arcmin"):
+    ds = nc.Dataset(ETOPO)
+    z, la, lo = etopo_subset(ds, 10.0, 23.0, -72.0, -58.0)
+    etopo_write(out, z, la, lo, "Puerto Rico / USVI decimated subset")
+
+
+def etopo_ny_bight(out="public/data/etopo/etopo2022-ny-bight-2arcmin"):
+    ds = nc.Dataset(ETOPO)
+    z, la, lo = etopo_subset(ds, 38.0, 42.5, -75.5, -71.0)
+    etopo_write(out, z, la, lo, "New York Bight decimated subset")
 
 def slab2(out="public/data/slab2/car_slab2"):
     d0 = nc.Dataset(SLAB.format(k="dep"))
@@ -40,4 +82,9 @@ def slab2(out="public/data/slab2/car_slab2"):
         print(k, write_i16(a, f"{out}_{k}.i16"))
 
 if __name__ == "__main__":
-    etopo(); slab2()
+    etopo_pr_usvi()
+    try:
+        etopo_ny_bight()
+    except Exception as exc:
+        print("ny_bight_skipped", exc)
+    slab2()

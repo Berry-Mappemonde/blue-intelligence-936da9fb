@@ -30,7 +30,10 @@ export function InfoPage({ pageId }: { pageId: PageId }) {
     <div className="min-h-screen bg-abyss text-m-fg">
       <header className="border-b border-m-line bg-m-shell px-4 py-3">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3">
-          <a href="/" className="font-heading text-sm font-semibold">Blue Intelligence</a>
+          <a href="/" className="font-heading text-sm font-semibold">
+            Blue Intelligence
+            <span className="ml-2 font-normal text-m-fg3">{lang === "fr" ? "· Landfall Ledger" : "· Landfall Ledger"}</span>
+          </a>
           <SiteMenu lang={lang} placement="header" currentPath={`/${pageId}`} showLanguage onLanguage={choose} />
         </div>
       </header>
