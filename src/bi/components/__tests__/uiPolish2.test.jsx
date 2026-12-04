@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makeT } from "../../i18n";
 import MarinasPanel, { byNamedFirst } from "../MarinasPanel";
 import { DEFAULT_CLIMO_FILTERS, readInitialClimoFilters } from "../../lib/climoDefaults";
+import { selectMarinas } from "@/lib/marina-snapshot";
 import { SiteFooter } from "@/components/SiteMenu";
 
 const t = makeT("en");
@@ -15,12 +16,22 @@ describe("Marinas list", () => {
     expect([...list].sort(byNamedFirst).map((f) => f.properties.id)).toEqual(["d", "b", "a", "c"]);
   });
 
-  it("shows coordinates instead of a raw OpenStreetMap id", () => {
-    const marinas = { type: "FeatureCollection", features: [marina("m1", "", "node/10800768611")] };
+  it("shows coordinates, and the OpenStreetMap id only when there is no name", () => {
+    const marinas = { type: "FeatureCollection", features: [marina("m1", "Nanny Cay", "node/1"), marina("m2", "", "node/10800768611")] };
     render(<MarinasPanel t={t} marinas={marinas} />);
-    const row = screen.getByTestId("marina-row-m1");
-    expect(row.textContent).not.toContain("node/10800768611");
-    expect(row.textContent).toContain("18.420, -64.620");
+    const named = screen.getByTestId("marina-row-m1");
+    expect(named.textContent).toContain("18.420, -64.620");
+    expect(named.textContent).not.toContain("node/1");
+    expect(screen.getByTestId("marina-row-m2").textContent).toContain("18.420, -64.620 · node/10800768611");
+  });
+
+  it("the server slice leads with named marinas before the 250 cap", () => {
+    const many = Array.from({ length: 300 }, (_, i) => marina(`u${i}`, "", `node/${i}`));
+    const named = [marina("n1", "Zulu Marina", "node/a"), marina("n2", "Alpha Marina", "node/b")];
+    const out = selectMarinas([...many, ...named], new URLSearchParams());
+    expect(out.features.slice(0, 2).map((f) => f.properties.id)).toEqual(["n2", "n1"]);
+    expect(out.returned).toBe(250);
+    expect(out.matched).toBe(302);
   });
 });
 
@@ -52,6 +63,8 @@ describe("French copy", () => {
   it("no longer says 'snapshot on disk' or 'snapshot sur disque'", () => {
     expect(makeT("en")("climoSnapshotOn")).toBe("stored snapshot");
     expect(makeT("fr")("climoSnapshotOn")).toBe("instantané enregistré");
+    expect(makeT("en")("climoSnapshotOff")).not.toMatch(/Mac/);
+    expect(makeT("fr")("climoSnapshotOff")).toBe("instantané manquant");
   });
   it("explains the depth gap outside Europe in plain words", () => {
     expect(makeT("en")("marinasDepthOutside")).toMatch(/European waters only/);

@@ -26,6 +26,7 @@ import useTsunamiHazardLayer from "./map/useTsunamiHazardLayer";
 import useClimatologyLayer from "./map/useClimatologyLayer";
 import { DEFAULT_SAFETY_M } from "./map/safetyIsobathSpec";
 import { PRESETS } from "@/lib/places";
+import { DEFAULT_CLIMO_FILTERS } from "../lib/climoDefaults";
 
 import { applyPenRadii, makePointGroup, POPUP_OPTS } from "./map/points";
 
@@ -49,7 +50,7 @@ export default function MapView({
   tsunamiOn = false,
   scienceSourceFilter = "argo",
   climoMonth = 1,
-  climoFilters = { wind: true, wave: true, current: true, cyclones: true },
+  climoFilters = DEFAULT_CLIMO_FILTERS,
   climoWaveStat = "mean",
   onClimoPoint,
   onMarinaViewport,

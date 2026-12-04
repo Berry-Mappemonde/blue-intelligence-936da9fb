@@ -165,7 +165,7 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
             testId="accordion-depth"
           >
             <section className="text-xs space-y-1 pt-2" data-testid="place-depth">
-              <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.data?.reason === "outside_europe_coverage" ? t("marinasDepthOutside") : depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s["no-data"] : s[depth.status]}</span></p>
+              {depth.data?.reason === "outside_europe_coverage" ? <><p className="font-medium">{t("marinasApproachDepth")} · EMODnet</p><p className="text-m-fg2" data-testid="place-depth-outside">{t("marinasDepthOutside")}</p></> : <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s["no-data"] : s[depth.status]}</span></p>}
               <p className="text-m-fg2">{t("marinasDepthCaveat")}</p>
               {depth.status === "error" && <Button variant="ghost" onClick={() => setRevisions((p) => ({ ...p, depth: p.depth + 1 }))} className="text-m-fg text-xs"><RefreshCw />{s.retry}</Button>}
             </section>

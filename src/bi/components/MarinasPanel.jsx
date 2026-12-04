@@ -113,8 +113,8 @@ export default function MarinasPanel({
                   <div className="text-[13px] leading-[18px] font-medium text-m-fg truncate">
                     {p.name || t("marinasUnnamed")}
                   </div>
-                  <div className="m-code text-m-fg3 mt-0.5 truncate" title={p.osm_id ? String(p.osm_id) : undefined}>
-                    {`${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`}
+                  <div className="m-code text-m-fg3 mt-0.5 truncate">
+                    {`${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`}{!String(p.name ?? "").trim() && p.osm_id ? ` · ${p.osm_id}` : ""}
                   </div>
                   <div className="flex items-center gap-1.5 mt-1.5">
                     <span className="text-[12px] leading-4 text-m-fg3">
