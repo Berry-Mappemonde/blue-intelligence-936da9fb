@@ -1,0 +1,973 @@
+{
+  "retrievedHeader": "2026-12-03 21:38:08 -05:00",
+  "parameterCode": "63680",
+  "count": 138,
+  "sites": [
+    {
+      "id": "USGS-01302020",
+      "name": "BRONX RIVER AT NY BOTANICAL GARDEN AT BRONX NY",
+      "siteType": "ST",
+      "lat": 40.86230556,
+      "lon": -73.87438889
+    },
+    {
+      "id": "USGS-01303152",
+      "name": "WEST HARBOR AT OYSTER BAY NWR AT BAYVILLE NY",
+      "siteType": "ES",
+      "lat": 40.90355556,
+      "lon": -73.5433611
+    },
+    {
+      "id": "USGS-01304010",
+      "name": "NISSEQUOGUE RIVER AT LANDING AVE AT SMITHTOWN, NY",
+      "siteType": "ST",
+      "lat": 40.863583,
+      "lon": -73.20075
+    },
+    {
+      "id": "USGS-01304057",
+      "name": "FLAX POND AT OLD FIELD NY",
+      "siteType": "ES",
+      "lat": 40.96286111,
+      "lon": -73.14316667
+    },
+    {
+      "id": "USGS-01304200",
+      "name": "ORIENT HARBOR AT ORIENT NY",
+      "siteType": "ES",
+      "lat": 41.13663889,
+      "lon": -72.30675
+    },
+    {
+      "id": "USGS-01304500",
+      "name": "PECONIC RIVER AT RIVERHEAD NY",
+      "siteType": "ST",
+      "lat": 40.91369444,
+      "lon": -72.68694444
+    },
+    {
+      "id": "USGS-01304562",
+      "name": "PECONIC RIVER AT COUNTY HWY 105 AT RIVERHEAD NY",
+      "siteType": "ES",
+      "lat": 40.91777778,
+      "lon": -72.63866667
+    },
+    {
+      "id": "USGS-01304650",
+      "name": "SHELTER ISLAND SOUND AT SHELTER ISLAND NY",
+      "siteType": "ES",
+      "lat": 41.04430556,
+      "lon": -72.3169722
+    },
+    {
+      "id": "USGS-01305000",
+      "name": "CARMANS RIVER AT YAPHANK NY",
+      "siteType": "ST",
+      "lat": 40.83016667,
+      "lon": -72.90613889
+    },
+    {
+      "id": "USGS-01306495",
+      "name": "CONNETQUOT RIVER DISTRIBUTARY NEAR OAKDALE NY",
+      "siteType": "ST",
+      "lat": 40.747583,
+      "lon": -73.150389
+    },
+    {
+      "id": "USGS-01308000",
+      "name": "SAMPAWAMS CREEK AT BABYLON NY",
+      "siteType": "ST",
+      "lat": 40.704361,
+      "lon": -73.313639
+    },
+    {
+      "id": "USGS-01308500",
+      "name": "CARLLS RIVER AT BABYLON NY",
+      "siteType": "ST",
+      "lat": 40.70897222,
+      "lon": -73.32880556
+    },
+    {
+      "id": "USGS-01310740",
+      "name": "REYNOLDS CHANNEL AT POINT LOOKOUT NY",
+      "siteType": "ES",
+      "lat": 40.59361111,
+      "lon": -73.58388889
+    },
+    {
+      "id": "USGS-01311143",
+      "name": "HOG ISLAND CHANNEL AT ISLAND PARK NY",
+      "siteType": "ES",
+      "lat": 40.60865278,
+      "lon": -73.65617222
+    },
+    {
+      "id": "USGS-01311875",
+      "name": "ROCKAWAY INLET NEAR FLOYD BENNETT FIELD NY",
+      "siteType": "ES",
+      "lat": 40.57419444,
+      "lon": -73.8855
+    },
+    {
+      "id": "USGS-01349150",
+      "name": "CANAJOHARIE CREEK NEAR CANAJOHARIE NY",
+      "siteType": "ST",
+      "lat": 42.87627778,
+      "lon": -74.6028611
+    },
+    {
+      "id": "USGS-01349527",
+      "name": "MOHAWK R ABOVE STATE HIGHWAY 30A AT FONDA NY",
+      "siteType": "ST",
+      "lat": 42.95044444,
+      "lon": -74.371
+    },
+    {
+      "id": "USGS-01351500",
+      "name": "SCHOHARIE CREEK AT BURTONSVILLE NY",
+      "siteType": "ST",
+      "lat": 42.80002778,
+      "lon": -74.26277778
+    },
+    {
+      "id": "USGS-01353900",
+      "name": "SCHOHARIE CREEK AT MILL POINT NEAR FORT HUNTER NY",
+      "siteType": "ST",
+      "lat": 42.8875,
+      "lon": -74.2781944
+    },
+    {
+      "id": "USGS-01354330",
+      "name": "MOHAWK RIVER AT LOCK 8 NEAR SCHENECTADY NY",
+      "siteType": "ST",
+      "lat": 42.82801389,
+      "lon": -73.9907
+    },
+    {
+      "id": "USGS-01355475",
+      "name": "MOHAWK RIVER AT REXFORD NY",
+      "siteType": "ST",
+      "lat": 42.8511111,
+      "lon": -73.88725
+    },
+    {
+      "id": "USGS-01357500",
+      "name": "MOHAWK RIVER AT COHOES NY",
+      "siteType": "ST",
+      "lat": 42.78538889,
+      "lon": -73.70777778
+    },
+    {
+      "id": "USGS-01358000",
+      "name": "HUDSON RIVER AT GREEN ISLAND NY",
+      "siteType": "ST",
+      "lat": 42.75225,
+      "lon": -73.68908333
+    },
+    {
+      "id": "USGS-01359165",
+      "name": "HUDSON RIVER AT PORT OF ALBANY NY",
+      "siteType": "ST-TS",
+      "lat": 42.61952778,
+      "lon": -73.7589167
+    },
+    {
+      "id": "USGS-0136219503",
+      "name": "ESOPUS CREEK BELOW LOST CLOVE RD AT BIG INDIAN NY",
+      "siteType": "ST",
+      "lat": 42.09788889,
+      "lon": -74.4490833
+    },
+    {
+      "id": "USGS-013621955",
+      "name": "BIRCH CREEK AT BIG INDIAN NY",
+      "siteType": "ST",
+      "lat": 42.1095,
+      "lon": -74.45169444
+    },
+    {
+      "id": "USGS-0136219702",
+      "name": "BUSHNELLSVILLE CR AT ST HWY 42 AT SHANDAKEN NY",
+      "siteType": "ST",
+      "lat": 42.12313889,
+      "lon": -74.4003333
+    },
+    {
+      "id": "USGS-01362200",
+      "name": "ESOPUS CREEK AT ALLABEN NY",
+      "siteType": "ST",
+      "lat": 42.11688889,
+      "lon": -74.38008333
+    },
+    {
+      "id": "USGS-0136223095",
+      "name": "BROADST HOLLOW BR AT BROADST HLW RD AT ALLABEN NY",
+      "siteType": "ST",
+      "lat": 42.12030556,
+      "lon": -74.3548056
+    },
+    {
+      "id": "USGS-01362232",
+      "name": "BROADSTREET HOLLOW BROOK AT HWY28 AT ALLABEN NY",
+      "siteType": "ST",
+      "lat": 42.112556,
+      "lon": -74.358694
+    },
+    {
+      "id": "USGS-0136230002",
+      "name": "WOODLAND CREEK ABOVE MOUTH AT PHOENICIA NY",
+      "siteType": "ST",
+      "lat": 42.0797222,
+      "lon": -74.3345833
+    },
+    {
+      "id": "USGS-0136230005",
+      "name": "WOODLAND CREEK AT MOUTH AT PHOENICIA NY",
+      "siteType": "ST",
+      "lat": 42.0813333,
+      "lon": -74.3316111
+    },
+    {
+      "id": "USGS-01362312",
+      "name": "STONY CLOVE CREEK AT EDGEWOOD NY",
+      "siteType": "ST",
+      "lat": 42.14094444,
+      "lon": -74.2124167
+    },
+    {
+      "id": "USGS-01362322",
+      "name": "MYRTLE BROOK AT STATE HWY 214 AT EDGEWOOD NY",
+      "siteType": "ST",
+      "lat": 42.133611,
+      "lon": -74.231528
+    },
+    {
+      "id": "USGS-01362332",
+      "name": "STONY CLOVE CREEK AT WRIGHT RD NEAR LANESVILLE NY",
+      "siteType": "ST",
+      "lat": 42.13027778,
+      "lon": -74.2458333
+    },
+    {
+      "id": "USGS-01362336",
+      "name": "STONY CLOVE CR AT JANSSEN RD AT LANESVILLE NY",
+      "siteType": "ST",
+      "lat": 42.12794444,
+      "lon": -74.26325
+    },
+    {
+      "id": "USGS-01362342",
+      "name": "HOLLOW TREE BROOK AT LANESVILLE NY",
+      "siteType": "ST",
+      "lat": 42.14175,
+      "lon": -74.2648611
+    },
+    {
+      "id": "USGS-01362345",
+      "name": "HOLLOW TREE BROOK AT ST HWY 214 AT LANESVILLE NY",
+      "siteType": "ST",
+      "lat": 42.12841667,
+      "lon": -74.26438889
+    },
+    {
+      "id": "USGS-01362347",
+      "name": "STONY CLOVE CREEK AT LANESVILLE NY",
+      "siteType": "ST",
+      "lat": 42.1193611,
+      "lon": -74.27013889
+    },
+    {
+      "id": "USGS-01362349",
+      "name": "STONY CLOVE CR ABOVE MOGGRE RD NEAR CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.11213889,
+      "lon": -74.28075
+    },
+    {
+      "id": "USGS-01362352",
+      "name": "STONY CLOVE CR ABV WARNER CR AT CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.10252778,
+      "lon": -74.2965556
+    },
+    {
+      "id": "USGS-0136235575",
+      "name": "WARNER CREEK NR CARL MOUNTAIN NR CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.09752778,
+      "lon": -74.2705556
+    },
+    {
+      "id": "USGS-0136235580",
+      "name": "WARNER CREEK IN SILVER HOLLOW NEAR CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.09688889,
+      "lon": -74.2761944
+    },
+    {
+      "id": "USGS-0136235585",
+      "name": "WARNER CREEK IN SILVER HOLLOW NEAR PHOENICIA NY",
+      "siteType": "ST",
+      "lat": 42.096,
+      "lon": -74.281
+    },
+    {
+      "id": "USGS-01362356",
+      "name": "WARNER CREEK AT SILVER HOLLOW RD NR CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.0950833,
+      "lon": -74.2887222
+    },
+    {
+      "id": "USGS-01362357",
+      "name": "WARNER CREEK NEAR CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.09616667,
+      "lon": -74.2904167
+    },
+    {
+      "id": "USGS-01362358",
+      "name": "WARNER CREEK AT CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.10119444,
+      "lon": -74.2966111
+    },
+    {
+      "id": "USGS-01362359",
+      "name": "STONY CLOVE CR AT SILVER HOLLOW RD, CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.10088889,
+      "lon": -74.3009167
+    },
+    {
+      "id": "USGS-01362365",
+      "name": "OX CLOVE AT CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.11180556,
+      "lon": -74.3076667
+    },
+    {
+      "id": "USGS-01362368",
+      "name": "OX CLOVE NEAR MOUTH AT CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.10477778,
+      "lon": -74.3095556
+    },
+    {
+      "id": "USGS-01362370",
+      "name": "STONY CLOVE CREEK BLW OX CLOVE AT CHICHESTER NY",
+      "siteType": "ST",
+      "lat": 42.10202778,
+      "lon": -74.31088889
+    },
+    {
+      "id": "USGS-01362398",
+      "name": "STONY CLOVE CR ABOVE ST HWY 214 AT PHOENICIA NY",
+      "siteType": "ST",
+      "lat": 42.08305556,
+      "lon": -74.3158333
+    },
+    {
+      "id": "USGS-01362487",
+      "name": "BEAVER KILL AT MOUNT TREMPER NY",
+      "siteType": "ST",
+      "lat": 42.046722,
+      "lon": -74.276806
+    },
+    {
+      "id": "USGS-01362497",
+      "name": "LITTLE BEAVER KILL AT BEECHFORD NEAR MT TREMPER NY",
+      "siteType": "ST",
+      "lat": 42.01947222,
+      "lon": -74.26638889
+    },
+    {
+      "id": "USGS-01362500",
+      "name": "ESOPUS CREEK AT COLDBROOK NY",
+      "siteType": "ST",
+      "lat": 42.0144722,
+      "lon": -74.2701944
+    },
+    {
+      "id": "USGS-01363400",
+      "name": "ASHOKAN RESERVOIR AT ASHOKAN NY",
+      "siteType": "LK",
+      "lat": 41.9503703,
+      "lon": -74.2079235
+    },
+    {
+      "id": "USGS-01363556",
+      "name": "ESOPUS CREEK NEAR LOMONTVILLE NY",
+      "siteType": "ST",
+      "lat": 41.8793333,
+      "lon": -74.1453611
+    },
+    {
+      "id": "USGS-01364500",
+      "name": "ESOPUS CREEK AT MOUNT MARION NY",
+      "siteType": "ST",
+      "lat": 42.038139,
+      "lon": -73.972167
+    },
+    {
+      "id": "USGS-01372043",
+      "name": "HUDSON RIVER NEAR POUGHKEEPSIE NY",
+      "siteType": "ES",
+      "lat": 41.72058333,
+      "lon": -73.93875
+    },
+    {
+      "id": "USGS-01372058",
+      "name": "HUDSON RIVER BELOW POUGHKEEPSIE NY",
+      "siteType": "ES",
+      "lat": 41.65247222,
+      "lon": -73.95341667
+    },
+    {
+      "id": "USGS-01376269",
+      "name": "HUDSON RIVER AT PIERMONT NY",
+      "siteType": "ES",
+      "lat": 41.043194,
+      "lon": -73.896056
+    },
+    {
+      "id": "USGS-01376500",
+      "name": "SAW MILL RIVER AT YONKERS NY",
+      "siteType": "ST",
+      "lat": 40.936806,
+      "lon": -73.88625
+    },
+    {
+      "id": "USGS-01434498",
+      "name": "WEST BRANCH NEVERSINK RIVER AT CLARYVILLE NY",
+      "siteType": "ST",
+      "lat": 41.92041667,
+      "lon": -74.57438889
+    },
+    {
+      "id": "USGS-04213319",
+      "name": "CHAUTAUQUA CREEK BELOW WESTFIELD NY",
+      "siteType": "ST",
+      "lat": 42.33080556,
+      "lon": -79.5899167
+    },
+    {
+      "id": "USGS-04213376",
+      "name": "CANADAWAY CREEK AT FREDONIA NY",
+      "siteType": "ST",
+      "lat": 42.45063889,
+      "lon": -79.3504444
+    },
+    {
+      "id": "USGS-04213394",
+      "name": "SILVER CREEK AT US ROUTE 20 AT SILVER CREEK NY",
+      "siteType": "ST",
+      "lat": 42.54391667,
+      "lon": -79.1646667
+    },
+    {
+      "id": "USGS-04213401",
+      "name": "WALNUT CREEK AT US ROUTE 20 AT SILVER CREEK NY",
+      "siteType": "ST",
+      "lat": 42.5383611,
+      "lon": -79.1689722
+    },
+    {
+      "id": "USGS-04213500",
+      "name": "CATTARAUGUS CREEK AT GOWANDA NY",
+      "siteType": "ST",
+      "lat": 42.46344444,
+      "lon": -78.9345278
+    },
+    {
+      "id": "USGS-04214060",
+      "name": "BIG SISTER CREEK AT EVANS CENTER NY",
+      "siteType": "ST",
+      "lat": 42.65713889,
+      "lon": -79.0355
+    },
+    {
+      "id": "USGS-0421422210",
+      "name": "EIGHTEENMILE CREEK AT HAMBURG NY",
+      "siteType": "ST",
+      "lat": 42.70655556,
+      "lon": -78.84925
+    },
+    {
+      "id": "USGS-04214231",
+      "name": "S BR EIGHTEENMILE CR AT BLEY RD AT EDEN VALLEY",
+      "siteType": "ST",
+      "lat": 42.68027778,
+      "lon": -78.8786944
+    },
+    {
+      "id": "USGS-04214500",
+      "name": "BUFFALO CREEK AT GARDENVILLE NY",
+      "siteType": "ST",
+      "lat": 42.8546111,
+      "lon": -78.7564167
+    },
+    {
+      "id": "USGS-04215000",
+      "name": "CAYUGA CREEK NEAR LANCASTER NY",
+      "siteType": "ST",
+      "lat": 42.8900833,
+      "lon": -78.6449444
+    },
+    {
+      "id": "USGS-04215500",
+      "name": "CAZENOVIA CREEK AT EBENEZER NY",
+      "siteType": "ST",
+      "lat": 42.82952778,
+      "lon": -78.7750278
+    },
+    {
+      "id": "USGS-04218000",
+      "name": "TONAWANDA CREEK AT RAPIDS NY",
+      "siteType": "ST",
+      "lat": 43.0935,
+      "lon": -78.6361667
+    },
+    {
+      "id": "USGS-04218518",
+      "name": "ELLICOTT CREEK BELOW WILLIAMSVILLE NY",
+      "siteType": "ST",
+      "lat": 42.97794444,
+      "lon": -78.7636944
+    },
+    {
+      "id": "USGS-04218601",
+      "name": "ERIE (BARGE) C ABV HALLS WASTE WEIR AT LOCKPORT NY",
+      "siteType": "ST",
+      "lat": 43.17469444,
+      "lon": -78.6890556
+    },
+    {
+      "id": "USGS-04218700",
+      "name": "ERIE(BARGE)CANAL(W OF GENESEE R)AT ROCHESTER NY",
+      "siteType": "ST",
+      "lat": 43.125611,
+      "lon": -77.650111
+    },
+    {
+      "id": "USGS-04219768",
+      "name": "EIGHTEENMILE CREEK AT BURT NY",
+      "siteType": "ST",
+      "lat": 43.31380556,
+      "lon": -78.7154167
+    },
+    {
+      "id": "USGS-04219915",
+      "name": "JOHNSON CREEK AT KUCKVILLE NY",
+      "siteType": "ST",
+      "lat": 43.3608333,
+      "lon": -78.2645278
+    },
+    {
+      "id": "USGS-04220045",
+      "name": "OAK ORCHARD CREEK NEAR SHELBY NY",
+      "siteType": "ST",
+      "lat": 43.17430556,
+      "lon": -78.38638889
+    },
+    {
+      "id": "USGS-0422016550",
+      "name": "OAK ORCHARD CREEK NEAR KENYONVILLE NY",
+      "siteType": "ST",
+      "lat": 43.301,
+      "lon": -78.3104444
+    },
+    {
+      "id": "USGS-0422018610",
+      "name": "OAK ORCHARD CREEK AT THE BRIDGES NY",
+      "siteType": "ST",
+      "lat": 43.35330556,
+      "lon": -78.1930556
+    },
+    {
+      "id": "USGS-04220223",
+      "name": "SANDY CREEK AT NORTH HAMLIN NY",
+      "siteType": "ST",
+      "lat": 43.33538889,
+      "lon": -77.9278056
+    },
+    {
+      "id": "USGS-0422026250",
+      "name": "NORTHRUP CREEK AT NORTH GREECE NY",
+      "siteType": "ST",
+      "lat": 43.2538611,
+      "lon": -77.7420833
+    },
+    {
+      "id": "USGS-04223000",
+      "name": "GENESEE RIVER AT PORTAGEVILLE NY",
+      "siteType": "ST",
+      "lat": 42.57019444,
+      "lon": -78.0419722
+    },
+    {
+      "id": "USGS-04227500",
+      "name": "GENESEE RIVER NEAR MOUNT MORRIS NY",
+      "siteType": "ST",
+      "lat": 42.76666667,
+      "lon": -77.83888889
+    },
+    {
+      "id": "USGS-04229500",
+      "name": "HONEOYE CREEK AT HONEOYE FALLS NY",
+      "siteType": "ST",
+      "lat": 42.95702778,
+      "lon": -77.58888889
+    },
+    {
+      "id": "USGS-04230380",
+      "name": "OATKA CREEK AT WARSAW NY",
+      "siteType": "ST",
+      "lat": 42.74266667,
+      "lon": -78.1376111
+    },
+    {
+      "id": "USGS-04230500",
+      "name": "OATKA CREEK AT GARBUTT NY",
+      "siteType": "ST",
+      "lat": 43.01,
+      "lon": -77.79138889
+    },
+    {
+      "id": "USGS-04231000",
+      "name": "BLACK CREEK AT CHURCHVILLE NY",
+      "siteType": "ST",
+      "lat": 43.100556,
+      "lon": -77.882472
+    },
+    {
+      "id": "USGS-04231401",
+      "name": "RED CREEK BELOW CO HWY 85 AT MORTIMER NY",
+      "siteType": "ST",
+      "lat": 43.09352778,
+      "lon": -77.6507222
+    },
+    {
+      "id": "USGS-04231600",
+      "name": "GENESEE RIVER AT FORD STREET BRIDGE, ROCHESTER NY",
+      "siteType": "ST",
+      "lat": 43.1417222,
+      "lon": -77.6163056
+    },
+    {
+      "id": "USGS-04232050",
+      "name": "ALLEN CREEK NEAR ROCHESTER NY",
+      "siteType": "ST",
+      "lat": 43.128028,
+      "lon": -77.527
+    },
+    {
+      "id": "USGS-0423205010",
+      "name": "IRONDEQUOIT CR ABOVE BLOSSOM RD NEAR ROCHESTER NY",
+      "siteType": "ST",
+      "lat": 43.144833,
+      "lon": -77.511972
+    },
+    {
+      "id": "USGS-0423207760",
+      "name": "LAKE AMERICA AT SODUS POINT NY",
+      "siteType": "LK",
+      "lat": 43.277386,
+      "lon": -76.973992
+    },
+    {
+      "id": "USGS-04233300",
+      "name": "SIXMILE CREEK AT BETHEL GROVE NY",
+      "siteType": "ST",
+      "lat": 42.40263889,
+      "lon": -76.4355833
+    },
+    {
+      "id": "USGS-04249000",
+      "name": "OSWEGO RIVER AT LOCK 7, OSWEGO NY",
+      "siteType": "ST",
+      "lat": 43.45138889,
+      "lon": -76.50547222
+    },
+    {
+      "id": "USGS-04250200",
+      "name": "SALMON RIVER AT PINEVILLE NY",
+      "siteType": "ST",
+      "lat": 43.53119444,
+      "lon": -76.0376944
+    },
+    {
+      "id": "USGS-04250750",
+      "name": "SANDY CREEK NEAR ADAMS NY",
+      "siteType": "ST",
+      "lat": 43.81369444,
+      "lon": -76.0744444
+    },
+    {
+      "id": "USGS-04260500",
+      "name": "BLACK RIVER AT WATERTOWN NY",
+      "siteType": "ST",
+      "lat": 43.9858333,
+      "lon": -75.9246111
+    },
+    {
+      "id": "USGS-04260900",
+      "name": "ST LAWRENCE RIVER AT OAK POINT NEAR MORRISTOWN NY",
+      "siteType": "ST",
+      "lat": 44.51775,
+      "lon": -75.74838889
+    },
+    {
+      "id": "USGS-403040074144801",
+      "name": "R   131. 1, NY",
+      "siteType": "GW",
+      "lat": 40.51113889,
+      "lon": -74.24686111
+    },
+    {
+      "id": "USGS-403040074144901",
+      "name": "R   132. 1, NY",
+      "siteType": "GW",
+      "lat": 40.51116667,
+      "lon": -74.24691667
+    },
+    {
+      "id": "USGS-403047074125801",
+      "name": "R   129. 1, NY",
+      "siteType": "GW",
+      "lat": 40.513,
+      "lon": -74.216139
+    },
+    {
+      "id": "USGS-403047074125901",
+      "name": "R   130. 1, NY",
+      "siteType": "GW",
+      "lat": 40.513028,
+      "lon": -74.216083
+    },
+    {
+      "id": "USGS-403143074115301",
+      "name": "R   133. 1",
+      "siteType": "GW",
+      "lat": 40.52869444,
+      "lon": -74.19816667
+    },
+    {
+      "id": "USGS-403308074120901",
+      "name": "R   119. 1, NY",
+      "siteType": "GW",
+      "lat": 40.552306,
+      "lon": -74.202417
+    },
+    {
+      "id": "USGS-403520073575701",
+      "name": "K  3407. 1",
+      "siteType": "GW",
+      "lat": 40.589056,
+      "lon": -73.965472
+    },
+    {
+      "id": "USGS-403719073573301",
+      "name": "K  3405. 1",
+      "siteType": "GW",
+      "lat": 40.62204878,
+      "lon": -73.95874924
+    },
+    {
+      "id": "USGS-403941073574301",
+      "name": "K  3430. 1",
+      "siteType": "GW",
+      "lat": 40.659972,
+      "lon": -73.964
+    },
+    {
+      "id": "USGS-404026073472102",
+      "name": "Q  3589. 1",
+      "siteType": "GW",
+      "lat": 40.67399233,
+      "lon": -73.78874449
+    },
+    {
+      "id": "USGS-404028073384601",
+      "name": "Hempstead Lake Buoy at Lakeview, NY",
+      "siteType": "LK",
+      "lat": 40.67444444,
+      "lon": -73.64611111
+    },
+    {
+      "id": "USGS-404031073382701",
+      "name": "N 11166. 1",
+      "siteType": "GW",
+      "lat": 40.67538018,
+      "lon": -73.64040714
+    },
+    {
+      "id": "USGS-404152073511303",
+      "name": "Q  3807. 3",
+      "siteType": "GW",
+      "lat": 40.69775,
+      "lon": -73.853
+    },
+    {
+      "id": "USGS-404326073341801",
+      "name": "N 11570. 1",
+      "siteType": "GW",
+      "lat": 40.72398978,
+      "lon": -73.57123821
+    },
+    {
+      "id": "USGS-404344074002601",
+      "name": "NY  248. 1",
+      "siteType": "GW",
+      "lat": 40.72908344,
+      "lon": -74.00687477
+    },
+    {
+      "id": "USGS-404404073420201",
+      "name": "N  9983. 1",
+      "siteType": "GW",
+      "lat": 40.73547222,
+      "lon": -73.69844444
+    },
+    {
+      "id": "USGS-404454073393001",
+      "name": "N  1614. 5",
+      "siteType": "GW",
+      "lat": 40.748306,
+      "lon": -73.658194
+    },
+    {
+      "id": "USGS-404553073351201",
+      "name": "N  1616. 3",
+      "siteType": "GW",
+      "lat": 40.76490596,
+      "lon": -73.58623826
+    },
+    {
+      "id": "USGS-404622073330701",
+      "name": "N 11457. 1",
+      "siteType": "GW",
+      "lat": 40.77258333,
+      "lon": -73.55069444
+    },
+    {
+      "id": "USGS-404727073575101",
+      "name": "NY  251. 1",
+      "siteType": "GW",
+      "lat": 40.79093439,
+      "lon": -73.96374934
+    },
+    {
+      "id": "USGS-404751073240903",
+      "name": "S 16874. 3",
+      "siteType": "GW",
+      "lat": 40.7975,
+      "lon": -73.40225
+    },
+    {
+      "id": "USGS-404818073293101",
+      "name": "N 11454. 1",
+      "siteType": "GW",
+      "lat": 40.80525,
+      "lon": -73.491167
+    },
+    {
+      "id": "USGS-404832073333203",
+      "name": "N  9059. 1",
+      "siteType": "GW",
+      "lat": 40.809028,
+      "lon": -73.558028
+    },
+    {
+      "id": "USGS-404834073403701",
+      "name": "N 12507. 1",
+      "siteType": "GW",
+      "lat": 40.809611,
+      "lon": -73.676472
+    },
+    {
+      "id": "USGS-405012073293501",
+      "name": "N 11823. 1",
+      "siteType": "GW",
+      "lat": 40.83666667,
+      "lon": -73.49294444
+    },
+    {
+      "id": "USGS-405030073180601",
+      "name": "S 65602. 1",
+      "siteType": "GW",
+      "lat": 40.84108333,
+      "lon": -73.30122222
+    },
+    {
+      "id": "USGS-405035073324801",
+      "name": "N 11280. 1",
+      "siteType": "GW",
+      "lat": 40.84317222,
+      "lon": -73.53769722
+    },
+    {
+      "id": "USGS-410241072212302",
+      "name": "S 75437. 2",
+      "siteType": "GW",
+      "lat": 41.04472222,
+      "lon": -72.35638889
+    },
+    {
+      "id": "USGS-410253072192601",
+      "name": "S 90279. 1",
+      "siteType": "GW",
+      "lat": 41.047889,
+      "lon": -72.32575
+    },
+    {
+      "id": "USGS-410316072192901",
+      "name": "S 51177. 1",
+      "siteType": "GW",
+      "lat": 41.05458333,
+      "lon": -72.32438889
+    },
+    {
+      "id": "USGS-410439072173501",
+      "name": "S 75432. 2",
+      "siteType": "GW",
+      "lat": 41.07777778,
+      "lon": -72.29283333
+    },
+    {
+      "id": "USGS-410534072204301",
+      "name": "S 75435. 1",
+      "siteType": "GW",
+      "lat": 41.09287699,
+      "lon": -72.34452742
+    },
+    {
+      "id": "USGS-410602072195801",
+      "name": "S 51182. 1",
+      "siteType": "GW",
+      "lat": 41.10086111,
+      "lon": -72.33338889
+    },
+    {
+      "id": "USGS-414959074084401",
+      "name": "U7770",
+      "siteType": "GW",
+      "lat": 41.833056,
+      "lon": -74.145556
+    },
+    {
+      "id": "USGS-415032074070801",
+      "name": "U 269",
+      "siteType": "GW",
+      "lat": 41.84222222,
+      "lon": -74.11888889
+    },
+    {
+      "id": "USGS-415046074095701",
+      "name": "U 263",
+      "siteType": "GW",
+      "lat": 41.84611111,
+      "lon": -74.16583333
+    }
+  ]
+}

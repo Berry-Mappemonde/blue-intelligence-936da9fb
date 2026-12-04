@@ -1,0 +1,3 @@
+time,altitude,latitude,longitude,chlor_a
+UTC,m,degrees_north,degrees_east,mg m^-3
+2026-11-18T12:00:00Z,0.0,18.506249999999998,-66.09375000000001,0.21836194

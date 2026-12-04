@@ -1,0 +1,19 @@
+{
+  "note": "id/name/lat/lng/state copied from stations.json?type=waterlevels recorded 2026-12-04; other catalog fields omitted",
+  "stations": [
+    {
+      "id": "8518750",
+      "name": "The Battery",
+      "lat": 40.700554,
+      "lng": -74.01417,
+      "state": "NY"
+    },
+    {
+      "id": "9755371",
+      "name": "San Juan, La Puntilla, San Juan Bay",
+      "lat": 18.458944,
+      "lng": -66.11642,
+      "state": "PR"
+    }
+  ]
+}

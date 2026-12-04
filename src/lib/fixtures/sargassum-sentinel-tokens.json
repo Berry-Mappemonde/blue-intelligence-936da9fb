@@ -1,0 +1,5 @@
+{
+  "fixture": "parser-contract",
+  "note": "Sentinel tokens for the parser. These are not observations and must become null.",
+  "tokens": [null, "", "MM", "NaN", "nan", -999, "-999", -9999, "-9999.0"]
+}

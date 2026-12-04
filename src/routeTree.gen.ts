@@ -15,7 +15,10 @@ import { Route as AiDisclosureRouteImport } from './routes/ai-disclosure'
 import { Route as DataLicencesRouteImport } from './routes/data-licences'
 import { Route as MethodsRouteImport } from './routes/methods'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as ApiAeronetRouteImport } from './routes/api/aeronet'
 import { Route as ApiAiBriefRouteImport } from './routes/api/ai-brief'
+import { Route as ApiCamsAqRouteImport } from './routes/api/cams-aq'
+import { Route as ApiCoastwatchChlRouteImport } from './routes/api/coastwatch-chl'
 import { Route as ApiCoopsRouteImport } from './routes/api/coops'
 import { Route as ApiCrwRouteImport } from './routes/api/crw'
 import { Route as ApiDartBuoysRouteImport } from './routes/api/dart-buoys'
@@ -23,10 +26,15 @@ import { Route as ApiEarthscopeStationsRouteImport } from './routes/api/earthsco
 import { Route as ApiFieldkitRouteImport } from './routes/api/fieldkit'
 import { Route as ApiGnssRelayRouteImport } from './routes/api/gnss-relay'
 import { Route as ApiHydroshareRouteImport } from './routes/api/hydroshare'
+import { Route as ApiHypoxiaRouteImport } from './routes/api/hypoxia'
 import { Route as ApiNceiTsunamisRouteImport } from './routes/api/ncei-tsunamis'
 import { Route as ApiNeamthm18RouteImport } from './routes/api/neamthm18'
 import { Route as ApiNhcRouteImport } from './routes/api/nhc'
+import { Route as ApiSaltIntrusionRouteImport } from './routes/api/salt-intrusion'
+import { Route as ApiSargassumAfaiRouteImport } from './routes/api/sargassum-afai'
+import { Route as ApiSargassumForcingRouteImport } from './routes/api/sargassum-forcing'
 import { Route as ApiScixRouteImport } from './routes/api/scix'
+import { Route as ApiSedimentBudgetRouteImport } from './routes/api/sediment-budget'
 import { Route as ApiTsunamiBulletinsRouteImport } from './routes/api/tsunami-bulletins'
 import { Route as ApiUsgsProxyRouteImport } from './routes/api/usgs-proxy'
 import { Route as ApiUsgsQuakeRouteImport } from './routes/api/usgs-quake'
@@ -64,9 +72,24 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAeronetRoute = ApiAeronetRouteImport.update({
+  id: '/api/aeronet',
+  path: '/api/aeronet',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAiBriefRoute = ApiAiBriefRouteImport.update({
   id: '/api/ai-brief',
   path: '/api/ai-brief',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCamsAqRoute = ApiCamsAqRouteImport.update({
+  id: '/api/cams-aq',
+  path: '/api/cams-aq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCoastwatchChlRoute = ApiCoastwatchChlRouteImport.update({
+  id: '/api/coastwatch-chl',
+  path: '/api/coastwatch-chl',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCoopsRoute = ApiCoopsRouteImport.update({
@@ -104,6 +127,11 @@ const ApiHydroshareRoute = ApiHydroshareRouteImport.update({
   path: '/api/hydroshare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHypoxiaRoute = ApiHypoxiaRouteImport.update({
+  id: '/api/hypoxia',
+  path: '/api/hypoxia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNceiTsunamisRoute = ApiNceiTsunamisRouteImport.update({
   id: '/api/ncei-tsunamis',
   path: '/api/ncei-tsunamis',
@@ -119,9 +147,29 @@ const ApiNhcRoute = ApiNhcRouteImport.update({
   path: '/api/nhc',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSaltIntrusionRoute = ApiSaltIntrusionRouteImport.update({
+  id: '/api/salt-intrusion',
+  path: '/api/salt-intrusion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSargassumAfaiRoute = ApiSargassumAfaiRouteImport.update({
+  id: '/api/sargassum-afai',
+  path: '/api/sargassum-afai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSargassumForcingRoute = ApiSargassumForcingRouteImport.update({
+  id: '/api/sargassum-forcing',
+  path: '/api/sargassum-forcing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiScixRoute = ApiScixRouteImport.update({
   id: '/api/scix',
   path: '/api/scix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSedimentBudgetRoute = ApiSedimentBudgetRouteImport.update({
+  id: '/api/sediment-budget',
+  path: '/api/sediment-budget',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTsunamiBulletinsRoute = ApiTsunamiBulletinsRouteImport.update({
@@ -162,7 +210,10 @@ export interface FileRoutesByFullPath {
   '/data-licences': typeof DataLicencesRoute
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/cams-aq': typeof ApiCamsAqRoute
+  '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/coops': typeof ApiCoopsRoute
   '/api/crw': typeof ApiCrwRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
@@ -170,10 +221,15 @@ export interface FileRoutesByFullPath {
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
+  '/api/hypoxia': typeof ApiHypoxiaRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
+  '/api/salt-intrusion': typeof ApiSaltIntrusionRoute
+  '/api/sargassum-afai': typeof ApiSargassumAfaiRoute
+  '/api/sargassum-forcing': typeof ApiSargassumForcingRoute
   '/api/scix': typeof ApiScixRoute
+  '/api/sediment-budget': typeof ApiSedimentBudgetRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
@@ -188,7 +244,10 @@ export interface FileRoutesByTo {
   '/data-licences': typeof DataLicencesRoute
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/cams-aq': typeof ApiCamsAqRoute
+  '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/coops': typeof ApiCoopsRoute
   '/api/crw': typeof ApiCrwRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
@@ -196,10 +255,15 @@ export interface FileRoutesByTo {
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
+  '/api/hypoxia': typeof ApiHypoxiaRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
+  '/api/salt-intrusion': typeof ApiSaltIntrusionRoute
+  '/api/sargassum-afai': typeof ApiSargassumAfaiRoute
+  '/api/sargassum-forcing': typeof ApiSargassumForcingRoute
   '/api/scix': typeof ApiScixRoute
+  '/api/sediment-budget': typeof ApiSedimentBudgetRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
@@ -215,7 +279,10 @@ export interface FileRoutesById {
   '/data-licences': typeof DataLicencesRoute
   '/methods': typeof MethodsRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
+  '/api/cams-aq': typeof ApiCamsAqRoute
+  '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/coops': typeof ApiCoopsRoute
   '/api/crw': typeof ApiCrwRoute
   '/api/dart-buoys': typeof ApiDartBuoysRoute
@@ -223,10 +290,15 @@ export interface FileRoutesById {
   '/api/fieldkit': typeof ApiFieldkitRoute
   '/api/gnss-relay': typeof ApiGnssRelayRoute
   '/api/hydroshare': typeof ApiHydroshareRoute
+  '/api/hypoxia': typeof ApiHypoxiaRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
+  '/api/salt-intrusion': typeof ApiSaltIntrusionRoute
+  '/api/sargassum-afai': typeof ApiSargassumAfaiRoute
+  '/api/sargassum-forcing': typeof ApiSargassumForcingRoute
   '/api/scix': typeof ApiScixRoute
+  '/api/sediment-budget': typeof ApiSedimentBudgetRoute
   '/api/tsunami-bulletins': typeof ApiTsunamiBulletinsRoute
   '/api/usgs-proxy': typeof ApiUsgsProxyRoute
   '/api/usgs-quake': typeof ApiUsgsQuakeRoute
@@ -243,7 +315,10 @@ export interface FileRouteTypes {
     | '/data-licences'
     | '/methods'
     | '/api/$'
+    | '/api/aeronet'
     | '/api/ai-brief'
+    | '/api/cams-aq'
+    | '/api/coastwatch-chl'
     | '/api/coops'
     | '/api/crw'
     | '/api/dart-buoys'
@@ -251,10 +326,15 @@ export interface FileRouteTypes {
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
+    | '/api/hypoxia'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/nhc'
+    | '/api/salt-intrusion'
+    | '/api/sargassum-afai'
+    | '/api/sargassum-forcing'
     | '/api/scix'
+    | '/api/sediment-budget'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
@@ -269,7 +349,10 @@ export interface FileRouteTypes {
     | '/data-licences'
     | '/methods'
     | '/api/$'
+    | '/api/aeronet'
     | '/api/ai-brief'
+    | '/api/cams-aq'
+    | '/api/coastwatch-chl'
     | '/api/coops'
     | '/api/crw'
     | '/api/dart-buoys'
@@ -277,10 +360,15 @@ export interface FileRouteTypes {
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
+    | '/api/hypoxia'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/nhc'
+    | '/api/salt-intrusion'
+    | '/api/sargassum-afai'
+    | '/api/sargassum-forcing'
     | '/api/scix'
+    | '/api/sediment-budget'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
@@ -295,7 +383,10 @@ export interface FileRouteTypes {
     | '/data-licences'
     | '/methods'
     | '/api/$'
+    | '/api/aeronet'
     | '/api/ai-brief'
+    | '/api/cams-aq'
+    | '/api/coastwatch-chl'
     | '/api/coops'
     | '/api/crw'
     | '/api/dart-buoys'
@@ -303,10 +394,15 @@ export interface FileRouteTypes {
     | '/api/fieldkit'
     | '/api/gnss-relay'
     | '/api/hydroshare'
+    | '/api/hypoxia'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/nhc'
+    | '/api/salt-intrusion'
+    | '/api/sargassum-afai'
+    | '/api/sargassum-forcing'
     | '/api/scix'
+    | '/api/sediment-budget'
     | '/api/tsunami-bulletins'
     | '/api/usgs-proxy'
     | '/api/usgs-quake'
@@ -322,7 +418,10 @@ export interface RootRouteChildren {
   DataLicencesRoute: typeof DataLicencesRoute
   MethodsRoute: typeof MethodsRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  ApiAeronetRoute: typeof ApiAeronetRoute
   ApiAiBriefRoute: typeof ApiAiBriefRoute
+  ApiCamsAqRoute: typeof ApiCamsAqRoute
+  ApiCoastwatchChlRoute: typeof ApiCoastwatchChlRoute
   ApiCoopsRoute: typeof ApiCoopsRoute
   ApiCrwRoute: typeof ApiCrwRoute
   ApiDartBuoysRoute: typeof ApiDartBuoysRoute
@@ -330,10 +429,15 @@ export interface RootRouteChildren {
   ApiFieldkitRoute: typeof ApiFieldkitRoute
   ApiGnssRelayRoute: typeof ApiGnssRelayRoute
   ApiHydroshareRoute: typeof ApiHydroshareRoute
+  ApiHypoxiaRoute: typeof ApiHypoxiaRoute
   ApiNceiTsunamisRoute: typeof ApiNceiTsunamisRoute
   ApiNeamthm18Route: typeof ApiNeamthm18Route
   ApiNhcRoute: typeof ApiNhcRoute
+  ApiSaltIntrusionRoute: typeof ApiSaltIntrusionRoute
+  ApiSargassumAfaiRoute: typeof ApiSargassumAfaiRoute
+  ApiSargassumForcingRoute: typeof ApiSargassumForcingRoute
   ApiScixRoute: typeof ApiScixRoute
+  ApiSedimentBudgetRoute: typeof ApiSedimentBudgetRoute
   ApiTsunamiBulletinsRoute: typeof ApiTsunamiBulletinsRoute
   ApiUsgsProxyRoute: typeof ApiUsgsProxyRoute
   ApiUsgsQuakeRoute: typeof ApiUsgsQuakeRoute
@@ -386,11 +490,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/aeronet': {
+      id: '/api/aeronet'
+      path: '/api/aeronet'
+      fullPath: '/api/aeronet'
+      preLoaderRoute: typeof ApiAeronetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ai-brief': {
       id: '/api/ai-brief'
       path: '/api/ai-brief'
       fullPath: '/api/ai-brief'
       preLoaderRoute: typeof ApiAiBriefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cams-aq': {
+      id: '/api/cams-aq'
+      path: '/api/cams-aq'
+      fullPath: '/api/cams-aq'
+      preLoaderRoute: typeof ApiCamsAqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/coastwatch-chl': {
+      id: '/api/coastwatch-chl'
+      path: '/api/coastwatch-chl'
+      fullPath: '/api/coastwatch-chl'
+      preLoaderRoute: typeof ApiCoastwatchChlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/coops': {
@@ -442,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHydroshareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/hypoxia': {
+      id: '/api/hypoxia'
+      path: '/api/hypoxia'
+      fullPath: '/api/hypoxia'
+      preLoaderRoute: typeof ApiHypoxiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ncei-tsunamis': {
       id: '/api/ncei-tsunamis'
       path: '/api/ncei-tsunamis'
@@ -463,11 +595,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNhcRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/salt-intrusion': {
+      id: '/api/salt-intrusion'
+      path: '/api/salt-intrusion'
+      fullPath: '/api/salt-intrusion'
+      preLoaderRoute: typeof ApiSaltIntrusionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sargassum-afai': {
+      id: '/api/sargassum-afai'
+      path: '/api/sargassum-afai'
+      fullPath: '/api/sargassum-afai'
+      preLoaderRoute: typeof ApiSargassumAfaiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sargassum-forcing': {
+      id: '/api/sargassum-forcing'
+      path: '/api/sargassum-forcing'
+      fullPath: '/api/sargassum-forcing'
+      preLoaderRoute: typeof ApiSargassumForcingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/scix': {
       id: '/api/scix'
       path: '/api/scix'
       fullPath: '/api/scix'
       preLoaderRoute: typeof ApiScixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sediment-budget': {
+      id: '/api/sediment-budget'
+      path: '/api/sediment-budget'
+      fullPath: '/api/sediment-budget'
+      preLoaderRoute: typeof ApiSedimentBudgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tsunami-bulletins': {
@@ -522,7 +682,10 @@ const rootRouteChildren: RootRouteChildren = {
   DataLicencesRoute: DataLicencesRoute,
   MethodsRoute: MethodsRoute,
   ApiSplatRoute: ApiSplatRoute,
+  ApiAeronetRoute: ApiAeronetRoute,
   ApiAiBriefRoute: ApiAiBriefRoute,
+  ApiCamsAqRoute: ApiCamsAqRoute,
+  ApiCoastwatchChlRoute: ApiCoastwatchChlRoute,
   ApiCoopsRoute: ApiCoopsRoute,
   ApiCrwRoute: ApiCrwRoute,
   ApiDartBuoysRoute: ApiDartBuoysRoute,
@@ -530,10 +693,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFieldkitRoute: ApiFieldkitRoute,
   ApiGnssRelayRoute: ApiGnssRelayRoute,
   ApiHydroshareRoute: ApiHydroshareRoute,
+  ApiHypoxiaRoute: ApiHypoxiaRoute,
   ApiNceiTsunamisRoute: ApiNceiTsunamisRoute,
   ApiNeamthm18Route: ApiNeamthm18Route,
   ApiNhcRoute: ApiNhcRoute,
+  ApiSaltIntrusionRoute: ApiSaltIntrusionRoute,
+  ApiSargassumAfaiRoute: ApiSargassumAfaiRoute,
+  ApiSargassumForcingRoute: ApiSargassumForcingRoute,
   ApiScixRoute: ApiScixRoute,
+  ApiSedimentBudgetRoute: ApiSedimentBudgetRoute,
   ApiTsunamiBulletinsRoute: ApiTsunamiBulletinsRoute,
   ApiUsgsProxyRoute: ApiUsgsProxyRoute,
   ApiUsgsQuakeRoute: ApiUsgsQuakeRoute,

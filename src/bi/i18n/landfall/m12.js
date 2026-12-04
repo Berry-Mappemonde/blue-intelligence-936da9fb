@@ -1,4 +1,5 @@
 /** UI copy for the M12 FAIR / ESSD bundle. Ledger fact labels stay on the facts. */
+import { DEMO_VESSEL_LABEL } from "../../../lib/demo-vessel";
 export const M12_I18N = {
   en: {
     title: "FAIR data paper bundle",
@@ -17,7 +18,7 @@ export const M12_I18N = {
     kindComputed: "derived",
     kindUserInput: "user input",
     kindUnavailable: "absent",
-    demoUserInput: "Demo user input — Leopard 46",
+    demoUserInput: DEMO_VESSEL_LABEL.en,
     download: "Download FAIR bundle (.zip)",
     builtAt: "Bundle file",
     reproducibility: "The same ledger and the same timestamp produce a byte-identical ZIP.",
@@ -47,7 +48,7 @@ export const M12_I18N = {
     kindComputed: "dérivé",
     kindUserInput: "entrée utilisateur",
     kindUnavailable: "absent",
-    demoUserInput: "Entrée utilisateur de démo — Leopard 46",
+    demoUserInput: DEMO_VESSEL_LABEL.fr,
     download: "Télécharger le paquet FAIR (.zip)",
     builtAt: "Fichier du paquet",
     reproducibility: "Le même registre et le même horodatage produisent un ZIP identique octet par octet.",

@@ -1,0 +1,96 @@
+{
+  "features": [
+    {
+      "id": "USGS-01302020",
+      "name": "BRONX RIVER AT NY BOTANICAL GARDEN AT BRONX NY",
+      "siteType": "ST",
+      "lat": 40.8623055555556,
+      "lon": -73.8743888888889
+    },
+    {
+      "id": "USGS-01302025",
+      "name": "HARLEM R AT ROBERTO CLEMENTE STATE PARK, BRONX NY",
+      "siteType": "ES",
+      "lat": 40.85538888888889,
+      "lon": -73.92080555555556
+    },
+    {
+      "id": "USGS-01302027",
+      "name": "HARLEM R AT MILL POND PARK ALCOVE 1 AT BRONX NY",
+      "siteType": "ES",
+      "lat": 40.82452777777778,
+      "lon": -73.93258333333334
+    },
+    {
+      "id": "USGS-01310740",
+      "name": "REYNOLDS CHANNEL AT POINT LOOKOUT NY",
+      "siteType": "ES",
+      "lat": 40.593611111111116,
+      "lon": -73.58388888888888
+    },
+    {
+      "id": "USGS-01311143",
+      "name": "HOG ISLAND CHANNEL AT ISLAND PARK NY",
+      "siteType": "ES",
+      "lat": 40.60865277777778,
+      "lon": -73.65617222222222
+    },
+    {
+      "id": "USGS-01311875",
+      "name": "ROCKAWAY INLET NEAR FLOYD BENNETT FIELD NY",
+      "siteType": "ES",
+      "lat": 40.574194444444444,
+      "lon": -73.88550000000001
+    },
+    {
+      "id": "USGS-01376269",
+      "name": "HUDSON RIVER AT PIERMONT NY",
+      "siteType": "ES",
+      "lat": 41.043194,
+      "lon": -73.896056
+    },
+    {
+      "id": "USGS-01376307",
+      "name": "HUDSON RIVER AT WATER GRANT STREET AT YONKERS NY",
+      "siteType": "ST",
+      "lat": 40.93625,
+      "lon": -73.904306
+    },
+    {
+      "id": "USGS-01376515",
+      "name": "HUDSON RIVER AT PIER 84 AT NEW YORK NY",
+      "siteType": "ST",
+      "lat": 40.764639,
+      "lon": -74.003194
+    },
+    {
+      "id": "USGS-01376520",
+      "name": "HUDSON RIVER AT PIER 25 AT NEW YORK NY",
+      "siteType": "ST",
+      "lat": 40.721528,
+      "lon": -74.015611
+    },
+    {
+      "id": "USGS-01389005",
+      "name": "Passaic River below Pompton Riv at Two Bridges NJ",
+      "siteType": "ST",
+      "lat": 40.896388888888886,
+      "lon": -74.26916666666666
+    },
+    {
+      "id": "USGS-404028073384601",
+      "name": "Hempstead Lake Buoy at Lakeview, NY",
+      "siteType": "LK",
+      "lat": 40.67444444444444,
+      "lon": -73.64611111111111
+    },
+    {
+      "id": "USGS-404241074072202",
+      "name": "Newark Bay at Oak Island Yards at Newark NJ",
+      "siteType": "ES",
+      "lat": 40.711306,
+      "lon": -74.122861
+    }
+  ],
+  "numberReturned": 13
+}

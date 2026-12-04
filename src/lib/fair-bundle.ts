@@ -20,8 +20,8 @@ export const NAVIGABLE_DEPTH_EN =
 export const NAVIGABLE_DEPTH_FR =
   "Aucune profondeur navigable n'est calculée depuis ETOPO. Le tirant d'eau sous quille n'est pas calculé dans ce paquet.";
 /** Same wording as the Captain view (LL-F3). */
-export const DEMO_USER_INPUT_EN = "Demo user input — Leopard 46";
-export const DEMO_USER_INPUT_FR = "Entrée utilisateur de démo — Leopard 46";
+export const DEMO_USER_INPUT_EN = DEMO_VESSEL_LABEL.en;
+export const DEMO_USER_INPUT_FR = DEMO_VESSEL_LABEL.fr;
 
 const MIT_URL = "https://opensource.org/license/mit";
 const GENERATED_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;

@@ -1,0 +1,72 @@
+{
+  "schema": "blue-intelligence-ports-fixture-v1",
+  "retrievedAtUtc": "2026-12-04T02:59:53Z",
+  "sourceUrl": "https://blueintelligence.online/api/marinas",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "note": "Two features copied from the live marina collection. svc arrays are the upstream values. No service was added.",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          17.3163026,
+          60.7870522
+        ]
+      },
+      "properties": {
+        "id": "node/14089233578",
+        "name": "Esköhamn",
+        "osm_id": "node/14089233578",
+        "source": "openstreetmap",
+        "website": "https://eskohamn.se/batplatser/",
+        "website_status": "unchecked",
+        "website_source": "osm_tag",
+        "image": null,
+        "maps_url": "https://www.google.com/maps/search/?api=1&query=Esk%C3%B6hamn+60.78705%2C17.31630",
+        "maps_place_url": null,
+        "has_google_place": false,
+        "fetched_at": "2026-09-08T11:21:14Z",
+        "svc": {
+          "berth": [
+            "capacity=50"
+          ],
+          "supply": [
+            "drinking_water=yes"
+          ],
+          "tech": [
+            "sanitary_dump_station=yes"
+          ],
+          "shore": [
+            "shower=yes",
+            "toilets=yes"
+          ]
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -66.087592,
+          18.4598296
+        ]
+      },
+      "properties": {
+        "id": "node/2080483222",
+        "name": "Club Náutico de San Juan",
+        "osm_id": "node/2080483222",
+        "source": "openstreetmap",
+        "website": null,
+        "website_status": null,
+        "website_source": null,
+        "image": null,
+        "maps_url": "https://www.google.com/maps/search/?api=1&query=Club+N%C3%A1utico+de+San+Juan+18.45983%2C-66.08759",
+        "maps_place_url": null,
+        "has_google_place": false,
+        "fetched_at": "2026-09-07T21:08:28Z"
+      }
+    }
+  ]
+}

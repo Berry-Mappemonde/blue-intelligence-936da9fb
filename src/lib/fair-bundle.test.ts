@@ -316,8 +316,11 @@ describe("FAIR bundle", () => {
     expect(copy).toContain(FAIR_DOI_NOTE_FR);
     expect(copy).toContain(NAVIGABLE_DEPTH_EN);
     expect(copy).toContain(NAVIGABLE_DEPTH_FR);
-    expect(copy).toContain(`demoUserInput: "${DEMO_USER_INPUT_EN}"`);
-    expect(copy).toContain(`demoUserInput: "${DEMO_USER_INPUT_FR}"`);
+    expect(copy).toContain('import { DEMO_VESSEL_LABEL } from "../../../lib/demo-vessel";');
+    expect(copy).toContain("demoUserInput: DEMO_VESSEL_LABEL.en");
+    expect(copy).toContain("demoUserInput: DEMO_VESSEL_LABEL.fr");
+    expect(DEMO_USER_INPUT_EN).toBe("Demo user input — Leopard 46");
+    expect(DEMO_USER_INPUT_FR).toBe("Entrée utilisateur de démo — Leopard 46");
     expect(textOf(built.files, "paper.qmd")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
     expect(textOf(built.files, "PROVENANCE.md")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
     expect(textOf(built.files, "LICENSES.md")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
