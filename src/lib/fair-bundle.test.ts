@@ -1,3 +1,4 @@
+import { DEMO_VESSEL_LABEL } from "@/lib/demo-vessel";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { orderedScienceModules } from "@/bi/registry/scienceModules";
