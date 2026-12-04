@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sargassumCopy } from "../i18n/landfall/sargassum";
+import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import { startSargassumDrift } from "../sargassumRun";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import {
@@ -197,6 +198,7 @@ export default function SargassumDrift({ place, lang }) {
     <p>{copy.intro}</p>
     <p className="text-m-fg2">{copy.limits}</p>
     <p className="text-m-fg2">{copy.sources}</p>
+    <OpenMeteoAttribution lang={lang} testId="open-meteo-attribution-sargassum" />
     <p className="text-m-fg2">{copy.arrivalNotMass} {copy.noStokes} {copy.cloudyRule}</p>
     {!covered || afaiState.status === "outside" ? <p data-testid="sargassum-outside">{copy.outside}</p> : <>
       <label className="flex flex-wrap items-center gap-2">

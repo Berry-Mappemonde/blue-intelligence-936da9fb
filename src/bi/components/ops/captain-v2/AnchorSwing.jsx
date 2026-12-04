@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { anchorSwingRadiusM, angleDeltaDeg, speedRatio } from "@/lib/sediment-budget";
 import { captainCopy } from "../../../i18n/ops/captain-v2";
+import { OpenMeteoAttribution } from "../../OpenMeteoAttribution";
 import { NotForNavigation } from "./Banner";
 
 function formatQuantity(lang, value) {
@@ -55,6 +56,7 @@ export function AnchorSwing({ lang = "en", snapshot = null }) {
           <p>{copy.swingRadius}: <Quantity lang={lang} copy={copy} testId="anchor-radius" value={radius} reason={radius == null ? "empty" : null} unit="m" /></p>
         </>
       )}
+      <OpenMeteoAttribution lang={lang} testId="open-meteo-attribution-anchor" />
     </section>
   );
 }

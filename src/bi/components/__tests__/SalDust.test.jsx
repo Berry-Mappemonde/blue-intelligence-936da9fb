@@ -82,6 +82,8 @@ describe("SAL dust panel", () => {
       </LandfallLedgerProvider>,
     );
     expect(view.getByTestId("sal-not-for-navigation").textContent).toBe("Not for navigation");
+    expect(view.getByRole("link", { name: "Weather data by Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+    expect(view.getByTestId("open-meteo-attribution-sal").textContent).toContain("CC BY 4.0");
     expect(view.getByTestId("sal-dust-value").textContent).toBe("0");
     expect(view.getByTestId("sal-pm25-value").textContent).toBe("7.7");
     expect(view.getByTestId("sal-pm10-value").textContent).toBe("12.9");
@@ -120,6 +122,8 @@ describe("SAL dust panel", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), { status: 502, headers: { "content-type": "application/json" } })));
     const view = render(<SalDust place={place} lang="fr" />);
     expect(view.getByTestId("sal-not-for-navigation").textContent).toBe("Ne pas utiliser pour la navigation");
+    expect(view.getByRole("link", { name: "Données météo par Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+    expect(view.getByTestId("open-meteo-attribution-sal").textContent).toContain("CC BY 4.0");
     expect(view.getByTestId("place-section-sal-dust").textContent).toContain("3,5 %");
     expect(view.getByTestId("sal-dust-value").textContent).toBe("0");
     expect(view.getByTestId("sal-aod-value").textContent).toBe("0.1");

@@ -26,6 +26,7 @@ describe("captain v2 panels", () => {
       powerReason: "power-missing",
     }} />);
     expect(view.getByTestId("not-for-navigation").textContent).toBe("Not for navigation");
+    expect(view.queryByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeNull();
     expect(view.getByTestId("demo-vessel-label").textContent).toContain("demo user input");
     expect(view.getByTestId("demo-vessel-label").textContent).toContain("Leopard 46");
     expect(view.getByTestId("swell-wave-height").textContent).not.toContain("0.8");
@@ -72,6 +73,7 @@ describe("captain v2 panels", () => {
     expect(view.getByTestId("flush-ssc").textContent).not.toContain(String(bronx.turbidityValue));
     expect(view.getByTestId("flush-flux").textContent).toContain("No value");
     expect(view.getByTestId("not-for-navigation").textContent).toContain("Not for navigation");
+    expect(view.queryByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeNull();
     fireEvent.change(view.getByTestId("flush-threshold"), { target: { value: "0" } });
     expect(view.getByTestId("flush-comparison").textContent).toBe("Above the value you entered");
   });
@@ -100,12 +102,16 @@ describe("captain v2 panels", () => {
     expect(view.getByTestId("anchor-marine").textContent).toContain(new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(marine.current.currentSpeedMps));
     expect(view.getByTestId("anchor-radius").textContent).toContain("No value");
     expect(view.container.textContent).toContain("ETOPO is not used");
+    expect(view.getByRole("link", { name: "Weather data by Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+    expect(view.getByTestId("open-meteo-attribution-anchor").textContent).toContain("CC BY 4.0");
     expect(view.container.textContent).not.toContain("1.35");
     fireEvent.change(view.getByTestId("anchor-rode"), { target: { value: "25" } });
     expect(view.getByTestId("anchor-radius").textContent).toContain("25");
     view.unmount();
     const french = render(<AnchorSwing lang="fr" snapshot={null} />);
     expect(french.getByTestId("not-for-navigation").textContent).toBe("Ne pas utiliser pour la navigation");
+    expect(french.getByRole("link", { name: "Données météo par Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+    expect(french.getByTestId("open-meteo-attribution-anchor").textContent).toContain("CC BY 4.0");
     expect(french.getByTestId("demo-vessel-label").textContent).toContain("entrée utilisateur de démonstration");
     expect(french.getByTestId("demo-vessel-label").textContent).toContain("Leopard 46");
   });
