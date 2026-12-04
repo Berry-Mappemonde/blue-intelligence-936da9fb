@@ -13,8 +13,8 @@ export const ETOPO_REGIONS: Record<EtopoRegionId, { sidecar: string; data: strin
   'ny-bight': {
     sidecar: '/data/etopo/etopo2022-ny-bight-2arcmin.json',
     data: '/data/etopo/etopo2022-ny-bight-2arcmin.i16',
-    labelEn: 'New York Bight (Wave 1 tile; generate with scripts/extract-tsunami-assets.py)',
-    labelFr: 'New York Bight (tuile Vague 1 ; générer avec scripts/extract-tsunami-assets.py)',
+    labelEn: 'New York Bight (committed ETOPO 2022 2-arcmin tile)',
+    labelFr: 'New York Bight (tuile ETOPO 2022 à 2′ déjà incluse)',
   },
 };
 

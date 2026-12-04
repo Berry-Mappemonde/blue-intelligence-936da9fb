@@ -227,3 +227,23 @@ describe("outbound station allowlists", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("NHC upstream allowlist", () => {
+  it("allows only the fixed www.nhc.noaa.gov storm products", async () => {
+    const { NHC_UPSTREAM_ORIGIN, NHC_UPSTREAM_PATHS, assertNhcUpstream, RelayError } = await import("./bi-relay-policy");
+    expect(NHC_UPSTREAM_ORIGIN).toBe("https://www.nhc.noaa.gov");
+    expect([...NHC_UPSTREAM_PATHS]).toEqual(["/CurrentStorms.json", "/index-at.xml"]);
+    expect(() => assertNhcUpstream("https://www.nhc.noaa.gov/CurrentStorms.json")).not.toThrow();
+    expect(() => assertNhcUpstream("https://www.nhc.noaa.gov/index-at.xml")).not.toThrow();
+    for (const url of [
+      "https://nhc.noaa.gov/CurrentStorms.json",
+      "https://evil.example/CurrentStorms.json",
+      "https://www.nhc.noaa.gov/other.json",
+      "https://www.nhc.noaa.gov/CurrentStorms.json?url=https://evil.example",
+      "http://www.nhc.noaa.gov/CurrentStorms.json",
+      "not a url",
+    ]) {
+      expect(() => assertNhcUpstream(url)).toThrow(RelayError);
+    }
+  });
+});

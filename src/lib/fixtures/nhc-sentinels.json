@@ -1,0 +1,25 @@
+{
+  "activeStorms": [
+    {
+      "id": "al992025",
+      "binNumber": "AT9",
+      "name": "Sentinel",
+      "classification": "HU",
+      "intensity": "-999",
+      "pressure": "MM",
+      "latitude": "",
+      "longitude": "NaN",
+      "latitudeNumeric": -999,
+      "longitudeNumeric": null,
+      "movementDir": "NaN",
+      "movementSpeed": "",
+      "lastUpdate": "",
+      "publicAdvisory": {
+        "advNum": "001",
+        "issuance": "2025-08-18T21:00:00.000Z",
+        "fileUpdateTime": "2025-08-18T20:45:12.223Z",
+        "url": "https://evil.example/not-nhc"
+      }
+    }
+  ]
+}
