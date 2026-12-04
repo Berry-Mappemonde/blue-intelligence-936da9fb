@@ -1,5 +1,5 @@
 {
-  "name": "NOAA ETOPO 2022 (v1) 60 arc-second bedrock elevation \u2014 New York Bight decimated subset",
+  "name": "NOAA ETOPO 2022 (v1) 2 arc-minute bedrock elevation \u2014 New York Bight decimated subset (every 2nd sample of the 60 arc-second source grid)",
   "source_url": "https://www.ngdc.noaa.gov/thredds/dodsC/global/ETOPO2022/60s/60s_bed_elev_netcdf/ETOPO_2022_v1_60s_N90W180_bed.nc",
   "doi": "10.25921/fd45-gt74",
   "licence": "Public domain (NOAA/NCEI). Cite: NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global Relief Model. doi:10.25921/fd45-gt74",

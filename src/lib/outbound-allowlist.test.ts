@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { COOPS_TIMEOUT_MS, isAllowlistedCoopsHost } from "./bi-relay-policy";
+import { createCoopsRelay } from "./coops-relay.server";
 import { createCoastWatchChlRelay } from "./coastwatch-chl-relay.server";
 import { COASTWATCH_RELAY_TIMEOUT_MS } from "./bi-relay-policy";
 import { createFieldKitRelay } from "./fieldkit-relay.server";
@@ -205,6 +207,69 @@ describe("outbound station allowlists", () => {
     );
   });
 
+  it("calls NOAA CO-OPS only on the allowlisted host and chooses the station itself", async () => {
+    expect(COOPS_TIMEOUT_MS).toBe(8_000);
+    expect(isAllowlistedCoopsHost("api.tidesandcurrents.noaa.gov")).toBe(true);
+    expect(isAllowlistedCoopsHost("API.TIDESANDCURRENTS.NOAA.GOV")).toBe(true);
+    expect(isAllowlistedCoopsHost("tidesandcurrents.noaa.gov")).toBe(false);
+    expect(isAllowlistedCoopsHost("api.tidesandcurrents.noaa.gov.evil.test")).toBe(false);
+    const blocked = vi.fn();
+    const relay = createCoopsRelay(createMemoryRelayStore(), blocked);
+    for (const url of [
+      `${app}/api/coops?lat=18.46&lon=-66.11&url=https://example.test/stations.json`,
+      `${app}/api/coops?lat=18.46&lon=-66.11&station=8518750`,
+      `${app}/api/coops?lat=18.46&lon=-66.11&station=9755371`,
+    ]) {
+      const response = await relay(new Request(url));
+      expect(response.status).toBe(400);
+      expect((await response.json()).error.code).toBe("INVALID_INPUT");
+    }
+    expect((await relay(new Request(`${app}/api/coops?lat=18.46&lon=-66.11`, { method: "POST" }))).status).toBe(405);
+    expect(blocked).not.toHaveBeenCalled();
+
+    const fetcher = vi.fn(async (url: string) => {
+      const target = String(url);
+      expect(new URL(target).origin).toBe("https://api.tidesandcurrents.noaa.gov");
+      if (target.includes("/stations.json")) return new Response(read("coops-stations.json"));
+      if (target.includes("/datums.json")) return new Response(read("coops-datums-9755371.json"));
+      if (target.includes("sealvltrends.json")) return new Response(read("coops-sealvltrends-9755371.json"));
+      if (target.includes("product=water_level")) return new Response(read("coops-water-level-sentinels.json"));
+      if (target.includes("product=predictions")) return new Response(read("coops-predictions-9755371.json"));
+      return new Response("no", { status: 500 });
+    });
+    const live = createCoopsRelay(createMemoryRelayStore(), fetcher as unknown as typeof fetch, () => Date.parse("2026-12-04T03:00:00Z"));
+    const response = await live(new Request(`${app}/api/coops?lat=18.46&lon=-66.11`));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-BI-Timeout-Ms")).toBe("8000");
+    const body = await response.json();
+    expect(body.sampled).toEqual({ lat: 18.5, lon: -66.1 });
+    expect(body.station.id).toBe("9755371");
+    expect(body.waterLevel.valueM).toBeNull();
+    expect(body.waterLevel.valueReason).toBe("sentinel");
+    expect(body.datums.gtM).toBeCloseTo(0.481);
+    expect(body.trend.mmPerYr).toBeCloseTo(0.85 * 2.54);
+    expect(body.trend.reason).toBe("converted_inches_per_decade");
+    const called = urls(fetcher);
+    expect(called.every((url) => url.startsWith("https://api.tidesandcurrents.noaa.gov/"))).toBe(true);
+    expect(called.some((url) => url.includes("/stations/9755371/datums.json"))).toBe(true);
+    expect(called.some((url) => url.includes("product=water_level") && url.includes("station=9755371"))).toBe(true);
+    expect(called.some((url) => url.includes("product=predictions") && url.includes("interval=hilo"))).toBe(true);
+    expect(called.some((url) => url.endsWith("/8518750.json") || url.includes("station=8518750"))).toBe(false);
+    const calls = fetcher.mock.calls.length;
+    const cached = await live(new Request(`${app}/api/coops?lat=18.51&lon=-66.09`));
+    expect(cached.status).toBe(200);
+    expect((await cached.json()).cache.hit).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(calls);
+
+    const emptyFetcher = vi.fn(async () => Response.json({ count: 0, stations: [] }));
+    const empty = createCoopsRelay(createMemoryRelayStore(), emptyFetcher as unknown as typeof fetch);
+    const none = await empty(new Request(`${app}/api/coops?lat=0&lon=0`));
+    expect(none.status).toBe(200);
+    expect((await none.json()).stationReason).toBe("NO_STATION");
+    expect(emptyFetcher).toHaveBeenCalledTimes(1);
+    expect(urls(emptyFetcher)[0]).toContain("/stations.json");
+  });
+
   it("budgets GNSS upstream calls per client and does not fetch past the budget", async () => {
     const fetcher = vi.fn(async () => new Response("", { status: 404 }));
     const relay = createGnssRelay(
@@ -247,5 +312,25 @@ describe("outbound station allowlists", () => {
     expect(allowed.status).toBe(200);
     expect(urls(fetcher).every((url) => url.startsWith("https://coastwatch.noaa.gov/"))).toBe(true);
     expect(urls(fetcher).some((url) => url.includes("pfeg") || url.includes("pacioos"))).toBe(false);
+  });
+});
+
+describe("NHC upstream allowlist", () => {
+  it("allows only the fixed www.nhc.noaa.gov storm products", async () => {
+    const { NHC_UPSTREAM_ORIGIN, NHC_UPSTREAM_PATHS, assertNhcUpstream, RelayError } = await import("./bi-relay-policy");
+    expect(NHC_UPSTREAM_ORIGIN).toBe("https://www.nhc.noaa.gov");
+    expect([...NHC_UPSTREAM_PATHS]).toEqual(["/CurrentStorms.json", "/index-at.xml"]);
+    expect(() => assertNhcUpstream("https://www.nhc.noaa.gov/CurrentStorms.json")).not.toThrow();
+    expect(() => assertNhcUpstream("https://www.nhc.noaa.gov/index-at.xml")).not.toThrow();
+    for (const url of [
+      "https://nhc.noaa.gov/CurrentStorms.json",
+      "https://evil.example/CurrentStorms.json",
+      "https://www.nhc.noaa.gov/other.json",
+      "https://www.nhc.noaa.gov/CurrentStorms.json?url=https://evil.example",
+      "http://www.nhc.noaa.gov/CurrentStorms.json",
+      "not a url",
+    ]) {
+      expect(() => assertNhcUpstream(url)).toThrow(RelayError);
+    }
   });
 });
