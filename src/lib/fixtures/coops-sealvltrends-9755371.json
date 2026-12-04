@@ -1,0 +1,93 @@
+{
+  "count": 1,
+  "SeaLvlTrends": [
+    {
+      "stationId": "9755371",
+      "stationName": "San Juan",
+      "affil": "US",
+      "annotation": null,
+      "trendUnits": "inches/decade",
+      "seasonalUnits": "inches",
+      "seasonalAverage": 0.83,
+      "latitude": 18.458944,
+      "longitude": -66.116417,
+      "trendType": "SINGLE",
+      "autoregressive": 0.68,
+      "autoregressiveError": 0.03,
+      "trend": 0.85,
+      "trendError": 0.06,
+      "y2000_offset": 0.0,
+      "startDate": "04/15/1962",
+      "endDate": "12/15/2025",
+      "trend0": null,
+      "trendError0": null,
+      "y2000_offset0": null,
+      "startDate0": null,
+      "endDate0": null,
+      "numberEvents": 0,
+      "events": [],
+      "seasonalCycleMonth": [
+        {
+          "month": 1,
+          "seasonalVar": -0.1,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 2,
+          "seasonalVar": -0.13,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 3,
+          "seasonalVar": -0.14,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 4,
+          "seasonalVar": -0.12,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 5,
+          "seasonalVar": -0.11,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 6,
+          "seasonalVar": -0.07,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 7,
+          "seasonalVar": 0.02,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 8,
+          "seasonalVar": 0.1,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 9,
+          "seasonalVar": 0.19,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 10,
+          "seasonalVar": 0.25,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 11,
+          "seasonalVar": 0.15,
+          "seasonalErr": 0.02
+        },
+        {
+          "month": 12,
+          "seasonalVar": -0.03,
+          "seasonalErr": 0.02
+        }
+      ]
+    }
+  ]
+}

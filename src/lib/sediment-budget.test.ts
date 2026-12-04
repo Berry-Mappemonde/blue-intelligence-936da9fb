@@ -286,8 +286,8 @@ describe("sediment export and registry", () => {
     expect(shell).toContain('lazy(() => import("./SedimentBudget"))');
     expect(shell).toContain('testId="place-section-sediment"');
     expect(shell).toContain("defaultOpen={false}");
-    expect(shell).not.toContain("CaptainView");
-    expect(existsSync("src/bi/components/ops/CaptainView.jsx")).toBe(false);
+    // main ships CaptainView v1 (de5faaa); the sediment panel must not be wired into it.
+    expect(readFileSync("src/bi/components/ops/CaptainView.jsx", "utf8")).not.toContain("SedimentBudget");
     expect(readFileSync("src/bi/workers/sedimentBalance.worker.ts", "utf8")).toContain("runSedimentBalance");
   });
 });

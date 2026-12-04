@@ -33,6 +33,25 @@ const climateTile = /^\/api\/climatology\/(wind|wave|current|cyclones)\/tiles\/(
 
 export const roundQuarterDegree = (value: number) => Math.round(value * 4) / 4 || 0;
 
+/** NOAA CO-OPS station search uses 0.1° so nearby places share one server-chosen gauge. */
+export function roundTenthDegree(value: number): number {
+  const rounded = Math.round(value * 10) / 10;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+/**
+ * Tide relay upstream. Client requests never supply this host or a station URL.
+ * Other partner relays keep the origin checks added in f2e6531; this list only adds CO-OPS.
+ */
+export const COOPS_HOST = "api.tidesandcurrents.noaa.gov";
+export const COOPS_ORIGIN = "https://api.tidesandcurrents.noaa.gov";
+export const COOPS_TIMEOUT_MS = 8_000;
+export const COOPS_UPSTREAM_HOSTS = [COOPS_HOST] as const;
+
+export function isAllowlistedCoopsHost(hostname: string): boolean {
+  return COOPS_UPSTREAM_HOSTS.some((host) => host === hostname.toLowerCase());
+}
+
 /** EMODnet Bathymetry covers European seas, roughly 15°N–82°N and 36°W–43°E. */
 export const EMODNET_EUROPE = { latMin: 15, latMax: 82, lonMin: -36, lonMax: 43 } as const;
 
@@ -135,6 +154,42 @@ export function normalizeRelayRequest(request: Request) {
   params.sort();
   return { path, params, requested, sampled, depth, climatology: path.startsWith("/api/climatology/"),
     key: `${RELAY_VERSION}:${path}?${params.toString()}` };
+}
+
+/**
+ * Fixed NOAA hosts for the M3 Coral Reef Watch relay.
+ * This list does not widen `published` paths or the FieldKit / USGS / GNSS station guards.
+ * `/api/crw` stays off the Blue Intelligence upstream proxy; only the CRW relay may call these hosts.
+ */
+export const CRW_UPSTREAM_HOSTS = ["coralreefwatch.noaa.gov", "coastwatch.noaa.gov"] as const;
+
+export function isCrwUpstreamHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, "");
+  return (CRW_UPSTREAM_HOSTS as readonly string[]).includes(host);
+}
+
+/**
+ * Fixed NHC origin for the storm-surge relay.
+ * Added beside the f2e6531 request guards above; those guards are unchanged.
+ * Callers may not supply an upstream URL. Only these two product paths are valid.
+ */
+export const NHC_UPSTREAM_ORIGIN = "https://www.nhc.noaa.gov";
+export const NHC_UPSTREAM_PATHS = ["/CurrentStorms.json", "/index-at.xml"] as const;
+
+export function assertNhcUpstream(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "NHC URL is not allowlisted");
+  }
+  if (parsed.origin !== NHC_UPSTREAM_ORIGIN) throw new RelayError("PATH_NOT_ALLOWED", 403, "NHC origin is not allowlisted");
+  if (!(NHC_UPSTREAM_PATHS as readonly string[]).includes(parsed.pathname)) {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "NHC path is not allowlisted");
+  }
+  if (parsed.search !== "" || parsed.username !== "" || parsed.password !== "" || parsed.hash !== "") {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "NHC URL must be a fixed product");
+  }
 }
 
 /**
