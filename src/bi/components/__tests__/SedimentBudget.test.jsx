@@ -48,6 +48,8 @@ describe("sediment budget panel", () => {
     expect(view.getByTestId("ndbc-wave-height").textContent).not.toContain("0.8");
     expect(view.getByTestId("formula-check").textContent).toContain("4.906051");
     expect(view.getByTestId("not-for-navigation").textContent).toBe("Not for navigation");
+    expect(view.getByRole("link", { name: "Weather data by Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+    expect(view.getByTestId("open-meteo-attribution-sediment").textContent).toContain("CC BY 4.0");
     expect(view.getByTestId("etopo-limitation").textContent).toContain("ETOPO 2022 is not sampled");
     expect(view.getByTestId("ssc-USGS-01302020").textContent).not.toContain("2.1");
     expect(view.getByTestId("proxy-USGS-01302020").textContent).not.toContain("No value");
@@ -64,6 +66,8 @@ describe("sediment budget panel", () => {
     const view = render(<SedimentBudget place={{ lat: 40.544, lon: -74.133 }} preset="nyc" lang="fr" />);
     await waitFor(() => expect(view.getByTestId("sediment-budget").getAttribute("data-state")).toBe("ok"));
     expect(view.getByTestId("not-for-navigation").textContent).toBe("Ne pas utiliser pour la navigation");
+    expect(view.getByRole("link", { name: "Données météo par Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+    expect(view.getByTestId("open-meteo-attribution-sediment").textContent).toContain("CC BY 4.0");
     expect(view.getByTestId("formula-check").textContent).toContain("4,906051");
     expect(view.getByTestId("ndbc-wave-height").textContent).not.toContain("0.8");
   });

@@ -21,12 +21,16 @@ it("shows the navigation banner in English and French and does not fetch outside
   vi.stubGlobal("fetch", fetcher);
   const english = render(<SargassumDrift place={{ ...place, lat: 40.7, lon: -74 }} lang="en" />);
   expect(english.getByTestId("sargassum-nav-banner").textContent).toBe("Not for navigation");
+  expect(english.getByRole("link", { name: "Weather data by Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+  expect(english.getByTestId("open-meteo-attribution-sargassum").textContent).toContain("CC BY 4.0");
   expect(english.getByTestId("sargassum-outside").textContent).toMatch(/Outside the AOML AFAI domain/);
   expect(english.queryByTestId("sargassum-risk-3")).toBeNull();
   expect(fetcher).not.toHaveBeenCalled();
   cleanup();
   const french = render(<SargassumDrift place={{ ...place, lat: 40.7, lon: -74 }} lang="fr" />);
   expect(french.getByTestId("sargassum-nav-banner").textContent).toBe("Ne pas utiliser pour la navigation");
+  expect(french.getByRole("link", { name: "Données météo par Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+  expect(french.getByTestId("open-meteo-attribution-sargassum").textContent).toContain("CC BY 4.0");
   expect(french.getByTestId("sargassum-outside").textContent).toMatch(/Hors du domaine AFAI/);
   expect(french.queryByTestId("sargassum-risk-7")).toBeNull();
 });

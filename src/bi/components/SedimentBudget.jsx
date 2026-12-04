@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { sedimentCopy } from "../i18n/landfall/sediment";
+import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import { startSedimentBalance } from "../sedimentBalance";
 import { placeSedimentCsv, sedimentWaveBalanceCsv, sedimentWaveBalanceMatlab, waveEnergyFluxKwPerM } from "@/lib/sediment-budget";
 
@@ -135,6 +136,7 @@ export default function SedimentBudget({ place, preset, lang }) {
   return (
     <section className="text-xs space-y-3 pt-2 text-m-fg" data-testid="sediment-budget" data-state={status}>
       <p data-testid="not-for-navigation" role="note" className="text-amberx">{copy.notForNavigation}</p>
+      <OpenMeteoAttribution lang={lang} testId="open-meteo-attribution-sediment" />
       <p data-testid="etopo-limitation" className="text-m-fg2">{copy.etopo}</p>
       <p className="text-m-fg2">{copy.noShoreline}</p>
       <p className="text-m-fg2">{copy.noConversion}</p>

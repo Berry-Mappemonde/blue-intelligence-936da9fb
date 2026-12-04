@@ -10,6 +10,7 @@ import provenance from "@/lib/fixtures/sal-dust-provenance.json";
 import { distanceKm, parseAeronetDaily, parseCams } from "@/lib/sal-dust";
 import { buildAeronetCsv, buildCamsCsv, buildSalDustMatlab } from "@/lib/sal-dust-export";
 import { salDustCopy } from "../i18n/landfall/sal-dust";
+import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import { startSalDust } from "../salDustJob";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 
@@ -339,6 +340,7 @@ export default function SalDust({ place, lang }) {
         <p className="text-m-fg2">{copy.recordedNote}</p>
         <p className="text-m-fg2">{copy.retrieved}: {provenance.retrievedAt}</p>
         <p className="text-[11px] text-m-fg3">{copy.citationAeronet} {copy.citationOpenMeteo}</p>
+        <OpenMeteoAttribution lang={lang} testId="open-meteo-attribution-sal" />
         {featured && (
           <div className="border border-m-line rounded p-2 space-y-1" data-testid="sal-cams-hour-2026-12-04T00:00">
             <p className="font-medium">{copy.featuredHour}</p>
