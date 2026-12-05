@@ -164,3 +164,35 @@ describe("Landfall Ledger public pages", () => {
     expect(ai).toContain(lang === "en" ? "fails closed when grounding fails" : "Si la validation échoue, aucun résumé n’est publié");
   });
 });
+
+describe("bilingual mathematical reference", () => {
+  const anchors = ["tsunami", ...Array.from({ length: 12 }, (_, i) => `m${i + 1}`)];
+  const modules = (lang: "en" | "fr") => pageCopy("methods", lang).sections.filter((section) => section.anchor);
+
+  it.each(["en", "fr"] as const)("publishes each anchor exactly once and exports its formula in %s", (lang) => {
+    const sections = modules(lang);
+    expect(sections.map((section) => section.anchor)).toEqual(anchors);
+    for (const section of sections) {
+      expect(section.formula?.equations.length).toBeGreaterThan(0);
+      expect(section.links?.length).toBeGreaterThan(0);
+      const plainText = pagePlainText("methods", lang);
+      for (const line of section.formula!.equations) expect(plainText).toContain(line);
+      expect(plainText).toContain(section.formula!.limits);
+    }
+  });
+
+  it("preserves equations, numerical parameters and refusal thresholds across translations", () => {
+    const en = modules("en");
+    const fr = modules("fr");
+    const numbers = (value: string) => (value.match(/[−+]?\d+(?:\.\d+)?/g) ?? []).sort();
+    for (const [index, section] of en.entries()) {
+      const english = section.formula!;
+      const french = fr[index]!.formula!;
+      expect(french.equations).toEqual(english.equations);
+      for (const field of ["parameters", "limits"] as const) {
+        expect(numbers(french[field]), `${section.anchor}: ${field}`).toEqual(numbers(english[field]));
+      }
+      expect(fr[index]!.links).toEqual(section.links);
+    }
+  });
+});

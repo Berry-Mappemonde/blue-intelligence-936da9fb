@@ -3,11 +3,14 @@
 // labelled as operator context, a row count, or a constant already printed by
 // an existing MATLAB exporter. Absent facts stay empty. Sentinels become null.
 import { buildCompoundFloodMatlab } from "./compound-flood";
+import { FAIR_BUNDLE_PATHS } from "./fair-bundle-paths";
 import { DEMO_VESSEL_LABEL } from "./demo-vessel";
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
 import { OKADA85_MATLAB } from "./okada85-matlab";
 import { buildHollandSurgeMatlab } from "./storm-surge";
 import { buildStoredZip, parseStoredZip } from "./zip-store";
+
+export { FAIR_BUNDLE_PATHS };
 
 export const NOT_FOR_NAV_EN = "Not for navigation";
 export const NOT_FOR_NAV_FR = "Ne pas utiliser pour la navigation";
@@ -109,26 +112,6 @@ const SOURCE_LICENCE: Record<string, { licence: LicenceClass; en: string; fr: st
     fr: "Les contributeurs OpenStreetMap sont nommés sous l'ODbL dans Blue Intelligence.",
   },
 };
-
-export const FAIR_BUNDLE_PATHS = [
-  "LICENSES.md",
-  "PROVENANCE.md",
-  "data/cc-by-4.0.csv",
-  "data/facts.csv",
-  "data/licence-unstated.csv",
-  "data/odbl.csv",
-  "data/stated-licence.csv",
-  "data/us-public-domain.csv",
-  "data/user-input.csv",
-  "datapackage.json",
-  "metadata.jsonld",
-  "paper.qmd",
-  "scripts/compound_flood.m",
-  "scripts/holland_surge.m",
-  "scripts/ledger_facts.m",
-  "scripts/okada85.m",
-  "uncertainty.csv",
-] as const;
 
 const FACT_COLUMNS = [
   "fact_id",

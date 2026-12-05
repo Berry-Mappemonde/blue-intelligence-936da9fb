@@ -245,6 +245,12 @@ describe("ten-location release gate", () => {
     const { view } = await renderPlace({ ...emptyPartners(), ...water, place: sanJuan, preset: "pr-usvi", tsunami: tsunamiFetch() });
     await waitFor(() => expect(view.getByTestId("tsunami-rank-1")).toBeTruthy());
     expect(view.getByTestId("place-section-tsunami").textContent).toContain("Tsunami hazard screening");
+    const modulePanels = ["tsunami", "m1", "storm-surge", "mhw", "sargassum", "plumes", "m6",
+      "salt", "sediment", "hypoxia", "sal-dust", "m11", "m12"];
+    for (const [i, panel] of modulePanels.entries()) {
+      const link = view.container.querySelector(`#science-${panel}-panel a[href^="/methods#"]`);
+      expect(link).toHaveAttribute("href", `/methods#${i === 0 ? "tsunami" : `m${i}`}`);
+    }
     expect(view.getByTestId("tsunami-disclaimer")).toBeTruthy();
     await waitFor(() => expect(view.getByTestId("tsunami-official").getAttribute("data-state")).toBe("quiet"));
     await waitFor(() => expect(view.getByTestId("tsunami-dart").getAttribute("data-state")).not.toBe("loading"));

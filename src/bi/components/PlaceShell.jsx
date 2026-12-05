@@ -213,6 +213,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-mhw"
+          methodAnchor="m3"
           title={scienceModules.find((m) => m.id === "mhw")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("mhw")}
@@ -228,6 +229,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-salt"
+          methodAnchor="m7"
           title={scienceModules.find((m) => m.id === "salt")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("salt")}
@@ -240,6 +242,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-hypoxia"
+          methodAnchor="m9"
           title={scienceModules.find((m) => m.id === "hypoxia")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("hypoxia")}
@@ -252,6 +255,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-sediment"
+          methodAnchor="m8"
           title={scienceModules.find((m) => m.id === "sediment")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={false}
@@ -265,11 +269,12 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         <AccordionSection id="science-seismic" title={s.seismic} lang={lang} defaultOpen sourceBadge="EarthScope / USGS" testId="accordion-seismic">
           <SeismicGeodesy place={place} lang={lang} title={s.seismic} inAccordion />
         </AccordionSection>
-        <AccordionSection id="science-tsunami" title={s.tsunami} lang={lang} defaultOpen sourceBadge="Slab2 / NCEI" testId="accordion-tsunami">
+        <AccordionSection id="science-tsunami" methodAnchor="tsunami" title={s.tsunami} lang={lang} defaultOpen sourceBadge="Slab2 / NCEI" testId="accordion-tsunami">
           <TsunamiScreening place={place} lang={lang} title={s.tsunami} inAccordion />
         </AccordionSection>
         <AccordionSection
           id="science-m1"
+          methodAnchor="m1"
           title={scienceModules.find((m) => m.id === "m1")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("m1")}
@@ -282,6 +287,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-storm-surge"
+          methodAnchor="m2"
           title={scienceModules.find((m) => m.id === "storm-surge")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("storm-surge")}
@@ -294,6 +300,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-sargassum"
+          methodAnchor="m4"
           title={scienceModules.find((m) => m.id === "sargassum")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("sargassum")}
@@ -306,6 +313,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-sal-dust"
+          methodAnchor="m10"
           title={scienceModules.find((m) => m.id === "sal-dust")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("sal-dust")}
@@ -318,6 +326,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-m11"
+          methodAnchor="m11"
           title={scienceModules.find((m) => m.id === "m11")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("m11")}
@@ -330,6 +339,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-m6"
+          methodAnchor="m6"
           title={scienceModules.find((m) => m.id === "m6")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("m6")}
@@ -345,6 +355,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-plumes"
+          methodAnchor="m5"
           title={scienceModules.find((m) => m.id === "plumes")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("plumes")}
@@ -363,6 +374,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <AccordionSection
           id="science-m12"
+          methodAnchor="m12"
           title={scienceModules.find((m) => m.id === "m12")?.[lang === "fr" ? "titleFr" : "titleEn"]}
           lang={lang}
           defaultOpen={moduleOpen("m12")}

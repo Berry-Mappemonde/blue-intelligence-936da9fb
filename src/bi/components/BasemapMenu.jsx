@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { DEFAULT_BASEMAP } from "./map/basemaps";
 import { createPortal } from "react-dom";
 import { Check, Moon, Palette, Ship, Sun } from "lucide-react";
 
@@ -18,7 +19,7 @@ export default function BasemapMenu({ basemap, setBasemap, t, iconProps }) {
   const open = pos !== null;
   const btnRef = useRef(null);
   const menuRef = useRef(null);
-  const current = OPTIONS.find((o) => o.id === basemap) || OPTIONS[1];
+  const current = OPTIONS.find((o) => o.id === basemap) || OPTIONS.find((o) => o.id === DEFAULT_BASEMAP);
 
   const close = (refocus) => { setPos(null); if (refocus) btnRef.current?.focus(); };
   const toggle = () => {
@@ -73,7 +74,7 @@ export default function BasemapMenu({ basemap, setBasemap, t, iconProps }) {
           key={id}
           type="button"
           role="menuitemradio"
-          aria-checked={basemap === id}
+          aria-checked={current.id === id}
           tabIndex={-1}
           data-testid={`basemap-option-${id}`}
           className="bi-menu-item"
@@ -81,7 +82,7 @@ export default function BasemapMenu({ basemap, setBasemap, t, iconProps }) {
         >
           <Icon {...iconProps} aria-hidden="true" />
           <span className="flex-1 text-left">{t(labelKey)}</span>
-          {basemap === id && <Check {...iconProps} aria-hidden="true" />}
+          {current.id === id && <Check {...iconProps} aria-hidden="true" />}
         </button>
       ))}
     </div>
