@@ -441,8 +441,11 @@ button { transition: background-color 0.15s ease, border-color 0.15s ease, color
   color: rgb(var(--m-fg-2));
 }
 .nav-icon-btn:hover { color: rgb(var(--m-fg)); background: rgb(var(--raised-rgb)); }
-.nav-icon-btn[aria-pressed="true"] { color: rgb(var(--m-fg)); background: rgb(var(--raised-rgb)); }
+.nav-icon-btn[aria-pressed="true"], .bi-layers-toggle[aria-expanded="true"] { color: rgb(var(--m-fg)); background: rgb(var(--raised-rgb)); }
 .nav-icon-btn:focus-visible { outline: 2px solid rgb(var(--m-accent)); outline-offset: 1px; }
+@media (min-width: 640px) {
+  .bi-layers-toggle { width: auto; padding: 0 8px; gap: 6px; }
+}
 
 /* Wordmark: the attribution hides once the row left of the nav is too short for
    "Blue Intelligence by Berry-Mappemonde" (Show review label expanded, narrow windows);
@@ -662,8 +665,7 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
 
 .bi-sidebar { display: flex; min-height: 0; flex: none; }
 .bi-panel-toggle { display: none; }
-.bi-preset-bar { flex: none; padding: 8px 16px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; row-gap: 4px; }
-.bi-preset-bar > div:last-child:empty { display: none; }
+.bi-preset-bar { scrollbar-width: none; }
 .bi-place-card { width: 350px; max-width: 35vw; min-height: 0; flex: none; display: flex; flex-direction: column; }
 .bi-sheet-handle { display: none; }
 /* Header: wordmark + tools on the first row, the mode switch under them;
@@ -688,10 +690,6 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
 }
 @media (max-width: 767px) {
   .bi-nav .nav-tab, .bi-nav .nav-icon-btn, .bi-tools .nav-tab, .bi-tools .nav-icon-btn { min-height: 44px; min-width: 44px; }
-  .bi-preset-bar { padding: 4px 12px; gap: 2px; }
-  .bi-preset-bar > div:first-child { flex-wrap: nowrap; overflow-x: auto; }
-  .bi-preset-bar > div:first-child > button { flex: none; max-width: 230px; }
-  .bi-preset-bar > div:last-child { max-height: 48px; overflow-y: auto; }
   .bi-place-card { grid-column: 1; grid-row: 2; width: 100%; max-width: 100%; height: min(52dvh, 600px); border-left: 0; border-top: 1px solid rgb(var(--m-line-strong)); }
   .bi-place-card > header { padding: 8px 12px; }
   .bi-sheet-handle { display: block; flex: none; width: 36px; height: 3px; margin: 6px auto 0; border-radius: 2px; background: rgb(var(--m-line-strong)); }
@@ -699,24 +697,14 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
   .bi-workspace[data-place-open="true"] .bi-sidebar { display: none; }
   .bi-workspace[data-place-open="true"][data-panel-open="true"] .bi-place-card { display: none; }
   .bi-header { gap: 4px; padding: 4px 12px 6px; }
-  /* Map first on phones: wordmark and info links share one row, the dataset
-     status line goes (the place list shows the same count), rows scroll
-     sideways with a soft edge instead of clipping. */
   .bi-header .brand { min-height: 28px; }
   .bi-nav [data-testid="mode-switch"] { flex: 1 1 0; mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
   .bi-nav [data-testid="mode-switch"] > .nav-tab { flex: none; }
-  .bi-preset-bar > div:first-child { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 20px; }
-  .bi-preset-bar .bi-chip { min-height: 44px; }
   .nav-group.invisible { display: none; }
   [data-testid="place-view-toggle"] [role="tablist"] { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 20px; }
-  .bi-preset-bar [data-testid^="snapshot-"] { display: none; }
-  .bi-preset-bar { flex-wrap: nowrap; }
-  .bi-preset-bar > div:first-child { flex: 1; min-width: 0; scrollbar-width: none; }
-  .bi-preset-bar > div:last-child { flex: none; }
   .bi-header .brand-sub { display: none; }
   .bi-tools { gap: 4px; }
   .bi-tools [role="group"] .nav-tab { min-width: 36px; }
-  .bi-header .bi-info-nav { display: none; }
   .bi-nav [data-testid="run-selector-btn"] { min-height: 44px; }
   .bi-workspace { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .bi-workspace > main { grid-column: 1; grid-row: 1; min-height: 0; }
@@ -725,7 +713,6 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
   .bi-workspace[data-panel-open="true"] { grid-template-rows: minmax(0, 1fr) auto auto; }
   .bi-workspace[data-panel-open="true"] .bi-sidebar { display: flex; flex-direction: column; }
   .bi-sidebar > aside { flex: 1 1 auto; min-height: 0; }
-  .bi-sidebar-links { flex: none; }
   .bi-sidebar > aside { width: 100%; max-width: 100%; border-right: 0; border-top: 1px solid rgb(var(--m-line)); }
 }
 

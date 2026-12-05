@@ -1,4 +1,6 @@
-import { buildEoWmtsCatalog } from "@/lib/cmems-gibs-catalog";
+import { Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { buildEoWmtsCatalog, defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { SAFETY_DEPTHS_M } from "./map/safetyIsobathSpec";
 
 const WMS_LAYERS = [
@@ -37,9 +39,9 @@ function LegendMark({ mark, color }) {
   return <span className="w-0 h-0 border-x-[5px] border-x-transparent border-b-[9px]" style={{ borderBottomColor: color }} />;
 }
 
-const ROW = "flex items-center gap-2.5 min-h-8 text-[13px] leading-5 text-m-fg2 hover:text-m-fg cursor-pointer";
-const BOX = "size-4 shrink-0 accent-[rgb(var(--m-accent))]";
-const HEADING = "text-[12px] leading-4 font-medium text-m-fg3 mb-1";
+const ROW = "flex min-w-0 items-center gap-2 py-0.5 text-xs leading-tight text-m-fg2 hover:text-m-fg cursor-pointer";
+const BOX = "size-3.5 shrink-0 accent-[rgb(var(--m-accent))]";
+const HEADING = "mb-0.5 text-xs leading-4 font-medium text-m-fg3";
 
 /**
  * Map layers, in two groups: what Blue Intelligence draws itself, then the
@@ -50,6 +52,7 @@ export default function MapLayersSidebar({
   lang = "en",
   eoLayerIds = [],
   onToggleEoLayer,
+  eoDateUtc = defaultGibsUtcDate(),
   overlayOn,
   onToggleOverlay,
   scienceWms,
@@ -62,9 +65,9 @@ export default function MapLayersSidebar({
   tsunamiOn = false,
   onToggleTsunami,
 }) {
-  const eoCatalog = buildEoWmtsCatalog();
+  const eoCatalog = buildEoWmtsCatalog(eoDateUtc);
   return (
-    <section data-testid="map-layers-sidebar" className="space-y-5">
+    <section data-testid="map-layers-sidebar" className="space-y-2">
       <div>
         <h4 className={HEADING}>{t("mapLayersOnMap")}</h4>
         <label className={ROW}>
@@ -77,13 +80,13 @@ export default function MapLayersSidebar({
           />
           <span>{t("overlayBiToggle")}</span>
         </label>
-        <label className="flex items-center justify-between gap-2 min-h-8 text-[13px] leading-5 text-m-fg2">
+        <label className={`${ROW} justify-between`}>
           <span>{t("safetyIsobath")}</span>
           <select
             data-testid="safety-isobath"
             value={safetyM}
             onChange={(e) => onSafetyM && onSafetyM(Number(e.target.value))}
-            className="h-8 bg-m-raised border border-m-line-strong text-m-fg text-[13px] rounded-md px-2 tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
+            className="h-6 shrink-0 bg-m-raised border border-m-line-strong text-m-fg text-xs rounded-md px-1.5 tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
           >
             {SAFETY_DEPTHS_M.map((m) => (
               <option key={m} value={m}>{m} m</option>
@@ -101,13 +104,14 @@ export default function MapLayersSidebar({
           <span>{t("tsunamiHazardToggle")}</span>
         </label>
         {tsunamiOn && (
-          <ul className="ml-[26px] mt-1 mb-1 space-y-1" data-testid="tsunami-legend">
-            {TSUNAMI_LEGEND.map(({ key, mark, color }) => (
-              <li key={key} className="flex items-center gap-2 text-[12px] leading-4 text-m-fg3">
+          <ul className="mb-1 ml-[22px] mt-0.5" data-testid="tsunami-legend">
+            {TSUNAMI_LEGEND.map(({ key, mark, color }) => {
+              const label = t(key);
+              return <li key={key} className="flex items-center gap-1.5 text-[11px] leading-[14px] text-m-fg3">
                 <span className="w-3 flex items-center justify-center shrink-0" aria-hidden="true"><LegendMark mark={mark} color={color} /></span>
-                {t(key)}
-              </li>
-            ))}
+                <span className="truncate" title={label}>{label}</span>
+              </li>;
+            })}
           </ul>
         )}
         {showNoaa ? (
@@ -124,8 +128,19 @@ export default function MapLayersSidebar({
         ) : null}
       </div>
       <div data-testid="emodnet-wms-box">
-        <h4 className={HEADING}>{t("scienceWmsTitle")}</h4>
-        <p className="text-[12px] leading-4 text-m-fg3 mb-2">{t("scienceWmsHint")}</p>
+        <div className={`${HEADING} flex items-center gap-1.5`}>
+          <h4>{t("scienceWmsTitle")}</h4>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger type="button" aria-label={t("scienceWmsInfo")} className="rounded-sm hover:text-m-fg">
+                <Info size={14} aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="z-[1300] max-w-64 border border-m-line bg-m-shell text-m-fg">
+                {t("scienceWmsHint")}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
         {WMS_LAYERS.map((layer) => {
           const on = !!(scienceWms && scienceWms[layer.id]);
           return (
@@ -143,22 +158,27 @@ export default function MapLayersSidebar({
         })}
       </div>
       {Object.entries({ cmems: "Copernicus Marine", "nasa-gibs": "NASA GIBS" }).map(([provider, title]) => (
-        <fieldset key={provider}>
-          <legend className={HEADING}>{title}</legend>
-          {eoCatalog.filter((layer) => layer.provider === provider).map((layer) => (
-            <label key={layer.id} className={ROW}>
-              <input
-                type="checkbox"
-                className={BOX}
-                checked={eoLayerIds.includes(layer.id)}
-                onChange={(e) => onToggleEoLayer?.(layer.id, e.target.checked)}
-              />
-              <span>{lang === "fr" ? layer.labelFr : layer.labelEn}</span>
-            </label>
-          ))}
-          <p className="text-[12px] leading-4 text-m-fg3">
-            {lang === "fr" ? "Ne pas utiliser pour la navigation" : "Not for navigation"}
-          </p>
+        <fieldset key={provider} className="min-w-0">
+          <legend className={`${HEADING} w-full`}>
+            <span className="flex items-baseline justify-between gap-2">
+              {title}
+              {provider === "nasa-gibs" && <time dateTime={eoDateUtc} className="whitespace-nowrap tabular-nums">({eoDateUtc} UTC)</time>}
+            </span>
+          </legend>
+          {eoCatalog.filter((layer) => layer.provider === provider).map((layer) => {
+            const label = lang === "fr" ? layer.labelFr : layer.labelEn;
+            return (
+              <label key={layer.id} className={ROW}>
+                <input
+                  type="checkbox"
+                  className={BOX}
+                  checked={eoLayerIds.includes(layer.id)}
+                  onChange={(e) => onToggleEoLayer?.(layer.id, e.target.checked)}
+                />
+                <span className="truncate" title={label}>{label}</span>
+              </label>
+            );
+          })}
         </fieldset>
       ))}
     </section>

@@ -3,7 +3,6 @@ import RunSelector from "./RunSelector";
 import { reviewToggleClass, reviewToggleLabelClass } from "./headerState";
 import { HELLOASSO_MEMBERSHIP_URL } from "../config/helloasso";
 import BasemapMenu from "./BasemapMenu";
-import { SiteMenu } from "@/components/SiteMenu";
 
 
 // Seven data modes: projects / marinas / capitaineries / formalities / amp / science / climatology.
@@ -35,8 +34,6 @@ export default function Header({
         {/* Wordmark only (no invented logo): title and attribution on one baseline.
             The block shrinks before the nav does: the title never gives way, the
             attribution truncates when the row is short (Show review label expanded). */}
-        {/* One line for the wordmark and edition, one short line for the info pages:
-            the header no longer spends a full row on four links. */}
         <h1 className="m-0 flex items-baseline gap-2 min-w-0 max-w-full whitespace-nowrap" title={t("subtitle")}>
           <span className="shrink-0 text-[14px] leading-7 font-semibold text-m-fg">Blue Intelligence</span>
           <span className="brand-sub min-w-0 truncate text-[12px] leading-7 text-m-fg3">by Berry-Mappemonde</span>
@@ -44,7 +41,6 @@ export default function Header({
             {lang === "fr" ? "· Édition Landfall Ledger" : "· Landfall Ledger edition"}
           </span>
         </h1>
-        <SiteMenu lang={lang === "fr" ? "fr" : "en"} placement="header" compact />
         {status?.running && (
           <span className="ml-1 inline-flex items-center gap-2 h-6 px-2 border border-line rounded-md text-[12px] text-m-fg2" data-testid="swarm-running">
             <span className="w-1.5 h-1.5 rounded-full bg-bio animate-pulse" aria-hidden="true" />
@@ -148,14 +144,17 @@ export default function Header({
         <BasemapMenu basemap={basemap} setBasemap={setBasemap} t={t} iconProps={ICON} />
         <button
           type="button"
+          id="bi-map-layers-toggle"
           data-testid="settings-toggle-btn"
           onClick={() => setShowSettings(!showSettings)}
-          className="nav-icon-btn"
-          aria-pressed={showSettings}
+          className="nav-icon-btn bi-layers-toggle"
+          aria-expanded={showSettings}
+          aria-controls={showSettings ? "bi-map-layers" : undefined}
           title={t("mapLayersTitle")}
           aria-label={t("mapLayersTitle")}
         >
-          <Layers {...ICON} />
+          <Layers {...ICON} aria-hidden="true" />
+          <span className="hidden sm:inline">{t("mapLayersTitle")}</span>
         </button>
       </div>
     </header>

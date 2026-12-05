@@ -3,10 +3,11 @@ import { ChevronRight, Info, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LFP_COLORS } from "./map/constants";
 import { Button } from "@/components/ui/button";
+import { PlaceSnapshotNotice } from "./PlaceShell";
 
 const LIST_CAP = 80;
 
-export default function AmpPanel({ t, sites, sitesLoading, sitesError, onRetry, onFlyTo, lfpFilter = "All", onLfpFilter }) {
+export default function AmpPanel({ t, lang = "en", sites, sitesLoading, sitesError, onRetry, onFlyTo, lfpFilter = "All", onLfpFilter }) {
   const [q, setQ] = useState("");
   const setLfpFilter = onLfpFilter || (() => {});
 
@@ -37,6 +38,7 @@ export default function AmpPanel({ t, sites, sitesLoading, sitesError, onRetry, 
             {features.length} {t("ampCount")}
           </span>}
         </div>
+        <PlaceSnapshotNotice snapshot={sites?.snapshot} lang={lang} onRetry={onRetry} />
 
         <div data-testid="amp-disclaimer" className="flex items-start gap-2 text-[12px] leading-4 text-m-fg2 mb-3">
           <Info size={14} strokeWidth={1.75} className="mt-px shrink-0 text-m-fg3" aria-hidden="true" />

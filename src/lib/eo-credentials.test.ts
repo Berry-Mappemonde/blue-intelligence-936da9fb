@@ -37,8 +37,8 @@ describe("eo-credentials.server", () => {
 
   it("supports both CDSE client_credentials and username+password fallback", async () => {
     for (const k of EO_SECRET_ENV_NAMES) delete process.env[k];
-    process.env.CDSE_USERNAME = "user@example.org";
-    process.env.CDSE_PASSWORD = "secret-password";
+    process.env["CDSE_USERNAME"] = "user@example.org";
+    process.env["CDSE_PASSWORD"] = "secret-password";
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ access_token: "tok-pwd", expires_in: 600 }),
@@ -49,7 +49,7 @@ describe("eo-credentials.server", () => {
   });
 
   it("returns direct Bearer header when EARTHDATA_TOKEN is configured", async () => {
-    process.env.EARTHDATA_TOKEN = "edl-token-123";
+    process.env["EARTHDATA_TOKEN"] = "edl-token-123";
     const res = await getEarthdataAuthHeader();
     expect(res).toEqual({
       ok: true,

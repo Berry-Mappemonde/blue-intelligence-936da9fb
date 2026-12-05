@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "./api";
 import { buildWorldMarinasQueryUrl, toBridgedPlace } from "@/lib/bi-bridges";
+import { defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { readStoredLang } from "./lib/initialLang";
 import usePlaces from "./lib/usePlaces";
+import { useExpeditionRoute } from "./lib/expeditionRoute";
 import PlaceCard, { PresetBar, PortPlaceList } from "./components/PlaceShell";
 import { createPlace, parsePlaceLink, PLACE_MODE, PRESETS, containsPoint } from "@/lib/places";
 import { projectsErrorCode } from "./lib/projectsState";
@@ -27,10 +29,9 @@ import ReviewView from "./components/ReviewView";
 import SettingsPanel from "./components/SettingsPanel";
 import ReportModal from "./components/ReportModal";
 import NotForNavModal from "./components/map/NotForNavModal";
-import { SiteMenu } from "@/components/SiteMenu";
 import { FIT_TYPE_BY_MODE } from "./components/map/dataFit";
 import { DEFAULT_SCIENCE_WMS } from "./components/MapLayersSidebar";
-import { DEFAULT_BASEMAP } from "./components/map/basemaps";
+import { BASEMAP_CYCLE, DEFAULT_BASEMAP } from "./components/map/basemaps";
 import { DEFAULT_SAFETY_M } from "./components/map/safetyIsobathSpec";
 import {
   notForNavAcceptanceText,
@@ -89,7 +90,7 @@ const readInitialLang = () => readStoredLang();
 const readInitialBasemap = () => {
   try {
     const v = localStorage.getItem("bi.basemap");
-    if (v === "dark" || v === "light" || v === "sea") return v;
+    if (BASEMAP_CYCLE.includes(v)) return v;
   } catch (_) { /* disabled */ }
   return DEFAULT_BASEMAP;
 };
@@ -118,11 +119,7 @@ export default function App() {
   const [projectsState, setProjectsState] = useState({ status: "loading", error: null });
   const [funderFilter, setFunderFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [basemap, setBasemapRaw] = useState(readInitialBasemap);
-  const setBasemap = useCallback((v) => {
-    setBasemapRaw(v);
-    try { localStorage.setItem("bi.basemap", v); } catch (_) { /* ignore */ }
-  }, []);
+  const [storedBasemap, setStoredBasemap] = useState(readInitialBasemap);
   const [scienceSourceFilter, setScienceSourceFilter] = useState("all");
   const [overlayOn, setOverlayOn] = useState(true);
   const [showReview, setShowReviewRaw] = useState(false);
@@ -153,6 +150,7 @@ export default function App() {
     setScienceWms((prev) => ({ ...prev, [id]: !!on }));
   }, []);
   const [eoLayerIds, setEoLayerIds] = useState([]);
+  const [eoDateUtc] = useState(defaultGibsUtcDate);
   const toggleEoLayer = useCallback((id, on) => {
     setEoLayerIds((ids) => on ? [...new Set([...ids, id])] : ids.filter((activeId) => activeId !== id));
   }, []);
@@ -238,6 +236,20 @@ export default function App() {
   }, []);
 
   const shell = usePlaces(setMode, mode, projectsState.status !== "loading");
+  const basemap = BASEMAP_CYCLE.includes(shell.basemap) ? shell.basemap : storedBasemap;
+  const setBasemap = (value) => {
+    setStoredBasemap(value);
+    try { localStorage.setItem("bi.basemap", value); } catch (_) { /* ignore */ }
+    shell.chooseBasemap(value);
+  };
+  const { route, stops } = useExpeditionRoute();
+  const selectedStop = stops.find(stop => stop.id === shell.stopId);
+  const chooseVoyageView = (select) => {
+    setOpenPlace(null);
+    setPanelOpen(false);
+    setView("map");
+    select();
+  };
   const presetMarinas = shell.snapshots.marina;
   const presetPorts = shell.snapshots.port;
   const presetMpas = shell.snapshots.mpa;
@@ -257,7 +269,7 @@ export default function App() {
     : presetMarinas, [liveMarinas, presetMarinas]);
   const localPlace = openPlace?.mode === mode && openPlace.preset === shell.preset
     && openPlace.basePlace === shell.place ? openPlace : null;
-  const activePlace = localPlace?.place ?? shell.place;
+  const activePlace = localPlace?.place ?? (shell.stopId ? null : shell.place);
   const harbormasters = useMemo(() => (capitaineries?.features || []).flatMap((feature) => {
     const [lon, lat] = feature.geometry?.type === "Point" ? feature.geometry.coordinates ?? [] : [];
     return Number.isFinite(lat) && Number.isFinite(lon) ? [{ ...feature.properties, lat, lon }] : [];
@@ -650,8 +662,12 @@ export default function App() {
           refreshMapData();
         }}
       />
-      <PresetBar shell={shell} lang={lang} mode={mode} />
-      <div className="bi-workspace flex flex-1 min-h-0" data-panel-open={panelOpen} data-place-open={hasPlace}>
+      <PresetBar
+        shell={shell} lang={lang} t={t} stops={stops}
+        onWorld={() => chooseVoyageView(() => shell.choosePreset("world"))}
+        onStop={(id) => chooseVoyageView(() => shell.chooseStop(id))}
+      />
+      <div className="bi-workspace relative flex flex-1 min-h-0" data-panel-open={panelOpen} data-place-open={hasPlace}>
         <Button variant="ghost" className="bi-panel-toggle text-m-fg bg-m-shell" aria-expanded={panelOpen} aria-controls="bi-sidebar" onClick={() => setPanelOpen(!panelOpen)}>
           {panelOpen ? <X aria-hidden="true" /> : <SlidersHorizontal aria-hidden="true" />}{t(panelOpen ? "hidePanel" : "showPanel")}
         </Button>
@@ -724,7 +740,7 @@ export default function App() {
         )}
         {view !== "review" && mode === "amp" && (
           <AmpPanel
-            t={t}
+            t={t} lang={lang}
             sites={presetMpas}
             sitesLoading={shell.states.mpa === "loading"}
             sitesError={shell.states.mpa === "error"}
@@ -763,10 +779,6 @@ export default function App() {
             onOpenPlaceAt={onOpenPlaceAt}
           />
         )}
-        {/* Phones hide the info links from the header; they sit under the list instead. */}
-        <div className="bi-sidebar-links md:hidden border-t border-m-line bg-m-shell px-3">
-          <SiteMenu lang={lang === "fr" ? "fr" : "en"} placement="footer" />
-        </div>
         </div>
         <main className="flex-1 relative min-w-0">
           <div
@@ -777,6 +789,9 @@ export default function App() {
               mode={mode}
               preset={shell.preset}
               presetFitKey={shell.presetFitKey}
+              expeditionRoute={route}
+              selectedStop={selectedStop}
+              stopFitKey={shell.stopFitKey}
               fitKind={fitType || null}
               fitData={fitType ? shell.snapshots[fitType] : null}
               fitReady={!fitType || ["ok", "no-data"].includes(shell.states[fitType])}
@@ -791,6 +806,7 @@ export default function App() {
               flyToScience={flyToScience}
               scienceWms={scienceWms}
               eoLayerIds={eoLayerIds}
+              eoDateUtc={eoDateUtc}
               overlayOn={overlayOn}
               nauticalAllowed={nauticalAllowed}
               safetyM={safetyM}
@@ -822,7 +838,7 @@ export default function App() {
               basemap={basemap} categories={categories} categoryFilter={categoryFilter}
               minZoom={settings?.min_zoom || 2}
               mapVisible={view === "map"}
-              layoutKey={`${panelOpen}:${hasPlace}`}
+              layoutKey={`${panelOpen}:${hasPlace}:${showSettings}`}
               mapRun={mapRuns[mode] || null} />
           </div>
           {view === "audit" ? (
@@ -856,6 +872,7 @@ export default function App() {
             scienceWms={scienceWms}
             onToggleWms={toggleScienceWms}
             eoLayerIds={eoLayerIds}
+            eoDateUtc={eoDateUtc}
             onToggleEoLayer={toggleEoLayer}
             safetyM={safetyM}
             onSafetyM={setSafetyM}
@@ -874,7 +891,10 @@ export default function App() {
               else if (importedMode === "science") fetchScience();
               else fetchProjects(true);
             }}
-            onProjectsCleared={() => fetchProjects(true)} onClose={() => setShowSettings(false)} />
+            onProjectsCleared={() => fetchProjects(true)} onClose={() => {
+              setShowSettings(false);
+              document.getElementById("bi-map-layers-toggle")?.focus();
+            }} />
         )}
       </div>
       {showReport && (

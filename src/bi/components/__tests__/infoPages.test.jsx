@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { InfoPage } from "@/components/InfoPage";
 import { SiteFooter } from "@/components/SiteMenu";
 import Header from "../Header";
+import SettingsPanel from "../SettingsPanel";
 import { makeT } from "../../i18n";
 
 afterEach(() => {
@@ -61,10 +62,11 @@ describe("info pages navigation", () => {
     render(<Header lang="en" setLang={() => undefined} view="map" setView={() => undefined} showSettings={false} setShowSettings={() => undefined} status={{}} t={makeT("en")} basemap="dark" setBasemap={() => undefined} mode="science" setMode={() => undefined} mapRun={null} onSelectMapRun={() => undefined} />);
     expect(screen.getByTestId("lang-toggle-en")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("lang-toggle-fr").textContent).toBe("FR");
-    expect(screen.getByTestId("site-menu-header").querySelector('a[href="/about"]')).toBeTruthy();
-    expect(screen.getByTestId("site-menu-header").querySelector('a[href="/methods"]')).toBeTruthy();
-    expect(screen.getByTestId("site-menu-header").querySelector('a[href="/data-licences"]')).toBeTruthy();
-    expect(screen.getByTestId("site-menu-header").querySelector('a[href="/ai-disclosure"]')).toBeTruthy();
+    render(<SettingsPanel lang="en" t={makeT("en")} />);
+    expect(screen.getByTestId("site-menu-footer").querySelector('a[href="/about"]')).toBeTruthy();
+    expect(screen.getByTestId("site-menu-footer").querySelector('a[href="/methods"]')).toBeTruthy();
+    expect(screen.getByTestId("site-menu-footer").querySelector('a[href="/data-licences"]')).toBeTruthy();
+    expect(screen.getByTestId("site-menu-footer").querySelector('a[href="/ai-disclosure"]')).toBeTruthy();
     cleanup();
 
     render(<SiteFooter lang="fr" />);

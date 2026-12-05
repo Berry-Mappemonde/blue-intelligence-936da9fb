@@ -39,7 +39,8 @@ function gibsTileTemplate(
 
 export function buildEoWmtsCatalog(dateUtc: string = defaultGibsUtcDate()): EoWmtsLayerSpec[] {
   const cmemsCredit = "Generated using E.U. Copernicus Marine Service Information";
-  const gibsCredit = "Imagery provided by services from NASA's Global Imagery Browse Services (GIBS)";
+  const gibsCredit =
+    "Imagery provided by services from NASA's Global Imagery Browse Services (GIBS)";
 
   return [
     {
@@ -106,8 +107,8 @@ export function buildEoWmtsCatalog(dateUtc: string = defaultGibsUtcDate()): EoWm
     {
       id: "gibs-viirs-truecolor",
       provider: "nasa-gibs",
-      labelEn: `VIIRS True Color (${dateUtc} UTC)`,
-      labelFr: `VIIRS Vraies couleurs (${dateUtc} UTC)`,
+      labelEn: "VIIRS True Color",
+      labelFr: "VIIRS Vraies couleurs",
       urlTemplate: gibsTileTemplate(
         "VIIRS_SNPP_CorrectedReflectance_TrueColor",
         dateUtc,
@@ -124,8 +125,8 @@ export function buildEoWmtsCatalog(dateUtc: string = defaultGibsUtcDate()): EoWm
     {
       id: "gibs-imerg-precip",
       provider: "nasa-gibs",
-      labelEn: `GPM IMERG Precipitation Rate (${dateUtc} UTC)`,
-      labelFr: `Taux de pluie GPM IMERG (${dateUtc} UTC)`,
+      labelEn: "GPM IMERG Precipitation Rate",
+      labelFr: "Taux de pluie GPM IMERG",
       urlTemplate: gibsTileTemplate(
         "IMERG_Precipitation_Rate",
         dateUtc,
@@ -142,8 +143,8 @@ export function buildEoWmtsCatalog(dateUtc: string = defaultGibsUtcDate()): EoWm
     {
       id: "gibs-mur-sst",
       provider: "nasa-gibs",
-      labelEn: `GHRSST MUR 1 km SST (${dateUtc} UTC)`,
-      labelFr: `SST haute resolution 1 km MUR (${dateUtc} UTC)`,
+      labelEn: "GHRSST MUR 1 km SST",
+      labelFr: "SST haute resolution 1 km MUR",
       urlTemplate: gibsTileTemplate(
         "GHRSST_L4_MUR_Sea_Surface_Temperature",
         dateUtc,
@@ -160,8 +161,8 @@ export function buildEoWmtsCatalog(dateUtc: string = defaultGibsUtcDate()): EoWm
     {
       id: "gibs-black-marble",
       provider: "nasa-gibs",
-      labelEn: `VIIRS Night Lights (${dateUtc} UTC)`,
-      labelFr: `Lumieres nocturnes portuaires VIIRS (${dateUtc} UTC)`,
+      labelEn: "VIIRS Night Lights",
+      labelFr: "Lumieres nocturnes portuaires VIIRS",
       urlTemplate: gibsTileTemplate(
         "VIIRS_SNPP_DayNightBand_At_Sensor_Radiance",
         dateUtc,

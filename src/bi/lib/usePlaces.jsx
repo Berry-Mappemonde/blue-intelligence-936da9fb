@@ -17,6 +17,8 @@ export default function usePlaces(setMode, mode, projectsSettled) {
   // Bumped on every preset click, including the active one, so the map
   // re-fits the preset even when the URL does not change.
   const [presetFitKey, setPresetFitKey] = useState(0);
+  const [stopFitKey, setStopFitKey] = useState(0);
+  const stopId = /^escale:([a-z0-9-]+)$/.exec(search.place)?.[1];
   const requestKey = `${preset}:${revision}`;
   const [result, setResult] = useState(null);
   const snapshots = result?.key === requestKey ? result.snapshots : emptySnapshots;
@@ -123,6 +125,18 @@ export default function usePlaces(setMode, mode, projectsSettled) {
     setPresetFitKey(k => k + 1);
     navigate({ search: prev => ({ ...prev, preset: value, place: "" }), replace: false });
   }, [navigate]);
+  const chooseStop = useCallback(id => {
+    setPlace(null);
+    if (stopId === id) setStopFitKey(k => k + 1);
+    navigate({ search: prev => ({ ...prev, preset: "world", place: `escale:${id}` }), replace: false });
+  }, [navigate, stopId]);
+  const chooseBasemap = useCallback(basemap => {
+    navigate({ search: prev => ({ ...prev, basemap }), replace: true });
+  }, [navigate]);
   const close = useCallback(() => navigate({ search: prev => ({ ...prev, place: "" }) }), [navigate]);
-  return { preset, presetFitKey, snapshots, states, place, placeError, select, choosePreset, close, retry: () => setRevision(v => v + 1) };
+  return {
+    preset, presetFitKey, stopId, stopFitKey, basemap: search.basemap,
+    snapshots, states, place, placeError, select, choosePreset, chooseStop, chooseBasemap, close,
+    retry: () => setRevision(v => v + 1),
+  };
 }

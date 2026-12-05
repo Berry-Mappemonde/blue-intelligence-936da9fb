@@ -1,5 +1,10 @@
 # Static data assets
 
+## Berry-Mappemonde expedition
+
+`expedition-route.geojson` is a snapshot of the [official route](https://blueintelligence.online/api/route)
+captured on 2026-12-05. The map and stop list share this fallback when the live relay is unavailable.
+
 ## Tsunami hazard screening
 
 Real extracts from public sources. **No synthetic or invented values.** Regenerate with

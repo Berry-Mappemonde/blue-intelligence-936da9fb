@@ -6,6 +6,7 @@ import Header from "../Header";
 import BasemapMenu from "../BasemapMenu";
 import ClearanceSection, { entrySources, formatCheckedDate, hostOf, portSources, titleOf } from "../ClearanceSection";
 import { PortPlaceList, PresetBar, isUnnamed } from "../PlaceShell";
+import { expeditionStops } from "../../lib/expeditionRoute";
 import { OPS_VIEWS, VISIBLE_OPS_VIEWS } from "../../registry/opsViews";
 import { checkPmtilesArchive, looksLikePmtiles } from "../map/overlaySpec";
 import { formatUtc } from "../../lib/formatUtc";
@@ -146,6 +147,10 @@ describe("map style menu", () => {
 
 describe("header modes", () => {
   const props = { lang: "en", setLang: () => {}, view: "map", setView: () => {}, showSettings: false, setShowSettings: () => {}, status: null, t: en, basemap: "light", setBasemap: () => {}, setMode: () => {}, mapRun: null, onSelectMapRun: () => {} };
+  it("keeps Offices and Ports of entry available in the public map switch", () => {
+    render(<Header {...props} mode="projects" />);
+    expect(screen.getByTestId("mode-toggle-capitaineries")).toBeInTheDocument();
+    expect(screen.getByTestId("mode-toggle-formalities")).toBeInTheDocument();
   it.each([["en", "Offices"], ["fr", "Capitaineries"]])("shows all seven desktop modes in %s", (lang, offices) => {
     render(<Header {...props} lang={lang} t={makeT(lang)} mode="projects" />);
     const modes = within(screen.getByTestId("mode-switch"));
@@ -165,11 +170,20 @@ describe("header modes", () => {
 describe("preset bar", () => {
   const shell = (over = {}) => ({ preset: "world", choosePreset: () => {}, retry: () => {}, placeError: null,
     snapshots: { port: {}, marina: {}, mpa: {} }, states: { port: "ok", marina: "ok", mpa: "ok" }, ...over });
-  it("shows only the dataset of the active tab", () => {
-    render(<PresetBar shell={shell()} lang="en" mode="marinas" />);
-    expect(screen.getByTestId("snapshot-marina")).toBeInTheDocument();
-    expect(screen.queryByTestId("snapshot-port")).toBeNull();
-    expect(screen.queryByTestId("snapshot-mpa")).toBeNull();
+  it("shows World and the chronological route stops, including on the Marinas tab", () => {
+    const route = JSON.parse(readFileSync("public/data/expedition-route.geojson", "utf8"));
+    const stops = expeditionStops(route);
+    const onStop = vi.fn();
+    render(<PresetBar shell={shell({ stopId: "pointe-a-pitre" })} lang="en" stops={stops} onStop={onStop} />);
+    expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual([
+      "World", "Saint-Maur", "La Rochelle", "Ajaccio", "Fort-de-France", "Pointe-à-Pitre", "Gustavia", "Marigot",
+      "Cayenne", "Saint-Pierre", "Papeete", "Mata-Utu", "Nouméa", "Dzaoudzi", "Tromelin", "Saint-Gilles", "Europa",
+    ]);
+    expect(screen.getByRole("button", { name: "Pointe-à-Pitre" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "World" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Europa" }));
+    expect(onStop).toHaveBeenCalledWith("europa");
+    expect(screen.queryByTestId(/^snapshot-/)).toBeNull();
   });
   it("shows no place status or retry on tabs without places", () => {
     render(<PresetBar shell={shell({ states: { port: "error", marina: "ok", mpa: "ok" } })} lang="en" mode="projects" />);
@@ -266,9 +280,11 @@ describe("layers panel", async () => {
       expect(makeT("fr")(key)).not.toBe(key);
     }
   });
-  it("puts the EMODnet hint with the EMODnet layers", () => {
+  it("shows the EMODnet hint on keyboard focus", async () => {
     render(<MapLayersSidebar t={makeT("en")} scienceWms={DEFAULT_SCIENCE_WMS} safetyM={2} />);
-    expect(screen.getByTestId("emodnet-wms-box")).toHaveTextContent("French Antilles");
+    expect(screen.getByTestId("emodnet-wms-box")).not.toHaveTextContent("French Antilles");
+    fireEvent.focus(screen.getByRole("button", { name: "EMODnet layer coverage" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("French Antilles");
     expect(screen.getByTestId("map-wms-bathymetry")).toBeInTheDocument();
   });
 });
