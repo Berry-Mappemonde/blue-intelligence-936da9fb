@@ -27,6 +27,7 @@ import SettingsPanel from "./components/SettingsPanel";
 import ReportModal from "./components/ReportModal";
 import NotForNavModal from "./components/map/NotForNavModal";
 import { SiteMenu } from "@/components/SiteMenu";
+import { FIT_TYPE_BY_MODE } from "./components/map/dataFit";
 import { DEFAULT_SCIENCE_WMS } from "./components/MapLayersSidebar";
 import { DEFAULT_BASEMAP } from "./components/map/basemaps";
 import { DEFAULT_SAFETY_M } from "./components/map/safetyIsobathSpec";
@@ -238,6 +239,7 @@ export default function App() {
   const presetMarinas = shell.snapshots.marina;
   const presetPorts = shell.snapshots.port;
   const presetMpas = shell.snapshots.mpa;
+  const fitType = FIT_TYPE_BY_MODE[mode];
   // Source properties of the open place (a port's country, sources and check date) for the Clearance section.
   const placeSourceProps = useMemo(() => {
     const place = shell.place;
@@ -730,6 +732,9 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               mode={mode}
               preset={shell.preset}
               presetFitKey={shell.presetFitKey}
+              fitKind={fitType || null}
+              fitData={fitType ? shell.snapshots[fitType] : null}
+              fitReady={!fitType || ["ok", "no-data"].includes(shell.states[fitType])}
               selectedPlace={shell.place}
               onSelectPlace={shell.select}
               ampData={presetMpas}

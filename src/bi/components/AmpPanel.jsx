@@ -56,7 +56,8 @@ export default function AmpPanel({ t, sites, sitesLoading, sitesError, onRetry, 
           />
         </div>
 
-        <div className="flex flex-wrap gap-1 mb-3">
+        <p className="text-[12px] leading-4 text-m-fg3 mb-1.5" id="amp-lfp-label">{t("ampLfpLabel")}</p>
+        <div className="flex flex-wrap gap-1 mb-3" role="group" aria-labelledby="amp-lfp-label">
           <button
             type="button"
             data-testid="amp-lfp-all"
@@ -75,30 +76,26 @@ export default function AmpPanel({ t, sites, sitesLoading, sitesError, onRetry, 
               data-testid={`amp-lfp-${n}`}
               onClick={() => setLfpFilter(String(n))}
               aria-pressed={lfpFilter === String(n)}
+              aria-label={`${t("ampLfpOf").replace("{n}", String(n))}: ${t(`lfp${n}`)}`}
+              title={t(`lfp${n}`)}
               className={`min-h-7 px-2 text-[12px] leading-4 border rounded-md m-num focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${
                 lfpFilter === String(n) ? "border-m-line-strong bg-m-selected text-m-fg" : "border-m-line text-m-fg2 hover:bg-m-raised"
               }`}
             >
               <span className="inline-block w-2 h-2 rounded-sm mr-1.5" style={{ background: LFP_COLORS[n] }} aria-hidden="true" />
-              LFP {n}
+              {n}
             </button>
           ))}
         </div>
 
         <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="amp-legend">
           <div className="m-details-body mt-1.5 space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: LFP_COLORS[5] }} />
-              <span className="text-[12px] leading-4 text-m-fg2">{t("lfp5")}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: LFP_COLORS[3] }} />
-              <span className="text-[12px] leading-4 text-m-fg2">{t("lfp3")}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: LFP_COLORS[1] }} />
-              <span className="text-[12px] leading-4 text-m-fg2">{t("lfp1")}</span>
-            </div>
+            {[5, 4, 3, 2, 1].map((n) => (
+              <div key={n} className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: LFP_COLORS[n] }} aria-hidden="true" />
+                <span className="text-[12px] leading-4 text-m-fg2"><span className="tabular-nums text-m-fg">{n}</span> · {t(`lfp${n}`)}</span>
+              </div>
+            ))}
           </div>
         </Legend>
       </div>

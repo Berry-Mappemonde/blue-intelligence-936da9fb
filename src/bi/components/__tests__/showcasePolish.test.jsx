@@ -193,3 +193,44 @@ describe("one theme across tabs", () => {
     }
   });
 });
+
+describe("framing a region's places", async () => {
+  const { dataFitBounds, MIN_SPAN_DEG } = await import("../map/dataFit");
+  const fc = (...pts) => ({ features: pts.map(([lon, lat]) => ({ geometry: { type: "Point", coordinates: [lon, lat] } })) });
+  it("frames the loaded points of a regional preset", () => {
+    expect(dataFitBounds(fc([-64.6, 18.4], [-62.7, 17.3], [-63.1, 18.2]), "pr-usvi")).toEqual([[17.3, -64.6], [18.4, -62.7]]);
+  });
+  it("never refits World, and waits when nothing usable loaded", () => {
+    expect(dataFitBounds(fc([-64.6, 18.4]), "world")).toBeNull();
+    expect(dataFitBounds({ features: [] }, "pr-usvi")).toBeNull();
+    expect(dataFitBounds(null, "nyc")).toBeNull();
+    expect(dataFitBounds(fc([NaN, 1], [200, 1]), "nyc")).toBeNull();
+  });
+  it("gives a single place some room around it", () => {
+    const [[s, w], [n, e]] = dataFitBounds(fc([-74, 40.7]), "nyc");
+    expect(n - s).toBeCloseTo(MIN_SPAN_DEG);
+    expect(e - w).toBeCloseTo(MIN_SPAN_DEG);
+  });
+});
+
+describe("plain wording", async () => {
+  const { PORT_CALL_I18N } = await import("../../i18n/ops/port-call");
+  it("names the route line in both languages", () => {
+    expect(makeT("en")("routeKey")).toBe("Berry-Mappemonde expedition route");
+    expect(makeT("fr")("routeKey")).toBe("Route de l’expédition Berry-Mappemonde");
+  });
+  it("explains fishing protection levels without the LFP code", () => {
+    for (const lang of ["en", "fr"]) {
+      const t = makeT(lang);
+      for (const key of ["ampAllLfp", "ampLfpLabel", "ampLfpOf", "explainAmp", "lfp5"]) expect(t(key)).not.toMatch(/LFP|no-take|protection de la pêche/i);
+    }
+  });
+  it("keeps Port Call notes free of method jargon", () => {
+    for (const lang of ["en", "fr"]) {
+      const c = PORT_CALL_I18N[lang];
+      const text = [...Object.values(c).filter((v) => typeof v === "string"), ...Object.values(c.reasons)].join(" ");
+      expect(text).not.toMatch(/haversine|±0[.,]045|success\.refs|Overpass|sentinel|sentinelle/);
+    }
+    expect(Object.keys(PORT_CALL_I18N.fr).sort()).toEqual(Object.keys(PORT_CALL_I18N.en).sort());
+  });
+});
