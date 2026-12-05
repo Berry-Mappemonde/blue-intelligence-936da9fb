@@ -588,7 +588,7 @@ describe("port call upstream allowlist", () => {
 });
 
 describe("Earth observation outbound allowlist", () => {
-  it("matches only the four Earth observation hosts", () => {
+  it("matches only the configured Earth observation hosts", () => {
     const targets = [CDSE_TOKEN_URL, EARTHDATA_URS_TOKENS_URL, ...buildEoWmtsCatalog().map((layer) => layer.urlTemplate)];
     for (const target of targets) {
       expect(isAllowlistedEoHost(new URL(target).hostname)).toBe(true);
@@ -598,6 +598,17 @@ describe("Earth observation outbound allowlist", () => {
       "gibs.earthdata.nasa.gov",
       "identity.dataspace.copernicus.eu",
       "urs.earthdata.nasa.gov",
+      "sh.dataspace.copernicus.eu",
+      "catalogue.dataspace.copernicus.eu",
+      "cmr.earthdata.nasa.gov",
+      "eonet.gsfc.nasa.gov",
+      "power.larc.nasa.gov",
+      "api.nasa.gov",
+      "firms.modaps.eosdis.nasa.gov",
+      "openveda.cloud",
+      "harmony.earthdata.nasa.gov",
+      "seabass.gsfc.nasa.gov",
+      "gpm1.gesdisc.eosdis.nasa.gov",
     ]);
     for (const host of EO_UPSTREAM_HOSTS) {
       expect(isAllowlistedEoHost(host.toUpperCase())).toBe(true);

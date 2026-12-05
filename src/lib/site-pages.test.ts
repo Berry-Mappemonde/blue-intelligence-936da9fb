@@ -167,7 +167,7 @@ describe("Landfall Ledger public pages", () => {
 
 describe("bilingual mathematical reference", () => {
   const anchors = ["tsunami", ...Array.from({ length: 12 }, (_, i) => `m${i + 1}`)];
-  const modules = (lang: "en" | "fr") => pageCopy("methods", lang).sections.filter((section) => section.anchor);
+  const modules = (lang: "en" | "fr") => pageCopy("methods", lang).sections.filter((section) => section.anchor && section.formula);
 
   it.each(["en", "fr"] as const)("publishes each anchor exactly once and exports its formula in %s", (lang) => {
     const sections = modules(lang);
@@ -178,6 +178,15 @@ describe("bilingual mathematical reference", () => {
       const plainText = pagePlainText("methods", lang);
       for (const line of section.formula!.equations) expect(plainText).toContain(line);
       expect(plainText).toContain(section.formula!.limits);
+    }
+  });
+
+  it.each(["en", "fr"] as const)("publishes both Earth observation anchors on methods and licences in %s", (lang) => {
+    for (const page of ["methods", "data-licences"] as const) {
+      const sections = pageCopy(page, lang).sections;
+      for (const anchor of ["copernicus-eo", "nasa-eo"]) {
+        expect(sections.filter((section) => section.anchor === anchor)).toHaveLength(1);
+      }
     }
   });
 

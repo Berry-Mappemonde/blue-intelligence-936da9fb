@@ -19,7 +19,8 @@ const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 const SedimentBudget = lazy(() => import("./SedimentBudget"));
 import { DEFAULT_OPS_VIEW, OPS_VIEWS, VISIBLE_OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
-import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
+import { NASA_IMERG_FACT_ID, NASA_IMERG_MODULE_ID } from "@/lib/eo-coastal";
+import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger";
 import StoryModeView from "./ops/StoryModeView";
 
 const MarineHeatwave = lazy(() => import("./landfall/MarineHeatwave.jsx"));
@@ -117,16 +118,17 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
 }
 function useContextRow(endpoint, place, month, revision, enabled = true) {
   const [state, setState] = useState({ status: "loading", data: null });
+  const pointKey = JSON.stringify([place.id, place.lat, place.lon]);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
     setState({ status: "loading", data: null });
     api.get(endpoint, { params: { lat: place.lat, lon: place.lon, ...(endpoint.includes("climatology") ? { month } : {}) }, signal: controller.signal })
-      .then(({ data }) => { if (!controller.signal.aborted) setState({ status: "ok", data }); })
+      .then(({ data }) => { if (!controller.signal.aborted) setState({ status: "ok", data, pointKey }); })
       .catch(() => { if (!controller.signal.aborted) setState({ status: "error", data: null }); });
     return () => controller.abort();
-  }, [endpoint, place.lat, place.lon, month, revision, enabled]);
-  return state;
+  }, [endpoint, place.lat, place.lon, pointKey, month, revision, enabled]);
+  return state.status === "ok" && state.pointKey !== pointKey ? { status: "loading", data: null } : state;
 }
 /** The source had no name, so the place's name fell back to its OpenStreetMap id ("way/525035692"). */
 export const isUnnamed = (place) => place.name === place.id && /^(node|way|relation)\//.test(place.id);
@@ -163,6 +165,52 @@ function PlaceViewToggle({ lang, view, onView }) {
   </div>;
 }
 
+const EO_REASONS = {
+  credentials_not_configured: ["Server credentials are missing.", "Identifiants serveur absents."],
+  upstream_auth_failed: ["Provider authentication failed.", "Échec de l’authentification auprès du fournisseur."],
+  upstream_error: ["Provider data unavailable.", "Données du fournisseur indisponibles."],
+  no_scene: ["No recent Sentinel-2 scene.", "Aucune scène Sentinel-2 récente."],
+  cloud_cover: ["Less than 20% clear-water pixels. Optical statistics withheld.", "Moins de 20 % de pixels d’eau claire. Statistiques optiques masquées."],
+};
+
+function SatelliteProvenance({ cdse, nasa, lang }) {
+  const fr = lang === "fr";
+  const optical = cdse.data?.sentinel2Optical;
+  const sar = cdse.data?.sentinel1Sar;
+  const imerg = nasa.data?.powerAndPrecip;
+  const format = new Intl.NumberFormat(fr ? "fr" : "en", { maximumFractionDigits: 4 });
+  const providerStatus = (state) => {
+    const reason = EO_REASONS[state.data?.reason];
+    if (reason) return reason[fr ? 1 : 0];
+    if (state.status === "loading") return PLACE_STRINGS[lang].loading;
+    if (!state.data || state.data.status === "unavailable") return PLACE_STRINGS[lang].unavailable;
+    return fr ? "Données en direct" : "Live data";
+  };
+  const indices = [["NDTI P50", optical?.ndtiP50], ["NDCI P50", optical?.ndciP50], ["FAI P90", optical?.faiP90]]
+    .filter(([, value]) => Number.isFinite(value));
+  return <AccordionSection
+    id="science-satellite-eo"
+    title={fr ? "Satellites et observation de la Terre (Copernicus + NASA)" : "Satellite & Multi-Agency EO (Copernicus + NASA)"}
+    lang={lang}
+    sourceBadge="CDSE / EOSDIS"
+  >
+    <div className="text-xs text-m-fg2 space-y-2 pt-2">
+      <p><strong>Copernicus CDSE</strong> · {providerStatus(cdse)}</p>
+      {optical?.sceneId && <p className="break-words">Sentinel-2 · {optical.sceneId} · {optical.observedAtUtc}</p>}
+      {Number.isFinite(optical?.validWaterFraction) && <p>{fr ? "Pixels d’eau claire" : "Clear-water pixels"} · {format.format(optical.validWaterFraction * 100)} %</p>}
+      {indices.length > 0 && <p>{indices.map(([label, value]) => `${label} ${format.format(value)}`).join(" · ")}</p>}
+      {sar?.sceneId && <p className="break-words">Sentinel-1 · {[sar.sceneId, sar.observedAtUtc, sar.polarization].filter(Boolean).join(" · ")}</p>}
+      <p><strong>NASA EOSDIS</strong> · {providerStatus(nasa)}</p>
+      {nasa.data && nasa.data.status !== "unavailable" && <p>{Number.isFinite(imerg?.precip24hMm)
+        ? `GPM IMERG · ${format.format(imerg.precip24hMm)} mm / 24 h · ${imerg.observedDateUtc}`
+        : (fr ? "Précipitations IMERG indisponibles" : "IMERG precipitation unavailable")}</p>}
+      {nasa.data?.cmrGranules?.length > 0 && <ul className="list-disc pl-4">
+        {nasa.data.cmrGranules.map((granule, index) => <li className="break-words" key={`${granule.granuleId}-${index}`}>{granule.family} · {granule.daac} · {granule.timeStartUtc}</li>)}
+      </ul>}
+    </div>
+  </AccordionSection>;
+}
+
 function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, month, onMonth }) {
   const s = PLACE_STRINGS[lang];
   const [opsView, setOpsView] = useState(DEFAULT_OPS_VIEW);
@@ -174,6 +222,30 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
     ? cmems.data.sdb100m
     : null;
   const climate = useContextRow("/climatology/point", place, month, revisions.climate);
+  const cdse = useContextRow("/cdse-summary", place, null, 0);
+  const nasa = useContextRow("/nasa-summary", place, null, 0);
+  const { upsertFact, removeFact } = useLandfallLedger();
+  useEffect(() => {
+    const data = nasa.data;
+    const rain = data?.powerAndPrecip;
+    if (data?.provenanceMode !== "live" || rain?.kind !== "measured" || rain.precipSource !== "GPM_IMERG_DAILY" ||
+      !Number.isFinite(rain.precip24hMm) || rain.precip24hMm < 0 || !rain.observedDateUtc) return;
+    upsertFact({
+      moduleId: NASA_IMERG_MODULE_ID,
+      factId: NASA_IMERG_FACT_ID,
+      labelEn: "NASA GPM IMERG 24 h precipitation",
+      labelFr: "Précipitations sur 24 h NASA GPM IMERG",
+      value: rain.precip24hMm,
+      unit: "mm",
+      kind: "measured",
+      timestampUtc: `${rain.observedDateUtc}T00:00:00Z`,
+      source: { id: "nasa-imerg", labelEn: "NASA GES DISC GPM IMERG Early Daily", labelFr: "NASA GES DISC GPM IMERG Early Daily", url: "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDE_07/summary" },
+      licence: "US-PD",
+      caveatEn: "Satellite-derived gridded precipitation estimate at 0.1°, over a UTC day.",
+      caveatFr: "Estimation de précipitations par satellite sur une maille de 0,1° et sur une journée UTC.",
+    });
+    return () => removeFact(NASA_IMERG_FACT_ID);
+  }, [nasa.data, removeFact, upsertFact]);
   const Icon = icons[place.type];
   const scienceModules = orderedScienceModules();
   const moduleOpen = (id) => scienceModules.find((m) => m.id === id)?.defaultOpen !== false;
@@ -422,12 +494,13 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
             <FairBundle place={place} lang={lang} />
           </Suspense>
         </AccordionSection>
+        <SatelliteProvenance cdse={cdse} nasa={nasa} lang={lang} />
         <AccordionSection id="science-exports" title={s.exports} lang={lang} testId="accordion-exports">
           <div className="pt-2"><PlaceExports place={place} preset={preset} lang={lang} month={month} /></div>
         </AccordionSection>
       </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense key="expedition" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <Suspense key="captain" fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
         <CaptainView place={place} preset={preset} lang={lang} />
-      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
+      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} nasa={nasa} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
     <footer className="px-4 py-2.5 border-t border-m-line text-[12px] flex items-center gap-2 text-m-fg2"><AlertTriangle className="size-4 shrink-0 text-amberx" aria-hidden="true" />{t("notForNavTitle")}</footer>
   </aside>;

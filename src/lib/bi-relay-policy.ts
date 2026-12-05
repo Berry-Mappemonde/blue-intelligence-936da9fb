@@ -315,6 +315,17 @@ export const EO_UPSTREAM_HOSTS = [
   "gibs.earthdata.nasa.gov",
   "identity.dataspace.copernicus.eu",
   "urs.earthdata.nasa.gov",
+  "sh.dataspace.copernicus.eu",
+  "catalogue.dataspace.copernicus.eu",
+  "cmr.earthdata.nasa.gov",
+  "eonet.gsfc.nasa.gov",
+  "power.larc.nasa.gov",
+  "api.nasa.gov",
+  "firms.modaps.eosdis.nasa.gov",
+  "openveda.cloud",
+  "harmony.earthdata.nasa.gov",
+  "seabass.gsfc.nasa.gov",
+  "gpm1.gesdisc.eosdis.nasa.gov",
 ] as const;
 
 export function isAllowlistedEoHost(hostname: string): boolean {

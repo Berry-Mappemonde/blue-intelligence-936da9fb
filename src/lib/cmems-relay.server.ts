@@ -1,6 +1,9 @@
 export interface CmemsPointSummary {
   status: "ok" | "outside_coastal_sdb_mask" | "unavailable";
   provenanceMode: "live" | "recorded_fixture";
+  depthM: number | null;
+  available: boolean;
+  reason?: "no_data" | "upstream_unavailable";
   lat: number;
   lon: number;
   sdb100m: {
@@ -25,6 +28,12 @@ export const OXYGEN_MMOL_M3_TO_MG_L = 0.0319988;
 export function convertOxygenMmolM3ToMgL(mmolM3: number | null | undefined): number | null {
   if (typeof mmolM3 !== "number" || !Number.isFinite(mmolM3) || mmolM3 < 0) return null;
   return Number((mmolM3 * OXYGEN_MMOL_M3_TO_MG_L).toFixed(2));
+}
+
+function parseFeatureInfoMetres(value: unknown): number | null {
+  if (typeof value !== "number" && (typeof value !== "string" || value.trim() === "")) return null;
+  const metres = Number(value);
+  return Number.isFinite(metres) ? Number(Math.abs(metres).toFixed(2)) : null;
 }
 
 function latLonToWebMercatorTilePixel(lat: number, lon: number, zoom = 12) {
@@ -119,25 +128,23 @@ export async function queryCmemsPointSummary(
       signal: AbortSignal.timeout(7000),
     });
     if (res.ok) {
-      const data = (await res.json()) as Record<string, unknown>;
-      const rawVal = Number(
-        (data as { features?: Array<{ properties?: { value?: number; elevation?: number } }> })
-          ?.features?.[0]?.properties?.value ??
-          (data as { value?: number })?.value,
-      );
-      const rawUnc = Number(
-        (data as { features?: Array<{ properties?: { uncertainty?: number } }> })
-          ?.features?.[0]?.properties?.uncertainty,
-      );
-      const depth = Number.isFinite(rawVal) ? Number(Math.abs(rawVal).toFixed(2)) : null;
+      const data = (await res.json()) as {
+        value?: unknown;
+        features?: Array<{ properties?: { value?: unknown; uncertainty?: unknown } }>;
+      } | null;
+      const properties = data?.features?.[0]?.properties;
+      const depth = parseFeatureInfoMetres(properties && "value" in properties ? properties.value : data?.value);
       return {
         status: depth !== null ? "ok" : "outside_coastal_sdb_mask",
         provenanceMode: "live",
+        depthM: depth,
+        available: depth !== null,
+        ...(depth === null ? { reason: "no_data" } as const : {}),
         lat,
         lon,
         sdb100m: {
           depthMslMeters: depth,
-          uncertaintyMeters: Number.isFinite(rawUnc) ? Number(Math.abs(rawUnc).toFixed(2)) : null,
+          uncertaintyMeters: depth === null ? null : parseFeatureInfoMetres(properties?.uncertainty),
           inversionMethod: depth !== null ? "CMEMS SDB 100 m L4 composite" : null,
           datasetId: "BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001",
           notForNavigation: true,
@@ -162,6 +169,9 @@ export async function queryCmemsPointSummary(
       return {
         status: "ok",
         provenanceMode: "recorded_fixture",
+        depthM: fx.sdbDepth,
+        available: fx.sdbDepth !== null,
+        ...(fx.sdbDepth === null ? { reason: "no_data" } as const : {}),
         lat,
         lon,
         sdb100m: {
@@ -186,6 +196,9 @@ export async function queryCmemsPointSummary(
   return {
     status: "unavailable",
     provenanceMode: "live",
+    depthM: null,
+    available: false,
+    reason: "upstream_unavailable",
     lat,
     lon,
     sdb100m: {

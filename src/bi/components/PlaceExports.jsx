@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { buildCopernicusCdseNotebookJson, buildNasaEarthaccessNotebookJson } from "@/lib/eo-repro-notebooks";
 import { AI_BRIEF_MODEL_ID, limitationsFor } from "@/lib/ai-brief";
 import { collectPlaceLedger } from "@/lib/ai-brief-ledger";
 import { getTsunamiPanelState } from "@/lib/tsunami-export-state";
@@ -116,6 +117,17 @@ export default function PlaceExports({ place, preset, lang, month }) {
       if (mounted.current) { setRetryBrief(false); setMessage(s.downloadFailed); }
     }
   };
+  const downloadNotebook = (build, filename) => {
+    const text = build({ placeName: place.name, lat: place.lat, lon: place.lon, generatedAtUtc: new Date().toISOString() });
+    const url = URL.createObjectURL(new Blob([text], { type: "application/x-ipynb+json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
   return (
     <section className="border-t border-m-line pt-4 space-y-3" data-testid="place-ai-matlab">
       <p className="text-xs text-m-fg2" data-testid="ai-brief-model" data-provider={usedProvider} data-fallback-used={usedFallback ? "true" : "false"}>{s.model}: {shownModel}{usedFallback ? ` (${s.fallback})` : usedProvider === "nvidia-nim" ? ` (${s.nvidia})` : usedProvider === "lovable-ai-gateway" ? ` (${s.lovable})` : ""}</p>
@@ -126,6 +138,8 @@ export default function PlaceExports({ place, preset, lang, month }) {
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="secondary" disabled={briefBusy} aria-busy={briefBusy} data-testid="ai-brief-button" onClick={() => { void runBrief(); }}>{briefBusy ? s.working : s.brief}</Button>
         <Button type="button" variant="secondary" data-testid="matlab-download" onClick={() => { void runMatlab(); }}>{s.download}</Button>
+        <Button type="button" variant="secondary" onClick={() => downloadNotebook(buildCopernicusCdseNotebookJson, "copernicus_cdse_repro.ipynb")}>Copernicus CDSE (.ipynb)</Button>
+        <Button type="button" variant="secondary" onClick={() => downloadNotebook(buildNasaEarthaccessNotebookJson, "nasa_earthaccess_repro.ipynb")}>NASA Earthdata (.ipynb)</Button>
         <a className="inline-flex min-h-9 items-center px-3 text-xs text-m-accent-fg hover:underline" href={MATLAB_ONLINE_URL} target="_blank" rel="noreferrer" data-testid="matlab-online">{s.online}</a>
       </div>
       {message && <div role="alert" data-testid="ai-brief-message" className="rounded-md border border-m-line bg-m-raised px-3 py-2 text-sm text-m-danger-fg space-y-2">

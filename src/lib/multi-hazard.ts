@@ -9,6 +9,7 @@
 
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
 import { SCIENCE_MODULES } from "../bi/registry/scienceModules";
+import { NASA_IMERG_FACT_ID, NASA_IMERG_MODULE_ID, WAHL_2015_CASCADE_SPEC, shouldUnlockWahl2015Cascade } from "./eo-coastal";
 import { M6_MATLAB_HELPERS } from "./multi-hazard-matlab";
 
 export { M6_MATLAB_HELPERS };
@@ -92,9 +93,9 @@ export const M6_CASCADE_RULES: readonly M6CascadeRule[] = [
     consequenceEn: "Compound flooding pathway (coastal water level and river flow)",
     consequenceFr: "Voie de submersion composée (niveau marin côtier et débit fluvial)",
     reasonEn:
-      "Moftakhari et al. (2017, doi:10.1073/pnas.1620325114) describe compound flooding when a coastal water level and river flow co-occur. Wahl et al. (2015, doi:10.1038/nclimate2736) describe surge plus rainfall; no rainfall module is on this ledger, so that pathway is not linked. This line does not add the values and does not compute a flood depth.",
+      "Moftakhari et al. (2017, doi:10.1073/pnas.1620325114) describe compound flooding when a coastal water level and river flow co-occur. Wahl et al. (2015, doi:10.1038/nclimate2736) describe surge plus rainfall; the rainfall pathway has its own evidence gate. This line does not add the values and does not compute a flood depth.",
     reasonFr:
-      "Moftakhari et al. (2017, doi:10.1073/pnas.1620325114) décrivent la submersion composée quand un niveau marin côtier et un débit fluvial se produisent ensemble. Wahl et al. (2015, doi:10.1038/nclimate2736) décrivent la surcote plus la pluie ; aucun module de pluie n’est dans ce registre, donc cette voie n’est pas reliée. Cette ligne n’additionne pas les valeurs et ne calcule pas une hauteur d’inondation.",
+      "Moftakhari et al. (2017, doi:10.1073/pnas.1620325114) décrivent la submersion composée quand un niveau marin côtier et un débit fluvial se produisent ensemble. Wahl et al. (2015, doi:10.1038/nclimate2736) décrivent la surcote plus la pluie ; cette voie a ses propres conditions de validation. Cette ligne n’additionne pas les valeurs et ne calcule pas une hauteur d’inondation.",
     citation: "Moftakhari et al. 2017",
     doi: "10.1073/pnas.1620325114",
   },
@@ -149,6 +150,17 @@ export const M6_CASCADE_RULES: readonly M6CascadeRule[] = [
       "Barlow et Reichard (2010, doi:10.1007/s10040-009-0514-3) citent la surcote parmi les moteurs côtiers de l’intrusion saline. Aucune salinité n’est déduite de la hauteur de surcote.",
     citation: "Barlow and Reichard 2010",
     doi: "10.1007/s10040-009-0514-3",
+  },
+  {
+    id: WAHL_2015_CASCADE_SPEC.id,
+    leftModuleId: "storm-surge",
+    rightModuleId: NASA_IMERG_MODULE_ID,
+    consequenceEn: WAHL_2015_CASCADE_SPEC.titleEn,
+    consequenceFr: WAHL_2015_CASCADE_SPEC.titleFr,
+    reasonEn: "Wahl et al. (2015) describe compound flooding from storm surge and heavy rainfall. The ledger lists both inputs as context. Flood depth remains unavailable.",
+    reasonFr: "Wahl et al. (2015) décrivent la submersion composée liée à la surcote et aux fortes pluies. Le registre présente ces deux entrées comme contexte. La hauteur d’inondation reste indisponible.",
+    citation: WAHL_2015_CASCADE_SPEC.citation,
+    doi: WAHL_2015_CASCADE_SPEC.doi.replace("https://doi.org/", ""),
   },
 ];
 
@@ -510,7 +522,19 @@ export function buildM6Synthesis(ledger: M6LedgerInput, options?: { asOfUtc?: st
   });
 
   const statusByModule = new Map(rankedRows.map((row) => [row.moduleId, row.status]));
+  const measuredRain = ledger.facts.find((fact) => {
+    if (fact?.factId !== NASA_IMERG_FACT_ID || fact.kind !== "measured" || typeof fact.value !== "number" ||
+      !Number.isFinite(fact.value) || fact.value < 0) return false;
+    const timestamp = parseClock(fact.timestampUtc ?? null);
+    return clock === null || timestamp === null || clock - timestamp <= M6_STALE_MS;
+  });
   const cascades: M6Cascade[] = M6_CASCADE_RULES.filter((rule) => {
+    if (rule.id === WAHL_2015_CASCADE_SPEC.id) {
+      return shouldUnlockWahl2015Cascade({
+        hasStormSurgeFact: statusByModule.get(rule.leftModuleId) === "present",
+        measuredPrecip24hMm: typeof measuredRain?.value === "number" ? measuredRain.value : null,
+      });
+    }
     return statusByModule.get(rule.leftModuleId) === "present" && statusByModule.get(rule.rightModuleId) === "present";
   }).map((rule) => ({
     id: rule.id,
@@ -723,10 +747,15 @@ export function buildM6Matlab(synthesis: M6Synthesis): string {
   const values = synthesis.rows.map((row) => matlabNumber(typeof row.value === "number" ? row.value : null));
   const units = synthesis.rows.map((row) => matlabString(row.unit ?? ""));
   const kinds = synthesis.rows.map((row) => matlabString(row.kind ?? ""));
-  const links = M6_CASCADE_RULES.map(
+  const ordinaryRules = M6_CASCADE_RULES.filter((rule) => rule.id !== WAHL_2015_CASCADE_SPEC.id);
+  const links = ordinaryRules.map(
     (rule) =>
       `if cascade_ok(status_of(${matlabString(rule.leftModuleId)}, module_id, status), status_of(${matlabString(rule.rightModuleId)}, module_id, status))\n    fprintf('link %s+%s %s\\n', ${matlabString(rule.leftModuleId)}, ${matlabString(rule.rightModuleId)}, ${matlabString(rule.doi)});\nend`,
   );
+  const rainfall = synthesis.cascades.find((link) => link.id === WAHL_2015_CASCADE_SPEC.id);
+  if (rainfall) {
+    links.push(`if cascade_ok(status_of(${matlabString(rainfall.leftModuleId)}, module_id, status), 'present')\n    fprintf('link %s+%s %s\\n', ${matlabString(rainfall.leftModuleId)}, ${matlabString(rainfall.rightModuleId)}, ${matlabString(rainfall.doi)});\nend`);
+  }
   const body = [
     "function multi_hazard_synthesis()",
     "% Blue Intelligence M6 multi-hazard synthesis.",
