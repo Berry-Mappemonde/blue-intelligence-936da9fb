@@ -106,7 +106,6 @@ export default function MarinasPanel({
               data-testid={`marina-row-${p.id}`}
               onClick={() => onFlyTo && onFlyTo(p.id, lat, lon)}
               className="w-full text-left px-4 py-2.5 border-b border-m-line-soft hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent"
-              title={t("marinasFlyTo")}
             >
               <div className="flex items-start gap-2">
                 <MapPin size={14} className="text-alert mt-0.5 shrink-0" aria-hidden="true" />

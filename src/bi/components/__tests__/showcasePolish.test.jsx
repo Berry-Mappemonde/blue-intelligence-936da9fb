@@ -234,3 +234,12 @@ describe("plain wording", async () => {
     expect(Object.keys(PORT_CALL_I18N.fr).sort()).toEqual(Object.keys(PORT_CALL_I18N.en).sort());
   });
 });
+
+describe("seabed layers", async () => {
+  const { SCIENCE_WMS_LAYERS } = await import("../map/useScienceWms");
+  it("uses EMODnet's shaded-relief style, and says where it covers", () => {
+    expect(SCIENCE_WMS_LAYERS.find((l) => l.id === "bathymetry").layers).toBe("emodnet:mean_atlas_land");
+    expect(makeT("en")("scienceWmsHint")).toMatch(/French Antilles/);
+    expect(makeT("fr")("scienceWmsHint")).toMatch(/Antilles françaises/);
+  });
+});

@@ -138,13 +138,11 @@ export default function AmpPanel({ t, sites, sitesLoading, sitesError, onRetry, 
                   <p className="text-[12px] leading-4 text-m-fg3 truncate">
                     {p.country}{p.designation ? ` · ${p.designation}` : ""}
                   </p>
-                  <p className="mt-1 text-[12px] leading-4">
-                    <span className="text-m-fg3">{t("ampManagerUrl")}</span>
-                    {" · "}
-                    {p.visit_url
-                      ? <span className="text-m-fg2">{t("ampVisitFound")}</span>
-                      : <span className="text-m-fg3">{t("ampVisitMissing")}</span>}
-                  </p>
+                  {/* Only say something when there is something: a missing link on
+                      every row was noise. The map popup keeps the full detail. */}
+                  {p.visit_url && (
+                    <p className="mt-1 text-[12px] leading-4 text-m-fg2" data-testid="amp-row-visit">{t("ampVisitFound")}</p>
+                  )}
                 </div>
               </div>
             </button>

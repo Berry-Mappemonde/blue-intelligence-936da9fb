@@ -114,7 +114,7 @@ export default function Header({
           className="nav-tab border border-line rounded-md text-bio hover:text-bio"
         >
           <UserPlus {...ICON} />
-          <span className="hidden 2xl:inline">{t("membershipCta")}</span>
+          <span className="hidden min-[1280px]:inline">{t("membershipCtaShort")}</span>
         </a>
         <div className="nav-group m-num" role="group" aria-label="Language">
           <button
