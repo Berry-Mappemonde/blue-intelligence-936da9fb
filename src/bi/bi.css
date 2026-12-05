@@ -140,6 +140,8 @@ html, body, #root {
 }
 .leaflet-container[data-raster-basemap="light"] .bi-basemap-tiles { filter: sepia(0.16); }
 .leaflet-container[data-raster-basemap="dark"] {
+  /* Matches the Esri Dark Gray sea, so no beige strip shows past the tiles. */
+  background-color: #232227 !important;
   --bi-hazard-sonar: #00f0ff;
   --bi-hazard-alert: #ff4a4a;
   --bi-hazard-amber: #fbbf24;
