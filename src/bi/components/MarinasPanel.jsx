@@ -13,31 +13,38 @@ export function byNamedFirst(a, b) {
 }
 
 export default function MarinasPanel({
-  t,
-  marinas,
+  t, lang,
+  marinas, liveMarinas,
   onFlyTo,
   onRefresh,
-  onRefreshAnchorages,
+  showAnchorages, onToggleAnchorages,
   query = "", onQuery, isLoading = false, error = false,
 }) {
   const features = marinas?.features || [];
   // Named marinas first (A–Z), unnamed OpenStreetMap entries after them.
-  const sorted = useMemo(() => [...features].sort(byNamedFirst), [features]);
+  const sorted = useMemo(() => {
+    const live = new Set(liveMarinas?.features);
+    const rows = [...features].sort(byNamedFirst);
+    if (rows.length <= LIST_CAP) return rows;
+    return [...rows.filter((f) => live.has(f)), ...rows.filter((f) => !live.has(f))];
+  }, [features, liveMarinas]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return sorted;
+    const serverMatches = new Set(q.length >= 2 ? liveMarinas?.features : []);
     return sorted.filter((f) => {
       const p = f.properties || {};
       return (
-        (p.name || "").toLowerCase().includes(q)
-        || String(p.osm_id || "").toLowerCase().includes(q)
+        serverMatches.has(f)
+        || (p.name || "").toLowerCase().includes(q)
+        || String(p.osm_id ?? p.id ?? "").toLowerCase().includes(q)
       );
     });
-  }, [sorted, query]);
+  }, [sorted, query, liveMarinas]);
 
   const visible = filtered.slice(0, LIST_CAP);
   const truncated = filtered.length > LIST_CAP;
-  const total = marinas?.snapshot?.total ?? marinas?.total ?? features.length;
+  const total = Math.max(features.length, marinas?.snapshot?.total ?? marinas?.total ?? 0);
   const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
 
   return (
@@ -62,6 +69,13 @@ export default function MarinasPanel({
             className="m-field !pl-8"
           />
         </div>
+
+        {onToggleAnchorages && (
+          <label className="flex items-center gap-2 min-h-7 text-m-fg2">
+            <input type="checkbox" checked={showAnchorages} onChange={(event) => onToggleAnchorages(event.target.checked)} className="accent-m-accent" />
+            {lang === "fr" ? "Mouillages" : "Anchorages"}
+          </label>
+        )}
 
         <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="marinas-legend">
           <div className="m-details-body mt-1.5 space-y-1">
@@ -98,13 +112,13 @@ export default function MarinasPanel({
         )}
         {visible.map((f) => {
           const p = f.properties || {};
-          const [lon, lat] = f.geometry?.coordinates || [0, 0];
+          const [lon, lat] = f.geometry?.coordinates ?? [];
           return (
             <button
               key={p.id || p.osm_id}
               type="button"
               data-testid={`marina-row-${p.id}`}
-              onClick={() => onFlyTo && onFlyTo(p.id, lat, lon)}
+              onClick={() => onFlyTo?.(p.id, lat, lon, f)}
               className="w-full text-left px-4 py-2.5 border-b border-m-line-soft hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent"
             >
               <div className="flex items-start gap-2">

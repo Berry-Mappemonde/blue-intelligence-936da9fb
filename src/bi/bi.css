@@ -667,23 +667,24 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
 .bi-place-card { width: 350px; max-width: 35vw; min-height: 0; flex: none; display: flex; flex-direction: column; }
 .bi-sheet-handle { display: none; }
 /* Header: wordmark + tools on the first row, the mode switch under them;
-   from 1200 px everything sits on one row. */
+   on wider screens the three groups share a row. */
 .bi-header { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand tools" "nav nav"; }
 .bi-header > .brand { grid-area: brand; }
 .bi-header > .bi-nav { grid-area: nav; }
 .bi-header > .bi-tools { grid-area: tools; }
 .bi-nav { max-width: 100%; }
-/* Below 1200 px only the mode switch scrolls sideways; language, map style and
-   layers stay pinned and reachable. */
+/* The mode switch scrolls on smaller screens while the tools stay reachable. */
 .bi-nav [data-testid="mode-switch"] { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .bi-nav > *, .bi-tools > * { flex-shrink: 0; }
 .legend-toggle[aria-expanded="true"],
 [aria-label="Organization order"] button[aria-pressed="true"],
 [aria-label="Ordre des organisations"] button[aria-pressed="true"] { background: rgb(var(--m-selected)); color: rgb(var(--m-fg)); }
+@media (min-width: 1024px) {
+  .bi-nav [data-testid="mode-switch"] { flex-wrap: wrap; overflow: visible; }
+}
 @media (min-width: 1200px) {
-  .bi-header { display: grid; grid-template-columns: minmax(180px, 1fr) auto auto; grid-template-areas: "brand nav tools"; }
+  .bi-header { grid-template-columns: minmax(180px, 1fr) minmax(0, auto) auto; grid-template-areas: "brand nav tools"; }
   .bi-nav { overflow: visible; }
-  .bi-nav [data-testid="mode-switch"] { overflow: hidden; }
 }
 @media (max-width: 767px) {
   .bi-nav .nav-tab, .bi-nav .nav-icon-btn, .bi-tools .nav-tab, .bi-tools .nav-icon-btn { min-height: 44px; min-width: 44px; }

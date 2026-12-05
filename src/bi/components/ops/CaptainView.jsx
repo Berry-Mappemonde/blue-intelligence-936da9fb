@@ -16,13 +16,14 @@ import { CAPTAIN_STRINGS } from "../../i18n/ops/captain";
 import { AnchorSwingCard, FlushHazardCard, SwellCard } from "./captain-v2";
 import NotForNavigationBanner from "../NotForNavigationBanner";
 import { formatUtc } from "../../lib/formatUtc";
+import { findNearestHarbormaster } from "../../../lib/bi-bridges";
 
 function formatMeters(value, lang) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
   return `${new Intl.NumberFormat(lang, { maximumFractionDigits: 3 }).format(value)} m`;
 }
 
-export default function CaptainView({ place, lang = "en", preset = "world" }) {
+export default function CaptainView({ place, lang = "en", preset = "world", capitaineries = place.capitaineries }) {
   const s = CAPTAIN_STRINGS[lang] ?? CAPTAIN_STRINGS.en;
   const ledger = useLandfallLedgerOptional();
   const [revision, setRevision] = useState(0);
@@ -30,6 +31,7 @@ export default function CaptainView({ place, lang = "en", preset = "world" }) {
   const [load, setLoad] = useState({ status: "loading", bundle: null });
   const [sediment, setSediment] = useState({ status: "loading", cards: null });
   const presetId = resolvePreset(preset);
+  const harbormaster = useMemo(() => findNearestHarbormaster(place, capitaineries, 5), [place, capitaineries]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -146,6 +148,17 @@ export default function CaptainView({ place, lang = "en", preset = "world" }) {
       data-vessel={DEMO_VESSEL_PRESET_ID}
     >
       <NotForNavigationBanner lang={lang} detail={s.notForNavigationBody} />
+      {harbormaster && (
+        <section className="space-y-1 rounded-md border border-m-line p-3" data-testid="captain-harbormaster">
+          <h3 className="text-sm font-medium">{lang === "fr" ? "Capitainerie à proximité (≤ 5 km)" : "Nearby Harbormaster (≤ 5 km)"}</h3>
+          <p>{harbormaster.name} · {harbormaster.distanceKm.toLocaleString(lang, { minimumFractionDigits: 2 })} km</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-2">
+            <dt>VHF</dt><dd>{harbormaster.vhf ?? "—"}</dd>
+            <dt>{lang === "fr" ? "Téléphone" : "Phone"}</dt><dd>{harbormaster.phone ?? "—"}</dd>
+            <dt>Source</dt><dd>{harbormaster.source}</dd>
+          </dl>
+        </section>
+      )}
       <fieldset className="space-y-2 border border-m-line rounded-md p-3">
         <legend className="px-1 text-sm font-medium" data-testid="captain-demo-label">
           {edited ? s.editedUserInput : s.demoUserInput}

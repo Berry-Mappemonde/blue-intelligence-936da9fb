@@ -1,6 +1,7 @@
 import Legend from "./Legend";
+import { toBridgedPlace } from "../../lib/bi-bridges";
 import { productProvenance } from "../lib/climatologyProvenance";
-import { ChevronRight, Cloud, Waves, Wind } from "lucide-react";
+import { Cloud, Waves, Wind } from "lucide-react";
 
 const MONTHS = [
   { n: 1, fr: "Janv.", en: "Jan" },
@@ -33,15 +34,20 @@ export default function ClimatologyPanel({
   month = 1, onMonth,
   filters, onToggleFilter,
   waveStat = "mean", onWaveStat,
-  meta, point,
+  meta, point, onOpenPlaceAt,
 }) {
   const monthLabel = MONTHS[month - 1];
   const label = lang === "en" ? monthLabel?.en : monthLabel?.fr;
   const snaps = meta?.snapshot || {};
+  const lat = point?.relay?.sampled?.lat ?? point?.coordinates?.latitude;
+  const lon = point?.relay?.sampled?.lon ?? point?.coordinates?.longitude;
+  const cellPlace = lat != null && lat !== "" && lon != null && lon !== ""
+    ? toBridgedPlace({ kind: "climo", lat, lon })
+    : null;
 
   return (
     <aside className="w-[360px] max-w-full shrink-0 flex flex-col border-r border-m-line bg-m-shell min-h-0 font-ui text-[13px] leading-[18px] text-m-fg" data-testid="climatology-panel">
-      <div className="px-4 pt-4 pb-3 border-b border-m-line shrink-0 max-h-[65%] overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]">
+      <div className="px-4 pt-4 pb-2 shrink-0">
         <div className="flex items-baseline justify-between gap-3 mb-1">
           <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeClimatologyFull")}</h2>
         </div>
@@ -89,14 +95,15 @@ export default function ClimatologyPanel({
 
         {filters?.wave && (
           <div className="flex flex-wrap gap-1 mb-3" data-testid="climatology-wave-stat">
-            {(snaps.wave_stat === "p50_p90" ? ["p50", "p90"] : ["mean"]).map((s) => (
+            {(snaps.wave_stat === "p50_p90" ? ["p50", "p90"] : ["mean", "p50", "p90"]).map((s) => (
               <button
                 key={s}
                 type="button"
                 data-testid={`climatology-wave-${s}`}
                 onClick={() => onWaveStat && onWaveStat(s)}
                 aria-pressed={waveStat === s}
-                className={`min-h-7 px-2 text-[12px] leading-4 border rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${
+                disabled={s !== "mean" && snaps.wave_stat !== "p50_p90"}
+                className={`disabled:opacity-50 min-h-7 px-2 text-[12px] leading-4 border rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${
                   waveStat === s
                     ? "border-m-line-strong bg-m-selected text-m-fg"
                     : "border-m-line text-m-fg2 hover:text-m-fg hover:bg-m-raised"
@@ -107,7 +114,8 @@ export default function ClimatologyPanel({
             ))}
           </div>
         )}
-
+      </div>
+      <div className="overflow-y-auto min-h-0 px-4 pb-3 border-b border-m-line [scrollbar-color:rgb(var(--m-line-strong))_transparent]">
         <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="climatology-legend">
           <div className="m-details-body mt-1.5 space-y-1">
             <div className="flex items-center gap-2">
@@ -151,6 +159,11 @@ export default function ClimatologyPanel({
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent] p-4" data-testid="climatology-point">
+        {cellPlace && onOpenPlaceAt && (
+          <button type="button" className="m-link mb-2 min-h-7 text-xs" onClick={() => onOpenPlaceAt(cellPlace)}>
+            {lang === "fr" ? "Ouvrir la fiche côtière à la maille sélectionnée" : "Open coastal card at selected cell"}
+          </button>
+        )}
         {point?.error ? <p role="alert" className="text-m-danger-fg">{t("climoError")}</p> : point ? (
           <PointCard t={t} point={point} />
         ) : (
