@@ -1,6 +1,13 @@
 import Legend from "./Legend";
-import { ChevronRight, ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
+import { ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toBridgedPlace } from "../../lib/bi-bridges";
+
+const EMODNET_LAYERS = [
+  ["bathymetry", "Bathymetry", "Bathymétrie"],
+  ["substrate", "Seabed", "Fonds marins"],
+  ["cables", "Subsea cables", "Câbles sous-marins"],
+];
 
 const LIST_CAP = 250;
 const COLOR = "#a78bfa";
@@ -18,10 +25,10 @@ const SOURCE_FILTERS = [
 /**
  * SciencePanel — Science-mode side list: ocean datasets
  * (Sextant/ODATIS/EDMED) + Argo floats + CSR tracks, filtered by source.
- * EMODnet WMS layers live in MapLayersSidebar (right bar).
  */
 export default function SciencePanel({
-  t, science, onFlyTo, onRefresh,
+  t, lang, science, onFlyTo, onRefresh, onOpenPlaceAt,
+  scienceWms, onToggleWms,
   sourceFilter = "all", onSourceFilter, loading = false, error = false,
 }) {
   const unavailable = error && !loading && (science?.features || []).length === 0;
@@ -96,6 +103,16 @@ export default function SciencePanel({
             </button>
           ))}
         </div>
+        {onToggleWms && (
+          <div role="group" aria-label="EMODnet" className="flex flex-wrap gap-1">
+            {EMODNET_LAYERS.map(([id, en, fr]) => (
+              <button key={id} type="button" className="nav-tab border border-m-line rounded-md"
+                aria-pressed={Boolean(scienceWms?.[id])} onClick={() => onToggleWms(id, !scienceWms?.[id])}>
+                {lang === "fr" ? fr : en}
+              </button>
+            ))}
+          </div>
+        )}
         <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="science-legend">
           <div className="m-details-body mt-1.5 space-y-1">
             <div className="flex items-center gap-2">
@@ -162,48 +179,59 @@ export default function SciencePanel({
           const p = f.properties || {};
           const isArgo = p.kind === "argo_float";
           const isCruise = p.kind === "cruise";
-          const lat = p.lat != null ? Number(p.lat) : (f.geometry?.type === "Point" ? f.geometry.coordinates[1] : 0);
-          const lon = p.lon != null ? Number(p.lon) : (f.geometry?.type === "Point" ? f.geometry.coordinates[0] : 0);
+          const [pointLon, pointLat] = f.geometry?.type === "Point" ? f.geometry.coordinates ?? [] : [];
+          const rawLat = p.lat ?? pointLat;
+          const rawLon = p.lon ?? pointLon;
+          const lat = rawLat == null || rawLat === "" ? NaN : Number(rawLat);
+          const lon = rawLon == null || rawLon === "" ? NaN : Number(rawLon);
+          const place = toBridgedPlace({ kind: "science", id: p.id ?? f.id, name: p.name, lat, lon, source: p.provider || p.source });
           const sub = isArgo
             ? [p.wmo ? `WMO ${p.wmo}` : null, p.profile_date ? String(p.profile_date).slice(0, 10) : null]
               .filter(Boolean).join(" · ")
             : isCruise
               ? [p.ship, [p.start, p.end].filter(Boolean).join(" → ")].filter(Boolean).join(" · ")
-              : (p.provider || (p.date ? String(p.date).slice(0, 10) : `${Number(lat).toFixed(2)}, ${Number(lon).toFixed(2)}`));
+              : (p.provider || (p.date ? String(p.date).slice(0, 10) : (place ? `${lat.toFixed(2)}, ${lon.toFixed(2)}` : "")));
           return (
-            <button
-              key={p.id}
-              type="button"
-              data-testid={`science-row-${p.id}`}
-              onClick={() => onFlyTo && onFlyTo(p.id, lat, lon)}
-              className="w-full text-left px-4 py-2.5 border-b border-m-line-soft hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent"
-              title={t("scienceFlyTo")}
-            >
-              <div className="flex items-start gap-2">
-                <MapPin size={13} className="text-m-fg3 mt-0.5 shrink-0" aria-hidden="true" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-[13px] leading-[18px] font-medium text-m-fg truncate">
-                    {p.name || t(isCruise ? "scienceUnnamedCruise" : "scienceUnnamed")}
-                  </div>
-                  <div className="text-[12px] leading-4 text-m-fg3 m-num mt-0.5 truncate">
-                    {sub}
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-1.5">
-                    <span className="text-[12px] leading-4 text-m-fg3">
-                      {isArgo ? t("scienceArgoFloat") : isCruise ? t("scienceCruise") : (p.source || t("scienceDataset"))}
-                    </span>
-                    {p.doi && (
+            <div key={p.id ?? f.id} className="border-b border-m-line-soft">
+              <button
+                type="button"
+                data-testid={`science-row-${p.id}`}
+                onClick={() => onFlyTo?.(p.id, lat, lon)}
+                disabled={!place}
+                className="w-full text-left px-4 py-2.5 hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent"
+                title={t("scienceFlyTo")}
+              >
+                <div className="flex items-start gap-2">
+                  <MapPin size={13} className="text-m-fg3 mt-0.5 shrink-0" aria-hidden="true" />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] leading-[18px] font-medium text-m-fg truncate">
+                      {p.name || t(isCruise ? "scienceUnnamedCruise" : "scienceUnnamed")}
+                    </div>
+                    <div className="text-[12px] leading-4 text-m-fg3 m-num mt-0.5 truncate">
+                      {sub}
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-1.5">
                       <span className="text-[12px] leading-4 text-m-fg3">
-                        DOI
+                        {isArgo ? t("scienceArgoFloat") : isCruise ? t("scienceCruise") : (p.source || t("scienceDataset"))}
                       </span>
-                    )}
-                    {p.url && (
-                      <ExternalLink size={14} strokeWidth={1.75} className="text-m-fg3 ml-auto shrink-0" aria-hidden="true" />
-                    )}
+                      {p.doi && (
+                        <span className="text-[12px] leading-4 text-m-fg3">
+                          DOI
+                        </span>
+                      )}
+                      {p.url && (
+                        <ExternalLink size={14} strokeWidth={1.75} className="text-m-fg3 ml-auto shrink-0" aria-hidden="true" />
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </button>
+              </button>
+              {place && onOpenPlaceAt && (
+                <button type="button" className="m-link ml-4 mb-2 min-h-7 text-xs" onClick={() => onOpenPlaceAt(place)}>
+                  {lang === "fr" ? "Ouvrir la fiche cotiere ici" : "Open coastal card here"}
+                </button>
+              )}
+            </div>
           );
         })}
       </div>

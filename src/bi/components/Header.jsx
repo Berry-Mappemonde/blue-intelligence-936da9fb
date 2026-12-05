@@ -11,8 +11,7 @@ import { SiteMenu } from "@/components/SiteMenu";
 const MODES = [
   { id: "projects", testId: "mode-toggle-projects", Icon: Compass, labelKey: "modeProjects" },
   { id: "marinas", testId: "mode-toggle-marinas", Icon: Anchor, labelKey: "modeMarinas" },
-  // Offices (capitaineries) stays out of the switch until the public map has harbour offices.
-  { id: "capitaineries", testId: "mode-toggle-capitaineries", Icon: Radio, labelKey: "modeCapitaineries", hidden: true },
+  { id: "capitaineries", testId: "mode-toggle-capitaineries", Icon: Radio, labelKey: "modeCapitaineries" },
   { id: "formalities", testId: "mode-toggle-formalities", Icon: ScrollText, labelKey: "modeFormalities" },
   { id: "amp", testId: "mode-toggle-amp", Icon: Shield, labelKey: "modeAmp" },
   { id: "science", testId: "mode-toggle-science", Icon: FlaskConical, labelKey: "modeScience" },
@@ -73,7 +72,7 @@ export default function Header({
         </span>
         {/* Seven-mode switch — projects / marinas / capitaineries / formalities / amp / science / climatology */}
         <div className="nav-group" title={t("modeSwitchTitle")} data-testid="mode-switch">
-          {MODES.filter((m) => !m.hidden || m.id === mode).map(({ id, testId, Icon, labelKey }) => (
+          {MODES.map(({ id, testId, Icon, labelKey }) => (
             <button
               key={id}
               type="button"
@@ -81,11 +80,10 @@ export default function Header({
               onClick={() => setMode(id)}
               className="nav-tab"
               aria-current={mode === id ? "true" : undefined}
-              aria-label={t(labelKey)}
+              aria-label={t(id === "climatology" ? "modeClimatologyFull" : labelKey)}
               title={id === "climatology" ? t("modeClimatologyFull") : t(labelKey)}
             >
-              {/* Below 1480 px only the active mode keeps its label; every tab keeps its title. */}
-              <Icon {...ICON} /> <span className={mode === id ? "inline" : "hidden min-[1360px]:inline"}>{t(labelKey)}</span>
+              <Icon {...ICON} /> <span className={mode === id ? "inline" : "hidden lg:inline"}>{t(id === "climatology" ? "modeClimatologyFull" : labelKey)}</span>
             </button>
           ))}
         </div>

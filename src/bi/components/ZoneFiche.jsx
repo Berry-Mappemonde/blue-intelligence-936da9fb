@@ -3,6 +3,7 @@ import { Check, ChevronRight, ExternalLink } from "lucide-react";
 import ConfidenceBreakdown from "./ConfidenceBreakdown";
 import { evidenceMarkOptions, evidenceTerms, fallbackReasonText, registryBadge, registryNotes, snippetSegments, sourceTitle, telemetryWord, tierGlyphSvg, tierStyle, verdictLabel } from "./poeRegistry";
 import { zoneDisplayName } from "./map/zoneLabel";
+import { toBridgedPlace } from "../../lib/bi-bridges";
 
 /**
  * ErrorBoundary — évite l'écran blanc si un composant enfant de la fiche
@@ -244,7 +245,7 @@ function SectionHeading({ children, count }) {
  */
 
 export default function ZoneFiche({
-  t, lang, fiche, loading, onFlyToPort, variant = "sidebar",
+  t, lang, fiche, loading, onFlyToPort, onSelectPlace, variant = "sidebar",
   choices, onChoice, onVerify, verifyState,
 }) {
   // Hook avant les retours anticipés : React exige des appels inconditionnels.
@@ -444,8 +445,13 @@ export default function ZoneFiche({
             {ports.map((p) => {
               const href = buUrlOf(p);
               const bus = showAllTd ? buListOf(p) : (href ? [{ url: href }] : []);
-              const canFly = p.lat != null && p.lon != null && onFlyToPort;
               const pid = p.port_id || p.id || p.name;
+              const hasCoordinates = p.lat != null && p.lat !== "" && p.lon != null && p.lon !== "";
+              const place = onSelectPlace && hasCoordinates ? toBridgedPlace({
+                kind: "eez-port", id: pid, name: p.name, lat: p.lat, lon: p.lon,
+                country: p.country, source: typeof p.source === "string" ? p.source : undefined,
+              }) : null;
+              const canFly = hasCoordinates && (onSelectPlace ? Boolean(place) : Boolean(onFlyToPort));
               const score = p.confidence;
               const notes = registryNotes(p, t);
               const verdict = verdictLabel(p, t);
@@ -460,9 +466,10 @@ export default function ZoneFiche({
                     <button
                       type="button"
                       disabled={!canFly}
-                      onClick={() => canFly && onFlyToPort({
-                        id: pid, lat: p.lat, lon: p.lon, name: p.name,
-                      })}
+                      onClick={() => {
+                        if (place) onSelectPlace(place);
+                        else if (canFly) onFlyToPort({ id: pid, lat: p.lat, lon: p.lon, name: p.name });
+                      }}
                       className="min-w-0 flex-1 text-left disabled:cursor-default rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
                       title={canFly ? p.name : undefined}
                     >

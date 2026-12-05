@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import api, { verifyZonePoe } from "./api";
+import api from "./api";
+import { buildWorldMarinasQueryUrl, toBridgedPlace } from "@/lib/bi-bridges";
 import { readStoredLang } from "./lib/initialLang";
 import usePlaces from "./lib/usePlaces";
 import PlaceCard, { PresetBar, PortPlaceList } from "./components/PlaceShell";
@@ -10,13 +11,13 @@ import { Button } from "@/components/ui/button";
 import { SlidersHorizontal, X } from "lucide-react";
 import { makeT } from "./i18n";
 import { CLIMO_STORAGE_KEY, readInitialClimoFilters } from "./lib/climoDefaults";
-import { mergeVerifyIntoFiche } from "./components/poeRegistry";
 import { applyDocumentLang, installDisclosureToggles, installInputModality } from "./lib/a11y";
 import Header from "./components/Header";
 import SwarmPanel from "./components/SwarmPanel";
 import MarinasPanel from "./components/MarinasPanel";
 import CapitaineriesPanel from "./components/CapitaineriesPanel";
 import FormalitiesPanel from "./components/FormalitiesPanel";
+import ZoneFiche from "./components/ZoneFiche";
 import AmpPanel from "./components/AmpPanel";
 import SciencePanel from "./components/SciencePanel";
 import ClimatologyPanel from "./components/ClimatologyPanel";
@@ -64,6 +65,8 @@ const MODE_DATASETS = {
   science: ["science"],
 };
 
+const EMPTY_ZONES = [];
+const marinaId = (feature) => createPlace(feature, "marina", "list")?.id;
 const MODES = ["projects", "marinas", "capitaineries", "formalities", "amp", "science", "climatology"];
 
 // Read the persisted mode on boot. Default = "projects". (7 modes)
@@ -74,8 +77,7 @@ const readInitialMode = () => {
     const fromUrl = new URLSearchParams(window.location.search).get("mode");
     if (MODES.includes(fromUrl)) return fromUrl;
     const v = localStorage.getItem("bi.mode");
-    // A remembered tab that is now hidden (Offices) falls back to the default.
-    if (MODES.includes(v) && v !== "capitaineries") return v;
+    if (MODES.includes(v)) return v;
   } catch (_) {
     /* localStorage disabled */
   }
@@ -106,12 +108,9 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [marinaQuery, setMarinaQuery] = useState("");
-  const [marinaBbox, setMarinaBbox] = useState("-180,-85,180,85");
-  const [marinaLoading, setMarinaLoading] = useState(false);
-  const [marinaError, setMarinaError] = useState(false);
-  const marinaRequestRef = useRef(null);
-  const marinaParamsRef = useRef({ q: marinaQuery, bbox: marinaBbox });
-  marinaParamsRef.current = { q: marinaQuery, bbox: marinaBbox };
+  const [marinaBbox, setMarinaBbox] = useState(null);
+  const [worldMarinas, setWorldMarinas] = useState(null);
+  const [openPlace, setOpenPlace] = useState(null);
   const [status, setStatus] = useState(null);
   const [projects, setProjects] = useState({ type: "FeatureCollection", features: [] });
   const [funders, setFunders] = useState({ total: 0, funders: [] });
@@ -142,7 +141,6 @@ export default function App() {
   const [showReport, setShowReport] = useState(false);
   const [categories, setCategories] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
-  const [marinas, setMarinas] = useState({ type: "FeatureCollection", features: [] });
   const [capitaineries, setCapitaineries] = useState({ type: "FeatureCollection", features: [] });
   const [flyToCapitainerie, setFlyToCapitainerie] = useState(null);
   // Science mode — ocean catalogues + Argo floats
@@ -187,7 +185,7 @@ export default function App() {
   const [poeZonesLoading, setPoeZonesLoading] = useState(true);
   const [poePorts, setPoePorts] = useState({ type: "FeatureCollection", features: [] });
   const [selectedZone, setSelectedZone] = useState(null);   // mrgid
-  const [selectedZoneName, setSelectedZoneName] = useState(null);
+  const [formalitiesTab, setFormalitiesTab] = useState("ports");
   const [flyToZone, setFlyToZone] = useState(null);         // {mrgid, bbox, ts}
   const [zoneFiche, setZoneFiche] = useState(null);
   // Current selection, readable from the stable handleSelectZone callback.
@@ -195,10 +193,9 @@ export default function App() {
   const zoneFicheRef = useRef(null);
   selectedZoneRef.current = selectedZone;
   zoneFicheRef.current = zoneFiche;
-  const [verifyState, setVerifyState] = useState({ mrgid: null, running: false, error: null });
+  const zoneRequestRef = useRef(null);
   const [ficheLoading, setFicheLoading] = useState(false);
   const [mapEpoch, setMapEpoch] = useState(0);
-  const [flyToPoe, setFlyToPoe] = useState(null);
   const [ampSites, setAmpSites] = useState({ type: "FeatureCollection", features: [] });
   const [flyToAmp, setFlyToAmp] = useState(null);
   // Run selector (">" button on the Map tab) — { [mode]: {id,label} | null }.
@@ -231,6 +228,7 @@ export default function App() {
   const setMode = useCallback((m) => {
     lastFitKeyRef.current = "";
     setModeRaw(m);
+    setOpenPlace(null);
     try { localStorage.setItem("bi.mode", m); } catch (_) { /* ignore */ }
     if ((m === "science" || m === "climatology") && viewRef.current === "review") setView("map");
   }, []);
@@ -240,6 +238,47 @@ export default function App() {
   const presetPorts = shell.snapshots.port;
   const presetMpas = shell.snapshots.mpa;
   const fitType = FIT_TYPE_BY_MODE[mode];
+  const q = marinaQuery.trim();
+  const bbox = typeof marinaBbox === "string"
+    ? marinaBbox.split(",").map((part) => part.trim() ? Number(part) : NaN)
+    : marinaBbox;
+  const hasViewport = bbox?.length === 4 && bbox.every(Number.isFinite);
+  const worldMarinaUrl = mode === "marinas" && shell.preset === "world" && (q.length >= 2 || hasViewport)
+    ? buildWorldMarinasQueryUrl({ bbox, q: q.length >= 2 ? q : undefined })
+    : null;
+  const liveMarinas = worldMarinaUrl && worldMarinas?.url === worldMarinaUrl ? worldMarinas.data : null;
+  const snapshotMarinaIds = useMemo(() => new Set(presetMarinas.features.map(marinaId)), [presetMarinas]);
+  const marinas = useMemo(() => liveMarinas
+    ? { ...presetMarinas, features: [...liveMarinas.features, ...presetMarinas.features.filter((f) => !liveMarinas.ids.has(marinaId(f)))] }
+    : presetMarinas, [liveMarinas, presetMarinas]);
+  const localPlace = openPlace?.mode === mode && openPlace.preset === shell.preset
+    && openPlace.basePlace === shell.place ? openPlace : null;
+  const activePlace = localPlace?.place ?? shell.place;
+  const harbormasters = useMemo(() => (capitaineries?.features || []).flatMap((feature) => {
+    const [lon, lat] = feature.geometry?.type === "Point" ? feature.geometry.coordinates ?? [] : [];
+    return Number.isFinite(lat) && Number.isFinite(lon) ? [{ ...feature.properties, lat, lon }] : [];
+  }), [capitaineries]);
+  // The place card forwards its Place to CaptainView.
+  const cardPlace = useMemo(() => activePlace && { ...activePlace, capitaineries: harbormasters }, [activePlace, harbormasters]);
+  const onOpenPlaceAt = useCallback((place, properties = place) => {
+    if (!place) return;
+    setOpenPlace({ place, properties, mode, preset: shell.preset, basePlace: shell.place });
+    setPanelOpen(false);
+  }, [mode, shell.preset, shell.place]);
+  const selectMapPlace = useCallback((feature, type, source) => {
+    setOpenPlace(null);
+    if (type === "marina" && liveMarinas && !snapshotMarinaIds.has(marinaId(feature))) {
+      const place = createPlace(feature, type, source);
+      if (place) onOpenPlaceAt(place, feature.properties);
+      return;
+    }
+    shell.select(feature, type, source);
+  }, [liveMarinas, onOpenPlaceAt, shell.select, snapshotMarinaIds]);
+  const closePlace = () => {
+    setOpenPlace(null);
+    if (shell.place) shell.close();
+  };
+  const zonesActive = mode === "formalities" && formalitiesTab === "zones";
   // Source properties of the open place (a port's country, sources and check date) for the Clearance section.
   const placeSourceProps = useMemo(() => {
     const place = shell.place;
@@ -251,7 +290,7 @@ export default function App() {
     const c = f.geometry?.coordinates;
     return f.geometry?.type !== "Point" || (Array.isArray(c) && containsPoint(PRESETS[shell.preset].bbox, c[0], c[1]));
   }) });
-  const selectListFeature = (feature, type) => { shell.select(feature, type, "list"); setPanelOpen(false); };
+  const selectListFeature = (feature, type) => { selectMapPlace(feature, type, "list"); setPanelOpen(false); };
 
   useEffect(() => {
     // Set data-mode on <html> so [data-mode="..."] CSS vars kick in globally
@@ -297,19 +336,29 @@ export default function App() {
     } catch (e) { /* transient */ }
   }, []);
 
-  const marinasRef = useRef(marinas);
-  marinasRef.current = marinas;
-
-  const fetchMarinas = useCallback(async () => {
-    setMarinas(presetMarinas);
-    setMarinaLoading(shell.states.marina === "loading");
-    setMarinaError(shell.states.marina === "error");
-  }, [presetMarinas, shell.states.marina]);
   useEffect(() => {
-    if (mode !== "marinas") return undefined;
-    const timer = setTimeout(fetchMarinas, 300);
-    return () => { clearTimeout(timer); marinaRequestRef.current?.abort(); };
-  }, [mode, marinaQuery, marinaBbox, fetchMarinas]);
+    if (!worldMarinaUrl) return undefined;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(worldMarinaUrl, { signal: controller.signal });
+        if (!response.ok) throw new Error("Marina request failed");
+        const data = await response.json();
+        if (!Array.isArray(data?.features)) throw new Error("Invalid marina collection");
+        const featuresById = new Map();
+        for (const feature of data.features) {
+          const id = marinaId(feature);
+          if (id != null) featuresById.set(id, feature);
+        }
+        if (!controller.signal.aborted) {
+          setWorldMarinas({ url: worldMarinaUrl, data: { ...data, features: [...featuresById.values()], ids: new Set(featuresById.keys()) } });
+        }
+      } catch {
+        if (!controller.signal.aborted) setWorldMarinas(null);
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [worldMarinaUrl]);
 
   const capitaineriesRef = useRef(capitaineries);
   capitaineriesRef.current = capitaineries;
@@ -357,9 +406,10 @@ export default function App() {
     } finally { setScienceLoaded(true); }
   }, []);
 
-  const fetchClimoMeta = useCallback(async (month) => {
+  const fetchClimoMeta = useCallback(async (month, signal) => {
     try {
-      const { data } = await api.get("/climatology/meta", { params: { month } });
+      const { data } = await api.get("/climatology/meta", { params: { month }, signal });
+      if (signal.aborted) return;
       setClimoMeta(data);
       const st = data?.snapshot?.wave_stat;
       if (st === "mean") setClimoWaveStat("mean");
@@ -378,9 +428,6 @@ export default function App() {
     } catch (e) { /* transient */ }
     finally { setPoeZonesLoading(false); }
   }, []);
-
-  const poePortsRef = useRef(poePorts);
-  poePortsRef.current = poePorts;
 
   const fetchPoePorts = useCallback(async (force = false) => {
     setPoePorts(presetPorts);
@@ -401,12 +448,11 @@ export default function App() {
     fetchProjects(true);
     // Only datasets already loaded (or shown by the current mode) — see
     // the lazy per-mode loading below.
-    if (isWanted("marinas")) fetchMarinas(true);
     if (isWanted("capitaineries")) fetchCapitaineries(true);
     if (isWanted("poeZones")) fetchPoeZones();
     if (isWanted("poePorts")) fetchPoePorts(true);
     setMapEpoch((n) => n + 1);
-  }, [fetchProjects, fetchMarinas, fetchCapitaineries, fetchPoeZones, fetchPoePorts, isWanted]);
+  }, [fetchProjects, fetchCapitaineries, fetchPoeZones, fetchPoePorts, isWanted]);
 
   // Perf 2026-10 (Lighthouse mobile) — heavy per-mode datasets (marinas
   // ~15 MB, science ~8 MB, PoE ports ~0.8 MB, capitaineries, anchorages)
@@ -414,13 +460,12 @@ export default function App() {
   // the polls). Before, every visit parsed ~27 MB of GeoJSON and built every
   // Leaflet cluster at boot even though only the active mode is displayed.
   const DATASET_FETCHERS = useMemo(() => ({
-    marinas: fetchMarinas,
     anchorages: fetchAnchorages,
     capitaineries: fetchCapitaineries,
     poeZones: fetchPoeZones,
     poePorts: fetchPoePorts,
     science: fetchScience,
-  }), [fetchMarinas, fetchAnchorages, fetchCapitaineries, fetchPoeZones, fetchPoePorts, fetchScience]);
+  }), [fetchAnchorages, fetchCapitaineries, fetchPoeZones, fetchPoePorts, fetchScience]);
 
   useEffect(() => {
     for (const key of MODE_DATASETS[mode] || []) {
@@ -429,6 +474,13 @@ export default function App() {
       DATASET_FETCHERS[key]();
     }
   }, [mode, DATASET_FETCHERS]);
+
+  const hasPlace = Boolean(activePlace);
+  useEffect(() => {
+    if (!hasPlace || loadedRef.current.has("capitaineries")) return;
+    loadedRef.current.add("capitaineries");
+    fetchCapitaineries();
+  }, [hasPlace, fetchCapitaineries]);
 
   // Admin console shows the anchorages count.
   useEffect(() => {
@@ -442,11 +494,10 @@ export default function App() {
     fetchStatus();
     fetchProjects();
     fetchSettings();
-    fetchClimoMeta(new Date().getMonth() + 1);
     // Tiny payload, drives the projects legend: no longer delayed now that
     // the heavy per-mode dumps are not fetched at boot.
     fetchCategories();
-  }, [fetchStatus, fetchProjects, fetchSettings, fetchClimoMeta, fetchCategories]);
+  }, [fetchStatus, fetchProjects, fetchSettings, fetchCategories]);
 
   useEffect(() => {
     const unlessReview = (fn) => () => {
@@ -457,23 +508,21 @@ export default function App() {
       if (!isWanted(key)) return;
       fn();
     };
-    const fetchMarinasIfIdle = async () => { if (modeRef.current === "marinas") await fetchMarinas(); };
     // Staggered polls (keep the UI fluid): full GeoJSON payloads are heavy;
     // panels force a targeted refresh as soon as a build finishes.
     const s = setInterval(fetchStatus, 4000);
     const p = setInterval(unlessReview(() => fetchProjects()), 30000);
     const c = setInterval(fetchCategories, 60000);
-    const m = setInterval(fetchMarinasIfIdle, 180000);
     const cap = setInterval(unlessReview(ifWanted("capitaineries", () => fetchCapitaineries())), 60000);
     const a = setInterval(unlessReview(ifWanted("anchorages", fetchAnchorages)), 120000);
     const sci = setInterval(unlessReview(ifWanted("science", fetchScience)), 180000);
     const z = setInterval(unlessReview(ifWanted("poeZones", fetchPoeZones)), 60000);
     const pp = setInterval(unlessReview(ifWanted("poePorts", () => fetchPoePorts())), 60000);
     return () => {
-      clearInterval(s); clearInterval(p); clearInterval(c); clearInterval(m);
+      clearInterval(s); clearInterval(p); clearInterval(c);
       clearInterval(cap); clearInterval(a); clearInterval(sci); clearInterval(z); clearInterval(pp);
     };
-  }, [fetchStatus, fetchProjects, fetchCategories, fetchMarinas, fetchCapitaineries, fetchAnchorages, fetchScience, fetchPoeZones, fetchPoePorts, isWanted]);
+  }, [fetchStatus, fetchProjects, fetchCategories, fetchCapitaineries, fetchAnchorages, fetchScience, fetchPoeZones, fetchPoePorts, isWanted]);
 
   // Select a run to display (null = live map) for the current mode.
   const handleSelectMapRun = useCallback((run) => {
@@ -506,92 +555,73 @@ export default function App() {
     );
     if (!changed.length) return;
     if (changed.includes("projects")) fetchProjects(true);
-    if (changed.includes("marinas")) fetchMarinas(true);
     if (changed.includes("capitaineries")) fetchCapitaineries(true);
     if (changed.includes("formalities")) fetchPoePorts(true);
     if (changed.includes("amp")) setMapEpoch((n) => n + 1);
-  }, [mapRuns, fetchProjects, fetchMarinas, fetchCapitaineries, fetchPoePorts]);
+  }, [mapRuns, fetchProjects, fetchCapitaineries, fetchPoePorts]);
 
-  // Handler passed to MarinasPanel — sets a one-shot fly target consumed by MapView
-  const handleFlyToMarina = useCallback((id, lat, lon) => {
-    const feature = presetMarinas.features.find(f => createPlace(f, "marina", "list")?.id === String(id));
-    if (feature) shell.select(feature, "marina", "list");
-  }, [presetMarinas, shell.select]);
-
-  const handleFlyToCapitainerie = useCallback((id, lat, lon) => {
+  const handleOpenCapitainerie = (id, lat, lon) => {
+    if (lat == null || lat === "" || lon == null || lon === "") return;
+    const office = harbormasters.find((item) => id != null && String(item.id) === String(id))
+      ?? harbormasters.find((item) => item.lat === Number(lat) && item.lon === Number(lon));
+    onOpenPlaceAt(toBridgedPlace({
+      kind: "capitainerie", id, lat, lon, name: office?.name, source: office?.source,
+      vhf: office?.vhf != null ? String(office.vhf) : null, phone: office?.phone,
+    }));
     setFlyToCapitainerie({ id, lat, lon, ts: Date.now() });
-  }, []);
+  };
 
   const handleFlyToScience = useCallback((id, lat, lon) => {
     setFlyToScience({ id, lat, lon, ts: Date.now() });
   }, []);
 
   useEffect(() => {
-    if (mode !== "climatology") return undefined;
-    fetchClimoMeta(climoMonth);
-    return undefined;
-  }, [mode, climoMonth, fetchClimoMeta]);
+    const controller = new AbortController();
+    fetchClimoMeta(climoMonth, controller.signal);
+    return () => controller.abort();
+  }, [climoMonth, fetchClimoMeta]);
 
-// Refactor 2026-06 — Handler wired to the sidebar rows and the EEZ polygons:
-// selects the zone; when a bbox is supplied (sidebar click), also flies to it.
-// Simple read-only fetch of the zone fiche via GET /poe/zones/{mrgid};
-// no POST /api/poe/verify is triggered on click.
-// Selecting the zone already open (its polygon, its row) keeps the sheet as it is,
-// verify result included; only a different zone resets and refetches it.
-const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
-  if (mrgid == null) {
-    // "All zones": close the sheet, back to the list.
-    setSelectedZone(null);
-    setSelectedZoneName(null);
+  const changeClimoMonth = (month) => {
+    if (month === climoMonth) return;
+    setClimoMonth(month);
+    setClimoPoint(null);
+    setClimoMeta(null);
+  };
+
+  const handleSelectZone = useCallback(async (mrgid, _zoneName, bbox, anchor) => {
+    if (mrgid != null && bbox?.length === 4) {
+      setFlyToZone({ mrgid, bbox, anchor: anchor || null, ts: Date.now() });
+    }
+    if (mrgid != null && Number(selectedZoneRef.current) === Number(mrgid)
+      && (zoneRequestRef.current || Number(zoneFicheRef.current?.mrgid) === Number(mrgid))) return;
+
+    zoneRequestRef.current?.abort();
+    zoneRequestRef.current = null;
+    selectedZoneRef.current = mrgid ?? null;
+    setSelectedZone(mrgid ?? null);
     setZoneFiche(null);
-    setFicheLoading(false);
-    return;
-  }
-  const sameZone = Number(selectedZoneRef.current) === Number(mrgid)
-    && zoneFicheRef.current && Number(zoneFicheRef.current.mrgid) === Number(mrgid);
-  setSelectedZone(mrgid);
-  setSelectedZoneName(zoneName ?? null);
-  if (!sameZone) {
-    setZoneFiche(null);
-    setFicheLoading(true);
+    setFicheLoading(mrgid != null);
+    if (mrgid == null) {
+      setFlyToZone(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    zoneRequestRef.current = controller;
     try {
-      const { data } = await api.get(`/poe/zones/${mrgid}`);
-      setZoneFiche(data);
-    } catch (_) {
-      setZoneFiche(null);
+      const { data } = await api.get(`/poe/zones/${encodeURIComponent(mrgid)}`, { signal: controller.signal });
+      if (!controller.signal.aborted) setZoneFiche(data);
+    } catch {
+      // The selected zone remains available for retry.
     } finally {
-      setFicheLoading(false);
+      if (!controller.signal.aborted) {
+        zoneRequestRef.current = null;
+        setFicheLoading(false);
+      }
     }
-  }
-  if (bbox && Array.isArray(bbox) && bbox.length === 4) {
-    setFlyToZone({ mrgid, bbox, anchor: anchor || null, ts: Date.now() });
-  }
-}, []);
+  }, []);
 
-  // Explicit "Verify" in the fiche: POST /poe/verify (Nemotron + Zetaris, ~50 s), merged
-  // into the fiche of the zone it started for; a result arriving after the user moved
-  // to another zone is dropped.
-  const handleVerifyZone = useCallback(async () => {
-    const mrgid = selectedZone;
-    const zoneName = zoneFiche?.name || zoneFiche?.geoname || selectedZoneName || "";
-    if (!mrgid || !zoneName) return;
-    setVerifyState({ mrgid, running: true, error: null });
-    try {
-      const data = await verifyZonePoe(zoneName, mrgid);
-      setZoneFiche((f) => (f && Number(f.mrgid) === Number(mrgid) ? mergeVerifyIntoFiche(f, data) : f));
-      setVerifyState((v) => (v.mrgid === mrgid ? { mrgid, running: false, error: data?.error || null } : v));
-    } catch (e) {
-      const detail = e?.response?.data?.detail || e?.message || String(e);
-      setVerifyState((v) => (v.mrgid === mrgid ? { mrgid, running: false, error: String(detail) } : v));
-    }
-  }, [selectedZone, selectedZoneName, zoneFiche]);
-
-  const handleFlyToPoe = useCallback((port) => {
-    if (!port || port.lat == null || port.lon == null) return;
-    const feature = presetPorts.features.find(f => String(f.properties.id) === String(port.id) || f.properties.name === port.name);
-    if (feature) shell.select(feature, "port", "list");
-    setPanelOpen(false);
-  }, [presetPorts, shell.select]);
+  useEffect(() => () => zoneRequestRef.current?.abort(), []);
 
   const handleFlyToAmp = useCallback((id, lat, lon) => {
     if (lat == null || lon == null) return;
@@ -599,17 +629,6 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
     if (feature) shell.select(feature, "mpa", "list");
     setPanelOpen(false);
   }, [presetMpas, shell.select]);
-
-  useEffect(() => {
-    if (!selectedZone) {
-      setZoneFiche(null);
-      setFicheLoading(false);
-      return;
-    }
-    // The fiche is loaded by handleSelectZone (read-only GET /poe/zones/{mrgid});
-    // POST /poe/verify only runs from the fiche's Verify button (handleVerifyZone).
-    return () => { /* noop */ };
-  }, [selectedZone, mapEpoch]);
 
   return (
     <div className="h-dvh w-full flex flex-col overflow-hidden bg-abyss" data-mode={mode}>
@@ -628,7 +647,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
         }}
       />
       <PresetBar shell={shell} lang={lang} mode={mode} />
-      <div className="bi-workspace flex flex-1 min-h-0" data-panel-open={panelOpen} data-place-open={Boolean(shell.place)}>
+      <div className="bi-workspace flex flex-1 min-h-0" data-panel-open={panelOpen} data-place-open={hasPlace}>
         <Button variant="ghost" className="bi-panel-toggle text-m-fg bg-m-shell" aria-expanded={panelOpen} aria-controls="bi-sidebar" onClick={() => setPanelOpen(!panelOpen)}>
           {panelOpen ? <X aria-hidden="true" /> : <SlidersHorizontal aria-hidden="true" />}{t(panelOpen ? "hidePanel" : "showPanel")}
         </Button>
@@ -647,38 +666,57 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
         )}
         {view !== "review" && mode === "marinas" && (
           <MarinasPanel
-            t={t}
-            marinas={presetMarinas}
+            t={t} lang={lang}
+            marinas={marinas} liveMarinas={liveMarinas}
+            showAnchorages={showAnchorages} onToggleAnchorages={setShowAnchorages}
             query={marinaQuery} onQuery={setMarinaQuery}
-            isLoading={shell.states.marina === "loading"} error={shell.states.marina === "error"}
-            onFlyTo={(...args) => { handleFlyToMarina(...args); setPanelOpen(false); }}
+            isLoading={!liveMarinas && shell.states.marina === "loading"} error={!liveMarinas && shell.states.marina === "error"}
+            onFlyTo={(_id, _lat, _lon, feature) => selectListFeature(feature, "marina")}
             onRefresh={shell.retry}
-            onRefreshAnchorages={fetchAnchorages}
           />
         )}
         {view !== "review" && mode === "capitaineries" && (
           <CapitaineriesPanel
             t={t}
             capitaineries={capitaineries}
-            onFlyTo={handleFlyToCapitainerie}
+            onFlyTo={handleOpenCapitainerie}
             onRefresh={fetchCapitaineries}
           />
         )}
-        {view !== "review" && mode === "formalities" && !selectedZone && <PortPlaceList data={presetPorts} status={shell.states.port} onSelect={f => selectListFeature(f, "port")} onRetry={shell.retry} lang={lang} selectedId={shell.place?.type === "port" ? shell.place.id : null} />}
-        {view !== "review" && mode === "formalities" && selectedZone && (
-          <FormalitiesPanel
-            t={t}
-            lang={lang}
-            zones={poeZones}
-            zonesLoading={poeZonesLoading}
-            selectedZone={selectedZone}
-            onSelectZone={handleSelectZone}
-            fiche={zoneFiche}
-            ficheLoading={ficheLoading}
-            onFlyToPort={handleFlyToPoe}
-            onVerify={handleVerifyZone}
-            verifyState={verifyState.mrgid === selectedZone ? verifyState : null}
-          />
+        {view !== "review" && mode === "formalities" && (
+          <aside className="w-[360px] max-w-full min-h-0 shrink-0 flex flex-col bg-m-shell border-r border-m-line">
+            <div className="shrink-0 px-4 py-2 border-b border-m-line">
+              <div className="nav-group w-fit" role="group" aria-label={t("modeFormalities")}>
+                <button type="button" className="nav-tab" aria-pressed={!zonesActive} onClick={() => {
+                  setFormalitiesTab("ports");
+                  handleSelectZone(null);
+                }}>Ports</button>
+                <button type="button" className="nav-tab" aria-pressed={zonesActive} onClick={() => setFormalitiesTab("zones")}>
+                  {lang === "fr" ? "Zones ZEE" : "EEZ Zones"}
+                </button>
+              </div>
+            </div>
+            {!zonesActive ? (
+              <PortPlaceList data={presetPorts} status={shell.states.port} onSelect={(f) => selectListFeature(f, "port")}
+                onRetry={shell.retry} lang={lang} selectedId={activePlace?.type === "port" ? activePlace.id : null} />
+            ) : selectedZone == null ? (
+              <FormalitiesPanel t={t} lang={lang} zones={poeZones} zonesLoading={poeZonesLoading}
+                onSelectZone={handleSelectZone} />
+            ) : (
+              <div className="min-h-0 overflow-y-auto">
+                <button type="button" className="m-link mx-4 mt-2 min-h-7 text-xs" onClick={() => handleSelectZone(null)}>
+                  {lang === "fr" ? "Toutes les zones ZEE" : "All EEZ zones"}
+                </button>
+                {!ficheLoading && !zoneFiche ? (
+                  <button type="button" className="m-link ml-2 min-h-7 text-xs" onClick={() => handleSelectZone(selectedZone)}>
+                    {t("retry")}
+                  </button>
+                ) : (
+                  <ZoneFiche t={t} lang={lang} fiche={zoneFiche} loading={ficheLoading} onSelectPlace={onOpenPlaceAt} />
+                )}
+              </div>
+            )}
+          </aside>
         )}
         {view !== "review" && mode === "amp" && (
           <AmpPanel
@@ -694,8 +732,10 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
         )}
         {view !== "review" && mode === "science" && (
           <SciencePanel
-            t={t}
+            t={t} lang={lang}
             science={science}
+            scienceWms={scienceWms} onToggleWms={toggleScienceWms}
+            onOpenPlaceAt={onOpenPlaceAt}
             onFlyTo={handleFlyToScience}
             onRefresh={fetchScience}
             loading={!scienceLoaded}
@@ -709,13 +749,14 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             t={t}
             lang={lang}
             month={climoMonth}
-            onMonth={(m) => { setClimoMonth(m); setClimoPoint(null); }}
+            onMonth={changeClimoMonth}
             filters={climoFilters}
             onToggleFilter={toggleClimoFilter}
             waveStat={climoWaveStat}
             onWaveStat={setClimoWaveStat}
             meta={climoMeta}
             point={climoPoint}
+            onOpenPlaceAt={onOpenPlaceAt}
           />
         )}
         {/* Phones hide the info links from the header; they sit under the list instead. */}
@@ -735,11 +776,11 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               fitKind={fitType || null}
               fitData={fitType ? shell.snapshots[fitType] : null}
               fitReady={!fitType || ["ok", "no-data"].includes(shell.states[fitType])}
-              selectedPlace={shell.place}
-              onSelectPlace={shell.select}
+              selectedPlace={activePlace}
+              onSelectPlace={selectMapPlace}
               ampData={presetMpas}
               projects={projects}
-              marinas={presetMarinas}
+              marinas={marinas}
               capitaineries={capitaineries}
               flyToCapitainerie={flyToCapitainerie}
               science={science}
@@ -760,24 +801,23 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
               ampLfpFilter={ampLfpFilter}
               anchorages={boundedFc(anchorages)}
               showAnchorages={showAnchorages}
-              poeZones={poeZones.items}
+              poeZones={zonesActive ? poeZones.items : EMPTY_ZONES}
               poePorts={presetPorts}
-              selectedZone={selectedZone}
+              selectedZone={zonesActive ? selectedZone : null}
               lang={lang}
-              onSelectZone={handleSelectZone}
-              flyToZone={flyToZone}
-              flyToPoe={flyToPoe}
+              onSelectZone={zonesActive ? handleSelectZone : undefined}
+              flyToZone={zonesActive ? flyToZone : null}
               flyToAmp={flyToAmp}
               flyToProject={flyToProject}
               fitRunBounds={fitRunBounds}
               ampRunId={showReview ? null : (mapRuns.amp?.id || null)}
               onAmpSites={setAmpSites}
-              zoneFiche={zoneFiche}
+              zoneFiche={zonesActive ? zoneFiche : null}
               funderFilter={funderFilter} searchQuery={searchQuery} t={t}
               basemap={basemap} categories={categories} categoryFilter={categoryFilter}
               minZoom={settings?.min_zoom || 2}
               mapVisible={view === "map"}
-              layoutKey={`${panelOpen}:${Boolean(shell.place)}`}
+              layoutKey={`${panelOpen}:${hasPlace}`}
               mapRun={mapRuns[mode] || null} />
           </div>
           {view === "audit" ? (
@@ -798,7 +838,11 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             )
           ) : null}
         </main>
-        {shell.place && view === "map" && <PlaceCard key={`${shell.place.type}:${shell.place.id}`} place={shell.place} placeProps={placeSourceProps} preset={shell.preset} lang={lang} t={t} onClose={shell.close} month={climoMonth} onMonth={setClimoMonth} />}
+        {cardPlace && view === "map" && (
+          <PlaceCard key={`${cardPlace.type}:${cardPlace.id}`} place={cardPlace}
+            placeProps={localPlace?.properties ?? placeSourceProps}
+            preset={shell.preset} lang={lang} t={t} onClose={closePlace} month={climoMonth} onMonth={changeClimoMonth} />
+        )}
           {showSettings && (
           <SettingsPanel t={t} lang={lang} mode={mode} settings={settings}
             isAdmin={isAdmin}
@@ -818,7 +862,7 @@ const handleSelectZone = useCallback(async (mrgid, zoneName, bbox, anchor) => {
             // that was actually imported so we only refresh the affected
             // dataset (never both, to avoid unnecessary re-fetches).
             onImported={(importedMode) => {
-              if (importedMode === "marinas") fetchMarinas(true);
+              if (importedMode === "marinas") shell.retry();
               else if (importedMode === "capitaineries") fetchCapitaineries(true);
               else if (importedMode === "science") fetchScience();
               else fetchProjects(true);
