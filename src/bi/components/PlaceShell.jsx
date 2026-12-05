@@ -49,28 +49,30 @@ export const PLACE_STRINGS = {
   fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", bundledSnapshot: "Instantané intégré", subset: "partiel", shownOf: "{shown} sur {total} visibles", placesCount: "{total} lieux", placeCount: "1 lieu", savedCopy: "copie enregistrée du {date}", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", tsunami: "Criblage de l’aléa tsunami", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois", placeView: "Vue du lieu", ports: "Ports d’entrée", portsCount: "{n} ports", exports: "Exports et résumé", unnamed: { port: "Port sans nom", marina: "Marina sans nom", mpa: "Aire protégée sans nom" } },
 };
 const icons = { port: Anchor, marina: MapPin, mpa: Shield };
-const TYPE_BY_MODE = { formalities: "port", marinas: "marina", amp: "mpa" };
-/**
- * Region presets, then the status of the dataset the active tab shows (one
- * line, not all three). Without a mode (tests, embeds) every dataset shows.
- */
-export function PresetBar({ shell, lang, mode }) {
+export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
   const s = PLACE_STRINGS[lang];
-  const shownTypes = mode === undefined ? Object.keys(shell.snapshots) : [TYPE_BY_MODE[mode]].filter(Boolean);
-  const hasBundledSnapshot = Object.values(shell.snapshots).some(d => d.snapshot?.storageScope === "bundled");
-  return <div className="bi-preset-bar border-b border-m-line bg-m-shell text-m-fg font-ui">
-    <div className="flex flex-wrap items-center gap-1">
-      <Globe2 className="size-4 text-m-fg2 shrink-0" aria-hidden="true" />
-      {Object.entries(PRESETS).map(([id, preset]) => <Button key={id} variant="ghost" aria-pressed={shell.preset === id} onClick={() => shell.choosePreset(id)} className={`bi-chip min-h-8 h-auto whitespace-nowrap text-left text-[13px] ${shell.preset === id ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`}>{preset[lang]}</Button>)}
+  const chip = (active) => `bi-chip shrink-0 h-7 whitespace-nowrap px-2 text-xs ${active ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`;
+  const worldActive = shell.preset === "world" && !shell.stopId;
+  return (
+    <div className="bi-preset-bar flex shrink-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b border-m-line bg-m-shell px-4 py-1 font-ui"
+      role="group" aria-label={t?.("routeLayer")}>
+      <Button variant="ghost" aria-pressed={worldActive} onClick={onWorld ?? (() => shell.choosePreset("world"))} className={chip(worldActive)}>
+        <Globe2 className="size-4" aria-hidden="true" />
+        {PRESETS.world[lang]}
+      </Button>
+      {stops.map((stop) => {
+        const active = shell.stopId === stop.id;
+        return <Button key={stop.id} variant="ghost" aria-pressed={active} onClick={() => onStop(stop.id)}
+          className={chip(active)} title={stop.fullName}>{stop.name}</Button>;
+      })}
+      {shell.placeError && (
+        <span role="alert" className="inline-flex items-center gap-1.5 text-xs text-m-danger-fg">
+          {s.unavailable}
+          <Button variant="ghost" size="icon" onClick={shell.retry} aria-label={s.retry} title={s.retry}><RefreshCw /></Button>
+        </span>
+      )}
     </div>
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-m-fg2" aria-live="polite">
-      {Object.entries(shell.snapshots).filter(([type]) => shownTypes.includes(type)).map(([type, data]) => <span key={type} data-testid={`snapshot-${type}`} title={data.snapshot ? snapshotDetails(data.snapshot, s) : undefined}>
-        {s[type]} · {data.snapshot ? snapshotSummary(data.snapshot, s) : s[shell.states[type]]}
-      </span>)}
-      {((shownTypes.length > 0 && (hasBundledSnapshot || Object.values(shell.states).includes("error"))) || shell.placeError) && <Button variant="ghost" size="icon" onClick={shell.retry} aria-label={s.retry} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}
-      {shell.placeError && <span role="alert" className="text-m-danger-fg">{s.unavailable}</span>}
-    </div>
-  </div>;
+  );
 }
 /** Visitor-facing count; the pipeline details stay available as a tooltip. */
 export function snapshotSummary(snapshot, s) {
@@ -82,6 +84,20 @@ export function snapshotSummary(snapshot, s) {
 export function snapshotDetails(snapshot, s) {
   return `${snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${snapshot.generatedAt.slice(0, 10)} · ${snapshot.version} · ${snapshot.returned}/${snapshot.total}`;
 }
+export function PlaceSnapshotNotice({ snapshot, lang, onRetry }) {
+  if (!snapshot || (!snapshot.truncated && snapshot.storageScope !== "bundled")) return null;
+  const s = PLACE_STRINGS[lang];
+  return (
+    <div className="mb-2 flex items-center gap-2 text-xs text-m-fg3">
+      <span title={snapshotDetails(snapshot, s)}>{snapshotSummary(snapshot, s)}</span>
+      {snapshot.storageScope === "bundled" && onRetry && (
+        <Button variant="ghost" size="icon" className="size-7 shrink-0" onClick={onRetry} aria-label={s.retry} title={s.retry}>
+          <RefreshCw />
+        </Button>
+      )}
+    </div>
+  );
+}
 const byName = (lang) => (a, b) => String(a.properties.name ?? "").localeCompare(String(b.properties.name ?? ""), lang, { sensitivity: "base" });
 export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedId = null }) {
   const [query, setQuery] = useState("");
@@ -90,6 +106,7 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
   return <aside className="w-[360px] max-w-full flex flex-col min-h-0 border-r border-m-line bg-m-shell text-m-fg font-ui">
     <div className="px-4 pt-4 pb-3 border-b border-m-line">
       <div className="flex items-baseline justify-between gap-3 mb-3"><h2 className="text-[15px] leading-5 font-medium">{s.ports}</h2>{status === "ok" && <span className="text-[12px] leading-4 text-m-fg3 tabular-nums" data-testid="ports-count">{s.portsCount.replace("{n}", ports.length.toLocaleString(lang === "fr" ? "fr-FR" : "en-GB"))}</span>}</div>
+      <PlaceSnapshotNotice snapshot={data.snapshot} lang={lang} onRetry={onRetry} />
       <div className="relative"><Search size={14} strokeWidth={1.75} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none" aria-hidden="true" /><input className="m-field !pl-8" value={query} onChange={e => setQuery(e.target.value)} aria-label={s.search} placeholder={s.search} /></div>
     </div>
     <div className="flex-1 min-h-0 overflow-auto">

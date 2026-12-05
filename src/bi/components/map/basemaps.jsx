@@ -10,7 +10,8 @@
 import { TILE_URLS } from "./constants";
 
 export const SEAMAP_STYLE_URL = "https://tiles.openwaters.io/seamap/style.json";
-export const DEFAULT_BASEMAP = "light";
+export const DEFAULT_BASEMAP = "sea";
+export const FALLBACK_RASTER_BASEMAP = "light";
 export const MAP_MAX_ZOOM = 19;
 export const RASTER_TILE_OPTIONS = {
   maxNativeZoom: 16,

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 
 import { FALLBACK_COLORS, ROUTE_CASING_COLOR, ROUTE_CASING_WEIGHT, ROUTE_MAIN_COLOR, ROUTE_MAIN_WEIGHT, ampStyle, zoneStyle } from "./map/constants";
-import { BASEMAPS, DEFAULT_BASEMAP, MAP_MAX_ZOOM, RASTER_TILE_OPTIONS } from "./map/basemaps";
+import { BASEMAPS, DEFAULT_BASEMAP, FALLBACK_RASTER_BASEMAP, MAP_MAX_ZOOM, RASTER_TILE_OPTIONS } from "./map/basemaps";
 import { createPanes } from "./map/layerOrder";
 import { useEoWmtsLayers } from "./map/useEoWmtsLayers";
 import { installAttributionDedupe } from "./map/attribution";
@@ -41,6 +41,7 @@ const DATA_FIT_MAX_ZOOM = 9;
 export default function MapView({
   mode = "projects",
   preset = "world", presetFitKey = 0, fitKind = null, fitData = null, fitReady = true, selectedPlace, onSelectPlace, ampData,
+  expeditionRoute, selectedStop, stopFitKey,
   projects,
   marinas,
   capitaineries,
@@ -49,6 +50,7 @@ export default function MapView({
   flyToScience,
   scienceWms,
   eoLayerIds,
+  eoDateUtc,
   overlayOn = true,
   nauticalAllowed = true,
   safetyM = DEFAULT_SAFETY_M,
@@ -123,7 +125,7 @@ export default function MapView({
   langRef.current = lang;
   const basemapRef = useRef(basemap);
   basemapRef.current = basemap;
-  const rasterBasemap = BASEMAPS[basemap]?.kind === "raster" ? basemap : DEFAULT_BASEMAP;
+  const rasterBasemap = BASEMAPS[basemap]?.kind === "raster" ? basemap : FALLBACK_RASTER_BASEMAP;
 
   const tRef = useRef(t);
   const onSelectPlaceRef = useRef(onSelectPlace);
@@ -183,7 +185,7 @@ export default function MapView({
     document.addEventListener("keydown", onEscape);
     map.once("unload", () => document.removeEventListener("keydown", onEscape));
     const initialBasemap = BASEMAPS[basemapRef.current];
-    const raster = initialBasemap?.kind === "raster" ? initialBasemap : BASEMAPS[DEFAULT_BASEMAP];
+    const raster = initialBasemap?.kind === "raster" ? initialBasemap : BASEMAPS[FALLBACK_RASTER_BASEMAP];
     tileRef.current = L.tileLayer(raster.url, {
       ...RASTER_TILE_OPTIONS,
       attribution: raster.attribution,
@@ -306,7 +308,7 @@ export default function MapView({
   }, [minZoom]);
 
   const [eoMap, setEoMap] = useState(null);
-  useEoWmtsLayers(eoMap, eoLayerIds);
+  useEoWmtsLayers(eoMap, eoLayerIds, eoDateUtc);
   const [glMap, setGlMap] = useState(null);
   const nauticalActive = useNauticalBasemap({
     mapObj, tileRef, basemap, enabled: nauticalAllowed, onGlMap: setGlMap,
@@ -326,7 +328,7 @@ export default function MapView({
   }, [mapVisible, layoutKey]);
 
   useMarinaViewport(mapObj, onMarinaViewport);
-  useRouteLayer(mapObj, tRef, t);
+  useRouteLayer(mapObj, tRef, expeditionRoute);
   useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef, onSelectPlaceRef });
   useCapitaineriesLayer({
     mapObj, clusterRef: capitainerieClusterRef, markersById: capitainerieMarkersById,
@@ -370,6 +372,7 @@ export default function MapView({
   // tab's places too, but only while the visitor has not moved the map since
   // the pick, and never over a place that is already open.
   const dataFit = useRef({ done: new Set(), userMoved: false, fitting: false, listening: false, selected: false, last: null });
+  const hasSelectedStop = !!selectedStop;
   // Moves the app makes for the visitor (a list row, a zone, a project, a run)
   // count as taking over the view, so neither a late data fit nor a resize
   // snaps the map back. Declared before the preset effect, which resets it.
@@ -416,15 +419,16 @@ export default function MapView({
       map.fitBounds(bounds, { padding: [16, 16], animate: false });
     } finally { fit.fitting = false; }
     fit.last = { bounds, options: { padding: [16, 16] } };
-    fit.userMoved = false;
-  }, [preset, presetFitKey]);
+    // An explicit World reset takes precedence over fitting the current dataset.
+    fit.userMoved = preset === "world" && presetFitKey > 0;
+  }, [preset, presetFitKey, hasSelectedStop]);
   useEffect(() => {
     const map = mapObj.current;
     const fit = dataFit.current;
-    fit.selected = !!selectedPlace;
+    fit.selected = !!selectedPlace || hasSelectedStop;
     if (!map || !fitKind || !fitReady || fit.done.has(fitKind)) return;
     fit.done.add(fitKind);
-    if (fit.userMoved || selectedPlace) return;
+    if (fit.userMoved || fit.selected) return;
     const corners = dataFitBounds(fitData, preset);
     if (!corners) return;
     const bounds = L.latLngBounds(corners);
@@ -433,7 +437,17 @@ export default function MapView({
     try { map.invalidateSize({ pan: false }); map.fitBounds(bounds, { ...options, animate: false }); }
     finally { fit.fitting = false; }
     fit.last = { bounds, options };
-  }, [preset, presetFitKey, fitKind, fitData, fitReady, selectedPlace]);
+  }, [preset, presetFitKey, fitKind, fitData, fitReady, selectedPlace, hasSelectedStop]);
+  useEffect(() => {
+    const map = mapObj.current;
+    if (!map || !selectedStop) return;
+    map.stop();
+    map.invalidateSize({ pan: false });
+    map.flyTo([selectedStop.lat, selectedStop.lon], 11, {
+      animate: !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+      duration: 0.9,
+    });
+  }, [selectedStop, stopFitKey]);
   useEffect(() => {
     const map = mapObj.current;
     if (!map || !selectedPlace || selectedPlace.selectionSource === "map") return;

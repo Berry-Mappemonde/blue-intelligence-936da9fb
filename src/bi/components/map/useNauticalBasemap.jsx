@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import L from "leaflet";
 
-import { BASEMAPS, DEFAULT_BASEMAP, OPEN_SEA_MAP, configureSeaStyle } from "./basemaps";
+import { BASEMAPS, DEFAULT_BASEMAP, FALLBACK_RASTER_BASEMAP, OPEN_SEA_MAP, configureSeaStyle } from "./basemaps";
 import { maplibreWorkerUrl } from "./maplibreWorker";
 
 /**
@@ -70,7 +70,7 @@ export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, 
     if (!map || !tiles) return undefined;
 
     const conf = BASEMAPS[basemap] || BASEMAPS[DEFAULT_BASEMAP];
-    const raster = conf.kind === "raster" ? conf : BASEMAPS[DEFAULT_BASEMAP];
+    const raster = conf.kind === "raster" ? conf : BASEMAPS[FALLBACK_RASTER_BASEMAP];
     tiles.setUrl(raster.url);
     setNauticalActive(false);
     onGlMap(null);

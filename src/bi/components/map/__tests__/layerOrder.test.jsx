@@ -7,7 +7,7 @@
  */
 import { LEAFLET_BUILTIN_PANES, PANES, createPanes } from "../layerOrder";
 import { SCIENCE_WMS_PANES } from "../useScienceWms";
-import { BASEMAPS, BASEMAP_CYCLE, DEFAULT_BASEMAP, MAP_MAX_ZOOM, OPEN_SEA_MAP, RASTER_TILE_OPTIONS, configureSeaStyle, nextBasemap, stripUnavailableSources } from "../basemaps";
+import { BASEMAPS, BASEMAP_CYCLE, DEFAULT_BASEMAP, FALLBACK_RASTER_BASEMAP, MAP_MAX_ZOOM, OPEN_SEA_MAP, RASTER_TILE_OPTIONS, configureSeaStyle, nextBasemap, stripUnavailableSources } from "../basemaps";
 import { maplibreWorkerUrl } from "../maplibreWorker";
 
 describe("pane order (locked)", () => {
@@ -82,10 +82,11 @@ describe("pane order (locked)", () => {
 });
 
 describe("basemap registry (locked)", () => {
-  test("defaults to light Esri tiles and keeps the raster basemap through zoom 19", () => {
-    expect(DEFAULT_BASEMAP).toBe("light");
-    expect(BASEMAPS[DEFAULT_BASEMAP].url).toContain("World_Light_Gray_Base");
-    expect(BASEMAPS[DEFAULT_BASEMAP].attribution).toContain("Esri");
+  test("defaults to Seamap and keeps light Esri fallback tiles through zoom 19", () => {
+    expect(DEFAULT_BASEMAP).toBe("sea");
+    expect(BASEMAPS[DEFAULT_BASEMAP].kind).toBe("gl");
+    expect(BASEMAPS[FALLBACK_RASTER_BASEMAP].url).toContain("World_Light_Gray_Base");
+    expect(BASEMAPS[FALLBACK_RASTER_BASEMAP].attribution).toContain("Esri");
     expect(RASTER_TILE_OPTIONS).toMatchObject({
       maxNativeZoom: 16, maxZoom: 19, keepBuffer: 4, updateWhenZooming: false,
     });

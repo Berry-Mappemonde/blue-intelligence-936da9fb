@@ -2,6 +2,7 @@ import Legend from "./Legend";
 import { Anchor, ExternalLink, LoaderCircle, MapPin, Search } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { PlaceSnapshotNotice } from "./PlaceShell";
 
 
 const LIST_CAP = 250;
@@ -13,7 +14,7 @@ export function byNamedFirst(a, b) {
 }
 
 export default function MarinasPanel({
-  t, lang,
+  t, lang = "en",
   marinas, liveMarinas,
   onFlyTo,
   onRefresh,
@@ -56,6 +57,7 @@ export default function MarinasPanel({
             {fmtN(total)} {t("marinasCount")}
           </span>}
         </div>
+        <PlaceSnapshotNotice snapshot={marinas?.snapshot} lang={lang} onRetry={onRefresh} />
         <div className="relative mb-3">
           <Search size={14} strokeWidth={1.75} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none" aria-hidden="true" />
           <input

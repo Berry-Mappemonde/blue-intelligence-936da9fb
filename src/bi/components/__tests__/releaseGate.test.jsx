@@ -480,8 +480,8 @@ describe("phone, desktop, and EN/FR release gate", () => {
         expect(control.hidden).toBe(false);
         expect(control.getAttribute("aria-label") || control.textContent).toBeTruthy();
       }
-      expect(view.getByRole("button", { name: "Puerto Rico + US Virgin Islands" })).toBeTruthy();
-      expect(view.getByRole("button", { name: "New York / FloodNet" })).toBeTruthy();
+      expect(view.queryByRole("button", { name: "Puerto Rico + US Virgin Islands" })).toBeNull();
+      expect(view.queryByRole("button", { name: "New York / FloodNet" })).toBeNull();
       expect(view.getByRole("button", { name: "World" })).toBeTruthy();
       cleanup();
     }
