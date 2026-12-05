@@ -3,6 +3,7 @@ import { CLIMATOLOGY_TTL_SECONDS } from "./bi-relay-policy";
 import { GNSS_CENTER, GNSS_FRAME, MIN_EPOCHS, MIN_SPAN_YEARS } from "./geo-seismic";
 import { AI_BRIEF_CACHE_SECONDS, AI_BRIEF_MAX_TOKENS, AI_BRIEF_MODEL_ID, AI_GATEWAY_URL, NVIDIA_NIM_MODEL_ID, NVIDIA_NIM_URL } from "./ai-brief";
 import { FT3S_TO_M3S, FT_TO_M, MATLAB_ONLINE_URL } from "./matlab-export";
+import { methodDetails, type MethodAnchor } from "./methods-math";
 import { OG_IMAGE_PATH, SITE_ORIGIN } from "./site-config";
 
 export const FULL_CATALOGUE_COUNT = 4463;
@@ -14,7 +15,13 @@ export const LANDFALL_LEDGER_EDITION = {
 } as const;
 export const PUBLIC_PATHS = ["/", "/about", "/methods", "/data-licences", "/ai-disclosure"] as const;
 export type PageId = "about" | "methods" | "data-licences" | "ai-disclosure";
-export interface PageSection { heading: string; paragraphs: string[]; links?: { href: string; label: string }[] }
+export interface PageSection {
+  heading: string;
+  paragraphs: string[];
+  anchor?: MethodAnchor;
+  formula?: ReturnType<typeof methodDetails>["formula"];
+  links?: { href: string; label: string }[];
+}
 export interface PageCopy { documentTitle: string; description: string; title: string; sections: PageSection[] }
 export interface SitePage { id: PageId; path: `/${PageId}`; en: PageCopy; fr: PageCopy }
 
@@ -278,7 +285,11 @@ export function pageCopy(pageId: PageId, lang: "en" | "fr"): PageCopy {
 }
 export function pagePlainText(pageId: PageId, lang: "en" | "fr"): string {
   const page = pageCopy(pageId, lang);
-  return [page.documentTitle, page.description, page.title, ...page.sections.flatMap((section) => [section.heading, ...section.paragraphs])].join("\n");
+  return [page.documentTitle, page.description, page.title, ...page.sections.flatMap(({ heading, paragraphs, formula, links }) => [
+    heading, ...paragraphs,
+    ...(formula ? [...formula.equations, formula.parameters, formula.limits, ...(formula.manifest ?? []),
+      ...(links ?? []).map(({ label, href }) => `${label} — ${href}`)] : []),
+  ])].join("\n");
 }
 
 export function infoHead(pageId: PageId, origin?: string) {
@@ -316,10 +327,10 @@ const DOI = {
   neam: "https://doi.org/10.13127/tsunami/neamthm18",
 } as const;
 methodsEn.sections.push(
-  { heading: "Tsunami hazard screening", paragraphs: [
+  { ...methodDetails("tsunami", "en"), heading: "Tsunami hazard screening", paragraphs: [
     "Screening indicator, not an official warning and not for navigation. Official tsunami products are NOAA NTWC / PTWC (tsunami.gov), NWS alerts and UNESCO IOC CARIBE-EWS.",
     "Seafloor deformation uses the Okada (1985) rectangular dislocation in an elastic half-space with ν = 0.25. The TypeScript code is validated against Okada (1985) Table 2 case 2 in the test suite, and the exported MATLAB okada85.m is checked against the same table.",
-    "The fault follows the USGS Slab2 interface geometry (strike, dip, depth). Its depth is measured below the seafloor: the NOAA ETOPO 2022 water depth is removed from the Slab2 depth. Rupture length and width come from Wells & Coppersmith (1994) or Blaser et al. (2010); slip uses M0 = 10^(1.5 Mw + 9.1) N·m and μ = 30 GPa.",
+    "The fault follows the USGS Slab2 interface geometry (strike, dip, depth). Its depth is measured below the seafloor: the NOAA ETOPO 2022 water depth is removed from the Slab2 depth where available. Rupture length and width come from Wells & Coppersmith (1994) or Blaser et al. (2010); slip uses M0 = 10^(1.5 Mw + 9.1) N·m and μ = 30 GPa.",
     "The peak uplift is taken as the initial sea-surface height (no Kajiura filter). Travel time is a shortest path with c = √(gh) on the ETOPO 2022 2-arc-minute grid. Green’s law (h_from/h_to)^1/4 to a 10 m or 50 m reference depth, plus cylindrical spreading, gives an offshore estimate.",
     "Limits: no inundation or run-up modelling, no landslide, volcanic or “tsunami earthquake” sources, no dispersion and no nonlinearity.",
     "Probabilistic curve: a Gutenberg–Richter (Aki–Utsu) fit on USGS ComCat, sources sampled from Slab2 (1 node in 16), and P = 1 − exp(−λT) for 50 and 100 years. It is a first-order screening, not a full PTHA. It is compared with the NOAA NCEI empirical record, which for Puerto Rico / USVI has only one usable post-1900 event (1918 Mona Passage).",
@@ -332,10 +343,10 @@ methodsEn.sections.push(
   ] },
 );
 methodsFr.sections.push(
-  { heading: "Criblage de l’aléa tsunami", paragraphs: [
+  { ...methodDetails("tsunami", "fr"), heading: "Criblage de l’aléa tsunami", paragraphs: [
     "Indicateur de criblage, pas une alerte officielle et pas fait pour naviguer. Les produits officiels sont NOAA NTWC / PTWC (tsunami.gov), les alertes NWS et UNESCO COI CARIBE-EWS.",
     "La déformation du fond utilise la dislocation rectangulaire d’Okada (1985) dans un demi-espace élastique avec ν = 0,25. Le code TypeScript est validé contre le tableau 2, cas 2 (Table 2 case 2) d’Okada (1985) dans la suite de tests, et le fichier MATLAB okada85.m exporté est vérifié contre le même tableau.",
-    "La faille suit la géométrie d’interface USGS Slab2 (azimut, pendage, profondeur). Sa profondeur est mesurée sous le fond marin : la profondeur d’eau NOAA ETOPO 2022 est retirée de la profondeur Slab2. Longueur et largeur de rupture viennent de Wells & Coppersmith (1994) ou de Blaser et al. (2010) ; le glissement utilise M0 = 10^(1,5 Mw + 9,1) N·m et μ = 30 GPa.",
+    "La faille suit la géométrie d’interface USGS Slab2 (azimut, pendage, profondeur). Sa profondeur est mesurée sous le fond marin : la profondeur d’eau NOAA ETOPO 2022 est retirée de la profondeur Slab2 lorsqu’elle est disponible. Longueur et largeur de rupture viennent de Wells & Coppersmith (1994) ou de Blaser et al. (2010) ; le glissement utilise M0 = 10^(1,5 Mw + 9,1) N·m et μ = 30 GPa.",
     "Le soulèvement maximal est pris comme hauteur initiale de la surface (sans filtre de Kajiura). Le temps de trajet est un plus court chemin avec c = √(gh) sur la grille ETOPO 2022 à 2 minutes d’arc. La loi de Green (h_from/h_to)^1/4 vers une profondeur de référence de 10 m ou 50 m, plus l’étalement cylindrique, donne une estimation au large.",
     "Limites : pas de modélisation de l’inondation ni du run-up, pas de sources glissement de terrain, volcaniques ou « séisme tsunamigène lent », pas de dispersion ni de non-linéarité.",
     "Courbe probabiliste : ajustement de Gutenberg–Richter (Aki–Utsu) sur USGS ComCat, sources échantillonnées dans Slab2 (1 nœud sur 16), et P = 1 − exp(−λT) pour 50 et 100 ans. C’est un criblage de premier ordre, pas une PTHA complète. Elle est comparée au registre empirique NOAA NCEI, qui pour Porto Rico / USVI ne contient qu’un seul événement exploitable après 1900 (1918, passage de Mona).",
@@ -389,20 +400,30 @@ aiFr.sections.push({ heading: "Module tsunami et IA", paragraphs: [
 ] });
 
 methodsEn.sections.push(
-  { heading: "Landfall Ledger science modules", paragraphs: [
-    "M1 · Compound flooding. RSL(t) = AR6(t) − (v_up / 1000) × (t − 2005), using the IPCC AR6 station slices and GNSS Up in mm/year. NOAA CO-OPS provides tide datums and the water-level record. The minor flood threshold is 0.04 × GT + 0.50 m above MHHW. GEV/Gumbel return levels need at least 30 annual maxima. Missing projections or inputs stay unavailable. ETOPO is excluded.",
-    "M2 · Storm surge. NHC HURDAT2 supplies track fixes; NOAA ETOPO 2022 supplies the shelf transect. The Holland cyclostrophic model uses V² = (B/ρₐ) × x × Δp × exp(−x), with x = (Rmax/r)^B. Coastal inverse-barometer rise Δp/(ρw g) is added to 1-D bathystrophic wind setup. This is an order-of-magnitude sensitivity screen for the reference shelf. The model excludes breaking-wave setup and inundation.",
-    "M3 · Marine heatwaves and coral heat stress. NOAA Coral Reef Watch and CoastWatch CoralTemp supply regional data. The Hobday calculation requires at least five days above the local 90th-percentile climatology, merging gaps of at most two days. Recomputed degree heating weeks sum HotSpot values ≥ 1 °C over 84 consecutive days and divide by seven. The 5 km satellite skin temperature cannot establish coral mortality. Station coverage is regional.",
-    "M4 · Sargassum drift. Seed particles from NOAA AOML AFAI pixels above the threshold. Integrate dx/dt = u_current + α U10 with hourly midpoint steps over seven days using the Open-Meteo current and wind forecasts. Arrival is the fraction of seeds reaching a coastal target by day 3, 5 or 7. Missing forcing leaves tracks unresolved. AFAI is a satellite index; the simulation gives neither biomass nor a beaching forecast.",
-    "M5 · River plumes. Screen USGS discharge above the one-site P90 using at least 10 finite values. For NOAA CoastWatch chlorophyll and Kd490, subtract the mean of at least three pre-peak samples and assess days 0–10. Lagged Pearson r uses paired UTC days and a Fisher interval with at least four pairs. Positive medians for both products indicate conditions favourable to HAB. Each pass shows its date and age. The indicator cannot identify toxins, and gaps are left empty.",
-    "M6 · Multi-hazard synthesis. Read Landfall Ledger facts and their provenance. Show cited pathways when both hazards are present and rank comparable measured values within the same unit. Missing facts stay absent. The synthesis has no weighted or composite score and issues no forecast.",
-    "M7 · Saltwater intrusion. Convert USGS specific conductance at 25 °C with PSS-78. Estimate an ideal hydrostatic interface as z = ρf/(ρs − ρf) × h only with positive freshwater head on a common marine datum from USGS well metadata and NOAA CO-OPS. A front needs same-estuary gauges with known along-channel positions and salinities that bracket the selected threshold. This screens observations, without calibrating an estuary or predicting the front.",
-    "M8 · Sediment budget. NOAA NDBC and Open-Meteo supply separate wave inputs, and USGS supplies discharge and sediment observations where available. Deep-water wave power per metre is ρg²Hs²Te/(64π). Suspended sediment load is derived in tonnes/day as 0.0864 × Q × SSC, using measured discharge and concentration. Turbidity × Q stays a proxy. CERC longshore transport uses a user-supplied breaker angle and is parametric. The panel provides no navigable depth.",
-    "M9 · Coastal hypoxia. Screen USGS dissolved oxygen at the sensor (below 2 mg/L for hypoxia, below 3 mg/L for stress). Benson–Krause saturation uses temperature, salinity and pressure, with a labelled 1 atm assumption in the panel. NOAA NDBC ocean observations give context. Missing values or intervals longer than twice the median spacing break low-oxygen runs. Surface and river sensors cannot establish bottom conditions or stratification.",
-    "M10 · Saharan dust. Screen AERONET AOD440 ≥ 0.4 and Ångström exponent 440–870 ≤ 0.2. CAMS via Open-Meteo supplies modelled dust concentration C. Conditional dry deposition uses F = C × v_d with an assumed velocity, and the iron fraction is a labelled 3.5% assumption. Missing data remain unavailable. Deposition and iron are estimates, with no measured flux.",
-    "M11 · Port resilience. Quay freeboard is F = Z_quay − (HAT + η_T + ΔSLR(t) − v_up × Δt) on one station datum; GNSS Up is converted to m/year. Inputs are user-supplied quay elevation, NOAA CO-OPS HAT where documented, a tide-free ledger anomaly, GNSS and AR6. Missing or incompatible inputs leave freeboard unavailable. The result gives no channel depth or clearance.",
-    "M12 · FAIR export. Package ledger facts, provenance, uncertainty and stated licences with CSV, metadata and toolbox-free MATLAB scripts. Unavailable values remain empty and user inputs are labelled. The ZIP registers no DOI and adds no physical result.",
-  ] },
+  { ...methodDetails("m1", "en"), heading: "M1 · Compound flooding",
+    paragraphs: ["NOAA CO-OPS tide gauges, EarthScope velocities and IPCC projections describe distinct contributions to relative water levels."] },
+  { ...methodDetails("m2", "en"), heading: "M2 · Storm surge",
+    paragraphs: ["A HURDAT2 track and an ETOPO shelf profile give an order-of-magnitude estimate at the reference coast."] },
+  { ...methodDetails("m3", "en"), heading: "M3 · Marine heatwaves and coral heat stress",
+    paragraphs: ["NOAA CoralTemp supplies the seasonal sea-surface temperature series. Regional Coral Reef Watch stations supply the daily HotSpot observations."] },
+  { ...methodDetails("m4", "en"), heading: "M4 · Sargassum drift",
+    paragraphs: ["NOAA AOML satellite pixels above the AFAI threshold seed trajectories driven by Open-Meteo currents and winds."] },
+  { ...methodDetails("m5", "en"), heading: "M5 · River plumes",
+    paragraphs: ["Pair USGS discharge peaks with NOAA CoastWatch optical observations to screen conditions favourable to harmful algal blooms."] },
+  { ...methodDetails("m6", "en"), heading: "M6 · Multi-hazard synthesis",
+    paragraphs: ["Each hazard retains its original fact, source, unit and timestamp in the Landfall Ledger."] },
+  { ...methodDetails("m7", "en"), heading: "M7 · Saltwater intrusion",
+    paragraphs: ["Use USGS specific conductance to estimate practical salinity and well observations to screen groundwater head."] },
+  { ...methodDetails("m8", "en"), heading: "M8 · Sediment budget",
+    paragraphs: ["NOAA NDBC observations and Open-Meteo wave estimates remain separate inputs to the coastal sediment budget."] },
+  { ...methodDetails("m9", "en"), heading: "M9 · Coastal hypoxia",
+    paragraphs: ["USGS sensors measure dissolved oxygen locally. NDBC observations provide offshore context."] },
+  { ...methodDetails("m10", "en"), heading: "M10 · Saharan dust",
+    paragraphs: ["AERONET observations identify dust-like optical conditions. CAMS supplies modelled airborne dust concentration."] },
+  { ...methodDetails("m11", "en"), heading: "M11 · Port resilience",
+    paragraphs: ["Compare quay elevation and projected water level on the same vertical datum."] },
+  { ...methodDetails("m12", "en"), heading: "M12 · FAIR export",
+    paragraphs: ["The archive contains the selected ledger facts, their provenance and uncertainty, source licences and reproducible MATLAB scripts."] },
   { heading: "Operational views", paragraphs: [
     "Captain. NOAA CO-OPS predictions and same-time observations give the tide window and set-down, max(0, predicted − observed). Clearance is chart sounding + tide − draft − margin − set-down, using user chart sounding and vessel inputs. ETOPO is excluded. The additional cards show wave power and local observations separately from clearance. Not for navigation.",
     "Expedition Lead. Rank public port and marina positions by great-circle distance within the chosen radius. List USGS conductance-derived salinity against a user threshold and show FloodNet depth where covered. Missing module data stay unavailable. Proximity cannot establish harbour safety or drinking-water quality. Not for navigation.",
@@ -412,20 +433,30 @@ methodsEn.sections.push(
   ] },
 );
 methodsFr.sections.push(
-  { heading: "Modules scientifiques de Landfall Ledger", paragraphs: [
-    "M1 · Submersion composée. RSL(t) = AR6(t) − (v_up / 1000) × (t − 2005), à partir des projections par station du GIEC AR6 et de la composante verticale GNSS en mm/an. NOAA CO-OPS fournit les références de marée et les niveaux d’eau. Le seuil de submersion mineure est 0,04 × GT + 0,50 m au-dessus de MHHW. Les niveaux de retour GEV/Gumbel exigent au moins 30 maxima annuels. Les projections ou entrées manquantes restent indisponibles. ETOPO est exclu.",
-    "M2 · Surcote. HURDAT2 du NHC fournit les points de trajectoire, et NOAA ETOPO 2022 le profil du plateau. Le modèle cyclostrophique de Holland emploie V² = (B/ρₐ) × x × Δp × exp(−x), avec x = (Rmax/r)^B. L’élévation barométrique côtière Δp/(ρw g) s’ajoute à la surcote bathystrophique du vent en 1D. Ce criblage donne un ordre de grandeur et sa sensibilité pour le plateau de référence. Il exclut le déferlement et l’inondation.",
-    "M3 · Canicules marines et stress thermique corallien. NOAA Coral Reef Watch et CoastWatch CoralTemp fournissent les données régionales. Le calcul de Hobday exige au moins cinq jours au-dessus du 90e percentile climatologique local et regroupe les écarts de deux jours au plus. Les degrés-semaines de chauffage recalculés somment les HotSpots ≥ 1 °C sur 84 jours consécutifs et divisent par sept. La température de peau mesurée par satellite à 5 km ne permet pas d’établir la mortalité du corail. La couverture des stations est régionale.",
-    "M4 · Dérive des sargasses. Les particules partent des pixels AFAI de NOAA AOML au-dessus du seuil. Le modèle intègre dx/dt = u_current + α U10 par la méthode du point milieu, à pas horaire pendant sept jours, avec les prévisions de courant et de vent Open-Meteo. La fraction d’arrivée compte les particules qui atteignent une cible côtière aux jours 3, 5 ou 7. Une lacune de forçage laisse la trajectoire indéterminée. L’AFAI est un indice satellite. La simulation ne donne ni biomasse ni prévision d’échouage.",
-    "M5 · Panaches fluviaux. Le criblage retient le débit USGS au-dessus du P90 d’un seul site, calculé sur au moins 10 valeurs finies. Pour la chlorophylle et le Kd490 de NOAA CoastWatch, soustraire la moyenne d’au moins trois échantillons antérieurs au pic et examiner les jours 0 à 10. Le r de Pearson décalé utilise des jours UTC appariés et un intervalle de Fisher à partir de quatre paires. Deux médianes positives indiquent des conditions favorables aux HAB. Chaque passage affiche sa date et son âge. L’indicateur ne détecte pas les toxines et les lacunes restent vides.",
-    "M6 · Synthèse multialéas. Lire les faits de Landfall Ledger et leur provenance. Afficher les voies documentées lorsque les deux aléas sont présents et classer les mesures comparables dans une même unité. Les faits manquants restent absents. La synthèse ne produit ni score pondéré ou composite ni prévision.",
-    "M7 · Intrusion saline. Convertir la conductance spécifique USGS à 25 °C avec PSS-78. Estimer l’interface hydrostatique idéale z = ρf/(ρs − ρf) × h seulement pour une charge d’eau douce positive sur un référentiel marin commun établi à partir des métadonnées de puits USGS et de NOAA CO-OPS. Un front exige des stations du même estuaire dont les positions le long du chenal sont connues et dont les salinités encadrent le seuil choisi. Ce criblage n’étalonne pas l’estuaire et ne prévoit pas le front.",
-    "M8 · Bilan sédimentaire. NOAA NDBC et Open-Meteo fournissent des données de vagues distinctes. L’USGS fournit le débit et les observations sédimentaires disponibles. La puissance des vagues en eau profonde par mètre vaut ρg²Hs²Te/(64π). La charge en suspension est calculée en tonnes/jour par 0,0864 × Q × SSC, à partir du débit et de la concentration mesurés. Turbidité × Q reste un indicateur indirect. Le transport littoral CERC utilise un angle de déferlement saisi par l’utilisateur et reste paramétrique. Ce volet ne fournit aucune profondeur navigable.",
-    "M9 · Hypoxie côtière. Examiner l’oxygène dissous USGS au capteur (hypoxie sous 2 mg/L, stress sous 3 mg/L). La saturation de Benson–Krause utilise la température, la salinité et la pression, avec une hypothèse signalée de 1 atm dans le panneau. Les observations océaniques NOAA NDBC donnent du contexte. Une valeur manquante ou un intervalle supérieur au double du pas médian interrompt une séquence. Les capteurs de surface et de rivière ne caractérisent ni le fond ni la stratification.",
-    "M10 · Poussière saharienne. Le criblage AERONET retient AOD440 ≥ 0,4 et un exposant d’Ångström 440–870 ≤ 0,2. CAMS via Open-Meteo fournit la concentration de poussière modélisée C. Le dépôt sec conditionnel suit F = C × v_d avec une vitesse supposée. La fraction massique de fer de 3,5 % est une hypothèse. Les lacunes restent indisponibles. Le dépôt et le fer sont des estimations sans flux mesuré.",
-    "M11 · Résilience portuaire. Le franc-bord du quai vaut F = Z_quay − (HAT + η_T + ΔSLR(t) − v_up × Δt) sur un même référentiel de station. La vitesse verticale GNSS est convertie en m/an. Les entrées sont la cote de quai saisie, HAT de NOAA CO-OPS lorsqu’elle est documentée, une anomalie de niveau hors marée du registre, le GNSS et AR6. Toute entrée absente ou incompatible laisse le résultat indisponible. Le calcul ne donne ni profondeur du chenal ni marge sous quille.",
-    "M12 · Export FAIR. Archiver les faits du registre, leur provenance, leurs incertitudes et les licences déclarées, avec des CSV, des métadonnées et des scripts MATLAB sans boîte à outils. Les valeurs indisponibles restent vides et les entrées utilisateur sont identifiées. Le ZIP n’enregistre aucun DOI et n’ajoute aucun résultat physique.",
-  ] },
+  { ...methodDetails("m1", "fr"), heading: "M1 · Submersion composée",
+    paragraphs: ["Les marégraphes NOAA CO-OPS, les vitesses EarthScope et les projections du GIEC décrivent différentes contributions au niveau relatif de la mer."] },
+  { ...methodDetails("m2", "fr"), heading: "M2 · Surcote",
+    paragraphs: ["Une trajectoire HURDAT2 et un profil du plateau ETOPO donnent un ordre de grandeur pour la côte de référence."] },
+  { ...methodDetails("m3", "fr"), heading: "M3 · Canicules marines et stress thermique corallien",
+    paragraphs: ["NOAA CoralTemp fournit la série saisonnière de température de surface. Les stations régionales de Coral Reef Watch fournissent les observations quotidiennes de HotSpot."] },
+  { ...methodDetails("m4", "fr"), heading: "M4 · Dérive des sargasses",
+    paragraphs: ["Les pixels satellitaires NOAA AOML dépassant le seuil AFAI initialisent les trajectoires soumises aux courants et vents Open-Meteo."] },
+  { ...methodDetails("m5", "fr"), heading: "M5 · Panaches fluviaux",
+    paragraphs: ["Associer les pics de débit USGS aux observations optiques NOAA CoastWatch pour évaluer les conditions favorables aux efflorescences algales nuisibles."] },
+  { ...methodDetails("m6", "fr"), heading: "M6 · Synthèse multialéas",
+    paragraphs: ["Chaque aléa conserve dans Landfall Ledger son fait d’origine, sa source, son unité et son horodatage."] },
+  { ...methodDetails("m7", "fr"), heading: "M7 · Intrusion saline",
+    paragraphs: ["La conductivité spécifique USGS permet d’estimer la salinité pratique et les relevés de puits renseignent la charge de la nappe."] },
+  { ...methodDetails("m8", "fr"), heading: "M8 · Bilan sédimentaire",
+    paragraphs: ["Les observations NOAA NDBC et les estimations de vagues Open-Meteo alimentent séparément le bilan sédimentaire côtier."] },
+  { ...methodDetails("m9", "fr"), heading: "M9 · Hypoxie côtière",
+    paragraphs: ["Les capteurs USGS mesurent localement l’oxygène dissous. Les observations NDBC renseignent les conditions au large."] },
+  { ...methodDetails("m10", "fr"), heading: "M10 · Poussière saharienne",
+    paragraphs: ["Les observations AERONET détectent une signature optique compatible avec les poussières. CAMS en modélise la concentration atmosphérique."] },
+  { ...methodDetails("m11", "fr"), heading: "M11 · Résilience portuaire",
+    paragraphs: ["Comparer la cote du quai et la projection du niveau d’eau sur le même référentiel vertical."] },
+  { ...methodDetails("m12", "fr"), heading: "M12 · Export FAIR",
+    paragraphs: ["L’archive réunit les faits sélectionnés du registre, leur provenance, leurs incertitudes, les licences des sources et les scripts MATLAB permettant de reproduire les calculs."] },
   { heading: "Vues opérationnelles", paragraphs: [
     "Capitaine (Captain). Les prévisions NOAA CO-OPS et les observations de même horodatage donnent la fenêtre de marée et la décote, max(0, prévision − observation). La marge sous quille vaut sonde de carte + marée − tirant d’eau − marge − décote, à partir d’une sonde et de paramètres navire saisis. ETOPO est exclu. Les cartes supplémentaires présentent la puissance des vagues et les observations locales séparément de la marge. Ne pas utiliser pour la navigation.",
     "Responsable d’expédition (Expedition Lead). Classer les ports et marinas publics selon la distance orthodromique dans le rayon choisi. Comparer la salinité dérivée de la conductance USGS à un seuil saisi et afficher la hauteur d’eau FloodNet là où elle est couverte. Les résultats manquants restent indisponibles. La proximité n’établit ni la sécurité d’un port ni la potabilité. Ne pas utiliser pour la navigation.",

@@ -13,6 +13,21 @@ afterEach(() => {
 });
 
 describe("info pages navigation", () => {
+  it("keeps every module jump linked to its formula card when the language changes", () => {
+    render(<InfoPage pageId="methods" />);
+    for (const lang of ["en", "fr"]) {
+      if (lang === "fr") fireEvent.click(screen.getByRole("button", { name: "fr" }));
+      const nav = screen.getByRole("navigation", { name: lang === "fr" ? "Modules scientifiques" : "Science modules" });
+      const links = [...nav.querySelectorAll("a")];
+      expect(links).toHaveLength(13);
+      for (const link of links) {
+        const target = document.getElementById(link.hash.slice(1));
+        expect(target?.querySelector("h2")).toHaveTextContent(link.getAttribute("aria-label"));
+        expect(target?.querySelector("code")).toBeTruthy();
+      }
+    }
+  });
+
   it("starts in English, switches to French, and keeps header and footer links", () => {
     localStorage.clear();
     render(<InfoPage pageId="about" />);

@@ -170,6 +170,12 @@ export default function ClimatologyPanel({
   );
 }
 
+// Four decimals (~11 m) is the precision the relay keeps; raw floats printed 15.
+export const fmtCoord = (v) => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) ? (Math.round(n * 1e4) / 1e4 + 0).toFixed(4) : v;
+};
+
 export function PointCard({ t, point, showCoordinates = true }) {
   const land = point.coordinates?.cell_selection === "land";
   const w = point.wind_atlas;
@@ -179,13 +185,12 @@ export function PointCard({ t, point, showCoordinates = true }) {
   return (
     <div className="space-y-3" data-testid="climatology-point-card">
       {showCoordinates && point.relay && <div className="text-xs text-m-fg2 space-y-1 m-num">
-        <p>{t("climoRequested")}: {point.relay.requested.lat}°, {point.relay.requested.lon}°</p>
-        <p>{t("climoSampled")}: {point.relay.sampled.lat}°, {point.relay.sampled.lon}°</p>
+        <p>{t("climoRequested")}: {fmtCoord(point.relay.requested.lat)}°, {fmtCoord(point.relay.requested.lon)}°</p>
+        <p>{t("climoSampled")}: {fmtCoord(point.relay.sampled.lat)}°, {fmtCoord(point.relay.sampled.lon)}°</p>
       </div>}
       {showCoordinates && <p className="text-[12px] leading-4 text-m-fg3 m-num">
         {Number(point.coordinates?.latitude).toFixed(2)}°, {Number(point.coordinates?.longitude).toFixed(2)}°
         {" · "}{land ? t("climoOnLand") : t("climoAtSea")}
-        {" · "}{t("climoKind")} {point.kind}
       </p>}
       {land && (
         <p className="text-[13px] leading-[18px] text-m-fg2">{t("climoLandNull")}</p>

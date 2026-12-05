@@ -245,6 +245,12 @@ describe("ten-location release gate", () => {
     const { view } = await renderPlace({ ...emptyPartners(), ...water, place: sanJuan, preset: "pr-usvi", tsunami: tsunamiFetch() });
     await waitFor(() => expect(view.getByTestId("tsunami-rank-1")).toBeTruthy());
     expect(view.getByTestId("place-section-tsunami").textContent).toContain("Tsunami hazard screening");
+    const modulePanels = ["tsunami", "m1", "storm-surge", "mhw", "sargassum", "plumes", "m6",
+      "salt", "sediment", "hypoxia", "sal-dust", "m11", "m12"];
+    for (const [i, panel] of modulePanels.entries()) {
+      const link = view.container.querySelector(`#science-${panel}-panel a[href^="/methods#"]`);
+      expect(link).toHaveAttribute("href", `/methods#${i === 0 ? "tsunami" : `m${i}`}`);
+    }
     expect(view.getByTestId("tsunami-disclaimer")).toBeTruthy();
     await waitFor(() => expect(view.getByTestId("tsunami-official").getAttribute("data-state")).toBe("quiet"));
     await waitFor(() => expect(view.getByTestId("tsunami-dart").getAttribute("data-state")).not.toBe("loading"));
@@ -327,11 +333,11 @@ describe("ten-location release gate", () => {
     const pier = place({ id: "pier-25", type: "marina", name: "Pier 25 Marina", lat: 40.72, lon: -74.01 });
     const outside = { available: false, reason: "outside_europe_coverage", depth_m: null };
     const english = await renderPlace({ ...emptyPartners(), place: pier, preset: "world", depth: outside });
-    expect(english.view.getByTestId("place-depth").textContent).toContain("Outside EMODnet Europe coverage");
+    expect(english.view.getByTestId("place-depth").textContent).toContain("Not available here: EMODnet covers European waters only");
     expect(english.view.getByTestId("place-depth").textContent).not.toMatch(/Unavailable/);
     cleanup();
     const french = await renderPlace({ ...emptyPartners(), place: pier, preset: "world", lang: "fr", depth: outside });
-    expect(french.view.getByTestId("place-depth").textContent).toContain("Hors couverture EMODnet Europe");
+    expect(french.view.getByTestId("place-depth").textContent).toContain("Non disponible ici : EMODnet couvre uniquement les eaux européennes");
     expect(french.view.getByTestId("place-depth").textContent).not.toMatch(/Indisponible/);
   });
 

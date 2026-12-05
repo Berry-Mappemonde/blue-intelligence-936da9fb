@@ -11,6 +11,7 @@ export default function AccordionSection({
   lang = "en",
   defaultOpen = false,
   sourceBadge,
+  methodAnchor,
   freshnessBadge,
   testId,
   children,
@@ -54,6 +55,11 @@ export default function AccordionSection({
       hidden={!open}
       className={open ? "px-3 pb-3 pt-0 border-t border-m-line-soft" : "hidden"}
     >
+      {methodAnchor && (
+        <a href={`/methods#${methodAnchor}`} className="inline-block py-2 text-xs text-m-accent-fg hover:underline">
+          {lang === "fr" ? "Méthodes" : "Methods"} · {methodAnchor === "tsunami" ? "Tsunami" : methodAnchor.toUpperCase()}
+        </a>
+      )}
       {mounted ? children : null}
     </div>
   </section>

@@ -10,13 +10,16 @@ export interface OpsViewDef {
   shellTitleFr: string;
   shellBodyEn: string;
   shellBodyFr: string;
+  /** Not shown to visitors until the view has real content. */
+  hidden?: boolean;
 }
 
 export const OPS_VIEWS: readonly OpsViewDef[] = [
   {
     id: "science",
-    labelEn: "Science",
-    labelFr: "Science",
+    // The default view: a port's clearance first, then the sourced science sections.
+    labelEn: "Overview",
+    labelFr: "Aperçu",
     shellTitleEn: "Science view",
     shellTitleFr: "Vue Science",
     shellBodyEn: "Sourced panels and numeric facts for the selected place. Operational shortcuts open in the other tabs.",
@@ -42,6 +45,7 @@ export const OPS_VIEWS: readonly OpsViewDef[] = [
   },
   {
     id: "shore",
+    hidden: true,
     labelEn: "Shore Watchroom",
     labelFr: "PC Terre",
     shellTitleEn: "Shore watchroom",
@@ -51,6 +55,7 @@ export const OPS_VIEWS: readonly OpsViewDef[] = [
   },
   {
     id: "land-watch",
+    hidden: true,
     labelEn: "Land Safety Watch",
     labelFr: "PC Sécurité Terre",
     shellTitleEn: "Land Safety Watch",
@@ -83,3 +88,5 @@ export function opsViewById(id: OpsViewId): OpsViewDef | undefined {
 }
 
 export const DEFAULT_OPS_VIEW: OpsViewId = "science";
+/** Views shown in the place card. Shore Watchroom is a placeholder and Land Safety Watch lists no hazards yet. */
+export const VISIBLE_OPS_VIEWS: readonly OpsViewDef[] = OPS_VIEWS.filter((v) => !v.hidden);

@@ -3,7 +3,7 @@ import L from "leaflet";
 import api from "../../api";
 import {
   ESCALE_FILL, ESCALE_RADIUS, ESCALE_STROKE, INTERMEDIATE_FILL, INTERMEDIATE_RADIUS, INTERMEDIATE_STROKE,
-  ROUTE_CASING_COLOR, ROUTE_CASING_WEIGHT, ROUTE_MAIN_COLOR, ROUTE_MAIN_WEIGHT,
+  ROUTE_CASING_COLOR, ROUTE_CASING_WEIGHT, ROUTE_MAIN_COLOR, ROUTE_MAIN_WEIGHT, escH,
 } from "./constants";
 import { POPUP_OPTS } from "./points";
 
@@ -52,7 +52,9 @@ export default function useRouteLayer(mapObj, tRef, t) {
             fill: false,
             pane: "route",
           }).addTo(group);
-          // main stroke on top of the casing but still in the "route" pane
+          // main stroke on top of the casing but still in the "route" pane.
+          // Not interactive: the canvas dot layers above take pointer events,
+          // so the line is named by the map key instead (MapView).
           L.polyline(latlngs, {
             color: ROUTE_MAIN_COLOR,
             weight: ROUTE_MAIN_WEIGHT,
@@ -60,7 +62,7 @@ export default function useRouteLayer(mapObj, tRef, t) {
             dashArray: isOverland ? "6 6" : null,
             lineCap: "round",
             lineJoin: "round",
-            interactive: false,   // no hover tooltip on route segments
+            interactive: false,
             fill: false,
             pane: "route",
           }).addTo(group);
@@ -95,12 +97,10 @@ export default function useRouteLayer(mapObj, tRef, t) {
         });
         m.bindPopup(
           () => `<div style="min-width:200px;">
-            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:rgb(var(--accent-rgb));text-transform:uppercase;letter-spacing:0.1em;">${tRef.current(
-              "routeWaypointEscale",
+            <div style="font-size:12px;color:rgb(var(--m-fg-3));">${escH(tRef.current("routeLayer"))} · ${escH(tRef.current("routeWaypointEscale"))}</div>
+            <div style="font-weight:700;font-size:14px;color:rgb(var(--m-fg));line-height:1.3;margin-top:4px;">${escH(
+              w.name || "",
             )}</div>
-            <div style="font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:14px;color:#fff;line-height:1.3;margin-top:4px;">${
-              w.name || ""
-            }</div>
           </div>`,
           { ...POPUP_OPTS, maxWidth: 260 },
         );

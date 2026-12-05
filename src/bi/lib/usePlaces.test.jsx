@@ -144,3 +144,14 @@ it("cancels retries when the active preset changes during backoff", async () => 
   ]);
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("asks the map to re-fit on every preset click, including the active preset", () => {
+  const { result } = renderHook(() => usePlaces(setMode, "projects", false));
+  const before = result.current.presetFitKey;
+  // "world" is already the active preset: the URL does not change, but the
+  // map must still return to the preset's bounds.
+  act(() => result.current.choosePreset("world"));
+  expect(result.current.presetFitKey).toBe(before + 1);
+  act(() => result.current.choosePreset("world"));
+  expect(result.current.presetFitKey).toBe(before + 2);
+});

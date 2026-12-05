@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 
-import { FALLBACK_COLORS, ampStyle, zoneStyle } from "./map/constants";
+import { FALLBACK_COLORS, ROUTE_CASING_COLOR, ROUTE_CASING_WEIGHT, ROUTE_MAIN_COLOR, ROUTE_MAIN_WEIGHT, ampStyle, zoneStyle } from "./map/constants";
 import { BASEMAPS, DEFAULT_BASEMAP, MAP_MAX_ZOOM, RASTER_TILE_OPTIONS } from "./map/basemaps";
 import { createPanes } from "./map/layerOrder";
 import { installAttributionDedupe } from "./map/attribution";
@@ -26,15 +26,20 @@ import useTsunamiHazardLayer from "./map/useTsunamiHazardLayer";
 import useClimatologyLayer from "./map/useClimatologyLayer";
 import { DEFAULT_SAFETY_M } from "./map/safetyIsobathSpec";
 import { PRESETS } from "@/lib/places";
+import { projectFlyZoom } from "./map/flyZoom";
 
 import { applyPenRadii, makePointGroup, POPUP_OPTS } from "./map/points";
+import { DEFAULT_CLIMO_FILTERS } from "../lib/climoDefaults";
+import { dataFitBounds } from "./map/dataFit";
+
+const DATA_FIT_MAX_ZOOM = 9;
 
 /**
  * MapView — persistent Leaflet map, canvas dots, no clustering.
  */
 export default function MapView({
   mode = "projects",
-  preset = "world", selectedPlace, onSelectPlace, ampData,
+  preset = "world", presetFitKey = 0, fitKind = null, fitData = null, fitReady = true, selectedPlace, onSelectPlace, ampData,
   projects,
   marinas,
   capitaineries,
@@ -47,9 +52,9 @@ export default function MapView({
   safetyM = DEFAULT_SAFETY_M,
   noaaAidsOn = false,
   tsunamiOn = false,
-  scienceSourceFilter = "argo",
+  scienceSourceFilter = "all",
   climoMonth = 1,
-  climoFilters = { wind: true, wave: true, current: true, cyclones: true },
+  climoFilters = DEFAULT_CLIMO_FILTERS,
   climoWaveStat = "mean",
   onClimoPoint,
   onMarinaViewport,
@@ -156,6 +161,8 @@ export default function MapView({
     });
     // Presentation only: each provider once in the attribution bar.
     installAttributionDedupe(map.attributionControl);
+    // Keep the Leaflet credit, without the flag icon Leaflet adds by default.
+    map.attributionControl?.setPrefix?.('<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>');
     // Escape closes an open popup from anywhere and returns focus to the element
     // that opened it (a sidebar row or port name, a marker, the map itself).
     let popupTrigger = null;
@@ -183,8 +190,11 @@ export default function MapView({
     }).addTo(map);
     const fitMinZoom = () => {
       const mz = Math.max(minZoom || 2, map.getBoundsZoom(WORLD, true));
-      map.setMinZoom(mz);
+      // Zoom in first, without animation: setMinZoom alone starts an animated
+      // zoom whose end lands after (and undoes) the preset fit, which left
+      // regional presets showing their places as two dots at world zoom.
       if (map.getZoom() < mz) map.setZoom(mz, { animate: false });
+      map.setMinZoom(mz);
     };
     fitMinZoom();
     map.on("resize", fitMinZoom);
@@ -349,14 +359,76 @@ export default function MapView({
     data: ampData,
   });
 
+  // Each preset pick fits the preset box, then frames the places of the tab
+  // in view once they load: a few ports should not be two dots in a box drawn
+  // wide enough for every place. Switching to another place tab frames that
+  // tab's places too, but only while the visitor has not moved the map since
+  // the pick, and never over a place that is already open.
+  const dataFit = useRef({ done: new Set(), userMoved: false, fitting: false, listening: false, selected: false, last: null });
+  // Moves the app makes for the visitor (a list row, a zone, a project, a run)
+  // count as taking over the view, so neither a late data fit nor a resize
+  // snaps the map back. Declared before the preset effect, which resets it.
+  useEffect(() => {
+    dataFit.current.userMoved = true;
+  }, [flyToProject, flyToMarina, flyToCapitainerie, flyToScience, flyToPoe, flyToZone, flyToAmp, fitRunBounds, selectedPlace]);
   useEffect(() => {
     const map = mapObj.current;
     if (!map) return;
+    const fit = dataFit.current;
+    if (!fit.listening) {
+      // Only the visitor's own input counts as moving the map: Leaflet also
+      // pans by itself (max-bounds nudges, resizes), which must not block framing.
+      const moved = () => { dataFit.current.userMoved = true; };
+      const el = map.getContainer();
+      ["pointerdown", "wheel", "keydown"].forEach((type) => el.addEventListener(type, moved, { passive: true }));
+      // A fit made before the map had its final size (first paint, sidebar
+      // opening) is redone at the real size, until the visitor takes over.
+      map.on("resize", () => {
+        const f = dataFit.current;
+        if (f.userMoved || f.fitting || f.selected || !f.last) return;
+        f.fitting = true;
+        try { map.fitBounds(f.last.bounds, { ...f.last.options, animate: false }); } finally { f.fitting = false; }
+      });
+      // Leaflet only notices size changes on window resize; the container
+      // also grows when the layout settles or a sidebar opens.
+      if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+        ro.observe(el);
+        map.once("unload", () => ro.disconnect());
+      }
+      fit.listening = true;
+    }
     const [w, s, e, n] = PRESETS[preset].bbox;
     const bounds = L.latLngBounds([s, w], [n, e]);
-    map.stop(); map.setMaxBounds(bounds);
-    map.fitBounds(bounds, { padding: [16, 16], animate: false });
-  }, [preset]);
+    fit.done = new Set();
+    fit.fitting = true;
+    try {
+      // Measure the container first: fitting against a stale (often zero) size
+      // is what left regional presets at world zoom.
+      map.stop(); map.invalidateSize({ pan: false });
+      // Some room past the box, so places on its edge can still be centred.
+      map.setMaxBounds(preset === "world" ? bounds : bounds.pad(0.25));
+      map.fitBounds(bounds, { padding: [16, 16], animate: false });
+    } finally { fit.fitting = false; }
+    fit.last = { bounds, options: { padding: [16, 16] } };
+    fit.userMoved = false;
+  }, [preset, presetFitKey]);
+  useEffect(() => {
+    const map = mapObj.current;
+    const fit = dataFit.current;
+    fit.selected = !!selectedPlace;
+    if (!map || !fitKind || !fitReady || fit.done.has(fitKind)) return;
+    fit.done.add(fitKind);
+    if (fit.userMoved || selectedPlace) return;
+    const corners = dataFitBounds(fitData, preset);
+    if (!corners) return;
+    const bounds = L.latLngBounds(corners);
+    const options = { padding: [48, 48], maxZoom: DATA_FIT_MAX_ZOOM };
+    fit.fitting = true;
+    try { map.invalidateSize({ pan: false }); map.fitBounds(bounds, { ...options, animate: false }); }
+    finally { fit.fitting = false; }
+    fit.last = { bounds, options };
+  }, [preset, presetFitKey, fitKind, fitData, fitReady, selectedPlace]);
   useEffect(() => {
     const map = mapObj.current;
     if (!map || !selectedPlace || selectedPlace.selectionSource === "map") return;
@@ -461,7 +533,7 @@ export default function MapView({
     const map = mapObj.current;
     if (!map || flyToProject.lat == null || flyToProject.lon == null) return;
     const m = projectMarkersById.current.get(flyToProject.id);
-    map.flyTo([flyToProject.lat, flyToProject.lon], Math.max(map.getZoom(), 10), { duration: 0.7 });
+    map.flyTo([flyToProject.lat, flyToProject.lon], projectFlyZoom(map.getZoom()), { duration: 0.7 });
     setTimeout(() => { if (m) m.openPopup(); }, 800);
   }, [flyToProject]);
 
@@ -508,6 +580,17 @@ export default function MapView({
   return (
     <div className="w-full h-full relative">
       <div ref={mapRef} data-testid="map-container" data-raster-basemap={rasterBasemap} className="w-full h-full" />
+      {/* Map key for the one layer drawn on every tab: the expedition route. */}
+      <div
+        data-testid="route-key"
+        className="absolute z-[1000] bottom-7 right-3 max-md:hidden flex items-center gap-2 px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
+      >
+        <svg width="22" height="6" viewBox="0 0 22 6" aria-hidden="true">
+          <line x1="1" y1="3" x2="21" y2="3" stroke={ROUTE_CASING_COLOR} strokeOpacity="0.35" strokeWidth={ROUTE_CASING_WEIGHT} strokeLinecap="round" />
+          <line x1="1" y1="3" x2="21" y2="3" stroke={ROUTE_MAIN_COLOR} strokeWidth={ROUTE_MAIN_WEIGHT} strokeLinecap="round" />
+        </svg>
+        {t("routeKey")}
+      </div>
       {/* The reminder the first-load dialog promises: on every basemap, compact, never over the data. */}
       <div
         data-testid="nautical-disclaimer"
@@ -515,8 +598,8 @@ export default function MapView({
         className="absolute z-[1000] bottom-7 left-3 max-w-[22rem] px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
       >
         <span className="font-medium text-m-fg">{t("seaMapDisclaimerTitle")}.</span>
-        {" "}
-        {t("seaMapDisclaimerBody")}
+        {/* Phones keep the one-line title; the sentence stays in the DOM for screen readers. */}
+        <span className="max-md:sr-only">{" "}{t("seaMapDisclaimerBody")}</span>
       </div>
       {mapRun && emptyCount === 0 ? (
         <div

@@ -15,6 +15,7 @@ import {
 import { CAPTAIN_STRINGS } from "../../i18n/ops/captain";
 import { AnchorSwingCard, FlushHazardCard, SwellCard } from "./captain-v2";
 import NotForNavigationBanner from "../NotForNavigationBanner";
+import { formatUtc } from "../../lib/formatUtc";
 
 function formatMeters(value, lang) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
@@ -207,13 +208,13 @@ export default function CaptainView({ place, lang = "en", preset = "world" }) {
             {load.bundle.predictions.map((sample, index) => (
               <li
                 key={`${sample.timeUtc ?? "t"}-${index}`}
-                className="flex justify-between gap-2 font-mono"
+                className="flex justify-between gap-2 tabular-nums"
               >
                 <span>
                   {sample.kind === "H" ? s.high : sample.kind === "L" ? s.low : s.windowTitle}
                 </span>
                 <span>
-                  {sample.timeUtc ?? "—"} · {formatMeters(sample.heightM, lang)}
+                  <time dateTime={sample.timeUtc ?? undefined} title={sample.timeUtc ?? undefined}>{formatUtc(sample.timeUtc, lang)}</time> · {formatMeters(sample.heightM, lang)}
                 </span>
               </li>
             ))}
