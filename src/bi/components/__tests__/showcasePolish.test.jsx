@@ -93,7 +93,7 @@ describe("Clearance section", () => {
   const port = { name: "Road Town", city: "Road Town, Tortola", zone_name: "British Virgin Islands", mrgid: 8433, extracted_at: "2026-08-26T10:00:00Z", source_urls: ["https://bvi.gov.vg/ports"] };
 
   it("shows where, when it was checked, the port's sources and the country's entry sources", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { sources_td: [{ url: "https://bvi.gov.vg/entry", title: "Entry rules" }] } });
+    vi.mocked(api.get).mockResolvedValue({ data: { iso2: "VG", sources_td: [{ url: "https://bvi.gov.vg/entry", title: "Entry rules" }] } });
     render(<ClearanceSection props={port} lang="en" />);
     expect(screen.getByText(/Official port of entry · Road Town, Tortola, British Virgin Islands/)).toBeInTheDocument();
     expect(screen.getByTestId("clearance-checked")).toHaveTextContent("Last checked 26 Aug 2026");
@@ -116,7 +116,7 @@ describe("Clearance section", () => {
     expect(screen.getByTestId("clearance-error")).toBeInTheDocument();
   });
   it("does not say 'no official source' above the country's official sources", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { sources_td: [{ url: "https://bvi.gov.vg/entry" }] } });
+    vi.mocked(api.get).mockResolvedValue({ data: { iso2: "VG", sources_td: [{ url: "https://bvi.gov.vg/entry" }] } });
     render(<ClearanceSection props={{ ...port, source_urls: [] }} lang="en" />);
     expect(screen.queryByTestId("clearance-none")).toBeNull();
     await waitFor(() => expect(screen.getByTestId("clearance-entry-sources")).toBeInTheDocument());
