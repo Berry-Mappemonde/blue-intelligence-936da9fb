@@ -309,6 +309,43 @@ function assertHttpsAllowlist(raw: string, origin: string, pathname: string, lab
   return url;
 }
 
+export const CMEMS_WMTS_ORIGIN = "https://wmts.marine.copernicus.eu";
+export const EO_UPSTREAM_HOSTS = [
+  new URL(CMEMS_WMTS_ORIGIN).hostname,
+  "gibs.earthdata.nasa.gov",
+  "identity.dataspace.copernicus.eu",
+  "urs.earthdata.nasa.gov",
+] as const;
+
+export function isAllowlistedEoHost(hostname: string): boolean {
+  return EO_UPSTREAM_HOSTS.some((host) => host === hostname.toLowerCase());
+}
+
+export function assertCmemsPointUpstream(raw: string): URL {
+  const url = assertHttpsAllowlist(raw, CMEMS_WMTS_ORIGIN, "/teroWmts", "CMEMS WMTS");
+  const keys = ["SERVICE", "REQUEST", "VERSION", "LAYER", "TILEMATRIXSET", "TILEMATRIX", "TILEROW", "TILECOL", "I", "J", "INFOFORMAT"];
+  assertExactKeys(url, keys, "CMEMS WMTS");
+  if (keys.some((key) => !url.searchParams.has(key)) ||
+      url.searchParams.get("SERVICE") !== "WMTS" ||
+      url.searchParams.get("REQUEST") !== "GetFeatureInfo" ||
+      url.searchParams.get("VERSION") !== "1.0.0" ||
+      url.searchParams.get("TILEMATRIXSET") !== "EPSG:3857" ||
+      url.searchParams.get("INFOFORMAT") !== "application/json" ||
+      url.searchParams.get("LAYER") !== "BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001/cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static/elevation") {
+    throw new RelayError("PATH_NOT_ALLOWED", 403, "CMEMS point query is not allowlisted");
+  }
+  return url;
+}
+
+export function cmemsPointCoordinates(url: URL): { lat: number; lon: number } {
+  const maxLat = 85.05112877;
+  assertExactKeys(url, ["lat", "lon"], "CMEMS point");
+  const lat = numberParam(url.searchParams, "lat", -maxLat, maxLat);
+  const lon = numberParam(url.searchParams, "lon", -180, 180);
+  if (lat === undefined || lon === undefined) throw new RelayError("INVALID_INPUT", 400, "Latitude and longitude are required");
+  return { lat, lon };
+}
+
 function assertExactKeys(url: URL, allowed: readonly string[], label: string) {
   for (const key of url.searchParams.keys()) {
     if (!allowed.includes(key) || url.searchParams.getAll(key).length !== 1) {

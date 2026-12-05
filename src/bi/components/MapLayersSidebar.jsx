@@ -1,3 +1,4 @@
+import { buildEoWmtsCatalog } from "@/lib/cmems-gibs-catalog";
 import { SAFETY_DEPTHS_M } from "./map/safetyIsobathSpec";
 
 const WMS_LAYERS = [
@@ -46,6 +47,9 @@ const HEADING = "text-[12px] leading-4 font-medium text-m-fg3 mb-1";
  */
 export default function MapLayersSidebar({
   t,
+  lang = "en",
+  eoLayerIds = [],
+  onToggleEoLayer,
   overlayOn,
   onToggleOverlay,
   scienceWms,
@@ -58,6 +62,7 @@ export default function MapLayersSidebar({
   tsunamiOn = false,
   onToggleTsunami,
 }) {
+  const eoCatalog = buildEoWmtsCatalog();
   return (
     <section data-testid="map-layers-sidebar" className="space-y-5">
       <div>
@@ -137,6 +142,25 @@ export default function MapLayersSidebar({
           );
         })}
       </div>
+      {Object.entries({ cmems: "Copernicus Marine", "nasa-gibs": "NASA GIBS" }).map(([provider, title]) => (
+        <fieldset key={provider}>
+          <legend className={HEADING}>{title}</legend>
+          {eoCatalog.filter((layer) => layer.provider === provider).map((layer) => (
+            <label key={layer.id} className={ROW}>
+              <input
+                type="checkbox"
+                className={BOX}
+                checked={eoLayerIds.includes(layer.id)}
+                onChange={(e) => onToggleEoLayer?.(layer.id, e.target.checked)}
+              />
+              <span>{lang === "fr" ? layer.labelFr : layer.labelEn}</span>
+            </label>
+          ))}
+          <p className="text-[12px] leading-4 text-m-fg3">
+            {lang === "fr" ? "Ne pas utiliser pour la navigation" : "Not for navigation"}
+          </p>
+        </fieldset>
+      ))}
     </section>
   );
 }

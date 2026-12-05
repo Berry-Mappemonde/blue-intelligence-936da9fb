@@ -4,6 +4,7 @@ import L from "leaflet";
 import { FALLBACK_COLORS, ROUTE_CASING_COLOR, ROUTE_CASING_WEIGHT, ROUTE_MAIN_COLOR, ROUTE_MAIN_WEIGHT, ampStyle, zoneStyle } from "./map/constants";
 import { BASEMAPS, DEFAULT_BASEMAP, MAP_MAX_ZOOM, RASTER_TILE_OPTIONS } from "./map/basemaps";
 import { createPanes } from "./map/layerOrder";
+import { useEoWmtsLayers } from "./map/useEoWmtsLayers";
 import { installAttributionDedupe } from "./map/attribution";
 import { isEscapeKey, restoreFocus } from "../lib/a11y";
 import { zonePopupHtml } from "./map/zonePopup";
@@ -47,6 +48,7 @@ export default function MapView({
   science,
   flyToScience,
   scienceWms,
+  eoLayerIds,
   overlayOn = true,
   nauticalAllowed = true,
   safetyM = DEFAULT_SAFETY_M,
@@ -291,6 +293,7 @@ export default function MapView({
     });
     attachDepthOnPopup(map, tRef);
     mapObj.current = map;
+    setEoMap(map);
     clusterRef.current = cluster;
     if (typeof window !== "undefined") {
       window.__biDebug = {
@@ -302,6 +305,8 @@ export default function MapView({
     // eslint-disable-next-line
   }, [minZoom]);
 
+  const [eoMap, setEoMap] = useState(null);
+  useEoWmtsLayers(eoMap, eoLayerIds);
   const [glMap, setGlMap] = useState(null);
   const nauticalActive = useNauticalBasemap({
     mapObj, tileRef, basemap, enabled: nauticalAllowed, onGlMap: setGlMap,

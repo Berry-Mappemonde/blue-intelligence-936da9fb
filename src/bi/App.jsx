@@ -152,6 +152,10 @@ export default function App() {
   const toggleScienceWms = useCallback((id, on) => {
     setScienceWms((prev) => ({ ...prev, [id]: !!on }));
   }, []);
+  const [eoLayerIds, setEoLayerIds] = useState([]);
+  const toggleEoLayer = useCallback((id, on) => {
+    setEoLayerIds((ids) => on ? [...new Set([...ids, id])] : ids.filter((activeId) => activeId !== id));
+  }, []);
   const [safetyM, setSafetyM] = useState(DEFAULT_SAFETY_M);
   const [noaaAidsOn, setNoaaAidsOn] = useState(false);
   const [tsunamiOn, setTsunamiOn] = useState(false);
@@ -786,6 +790,7 @@ export default function App() {
               science={science}
               flyToScience={flyToScience}
               scienceWms={scienceWms}
+              eoLayerIds={eoLayerIds}
               overlayOn={overlayOn}
               nauticalAllowed={nauticalAllowed}
               safetyM={safetyM}
@@ -850,6 +855,8 @@ export default function App() {
             onToggleOverlay={setOverlayOn}
             scienceWms={scienceWms}
             onToggleWms={toggleScienceWms}
+            eoLayerIds={eoLayerIds}
+            onToggleEoLayer={toggleEoLayer}
             safetyM={safetyM}
             onSafetyM={setSafetyM}
             noaaAidsOn={noaaAidsOn}

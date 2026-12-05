@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { EO_SECRET_ENV_NAMES } from "./eo-credentials.server";
 import { matlabScriptIsRelayOnly } from "./matlab-export";
 
 export interface AuditFinding {
@@ -16,7 +17,7 @@ const TEXT_SKIP = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".w
 const ADS_TOKEN_NAME = "ADS_" + "API_TOKEN";
 const ADS_HOST = "api.adsabs." + "harvard.edu";
 const SECRET_ASSIGNMENT = new RegExp(
-  `(USGS_API_KEY|${ADS_TOKEN_NAME}|LOVABLE_API_KEY|NVIDIA_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\\s*[:=]\\s*['"]([^'"]+)['"]`,
+  `(USGS_API_KEY|${ADS_TOKEN_NAME}|LOVABLE_API_KEY|NVIDIA_API_KEY|SUPABASE_SERVICE_ROLE_KEY|${EO_SECRET_ENV_NAMES.join("|")})\\s*[:=]\\s*['"]([^'"]+)['"]`,
   "g",
 );
 const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
@@ -69,7 +70,13 @@ function textOf(root: string, path: string): string | null {
   if (bytes.subarray(0, 800).includes(0)) return null;
   return bytes.toString("utf8");
 }
-function secretHits(text: string, allowFixture: boolean): string[] {
+const EO_CREDENTIAL_TEST_VALUES = new Map([
+  ["CDSE_USERNAME", "user@example.org"],
+  ["CDSE_PASSWORD", "secret-password"],
+  ["EARTHDATA_TOKEN", "edl-token-123"],
+]);
+
+function secretHits(text: string, allowFixture: boolean, path?: string): string[] {
   const hits: string[] = [];
   if (PRIVATE_KEY.test(text)) hits.push("private key");
   for (const match of text.matchAll(SECRET_TOKEN)) {
@@ -78,6 +85,7 @@ function secretHits(text: string, allowFixture: boolean): string[] {
   }
   for (const match of text.matchAll(SECRET_ASSIGNMENT)) {
     const value = match[2] ?? "";
+    if (path === "src/lib/eo-credentials.test.ts" && EO_CREDENTIAL_TEST_VALUES.get(match[1] ?? "") === value) continue;
     // Named placeholders used by existing tests. A real-looking value on a test path still blocks.
     if (allowFixture && (value === SECRET_FIXTURE || value === "test-token-not-real" || value === "lovable-gateway-test-key" || value === "private-test-sentinel")) continue;
     if (value.length >= 6) hits.push(`${match[1]}=<redacted>`);
@@ -184,7 +192,7 @@ export function auditRepository(root = process.cwd()): AuditFinding[] {
   for (const file of files) {
     const text = textOf(root, file);
     if (text == null) continue;
-    for (const hit of secretHits(text, isTestPath(file))) {
+    for (const hit of secretHits(text, isTestPath(file), file)) {
       findings.push({ severity: "block", code: "secret", path: file, detail: hit });
     }
     for (const name of RETIRED_NAMES) {

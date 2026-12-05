@@ -5,7 +5,7 @@ import MapLayersSidebar from "./MapLayersSidebar";
 // Settings are local map controls only. Imported research/admin actions and
 // full-collection exports are unavailable in the read-only public app.
 export default function SettingsPanel({
-  t, onClose, overlayOn, onToggleOverlay, scienceWms, onToggleWms,
+  t, lang, onClose, overlayOn, onToggleOverlay, scienceWms, onToggleWms, eoLayerIds, onToggleEoLayer,
   safetyM, onSafetyM, noaaAidsOn, onToggleNoaaAids, showNoaa = false, tsunamiOn = false, onToggleTsunami,
 }) {
   return (
@@ -15,7 +15,7 @@ export default function SettingsPanel({
         <Button variant="ghost" size="icon" className="min-h-11 min-w-11" data-testid="settings-close-btn" aria-label={t("close")} onClick={onClose}><X size={16} aria-hidden="true" /></Button>
       </div>
       <div className="p-4">
-        <MapLayersSidebar t={t} overlayOn={overlayOn} onToggleOverlay={onToggleOverlay}
+        <MapLayersSidebar t={t} lang={lang} eoLayerIds={eoLayerIds} onToggleEoLayer={onToggleEoLayer} overlayOn={overlayOn} onToggleOverlay={onToggleOverlay}
           scienceWms={scienceWms} onToggleWms={onToggleWms} safetyM={safetyM} onSafetyM={onSafetyM}
           noaaAidsOn={noaaAidsOn} onToggleNoaaAids={onToggleNoaaAids} showNoaa={showNoaa}
           tsunamiOn={tsunamiOn} onToggleTsunami={onToggleTsunami} />
