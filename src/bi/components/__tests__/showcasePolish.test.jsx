@@ -243,3 +243,23 @@ describe("seabed layers", async () => {
     expect(makeT("fr")("scienceWmsHint")).toMatch(/Antilles françaises/);
   });
 });
+
+describe("layers panel", async () => {
+  const { default: MapLayersSidebar, DEFAULT_SCIENCE_WMS, TSUNAMI_LEGEND } = await import("../MapLayersSidebar");
+  it("explains each hazard mark only while the hazard layer is on, in both languages", () => {
+    const { rerender } = render(<MapLayersSidebar t={makeT("en")} scienceWms={DEFAULT_SCIENCE_WMS} safetyM={2} tsunamiOn={false} />);
+    expect(screen.queryByTestId("tsunami-legend")).toBeNull();
+    rerender(<MapLayersSidebar t={makeT("fr")} scienceWms={DEFAULT_SCIENCE_WMS} safetyM={2} tsunamiOn />);
+    const items = screen.getByTestId("tsunami-legend").querySelectorAll("li");
+    expect(items).toHaveLength(TSUNAMI_LEGEND.length);
+    for (const { key } of TSUNAMI_LEGEND) {
+      expect(makeT("en")(key)).not.toBe(key);
+      expect(makeT("fr")(key)).not.toBe(key);
+    }
+  });
+  it("puts the EMODnet hint with the EMODnet layers", () => {
+    render(<MapLayersSidebar t={makeT("en")} scienceWms={DEFAULT_SCIENCE_WMS} safetyM={2} />);
+    expect(screen.getByTestId("emodnet-wms-box")).toHaveTextContent("French Antilles");
+    expect(screen.getByTestId("map-wms-bathymetry")).toBeInTheDocument();
+  });
+});
