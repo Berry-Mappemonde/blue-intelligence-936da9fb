@@ -1,3 +1,4 @@
+import { buildCopernicusCdseNotebookJson, buildNasaEarthaccessNotebookJson } from "./eo-repro-notebooks";
 // Client-side FAIR / ESSD-style bundle. No network, no new numbers.
 // Every exported value is a Landfall Ledger fact, a selected-place coordinate
 // labelled as operator context, a row count, or a constant already printed by
@@ -309,6 +310,7 @@ export function buildFairBundle(input: FairBundleInput): FairBundleBuilt {
 }
 
 function bundleFiles(place: FairPlace, generatedAt: string, filename: string, facts: NormFact[]): FairTextFile[] {
+  const notebook = { placeName: place.name, lat: place.lat, lon: place.lon, generatedAtUtc: generatedAt };
   const byFile = (file: LicenceFile) => facts.filter((fact) => fact.licenceFile === file);
   const texts = new Map<string, string>([
     ["metadata.jsonld", stableJson(buildJsonLd(place, generatedAt, filename, facts))],
@@ -316,6 +318,8 @@ function bundleFiles(place: FairPlace, generatedAt: string, filename: string, fa
     ["paper.qmd", buildPaper(place, generatedAt, filename, facts)],
     ["PROVENANCE.md", buildProvenance(place, generatedAt, filename, facts)],
     ["LICENSES.md", buildLicenses()],
+    ["copernicus_cdse_repro.ipynb", buildCopernicusCdseNotebookJson(notebook)],
+    ["nasa_earthaccess_repro.ipynb", buildNasaEarthaccessNotebookJson(notebook)],
     ["uncertainty.csv", uncertaintyCsv(facts)],
     ["data/facts.csv", factsCsv(facts)],
     ["data/us-public-domain.csv", factsCsv(byFile("us-public-domain"))],
@@ -1030,6 +1034,8 @@ scripts/okada85.m is the shipped OKADA85_MATLAB text. It is method code and is n
 
 scripts/ledger_facts.m copies every normalized fact. NaN means absent or a scrubbed sentinel.
 
+The two notebooks reproduce discovery queries for Copernicus CDSE Sentinel and NASA Earthdata/EOSDIS at the export location. They ship with empty outputs. Credit Copernicus Sentinel data and the Copernicus Marine Service (CMEMS) for their respective products, and NASA EOSDIS, the mission and distributing DAAC for NASA products.
+
 matlab/blue_intelligence_demo.m is not included. It is a fixed San Juan sample, not this ledger.
 
 Vessel preset Leopard 46, when a fact carries it, is ${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}. It is not a measurement.
@@ -1064,7 +1070,9 @@ Licences are per file and per row. A licence is copied from the fact when the fa
 | data/facts.csv | Heterogeneous. Read the licence column of each row. |
 | uncertainty.csv | Same facts as data/facts.csv. No separate licence and no invented uncertainty. |
 | scripts/okada85.m | MIT for the Blue Intelligence transcription. The file cites Okada (1985). The paper is not relicensed by MIT. |
-| paper.qmd, PROVENANCE.md, LICENSES.md, metadata.jsonld, datapackage.json, scripts/ledger_facts.m, scripts/compound_flood.m, scripts/holland_surge.m | MIT for the Blue Intelligence text, as the about page states for the source. Underlying rows keep their own licences. |
+| Copernicus Sentinel data / Copernicus Marine Service (CMEMS) | Credit the European Union Copernicus programme and acknowledge the product and provider. Follow the applicable [Copernicus data terms](https://dataspace.copernicus.eu/terms-and-conditions) and [Copernicus Marine licence](https://marine.copernicus.eu/user-corner/service-commitments-and-licence). |
+| NASA EOSDIS | NASA-produced U.S. government data are US-PD. Credit NASA EOSDIS, the mission and distributing DAAC. Check the collection for any specific terms on third-party material. |
+| paper.qmd, PROVENANCE.md, LICENSES.md, metadata.jsonld, datapackage.json, scripts/ledger_facts.m, scripts/compound_flood.m, scripts/holland_surge.m, copernicus_cdse_repro.ipynb, nasa_earthaccess_repro.ipynb | MIT for the Blue Intelligence text, as the about page states for the source. Underlying rows keep their own licences. |
 
 The about page states: "The source is released under the MIT open-source licence."
 `;
@@ -1084,6 +1092,7 @@ function mediaType(path: string): string {
   if (path.endsWith(".csv")) return "text/csv";
   if (path.endsWith(".jsonld")) return "application/ld+json";
   if (path.endsWith(".json")) return "application/json";
+  if (path.endsWith(".ipynb")) return "application/x-ipynb+json";
   if (path.endsWith(".m")) return "text/x-matlab";
   return "text/markdown";
 }

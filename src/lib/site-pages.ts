@@ -18,7 +18,7 @@ export type PageId = "about" | "methods" | "data-licences" | "ai-disclosure";
 export interface PageSection {
   heading: string;
   paragraphs: string[];
-  anchor?: MethodAnchor;
+  anchor?: MethodAnchor | "copernicus-eo" | "nasa-eo";
   formula?: ReturnType<typeof methodDetails>["formula"];
   links?: { href: string; label: string }[];
 }
@@ -514,3 +514,51 @@ aiFr.sections.push({ heading: "Gabarits et entrées de Landfall Ledger", paragra
   "Le bulletin de veille (Watch Briefing) et le mode récit (Story Mode) appliquent des gabarits déterministes aux faits du registre sans appel à un modèle de langage (LLM). Les faits étiquetés user_input, dont l’exemple Leopard 46 et les hypothèses saisies, ne sont jamais cités comme des mesures.",
   "Le résumé IA optionnel sélectionne et recopie uniquement les faits de son registre validé. Si la validation échoue, aucun résumé n’est publié et les faits sourcés restent visibles sur la fiche.",
 ] });
+
+methodsEn.sections.push(
+  { anchor: "copernicus-eo", heading: "Copernicus coastal Earth observation", paragraphs: [
+    "Sentinel-2 L2A optical screening uses NDTI (red minus green, normalized), NDCI (red edge minus red, normalized), and FAI (near-infrared relative to the red–SWIR baseline). A valid clear-water pixel has dataMask = 1 and SCL = 6. If fewer than 20% of sampled pixels pass that mask, the indices remain null with cloud_cover. Catalogue cloud percentage is separate metadata.",
+    "Sentinel-1 SAR supplies all-weather surface context. Sentinel-3 OLCI, Sentinel-5P TROPOMI and CEMS GloFAS provide product context. GloFAS discharge is modeled and cannot replace gauge observations.",
+  ] },
+  { anchor: "nasa-eo", heading: "NASA coastal Earth observation", paragraphs: [
+    "The Earthdata catalogue includes SWOT coastal sea surface height, PACE OCI ocean colour and aerosols, OPERA DISP-S1 displacement and DSWx surface-water extent, CYGNSS winds, and TEMPO hourly air-quality observations over North America.",
+    "ICESat-2 ATL24 is experimental coastal bathymetry constrained by track spacing, water clarity and bottom detection. ICESAT2_FORBIDDEN excludes it from channel and berth depth, safe passage and under-keel clearance.",
+    "NASA POWER supplies gridded solar and wind context. The Wahl et al. (2015) pathway requires a storm-surge fact and a measured GPM IMERG daily precipitation fact. IMERG is a satellite-derived gridded estimate for a UTC day. The pathway produces neither a composite score nor a flood depth.",
+  ], links: [{ href: "https://doi.org/10.1038/nclimate2736", label: "Wahl et al. (2015)" }] },
+);
+
+methodsFr.sections.push(
+  { anchor: "copernicus-eo", heading: "Observation côtière Copernicus", paragraphs: [
+    "Le criblage optique Sentinel-2 L2A utilise le NDTI (rouge moins vert, normalisé), le NDCI (bord du rouge moins rouge, normalisé) et le FAI (proche infrarouge par rapport à la ligne de base rouge–SWIR). Un pixel d’eau claire valide a dataMask = 1 et SCL = 6. Sous le seuil de 20 % de pixels valides, les indices restent nuls avec le motif cloud_cover. La couverture nuageuse du catalogue est une métadonnée distincte.",
+    "Le radar Sentinel-1 fournit un contexte de surface par tous les temps. Sentinel-3 OLCI, Sentinel-5P TROPOMI et CEMS GloFAS apportent un contexte complémentaire. Le débit GloFAS est modélisé et ne remplace pas les mesures des stations.",
+  ] },
+  { anchor: "nasa-eo", heading: "Observation côtière de la NASA", paragraphs: [
+    "Le catalogue Earthdata couvre la hauteur de mer côtière SWOT, la couleur de l’océan et les aérosols PACE OCI, le déplacement OPERA DISP-S1, l’étendue des eaux OPERA DSWx, les vents CYGNSS et la qualité de l’air horaire TEMPO sur l’Amérique du Nord.",
+    "La bathymétrie expérimentale ICESat-2 ATL24 dépend de l’espacement des traces, de la clarté de l’eau et de la détection du fond. ICESAT2_FORBIDDEN l’exclut des profondeurs de chenal et de poste, du passage sûr et du calcul de la marge sous quille.",
+    "NASA POWER fournit le contexte solaire et éolien maillé. La voie de Wahl et al. (2015) exige un fait de surcote et un fait mesuré de précipitations quotidiennes GPM IMERG. IMERG fournit une estimation satellitaire maillée sur une journée UTC. La voie ne calcule ni score composite ni hauteur d’inondation.",
+  ], links: [{ href: "https://doi.org/10.1038/nclimate2736", label: "Wahl et al. (2015)" }] },
+);
+
+const copernicusTerms = [
+  { href: "https://dataspace.copernicus.eu/terms-and-conditions", label: "Copernicus Data Space Ecosystem" },
+  { href: "https://marine.copernicus.eu/user-corner/service-commitments-and-licence", label: "Copernicus Marine Service" },
+];
+const nasaTerms = [{ href: "https://www.earthdata.nasa.gov/data/use-data/data-use-policy", label: "NASA Earthdata" }];
+
+dataEn.sections.push(
+  { anchor: "copernicus-eo", heading: "Copernicus Sentinel and CMEMS", paragraphs: [
+    "Credit the European Union Copernicus programme, the Sentinel mission and product, and the Copernicus Marine Service for CMEMS data. Follow the applicable product terms.",
+  ], links: copernicusTerms },
+  { anchor: "nasa-eo", heading: "NASA EOSDIS and NASA POWER", paragraphs: [
+    "NASA-produced U.S. government data are public domain (US-PD). Credit NASA EOSDIS, the mission, the distributing DAAC and NASA POWER where applicable. Check collection-specific terms for third-party material.",
+  ], links: nasaTerms },
+);
+
+dataFr.sections.push(
+  { anchor: "copernicus-eo", heading: "Copernicus Sentinel et CMEMS", paragraphs: [
+    "Citer le programme Copernicus de l’Union européenne, la mission et le produit Sentinel, ainsi que le Copernicus Marine Service pour les données CMEMS. Respecter les conditions de chaque produit.",
+  ], links: copernicusTerms },
+  { anchor: "nasa-eo", heading: "NASA EOSDIS et NASA POWER", paragraphs: [
+    "Les données produites par la NASA en tant qu’agence du gouvernement des États-Unis relèvent du domaine public (US-PD). Citer NASA EOSDIS, la mission, le DAAC distributeur et NASA POWER selon le produit. Vérifier les conditions de chaque collection pour les contenus de tiers.",
+  ], links: nasaTerms },
+);

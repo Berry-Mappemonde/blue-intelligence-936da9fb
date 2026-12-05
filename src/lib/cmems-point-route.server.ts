@@ -15,7 +15,7 @@ export function createCmemsPointRelay(store: RelayStore, fetchImpl?: typeof fetc
       }
       try {
         const { lat, lon } = cmemsPointCoordinates(new URL(request.url));
-        return { lat, lon, key: `cmems-point:v1:${lat}:${lon}` };
+        return { lat, lon, key: `cmems-point:v2:${lat}:${lon}` };
       } catch (error) {
         if (error instanceof RelayError) throw new PartnerError("INVALID_INPUT", 400, error.message);
         throw error;

@@ -234,6 +234,20 @@ describe("M6 cascades and ordinal rank", () => {
   const fixture = loadFixture();
   const synthesis = buildM6Synthesis(fixture, { asOfUtc: fixture.asOfUtc });
 
+  it("requires both storm surge and a measured IMERG fact for the Wahl pathway", () => {
+    const rain = sample({ moduleId: "nasa-imerg", factId: "fact:nasa-imerg-24h-mm", value: 0, unit: "mm", kind: "measured" });
+    const cases = [
+      { facts: [...fixture.facts, rain], expected: true },
+      { facts: [...fixture.facts, { ...rain, kind: "computed" as const }], expected: false },
+      { facts: [rain], expected: false },
+    ];
+    for (const { facts, expected } of cases) {
+      const result = buildM6Synthesis({ facts }, { asOfUtc: AS_OF });
+      expect(result.cascades.some((link) => link.doi === "10.1038/nclimate2736")).toBe(expected);
+      expect(buildM6Matlab(result).includes("10.1038/nclimate2736")).toBe(expected);
+    }
+  });
+
   it("emits a cited pathway only when both hazards are present", () => {
     expect(synthesis.cascades.map((link) => link.id)).toEqual(["surge-river-compound"]);
     const link = synthesis.cascades[0];

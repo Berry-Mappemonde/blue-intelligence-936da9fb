@@ -1,6 +1,7 @@
 export const FAIR_BUNDLE_PATHS = [
   "LICENSES.md",
   "PROVENANCE.md",
+  "copernicus_cdse_repro.ipynb",
   "data/cc-by-4.0.csv",
   "data/facts.csv",
   "data/licence-unstated.csv",
@@ -10,6 +11,7 @@ export const FAIR_BUNDLE_PATHS = [
   "data/user-input.csv",
   "datapackage.json",
   "metadata.jsonld",
+  "nasa_earthaccess_repro.ipynb",
   "paper.qmd",
   "scripts/compound_flood.m",
   "scripts/holland_surge.m",
