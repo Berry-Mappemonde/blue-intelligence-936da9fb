@@ -13,6 +13,7 @@ export const CLEARANCE_STRINGS = {
     noSources: "No official source is recorded for this port yet.",
     loading: "Loading entry requirements…",
     error: "Entry requirements for this country could not be loaded.",
+    hidden: (n) => `${n} other ${n === 1 ? "link" : "links"} hidden: not an official page about arriving.`,
   },
   fr: {
     title: "Formalités",
@@ -24,6 +25,7 @@ export const CLEARANCE_STRINGS = {
     noSources: "Aucune source officielle n’est encore enregistrée pour ce port.",
     loading: "Chargement des conditions d’entrée…",
     error: "Les conditions d’entrée de ce pays n’ont pas pu être chargées.",
+    hidden: (n) => (n === 1 ? "1 autre lien masqué : pas une page officielle sur l’arrivée." : `${n} autres liens masqués : pas des pages officielles sur l’arrivée.`),
   },
 };
 
@@ -56,11 +58,72 @@ export function portSources(props) {
   });
 }
 
-export function entrySources(fiche, exclude = []) {
+export function entrySources(fiche, exclude = [], limit = 4) {
   const skip = new Set(exclude);
   const list = (fiche?.sources_td || []).filter((rec) => rec?.url && /^https?:\/\//i.test(rec.url));
   const fallback = fiche?.url_td?.url ? [fiche.url_td] : [];
-  return (list.length ? list : fallback).filter((rec) => !skip.has(rec.url)).slice(0, 4);
+  return (list.length ? list : fallback).filter((rec) => !skip.has(rec.url)).slice(0, limit);
+}
+
+// ── Which collected links count as "official" ─────────────────────────────
+// The engine's source lists mix real government pages with noise (a
+// dictionary entry, a budget annex, a news story). The section is called
+// "official sources", so it only shows a link that is (1) on a government
+// host, (2) about arriving (customs, immigration, entry, ports, yachts) and
+// (3) about this country: its own domain (.kn) or its name in the address
+// (gov.uk/…/anguilla/entry-requirements). Everything else is counted and
+// hidden, never silently dropped.
+
+const GOV_LABELS = new Set(["gov", "gouv", "gob", "govt", "gv", "go", "gub", "admin"]);
+const GOV_SUFFIXES = [".gov", ".mil", ".int", ".europa.eu", ".service-public.fr"];
+
+/** True for hosts like gov.kn, eservices.gov.vg, douane.gouv.fr, cbp.gov, gob.mx, govt.nz. */
+export function isGovernmentHost(url) {
+  const host = hostOf(url).toLowerCase();
+  if (!host || !host.includes(".")) return false;
+  if (GOV_SUFFIXES.some((sfx) => host === sfx.slice(1) || host.endsWith(sfx))) return true;
+  // The government label sits just before the TLD or a second-level domain
+  // (gov.kn, sknis.gov.kn, gov.uk), never as the site's own name (gov-news.com).
+  const labels = host.split(".");
+  return labels.slice(0, -1).some((label, i) => GOV_LABELS.has(label) && i >= labels.length - 3);
+}
+
+const TOPIC_WORDS = new Set([
+  "entry", "enter", "entering", "customs", "immigration", "clearance", "clearing", "border", "borders", "visa", "visas",
+  "port", "ports", "harbour", "harbor", "harbours", "harbors", "marina", "marinas", "yacht", "yachts", "yachting",
+  "vessel", "vessels", "boat", "boats", "ship", "ships", "shipping", "maritime", "sailing", "cruising", "pleasure", "craft",
+  "douane", "douanes", "entree", "arrivee", "navire", "navires", "plaisance", "bateau", "bateaux", "frontiere", "escale",
+  "aduana", "aduanas", "migracion", "embarcacion", "embarcaciones", "puerto", "puertos", "capitania",
+]);
+const TOPIC_STEMS = ["arriv", "formalit", "immigra", "declar", "navig", "permit", "cabotage"];
+
+const plain = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const wordsOf = (text) => plain(text).split(/[^a-z]+/).filter(Boolean);
+
+/** True when the link's title or address is about arriving by sea (EN, FR, ES). */
+export function isAboutArrival(rec) {
+  return wordsOf(`${rec?.title || ""} ${rec?.url || ""}`)
+    .some((w) => TOPIC_WORDS.has(w) || TOPIC_STEMS.some((stem) => w.startsWith(stem)));
+}
+
+/**
+ * True when the link is about this country: its host is on the country's own
+ * domain (iso2 "KN" → *.kn), or its address names the country ("anguilla",
+ * "british-virgin-islands", "st-kitts-and-nevis").
+ */
+export function isAboutCountry(rec, { iso2, country } = {}) {
+  const code = String(iso2 || "").trim().toLowerCase();
+  if (/^[a-z]{2}$/.test(code) && hostOf(rec?.url).toLowerCase().endsWith(`.${code}`)) return true;
+  const name = wordsOf(country).filter((w) => w !== "and" && w !== "et" && w !== "the");
+  if (!name.length) return false;
+  const text = ` ${wordsOf(`${rec?.title || ""} ${rec?.url || ""}`).filter((w) => w !== "and" && w !== "et" && w !== "the").join(" ")} `;
+  const variants = [name, name.map((w) => (w === "saint" ? "st" : w))];
+  return variants.some((v) => text.includes(` ${v.join(" ")} `));
+}
+
+/** Official = government host, about arriving, about this country. */
+export function isOfficialArrivalSource(rec, where = {}) {
+  return !!rec?.url && isGovernmentHost(rec.url) && isAboutArrival(rec) && isAboutCountry(rec, where);
 }
 
 function SourceList({ items, testId }) {
@@ -99,19 +162,33 @@ export default function ClearanceSection({ props, lang = "en" }) {
     return () => { alive = false; };
   }, [mrgid]);
 
-  const ports = portSources(props);
   const country = props?.zone_name || "";
-  // Country sources are only shown under the country's name.
-  const entry = country ? entrySources(fiche.data, ports.map((p) => p.url)) : [];
+  const where = { iso2: fiche.data?.iso2, country };
+  const allPorts = portSources(props);
+  // The port's own links were collected for this port, so they skip the
+  // country test (and show before the zone sheet loads).
+  const ports = allPorts.filter((rec) => isGovernmentHost(rec.url) && isAboutArrival(rec));
+  // Country sources are only shown under the country's name. The zone's main
+  // formalities link (url_td, the fallback) only needs a government host: the
+  // engine already picked it as the page about clearing in.
+  const allEntry = country ? entrySources(fiche.data, allPorts.map((p) => p.url), Infinity) : [];
+  const usedFallback = !(fiche.data?.sources_td || []).some((rec) => rec?.url);
+  const keepEntry = (rec) => (usedFallback
+    ? isGovernmentHost(rec.url) && isAboutCountry(rec, where)
+    : isOfficialArrivalSource(rec, where));
+  const entry = allEntry.filter(keepEntry).slice(0, 4);
+  // Links left out for not being official pages about arriving (not the ones
+  // past the four-link cap): said in one line so nothing disappears silently.
+  const hidden = (allPorts.length - ports.length) + allEntry.filter((rec) => !keepEntry(rec)).length;
+  const place = [props?.city, country].filter(Boolean).join(", ");
   const checked = formatCheckedDate(props?.extracted_at, lang);
-  const where = [props?.city, country].filter(Boolean).join(", ");
 
   return <section className="rounded-lg border border-m-line bg-m-panel p-4 space-y-4" data-testid="place-clearance" aria-labelledby="clearance-title">
     <div className="flex items-start gap-3">
       <ShieldCheck className="size-5 mt-0.5 shrink-0 text-m-accent-fg" aria-hidden="true" />
       <div className="min-w-0">
         <h3 id="clearance-title" className="text-[15px] leading-5 font-semibold text-m-fg">{c.title}</h3>
-        <p className="text-[13px] leading-5 text-m-fg2">{c.official}{where ? ` · ${where}` : ""}</p>
+        <p className="text-[13px] leading-5 text-m-fg2">{c.official}{place ? ` · ${place}` : ""}</p>
         {checked && <p className="text-[12px] leading-4 text-m-fg3 mt-0.5 tabular-nums" data-testid="clearance-checked">{c.checked(checked)}</p>}
       </div>
     </div>
@@ -127,5 +204,6 @@ export default function ClearanceSection({ props, lang = "en" }) {
       <SourceList items={entry} testId="clearance-entry-sources" />
     </div>}
     {(ports.length > 0 || entry.length > 0) && <p className="text-[12px] leading-4 text-m-fg3">{c.note}</p>}
+    {hidden > 0 && fiche.status !== "loading" && <p className="text-[12px] leading-4 text-m-fg3" data-testid="clearance-hidden">{c.hidden(hidden)}</p>}
   </section>;
 }
