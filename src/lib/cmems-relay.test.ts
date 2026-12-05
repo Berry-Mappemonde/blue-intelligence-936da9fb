@@ -10,6 +10,22 @@ describe("cmems-relay & catalog", () => {
     expect(catalog.find((c) => c.id === "gibs-imerg-precip")?.urlTemplate).toContain("2026-12-04");
   });
 
+  it.each([null, "", "  ", undefined])("reports missing GetFeatureInfo value %j as no data", async (value) => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ value }));
+    const summary = await queryCmemsPointSummary(18.4598, -66.0876, { fetchImpl });
+    expect(summary).toMatchObject({ available: false, reason: "no_data" });
+    expect(summary.depthM).toBeNull();
+    expect(summary.sdb100m.depthMslMeters).toBeNull();
+  });
+
+  it("preserves a numeric zero and leaves missing uncertainty null", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      features: [{ properties: { value: 0, uncertainty: null } }],
+    }));
+    const summary = await queryCmemsPointSummary(18.4598, -66.0876, { fetchImpl });
+    expect(summary).toMatchObject({ available: true, depthM: 0, sdb100m: { uncertaintyMeters: null } });
+  });
+
   it("converts mmol/m3 oxygen to mg/L accurately and falls back cleanly to San Juan fixture", async () => {
     expect(convertOxygenMmolM3ToMgL(200)).toBe(6.4);
     const failFetch = vi.fn().mockRejectedValue(new Error("offline"));

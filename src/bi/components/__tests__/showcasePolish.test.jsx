@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeT } from "../../i18n";
 import Header from "../Header";
@@ -146,10 +146,19 @@ describe("map style menu", () => {
 
 describe("header modes", () => {
   const props = { lang: "en", setLang: () => {}, view: "map", setView: () => {}, showSettings: false, setShowSettings: () => {}, status: null, t: en, basemap: "light", setBasemap: () => {}, setMode: () => {}, mapRun: null, onSelectMapRun: () => {} };
-  it("leaves Offices out of the switch until the public map has harbour offices", () => {
-    render(<Header {...props} mode="projects" />);
-    expect(screen.queryByTestId("mode-toggle-capitaineries")).toBeNull();
-    expect(screen.getByTestId("mode-toggle-formalities")).toBeInTheDocument();
+  it.each([["en", "Offices"], ["fr", "Capitaineries"]])("shows all seven desktop modes in %s", (lang, offices) => {
+    render(<Header {...props} lang={lang} t={makeT(lang)} mode="projects" />);
+    const modes = within(screen.getByTestId("mode-switch"));
+    expect(modes.getAllByRole("button").map((button) => button.dataset.testid)).toEqual([
+      "mode-toggle-projects",
+      "mode-toggle-marinas",
+      "mode-toggle-capitaineries",
+      "mode-toggle-formalities",
+      "mode-toggle-amp",
+      "mode-toggle-science",
+      "mode-toggle-climatology",
+    ]);
+    expect(modes.getByRole("button", { name: offices })).toBeVisible();
   });
 });
 

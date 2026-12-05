@@ -91,6 +91,7 @@ describe("FAIR bundle", () => {
     expect(built.filename).toBe("landfall-fair-san-juan-20261204T025700Z.zip");
     expect(built.files.map((file) => file.path)).toEqual([...FAIR_BUNDLE_PATHS]);
     const parsed = parseStoredZip(built.zip);
+    expect(parsed.entries).toHaveLength(19);
     expect(parsed.entries.map((entry) => entry.path)).toEqual([...FAIR_BUNDLE_PATHS]);
     for (const entry of parsed.entries) {
       expect(entry.method).toBe(0);

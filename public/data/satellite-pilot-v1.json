@@ -1,0 +1,60 @@
+{
+  "schema": "landfall-satellite-pilot-v1",
+  "generatedAtUtc": "2026-12-04T00:00:00Z",
+  "notForNavigation": true,
+  "items": [
+    {
+      "id": "cdse-s2-sanjuan-20261203",
+      "source": "sentinel-pilot",
+      "agency": "Copernicus CDSE",
+      "mission": "Sentinel-2A MSI L2A (10 m NDTI/FAI)",
+      "title": "San Juan Harbor & Condado Coastal Water Screening",
+      "lat": 18.4598,
+      "lon": -66.0876,
+      "observedAtUtc": "2026-12-03T14:57:31Z",
+      "cloudCoverPct": 12.4,
+      "sceneId": "S2A_MSIL2A_20261203T145731_N0511_R039_T19QHA",
+      "url": "https://browser.dataspace.copernicus.eu/"
+    },
+    {
+      "id": "nasa-swot-sanjuan-20261202",
+      "source": "sentinel-pilot",
+      "agency": "NASA / CNES PO.DAAC",
+      "mission": "SWOT KaRIn Coastal SSH & TEMPO Hourly NO2",
+      "title": "Puerto Rico North Shelf SWOT KaRIn Swath",
+      "lat": 18.485,
+      "lon": -66.112,
+      "observedAtUtc": "2026-12-02T14:12:00Z",
+      "cloudCoverPct": null,
+      "sceneId": "SWOT_L2_LR_SSH_Expert_024_118_20261202T141200",
+      "doi": "10.5067/SWOT-SSH-2.0",
+      "url": "https://podaac.jpl.nasa.gov/SWOT"
+    },
+    {
+      "id": "nasa-opera-ny-20261201",
+      "source": "sentinel-pilot",
+      "agency": "NASA JPL ASF DAAC",
+      "mission": "OPERA L3 DISP-S1 30 m Pier Vertical Displacement",
+      "title": "New York Harbor & Jamaica Bay InSAR Subsidence Track",
+      "lat": 40.641,
+      "lon": -73.836,
+      "observedAtUtc": "2026-12-01T22:30:00Z",
+      "cloudCoverPct": null,
+      "sceneId": "OPERA_L3_DISP-S1_IW_F11245_VV_20261201",
+      "url": "https://www.jpl.nasa.gov/go/opera"
+    },
+    {
+      "id": "cdse-s2-marseille-20261202",
+      "source": "sentinel-pilot",
+      "agency": "Copernicus CDSE",
+      "mission": "Sentinel-2B MSI L2A + Sentinel-1A SAR",
+      "title": "Rade de Marseille & Vieux-Port Optical/SAR Pair",
+      "lat": 43.2951,
+      "lon": 5.3744,
+      "observedAtUtc": "2026-12-02T10:23:19Z",
+      "cloudCoverPct": 8.1,
+      "sceneId": "S2B_MSIL2A_20261202T102319_N0511_R065_T31TFJ",
+      "url": "https://browser.dataspace.copernicus.eu/"
+    }
+  ]
+}

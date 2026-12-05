@@ -1,6 +1,6 @@
 import Legend from "./Legend";
 import { ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toBridgedPlace } from "../../lib/bi-bridges";
 
 const EMODNET_LAYERS = [
@@ -31,10 +31,33 @@ export default function SciencePanel({
   scienceWms, onToggleWms,
   sourceFilter = "all", onSourceFilter, loading = false, error = false,
 }) {
-  const unavailable = error && !loading && (science?.features || []).length === 0;
   const [query, setQuery] = useState("");
+  const [pilot, setPilot] = useState(null);
   const setSourceFilter = onSourceFilter || (() => {});
-  const features = science?.features || [];
+  const upstream = science?.features || [];
+  const needsPilot = sourceFilter === "sentinel-pilot" && !loading &&
+    !upstream.some((feature) => feature.properties?.source === "sentinel-pilot");
+
+  useEffect(() => {
+    if (!needsPilot || pilot !== null) return;
+    const controller = new AbortController();
+    fetch("/data/satellite-pilot-v1.json", { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Satellite pilot unavailable");
+        return response.json();
+      })
+      .then(({ items }) => items.map((item) => ({
+        id: item.id,
+        properties: { ...item, name: item.title, provider: item.agency, date: item.observedAtUtc, pilot: true },
+        geometry: { type: "Point", coordinates: [item.lon, item.lat] },
+      })))
+      .then((items) => { if (!controller.signal.aborted) setPilot(items); })
+      .catch(() => { if (!controller.signal.aborted) setPilot([]); });
+    return () => controller.abort();
+  }, [needsPilot, pilot]);
+
+  const features = needsPilot && pilot?.length ? [...upstream, ...pilot] : upstream;
+  const unavailable = error && !loading && features.length === 0 && !(needsPilot && pilot === null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -208,7 +231,7 @@ export default function SciencePanel({
                       {p.name || t(isCruise ? "scienceUnnamedCruise" : "scienceUnnamed")}
                     </div>
                     <div className="text-[12px] leading-4 text-m-fg3 m-num mt-0.5 truncate">
-                      {sub}
+                      {p.pilot ? [sub, p.mission, p.date?.slice(0, 10)].filter(Boolean).join(" · ") : sub}
                     </div>
                     <div className="flex items-center gap-1.5 mt-1.5">
                       <span className="text-[12px] leading-4 text-m-fg3">
@@ -219,13 +242,16 @@ export default function SciencePanel({
                           DOI
                         </span>
                       )}
-                      {p.url && (
+                      {p.url && !p.pilot && (
                         <ExternalLink size={14} strokeWidth={1.75} className="text-m-fg3 ml-auto shrink-0" aria-hidden="true" />
                       )}
                     </div>
                   </div>
                 </div>
               </button>
+              {p.pilot && <a className="m-link ml-4 mb-2 text-xs" href={p.url} target="_blank" rel="noreferrer">
+                {lang === "fr" ? "Catalogue de l’agence" : "Agency catalogue"}
+              </a>}
               {place && onOpenPlaceAt && (
                 <button type="button" className="m-link ml-4 mb-2 min-h-7 text-xs" onClick={() => onOpenPlaceAt(place)}>
                   {lang === "fr" ? "Ouvrir la fiche cotiere ici" : "Open coastal card here"}
@@ -238,7 +264,9 @@ export default function SciencePanel({
 
       <div className="shrink-0 px-4 py-2 border-t border-m-line">
         <p className="text-[11px] leading-4 text-m-fg3">
-          {t("scienceAttribution")}
+          {needsPilot && pilot?.length > 0
+            ? (lang === "fr" ? "Catalogue pilote statique · références de scènes à vérifier auprès des agences" : "Static pilot catalogue · verify scene references with the agencies")
+            : t("scienceAttribution")}
         </p>
       </div>
     </aside>

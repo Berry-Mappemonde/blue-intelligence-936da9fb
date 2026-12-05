@@ -22,7 +22,7 @@ import {
   type M1Scenario,
 } from "./compound-flood";
 import { DEMO_VESSEL_PRESET_ID, type DemoVesselInput } from "./demo-vessel";
-import { mentionsSatelliteDerivedBathymetry, SDB_FORBIDDEN } from "./bathymetry-source";
+import { ICESAT2_FORBIDDEN, mentionsIcesat2, mentionsSatelliteDerivedBathymetry, SDB_FORBIDDEN } from "./bathymetry-source";
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
 
 export const M11_MODULE_ID = "m11" as const;
@@ -130,7 +130,7 @@ export interface QuayResolution {
 
 export interface ChannelDepthResult {
   ok: false;
-  code: typeof ETOPO_FORBIDDEN_FOR_PORT_ACCESS | typeof SDB_FORBIDDEN | "NOT_A_CHANNEL_DEPTH";
+  code: typeof ETOPO_FORBIDDEN_FOR_PORT_ACCESS | typeof SDB_FORBIDDEN | typeof ICESAT2_FORBIDDEN | "NOT_A_CHANNEL_DEPTH";
   depthM: null;
   berthDepthM: null;
   safePassM: null;
@@ -374,11 +374,13 @@ export function resolveQuayInput(
   datum: string | null,
   planes: readonly DatumPlane[],
 ): QuayResolution {
-  const parsed = mentionsSatelliteDerivedBathymetry(zQuayRaw)
-    ? { valueM: null, reason: SDB_FORBIDDEN }
-    : mentionsEtopo(zQuayRaw)
-      ? { valueM: null, reason: ETOPO_FORBIDDEN_FOR_PORT_ACCESS }
-      : parseUserMetres(zQuayRaw);
+  const parsed = mentionsIcesat2(zQuayRaw)
+    ? { valueM: null, reason: ICESAT2_FORBIDDEN }
+    : mentionsSatelliteDerivedBathymetry(zQuayRaw)
+      ? { valueM: null, reason: SDB_FORBIDDEN }
+      : mentionsEtopo(zQuayRaw)
+        ? { valueM: null, reason: ETOPO_FORBIDDEN_FOR_PORT_ACCESS }
+        : parseUserMetres(zQuayRaw);
   const named = (datum ?? "").trim();
   let datumReason: DatumReason = "OK";
   let canonicalDatum: string | null = null;
@@ -495,7 +497,7 @@ function mentionsEtopo(value: unknown): boolean {
   return false;
 }
 
-/** ETOPO and SDB are hard rejections for navigable depth. */
+/** ETOPO, ICESat-2 and SDB are hard rejections for navigable depth. */
 export function assessChannelDepth(input: object | null): ChannelDepthResult {
   if (input != null && mentionsEtopo(input)) {
     return {
@@ -506,6 +508,17 @@ export function assessChannelDepth(input: object | null): ChannelDepthResult {
       safePassM: null,
       reasonEn: "ETOPO is rejected as channel depth, berth depth, and safe pass. No navigable depth is computed.",
       reasonFr: "ETOPO est rejeté comme profondeur de chenal, profondeur de poste et passage sûr. Aucune profondeur navigable n’est calculée.",
+    };
+  }
+  if (mentionsIcesat2(input)) {
+    return {
+      ok: false,
+      code: ICESAT2_FORBIDDEN,
+      depthM: null,
+      berthDepthM: null,
+      safePassM: null,
+      reasonEn: "ICESat-2 ATL24 is forbidden for channel depth, berth depth, and safe pass.",
+      reasonFr: "ICESat-2 ATL24 est interdit pour la profondeur de chenal, la profondeur de poste et le passage sûr.",
     };
   }
   if (mentionsSatelliteDerivedBathymetry(input)) {
@@ -592,7 +605,7 @@ function datumCopy(reason: DatumReason): { en: string; fr: string } {
 }
 
 function numberCopy(reason: string | null): { en: string; fr: string } {
-  if (reason === SDB_FORBIDDEN || reason === ETOPO_FORBIDDEN_FOR_PORT_ACCESS) {
+  if (reason === SDB_FORBIDDEN || reason === ICESAT2_FORBIDDEN || reason === ETOPO_FORBIDDEN_FOR_PORT_ACCESS) {
     return {
       en: `${reason}. Quay elevation must be an explicit user input.`,
       fr: `${reason}. L’altitude du quai doit être fournie par l’utilisateur.`,

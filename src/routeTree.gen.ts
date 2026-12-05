@@ -18,6 +18,7 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiAeronetRouteImport } from './routes/api/aeronet'
 import { Route as ApiAiBriefRouteImport } from './routes/api/ai-brief'
 import { Route as ApiCamsAqRouteImport } from './routes/api/cams-aq'
+import { Route as ApiCdseSummaryRouteImport } from './routes/api/cdse-summary'
 import { Route as ApiCmemsPointRouteImport } from './routes/api/cmems-point'
 import { Route as ApiCoastwatchChlRouteImport } from './routes/api/coastwatch-chl'
 import { Route as ApiCoopsRouteImport } from './routes/api/coops'
@@ -30,6 +31,7 @@ import { Route as ApiHydroshareRouteImport } from './routes/api/hydroshare'
 import { Route as ApiHypoxiaRouteImport } from './routes/api/hypoxia'
 import { Route as ApiInaturalistRouteImport } from './routes/api/inaturalist'
 import { Route as ApiMacrostratRouteImport } from './routes/api/macrostrat'
+import { Route as ApiNasaSummaryRouteImport } from './routes/api/nasa-summary'
 import { Route as ApiNceiTsunamisRouteImport } from './routes/api/ncei-tsunamis'
 import { Route as ApiNeamthm18RouteImport } from './routes/api/neamthm18'
 import { Route as ApiNhcRouteImport } from './routes/api/nhc'
@@ -93,6 +95,11 @@ const ApiCamsAqRoute = ApiCamsAqRouteImport.update({
   path: '/api/cams-aq',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCdseSummaryRoute = ApiCdseSummaryRouteImport.update({
+  id: '/api/cdse-summary',
+  path: '/api/cdse-summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCmemsPointRoute = ApiCmemsPointRouteImport.update({
   id: '/api/cmems-point',
   path: '/api/cmems-point',
@@ -151,6 +158,11 @@ const ApiInaturalistRoute = ApiInaturalistRouteImport.update({
 const ApiMacrostratRoute = ApiMacrostratRouteImport.update({
   id: '/api/macrostrat',
   path: '/api/macrostrat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNasaSummaryRoute = ApiNasaSummaryRouteImport.update({
+  id: '/api/nasa-summary',
+  path: '/api/nasa-summary',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiNceiTsunamisRoute = ApiNceiTsunamisRouteImport.update({
@@ -249,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
   '/api/cams-aq': typeof ApiCamsAqRoute
+  '/api/cdse-summary': typeof ApiCdseSummaryRoute
   '/api/cmems-point': typeof ApiCmemsPointRoute
   '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/coops': typeof ApiCoopsRoute
@@ -261,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/api/hypoxia': typeof ApiHypoxiaRoute
   '/api/inaturalist': typeof ApiInaturalistRoute
   '/api/macrostrat': typeof ApiMacrostratRoute
+  '/api/nasa-summary': typeof ApiNasaSummaryRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
@@ -289,6 +303,7 @@ export interface FileRoutesByTo {
   '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
   '/api/cams-aq': typeof ApiCamsAqRoute
+  '/api/cdse-summary': typeof ApiCdseSummaryRoute
   '/api/cmems-point': typeof ApiCmemsPointRoute
   '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/coops': typeof ApiCoopsRoute
@@ -301,6 +316,7 @@ export interface FileRoutesByTo {
   '/api/hypoxia': typeof ApiHypoxiaRoute
   '/api/inaturalist': typeof ApiInaturalistRoute
   '/api/macrostrat': typeof ApiMacrostratRoute
+  '/api/nasa-summary': typeof ApiNasaSummaryRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
@@ -330,6 +346,7 @@ export interface FileRoutesById {
   '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
   '/api/cams-aq': typeof ApiCamsAqRoute
+  '/api/cdse-summary': typeof ApiCdseSummaryRoute
   '/api/cmems-point': typeof ApiCmemsPointRoute
   '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/coops': typeof ApiCoopsRoute
@@ -342,6 +359,7 @@ export interface FileRoutesById {
   '/api/hypoxia': typeof ApiHypoxiaRoute
   '/api/inaturalist': typeof ApiInaturalistRoute
   '/api/macrostrat': typeof ApiMacrostratRoute
+  '/api/nasa-summary': typeof ApiNasaSummaryRoute
   '/api/ncei-tsunamis': typeof ApiNceiTsunamisRoute
   '/api/neamthm18': typeof ApiNeamthm18Route
   '/api/nhc': typeof ApiNhcRoute
@@ -372,6 +390,7 @@ export interface FileRouteTypes {
     | '/api/aeronet'
     | '/api/ai-brief'
     | '/api/cams-aq'
+    | '/api/cdse-summary'
     | '/api/cmems-point'
     | '/api/coastwatch-chl'
     | '/api/coops'
@@ -384,6 +403,7 @@ export interface FileRouteTypes {
     | '/api/hypoxia'
     | '/api/inaturalist'
     | '/api/macrostrat'
+    | '/api/nasa-summary'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/nhc'
@@ -412,6 +432,7 @@ export interface FileRouteTypes {
     | '/api/aeronet'
     | '/api/ai-brief'
     | '/api/cams-aq'
+    | '/api/cdse-summary'
     | '/api/cmems-point'
     | '/api/coastwatch-chl'
     | '/api/coops'
@@ -424,6 +445,7 @@ export interface FileRouteTypes {
     | '/api/hypoxia'
     | '/api/inaturalist'
     | '/api/macrostrat'
+    | '/api/nasa-summary'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/nhc'
@@ -452,6 +474,7 @@ export interface FileRouteTypes {
     | '/api/aeronet'
     | '/api/ai-brief'
     | '/api/cams-aq'
+    | '/api/cdse-summary'
     | '/api/cmems-point'
     | '/api/coastwatch-chl'
     | '/api/coops'
@@ -464,6 +487,7 @@ export interface FileRouteTypes {
     | '/api/hypoxia'
     | '/api/inaturalist'
     | '/api/macrostrat'
+    | '/api/nasa-summary'
     | '/api/ncei-tsunamis'
     | '/api/neamthm18'
     | '/api/nhc'
@@ -493,6 +517,7 @@ export interface RootRouteChildren {
   ApiAeronetRoute: typeof ApiAeronetRoute
   ApiAiBriefRoute: typeof ApiAiBriefRoute
   ApiCamsAqRoute: typeof ApiCamsAqRoute
+  ApiCdseSummaryRoute: typeof ApiCdseSummaryRoute
   ApiCmemsPointRoute: typeof ApiCmemsPointRoute
   ApiCoastwatchChlRoute: typeof ApiCoastwatchChlRoute
   ApiCoopsRoute: typeof ApiCoopsRoute
@@ -505,6 +530,7 @@ export interface RootRouteChildren {
   ApiHypoxiaRoute: typeof ApiHypoxiaRoute
   ApiInaturalistRoute: typeof ApiInaturalistRoute
   ApiMacrostratRoute: typeof ApiMacrostratRoute
+  ApiNasaSummaryRoute: typeof ApiNasaSummaryRoute
   ApiNceiTsunamisRoute: typeof ApiNceiTsunamisRoute
   ApiNeamthm18Route: typeof ApiNeamthm18Route
   ApiNhcRoute: typeof ApiNhcRoute
@@ -589,6 +615,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCamsAqRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cdse-summary': {
+      id: '/api/cdse-summary'
+      path: '/api/cdse-summary'
+      fullPath: '/api/cdse-summary'
+      preLoaderRoute: typeof ApiCdseSummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cmems-point': {
       id: '/api/cmems-point'
       path: '/api/cmems-point'
@@ -671,6 +704,13 @@ declare module '@tanstack/react-router' {
       path: '/api/macrostrat'
       fullPath: '/api/macrostrat'
       preLoaderRoute: typeof ApiMacrostratRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/nasa-summary': {
+      id: '/api/nasa-summary'
+      path: '/api/nasa-summary'
+      fullPath: '/api/nasa-summary'
+      preLoaderRoute: typeof ApiNasaSummaryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ncei-tsunamis': {
@@ -805,6 +845,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAeronetRoute: ApiAeronetRoute,
   ApiAiBriefRoute: ApiAiBriefRoute,
   ApiCamsAqRoute: ApiCamsAqRoute,
+  ApiCdseSummaryRoute: ApiCdseSummaryRoute,
   ApiCmemsPointRoute: ApiCmemsPointRoute,
   ApiCoastwatchChlRoute: ApiCoastwatchChlRoute,
   ApiCoopsRoute: ApiCoopsRoute,
@@ -817,6 +858,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHypoxiaRoute: ApiHypoxiaRoute,
   ApiInaturalistRoute: ApiInaturalistRoute,
   ApiMacrostratRoute: ApiMacrostratRoute,
+  ApiNasaSummaryRoute: ApiNasaSummaryRoute,
   ApiNceiTsunamisRoute: ApiNceiTsunamisRoute,
   ApiNeamthm18Route: ApiNeamthm18Route,
   ApiNhcRoute: ApiNhcRoute,
