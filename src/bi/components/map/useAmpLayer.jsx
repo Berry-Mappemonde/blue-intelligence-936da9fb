@@ -36,8 +36,8 @@ function popupHtml(p, t) {
     <div style="font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:13px;color:#fff;line-height:1.3;">${escH(p.name || p.site_id)}</div>
     <div style="margin-top:4px;font-size:11px;color:#94a3b8;">${escH([p.designation, p.country].filter(Boolean).join(" · "))}</div>
     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-      <span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:${lfpColor};border:1px solid ${lfpColor}66;padding:2px 6px;border-radius:2px;">
-        LFP ${lfp} · ${escH(t(`lfp${lfp}`))}
+      <span style="font-size:11px;color:${lfpColor};border:1px solid ${lfpColor}66;padding:2px 6px;border-radius:4px;">
+        ${lfp ? escH(t("ampLfpOf").replace("{n}", String(lfp))) + " · " : ""}${escH(t(`lfp${lfp}`))}
       </span>
     </div>
     ${p.managing_authority ? `<div style="margin-top:6px;font-size:11px;color:#cbd5e1;">${escH(p.managing_authority)}</div>` : ""}

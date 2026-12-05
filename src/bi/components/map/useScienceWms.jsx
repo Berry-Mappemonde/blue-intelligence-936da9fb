@@ -13,7 +13,9 @@ export const SCIENCE_WMS_LAYERS = [
   {
     id: "bathymetry",
     url: "https://ows.emodnet-bathymetry.eu/wms",
-    layers: "mean_multicolour",
+    // Shaded-relief style: reads like an atlas and stays soft at the edge of
+    // EMODnet's coverage, where the multicolour ramp drew a hard purple block.
+    layers: "emodnet:mean_atlas_land",
     opacity: 0.5,
     pane: "science-wms-bathy",
     attribution: "EMODnet Bathymetry",

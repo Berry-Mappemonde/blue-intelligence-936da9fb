@@ -27,9 +27,9 @@ export function InfoPage({ pageId }: { pageId: PageId }) {
     try { localStorage.setItem("bi.lang", next); } catch { /* storage disabled */ }
   };
   return (
-    <div className="min-h-screen bg-abyss text-m-fg">
-      <header className="border-b border-m-line bg-m-shell px-4 py-3">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen bg-m-canvas text-m-fg font-ui antialiased">
+      <header className="border-b border-m-line bg-m-shell py-3">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4">
           <a href="/" className="font-heading text-sm font-semibold">
             Blue Intelligence
             <span className="ml-2 font-normal text-m-fg3">{lang === "fr" ? "· Landfall Ledger" : "· Landfall Ledger"}</span>
@@ -37,13 +37,13 @@ export function InfoPage({ pageId }: { pageId: PageId }) {
           <SiteMenu lang={lang} placement="header" currentPath={`/${pageId}`} showLanguage onLanguage={choose} />
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-8">
-        <h1 className="font-heading text-3xl font-semibold" data-testid={`page-${pageId}`}>{copy.title}</h1>
-        <p className="mt-3 text-sm leading-6 text-m-fg2">{copy.description}</p>
+      <main className="mx-auto max-w-3xl px-4 pt-12 pb-16">
+        <h1 className="text-[32px] leading-10 font-semibold tracking-[-0.02em]" data-testid={`page-${pageId}`}>{copy.title}</h1>
+        <p className="mt-4 max-w-[65ch] text-[16px] leading-7 text-m-fg2">{copy.description}</p>
         {copy.sections.map((section) => (
-          <section key={section.heading} className="mt-8">
-            <h2 className="font-heading text-xl font-semibold">{section.heading}</h2>
-            {section.paragraphs.map((paragraph) => <p key={paragraph} className="mt-3 text-sm leading-6 text-m-fg2">{paragraph}</p>)}
+          <section key={section.heading} className="mt-10">
+            <h2 className="text-[18px] leading-7 font-semibold tracking-[-0.01em]">{section.heading}</h2>
+            {section.paragraphs.map((paragraph) => <p key={paragraph} className="mt-3 max-w-[65ch] text-[15px] leading-7 text-m-fg2">{paragraph}</p>)}
             {section.links && (
               <ul className="mt-3 space-y-1 text-sm">
                 {section.links.map((link) => (

@@ -22,6 +22,14 @@ export function projectMarinas(data: unknown): MarinaFeature[] {
   });
 }
 
+const marinaName = (f: MarinaFeature) => String(f.properties['name'] ?? "").trim();
+/** Named marinas first (A–Z), unnamed OpenStreetMap entries after, so the capped slice leads with names. */
+export function byNamedFirst(a: MarinaFeature, b: MarinaFeature) {
+  const na = marinaName(a), nb = marinaName(b);
+  if (!na !== !nb) return na ? -1 : 1;
+  return na.localeCompare(nb, undefined, { sensitivity: "base" });
+}
+
 export function selectMarinas(features: MarinaFeature[], params: URLSearchParams) {
   const bbox = params.has("bbox") ? parseBbox(params.get("bbox") || "") : undefined;
   const q = (params.get("q") || "").trim().toLocaleLowerCase();
@@ -33,7 +41,7 @@ export function selectMarinas(features: MarinaFeature[], params: URLSearchParams
     if (!bbox) return true;
     const [w, s, e, n] = bbox;
     return lat >= s && lat <= n && (w <= e ? lon >= w && lon <= e : lon >= w || lon <= e);
-  });
+  }).sort(byNamedFirst);
   return { type: "FeatureCollection", features: matches.slice(0, limit), total: features.length,
     matched: matches.length, returned: Math.min(matches.length, limit), limit,
     attribution: "© OpenStreetMap contributors (ODbL)", source: "Blue Intelligence published marina snapshot" };

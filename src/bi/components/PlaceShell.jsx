@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { Globe2, MapPin, RefreshCw, X, Anchor, Shield, Waves, AlertTriangle } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Globe2, MapPin, RefreshCw, X, Anchor, Shield, Waves, AlertTriangle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
 import api from "../api";
@@ -13,10 +13,11 @@ import SciX from "./SciX";
 import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
 import NotForNavigationBanner from "./NotForNavigationBanner";
+import ClearanceSection from "./ClearanceSection";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 const SedimentBudget = lazy(() => import("./SedimentBudget"));
-import { DEFAULT_OPS_VIEW, OPS_VIEWS } from "../registry/opsViews";
+import { DEFAULT_OPS_VIEW, OPS_VIEWS, VISIBLE_OPS_VIEWS } from "../registry/opsViews";
 import { orderedScienceModules } from "../registry/scienceModules";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
 import StoryModeView from "./ops/StoryModeView";
@@ -44,36 +45,56 @@ const LandSafetyWatch = lazy(() => import("./ops/LandSafetyWatch"));
 const PortCallView = lazy(() => import("./ops/PortCallView.jsx"));
 
 export const PLACE_STRINGS = {
-  en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", bundledSnapshot: "Bundled snapshot", subset: "subset", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", exports: "Exports & brief" },
-  fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", bundledSnapshot: "Instantané intégré", subset: "sélection partielle", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", tsunami: "Criblage de l’aléa tsunami", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois", placeView: "Vue du lieu", exports: "Exports et résumé" },
+  en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", bundledSnapshot: "Bundled snapshot", subset: "partial", shownOf: "{shown} of {total} shown", placesCount: "{total} places", placeCount: "1 place", savedCopy: "saved copy {date}", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", ports: "Ports of entry", portsCount: "{n} ports", exports: "Exports & brief", unnamed: { port: "Unnamed port", marina: "Unnamed marina", mpa: "Unnamed protected area" } },
+  fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", bundledSnapshot: "Instantané intégré", subset: "partiel", shownOf: "{shown} sur {total} visibles", placesCount: "{total} lieux", placeCount: "1 lieu", savedCopy: "copie enregistrée du {date}", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", tsunami: "Criblage de l’aléa tsunami", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois", placeView: "Vue du lieu", ports: "Ports d’entrée", portsCount: "{n} ports", exports: "Exports et résumé", unnamed: { port: "Port sans nom", marina: "Marina sans nom", mpa: "Aire protégée sans nom" } },
 };
 const icons = { port: Anchor, marina: MapPin, mpa: Shield };
-export function PresetBar({ shell, lang }) {
+const TYPE_BY_MODE = { formalities: "port", marinas: "marina", amp: "mpa" };
+/**
+ * Region presets, then the status of the dataset the active tab shows (one
+ * line, not all three). Without a mode (tests, embeds) every dataset shows.
+ */
+export function PresetBar({ shell, lang, mode }) {
   const s = PLACE_STRINGS[lang];
+  const shownTypes = mode === undefined ? Object.keys(shell.snapshots) : [TYPE_BY_MODE[mode]].filter(Boolean);
   const hasBundledSnapshot = Object.values(shell.snapshots).some(d => d.snapshot?.storageScope === "bundled");
   return <div className="bi-preset-bar border-b border-m-line bg-m-shell text-m-fg font-ui">
     <div className="flex flex-wrap items-center gap-1">
       <Globe2 className="size-4 text-m-fg2 shrink-0" aria-hidden="true" />
-      {Object.entries(PRESETS).map(([id, preset]) => <Button key={id} variant="ghost" aria-pressed={shell.preset === id} onClick={() => shell.choosePreset(id)} className={`min-h-10 h-auto whitespace-normal text-left text-xs ${shell.preset === id ? "bg-m-selected text-m-fg" : "text-m-fg2"}`}>{preset[lang]}</Button>)}
+      {Object.entries(PRESETS).map(([id, preset]) => <Button key={id} variant="ghost" aria-pressed={shell.preset === id} onClick={() => shell.choosePreset(id)} className={`bi-chip min-h-8 h-auto whitespace-nowrap text-left text-[13px] ${shell.preset === id ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`}>{preset[lang]}</Button>)}
     </div>
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-m-fg2" aria-live="polite">
-      {Object.entries(shell.snapshots).map(([type, data]) => <span key={type} data-testid={`snapshot-${type}`}>
-        {s[type]} · {data.snapshot ? `${data.snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${data.snapshot.generatedAt.slice(0, 10)} · ${data.snapshot.version} · ${data.snapshot.returned}/${data.snapshot.total}${data.snapshot.truncated ? ` · ${s.subset}` : ""}` : s[shell.states[type]]}
+      {Object.entries(shell.snapshots).filter(([type]) => shownTypes.includes(type)).map(([type, data]) => <span key={type} data-testid={`snapshot-${type}`} title={data.snapshot ? snapshotDetails(data.snapshot, s) : undefined}>
+        {s[type]} · {data.snapshot ? snapshotSummary(data.snapshot, s) : s[shell.states[type]]}
       </span>)}
-      {Object.values(shell.snapshots).some(d => d.snapshot?.storageScope?.startsWith("process-local")) && <span className="text-amberx">{s.local}</span>}
-      {(hasBundledSnapshot || shell.placeError || Object.values(shell.states).includes("error")) && <Button variant="ghost" size="icon" onClick={shell.retry} aria-label={s.retry} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}
+      {((shownTypes.length > 0 && (hasBundledSnapshot || Object.values(shell.states).includes("error"))) || shell.placeError) && <Button variant="ghost" size="icon" onClick={shell.retry} aria-label={s.retry} title={s.retry} className="text-m-fg"><RefreshCw /></Button>}
       {shell.placeError && <span role="alert" className="text-m-danger-fg">{s.unavailable}</span>}
     </div>
   </div>;
 }
-export function PortPlaceList({ data, status, onSelect, onRetry, lang }) {
+/** Visitor-facing count; the pipeline details stay available as a tooltip. */
+export function snapshotSummary(snapshot, s) {
+  const count = (template) => template.replace("{shown}", String(snapshot.returned)).replace("{total}", String(snapshot.total));
+  const size = snapshot.truncated ? `${count(s.shownOf)} · ${s.subset}` : count(snapshot.total === 1 ? s.placeCount : s.placesCount);
+  // A bundled file is the fallback when the live relay failed: say so visibly, with its date.
+  return snapshot.storageScope === "bundled" ? `${size} · ${s.savedCopy.replace("{date}", snapshot.generatedAt.slice(0, 10))}` : size;
+}
+export function snapshotDetails(snapshot, s) {
+  return `${snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${snapshot.generatedAt.slice(0, 10)} · ${snapshot.version} · ${snapshot.returned}/${snapshot.total}`;
+}
+const byName = (lang) => (a, b) => String(a.properties.name ?? "").localeCompare(String(b.properties.name ?? ""), lang, { sensitivity: "base" });
+export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedId = null }) {
   const [query, setQuery] = useState("");
   const s = PLACE_STRINGS[lang];
+  const ports = useMemo(() => [...data.features].sort(byName(lang)), [data.features, lang]);
   return <aside className="w-[360px] max-w-full flex flex-col min-h-0 border-r border-m-line bg-m-shell text-m-fg font-ui">
-    <div className="p-4 border-b border-m-line"><h2 className="font-medium mb-3">{s.port}</h2><input className="m-field" value={query} onChange={e => setQuery(e.target.value)} aria-label={s.search} placeholder={s.search} /></div>
+    <div className="px-4 pt-4 pb-3 border-b border-m-line">
+      <div className="flex items-baseline justify-between gap-3 mb-3"><h2 className="text-[15px] leading-5 font-medium">{s.ports}</h2>{status === "ok" && <span className="text-[12px] leading-4 text-m-fg3 tabular-nums" data-testid="ports-count">{s.portsCount.replace("{n}", ports.length.toLocaleString(lang === "fr" ? "fr-FR" : "en-GB"))}</span>}</div>
+      <div className="relative"><Search size={14} strokeWidth={1.75} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none" aria-hidden="true" /><input className="m-field !pl-8" value={query} onChange={e => setQuery(e.target.value)} aria-label={s.search} placeholder={s.search} /></div>
+    </div>
     <div className="flex-1 min-h-0 overflow-auto">
       {status !== "ok" && <div className="p-4 text-sm text-m-fg2">{s[status]}{status === "error" && <Button variant="ghost" onClick={onRetry} className="text-m-fg">{s.retry}</Button>}</div>}
-      {data.features.filter(f => String(f.properties.name).toLowerCase().includes(query.toLowerCase())).map(f => <Button variant="ghost" key={f.properties.id} onClick={() => onSelect(f)} className="w-full h-auto min-h-12 justify-start rounded-none border-b border-m-line-soft text-m-fg whitespace-normal text-left px-4 py-3"><Anchor className="text-amberx" />{f.properties.name}</Button>)}
+      {ports.filter(f => String(f.properties.name).toLowerCase().includes(query.toLowerCase())).map(f => <Button variant="ghost" key={f.properties.id} onClick={() => onSelect(f)} aria-current={String(selectedId) === String(f.properties.id) ? "true" : undefined} className={`w-full h-auto min-h-11 justify-start gap-3 rounded-none border-b border-m-line-soft whitespace-normal text-left px-4 py-3 text-[13px] font-medium hover:bg-m-raised hover:text-m-fg focus-visible:bg-m-raised ${String(selectedId) === String(f.properties.id) ? "bg-m-selected text-m-fg shadow-[inset_2px_0_0_rgb(var(--m-accent))]" : "text-m-fg"}`}><Anchor className="text-amberx size-4" aria-hidden="true" /><span className="min-w-0"><span className="block">{f.properties.name}</span>{(f.properties.city || f.properties.zone_name) && <span className="block text-[12px] font-normal text-m-fg3">{[f.properties.city, f.properties.zone_name].filter(Boolean).join(", ")}</span>}</span></Button>)}
     </div>
   </aside>;
 }
@@ -89,6 +110,8 @@ function useContextRow(endpoint, place, month, revision) {
   }, [endpoint, place.lat, place.lon, month, revision]);
   return state;
 }
+/** The source had no name, so the place's name fell back to its OpenStreetMap id ("way/525035692"). */
+export const isUnnamed = (place) => place.name === place.id && /^(node|way|relation)\//.test(place.id);
 export function OpsViewShell({ viewId, lang }) {
   const def = OPS_VIEWS.find((v) => v.id === viewId) ?? OPS_VIEWS[0];
   const copy = sargassumCopy(lang);
@@ -103,17 +126,16 @@ export function OpsViewShell({ viewId, lang }) {
 
 function PlaceViewToggle({ lang, view, onView }) {
   const s = PLACE_STRINGS[lang];
-  return <div className="min-w-0 px-4 py-2.5 border-b border-m-line bg-m-shell/80" data-testid="place-view-toggle">
-    <p className="text-[10px] uppercase tracking-wide text-m-fg3 mb-1.5">{s.placeView}</p>
-    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={s.placeView}>
-      {OPS_VIEWS.map((v) => (
+  return <div className="min-w-0 px-4 py-2 border-b border-m-line bg-m-shell" data-testid="place-view-toggle">
+    <div className="flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label={s.placeView}>
+      {VISIBLE_OPS_VIEWS.map((v) => (
         <button
           key={v.id}
           type="button"
           role="tab"
           aria-selected={view === v.id}
           data-testid={`place-view-${v.id}`}
-          className={`min-h-8 max-w-full text-[11px] px-2 py-1 rounded border ${view === v.id ? "border-m-accent-fg bg-m-selected text-m-fg" : "border-m-line-soft text-m-fg2"}`}
+          className={`flex-none h-8 max-md:h-11 px-2.5 text-[12px] font-medium rounded-md whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent ${view === v.id ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:bg-m-raised hover:text-m-fg"}`}
           onClick={() => onView(v.id)}
         >
           {lang === "fr" ? v.labelFr : v.labelEn}
@@ -123,7 +145,7 @@ function PlaceViewToggle({ lang, view, onView }) {
   </div>;
 }
 
-function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
+function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, month, onMonth }) {
   const s = PLACE_STRINGS[lang];
   const [opsView, setOpsView] = useState(DEFAULT_OPS_VIEW);
   const [revisions, setRevisions] = useState({ depth: 0, climate: 0 });
@@ -137,12 +159,13 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
     <div className="bi-sheet-handle" aria-hidden="true" />
     <header className="p-4 border-b border-m-line flex items-start gap-3">
       <Icon className="size-5 text-m-accent-fg mt-1 shrink-0" aria-hidden="true" />
-      <div className="min-w-0 flex-1"><p className="text-xs text-m-fg2 mb-1">{s[place.type]} · {PRESETS[preset][lang]}</p><h2 className="font-heading font-semibold text-lg leading-6 break-words">{place.name}</h2></div>
+      <div className="min-w-0 flex-1"><p className="text-[12px] leading-4 text-m-fg3 mb-1">{s[place.type]} · {PRESETS[preset][lang]}</p><h2 className="text-[18px] leading-6 font-semibold tracking-[-0.01em] break-words">{isUnnamed(place) ? s.unnamed[place.type] : place.name}</h2>{isUnnamed(place) && <p className="text-[11px] text-m-fg3 font-mono mt-0.5" data-testid="place-source-id">{place.name}</p>}</div>
       <Button variant="ghost" size="icon" onClick={onClose} aria-label={s.close} title={s.close} className="text-m-fg shrink-0"><X /></Button>
     </header>
     <PlaceViewToggle lang={lang} view={opsView} onView={setOpsView} />
     <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
       {opsView === "science" ? <>
+        {place.type === "port" && <ClearanceSection props={placeProps} lang={lang} />}
         <AccordionSection
           id="science-coords"
           title={scienceModules.find((m) => m.id === "coords")?.[lang === "fr" ? "titleFr" : "titleEn"]}
@@ -151,8 +174,8 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
           testId="accordion-coords"
         >
           <div className="text-xs space-y-2 text-m-fg2 pt-2">
-            <p>{s.exact}<br /><span className="font-mono text-m-fg" data-testid="place-exact">{place.lat}°, {place.lon}°</span></p>
-            {climate.data?.relay && <p>{s.sampled}<br /><span className="font-mono text-m-fg" data-testid="place-sampled">{climate.data.relay.sampled.lat}°, {climate.data.relay.sampled.lon}°</span></p>}
+            <p>{s.exact}<br /><span className="tabular-nums text-m-fg" data-testid="place-exact">{place.lat}°, {place.lon}°</span></p>
+            {climate.data?.relay && <p>{s.sampled}<br /><span className="tabular-nums text-m-fg" data-testid="place-sampled">{climate.data.relay.sampled.lat}°, {climate.data.relay.sampled.lon}°</span></p>}
           </div>
         </AccordionSection>
         {(depth.status !== "ok" || depth.data?.on_land === false || depth.data?.reason === "outside_europe_coverage") && (
@@ -165,7 +188,7 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
             testId="accordion-depth"
           >
             <section className="text-xs space-y-1 pt-2" data-testid="place-depth">
-              <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.data?.reason === "outside_europe_coverage" ? t("marinasDepthOutside") : depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s["no-data"] : s[depth.status]}</span></p>
+              {depth.data?.reason === "outside_europe_coverage" ? <p className="text-m-fg" data-testid="place-depth-outside">{t("marinasDepthOutside")}</p> : <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s["no-data"] : s[depth.status]}</span></p>}
               <p className="text-m-fg2">{t("marinasDepthCaveat")}</p>
               {depth.status === "error" && <Button variant="ghost" onClick={() => setRevisions((p) => ({ ...p, depth: p.depth + 1 }))} className="text-m-fg text-xs"><RefreshCw />{s.retry}</Button>}
             </section>
@@ -357,7 +380,7 @@ function PlaceCardBody({ place, preset, lang, t, onClose, month, onMonth }) {
         <CaptainView place={place} preset={preset} lang={lang} />
       </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
-    <footer className="px-4 py-3 border-t border-m-line text-xs flex items-center gap-2 text-amberx"><AlertTriangle className="size-4 shrink-0" />{t("notForNavTitle")}</footer>
+    <footer className="px-4 py-2.5 border-t border-m-line text-[12px] flex items-center gap-2 text-m-fg2"><AlertTriangle className="size-4 shrink-0 text-amberx" aria-hidden="true" />{t("notForNavTitle")}</footer>
   </aside>;
 }
 

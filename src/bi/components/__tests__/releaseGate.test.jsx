@@ -327,11 +327,11 @@ describe("ten-location release gate", () => {
     const pier = place({ id: "pier-25", type: "marina", name: "Pier 25 Marina", lat: 40.72, lon: -74.01 });
     const outside = { available: false, reason: "outside_europe_coverage", depth_m: null };
     const english = await renderPlace({ ...emptyPartners(), place: pier, preset: "world", depth: outside });
-    expect(english.view.getByTestId("place-depth").textContent).toContain("Outside EMODnet Europe coverage");
+    expect(english.view.getByTestId("place-depth").textContent).toContain("Not available here: EMODnet covers European waters only");
     expect(english.view.getByTestId("place-depth").textContent).not.toMatch(/Unavailable/);
     cleanup();
     const french = await renderPlace({ ...emptyPartners(), place: pier, preset: "world", lang: "fr", depth: outside });
-    expect(french.view.getByTestId("place-depth").textContent).toContain("Hors couverture EMODnet Europe");
+    expect(french.view.getByTestId("place-depth").textContent).toContain("Non disponible ici : EMODnet couvre uniquement les eaux européennes");
     expect(french.view.getByTestId("place-depth").textContent).not.toMatch(/Indisponible/);
   });
 

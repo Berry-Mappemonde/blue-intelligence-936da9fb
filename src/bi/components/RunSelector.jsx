@@ -25,7 +25,7 @@ const fmtDate = (iso) => {
  * shows it on the map instead of the live data. "Live map" returns to
  * the default display.
  */
-export default function RunSelector({ mode, mapRun, onSelect, t }) {
+export default function RunSelector({ mode, mapRun, onSelect, t, enabled = true }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [runs, setRuns] = useState([]);
@@ -46,7 +46,7 @@ export default function RunSelector({ mode, mapRun, onSelect, t }) {
   };
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || !enabled) return undefined;
     let alive = true;
     setLoading(true);
     fetchRunsOnce(mode, () => api.get(RUNS_ENDPOINT[mode] || RUNS_ENDPOINT.projects).then(({ data }) => data?.items || []))
@@ -54,7 +54,7 @@ export default function RunSelector({ mode, mapRun, onSelect, t }) {
       .catch(() => { if (alive) setRuns([]); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [open, mode]);
+  }, [open, mode, enabled]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -86,10 +86,10 @@ export default function RunSelector({ mode, mapRun, onSelect, t }) {
         data-testid="run-selector-btn"
         onClick={toggle}
         title={t("runSelectorTitle")}
-        className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border-l border-line transition-colors ${
+        className={`flex items-center gap-1 h-7 px-2.5 text-[13px] font-medium rounded-md transition-colors ${
           mapRun || open
-            ? "bg-accent/15 text-accent"
-            : "text-slate-400 hover:text-slate-200 hover:bg-raised"
+            ? "bg-m-selected text-m-fg"
+            : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"
         }`}
       >
         {/* Visible label (the chevron alone was easy to miss) */}

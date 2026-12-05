@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 
 import { loadGl } from "./useNauticalBasemap";
-import { absoluteOverlayUrl, overlayPmtilesHref, overlayStyle, overlayUrlFromEnv } from "./overlaySpec";
+import { absoluteOverlayUrl, checkPmtilesArchive, overlayPmtilesHref, overlayStyle, overlayUrlFromEnv } from "./overlaySpec";
 
 /**
  * Weekly tippecanoe overlay — second GL context on the
@@ -30,9 +30,10 @@ export default function useBiOverlay({ mapObj, enabled, url }) {
     const abs = absoluteOverlayUrl(raw);
     const href = overlayPmtilesHref(raw);
 
-    loadGl()
-      .then(() => {
-        if (cancelled || !mapObj.current) return;
+    checkPmtilesArchive(abs)
+      .then((ok) => (ok ? loadGl().then(() => true) : false))
+      .then((ok) => {
+        if (!ok || cancelled || !mapObj.current) return;
         const m = mapObj.current;
         if (!glRef.current) {
           glRef.current = L.maplibreGL({

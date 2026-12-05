@@ -17,8 +17,8 @@ export default function AmpFiche({ t, fiche, choices, onChoice }) {
       title={fiche.name}
       subtitle={[fiche.country, fiche.designation, fiche.site_id].filter(Boolean).join(" · ")}
       extra={(
-        <p className="font-mono text-[11px] mt-1" style={{ color: LFP_COLORS[lfp] }}>
-          LFP {lfp} · {t(`lfp${lfp}`)}
+        <p className="text-[12px] mt-1" style={{ color: LFP_COLORS[lfp] }}>
+          {lfp ? `${t("ampLfpOf").replace("{n}", String(lfp))} · ` : ""}{t(`lfp${lfp}`)}
         </p>
       )}
     >

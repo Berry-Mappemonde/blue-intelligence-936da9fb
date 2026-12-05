@@ -14,6 +14,29 @@ export const OVERLAY_LAYER_COLORS = {
   route: "#38bdf8",
 };
 
+/** A PMTiles v3 archive starts with the 7 ASCII bytes "PMTiles". */
+export function looksLikePmtiles(bytes) {
+  if (!bytes || bytes.length < 7) return false;
+  return String.fromCharCode(...Array.from(bytes.slice(0, 7))) === "PMTiles";
+}
+
+const archiveChecks = new Map();
+/**
+ * Checks the first bytes before handing the URL to MapLibre. When the relay
+ * serves something else (an HTML page while the weekly file is missing), the
+ * overlay stays off instead of throwing "Wrong magic number" on every load.
+ */
+export function checkPmtilesArchive(url, fetcher = typeof fetch === "function" ? fetch : null) {
+  if (!fetcher) return Promise.resolve(false);
+  if (!archiveChecks.has(url)) {
+    archiveChecks.set(url, fetcher(url, { headers: { Range: "bytes=0-6" } })
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((buf) => looksLikePmtiles(buf ? new Uint8Array(buf) : null))
+      .catch(() => false));
+  }
+  return archiveChecks.get(url);
+}
+
 export function overlayUrlFromEnv() {
   return "/tiles/bi-overlay/current.pmtiles";
 }
