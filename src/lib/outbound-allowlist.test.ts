@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { CRW_UPSTREAM_HOSTS, isCrwUpstreamHost, normalizeRelayRequest, OVERPASS_ORIGINS, PORT_CALL_TIMEOUT_MS, PORT_CALL_USER_AGENT, assertInaturalistUpstream, assertMacrostratUpstream, assertObisUpstream, assertOverpassUpstream, assertWikipediaUpstream, macrostratMapUrl, obisRedlistUrl, overpassInterpreterUrl } from "./bi-relay-policy";
-import { COOPS_TIMEOUT_MS, isAllowlistedCoopsHost } from "./bi-relay-policy";
+import { COOPS_TIMEOUT_MS, EO_UPSTREAM_HOSTS, assertCmemsPointUpstream, isAllowlistedCoopsHost, isAllowlistedEoHost } from "./bi-relay-policy";
+import { buildEoWmtsCatalog } from "./cmems-gibs-catalog";
+import { createCmemsPointRelay } from "./cmems-point-route.server";
+import { CDSE_TOKEN_URL, EARTHDATA_URS_TOKENS_URL } from "./eo-credentials.server";
 import { createCoopsRelay } from "./coops-relay.server";
 import { assertHypoxiaUpstreamUrl, HYPOXIA_NDBC_ORIGIN, HYPOXIA_USGS_ORIGIN } from "./bi-relay-policy";
 import { createCoastWatchChlRelay } from "./coastwatch-chl-relay.server";
@@ -581,5 +584,53 @@ describe("port call upstream allowlist", () => {
     expect(() => assertObisUpstream("https://api.obis.org/v3/occurrence?scientificname=Chelonia%20mydas")).toThrow();
     expect(() => assertInaturalistUpstream("https://api.inaturalist.org/v1/observations/species_counts?lat=18.4655&lng=-66.1057&locale=en&per_page=10&radius=5&taxon_id=47126")).not.toThrow();
     expect(() => assertInaturalistUpstream("https://api.inaturalist.org/v1/observations/species_counts?lat=18.4655&lng=-66.1057&locale=en&per_page=10&radius=50&taxon_id=47126")).toThrow();
+  });
+});
+
+describe("Earth observation outbound allowlist", () => {
+  it("matches only the four Earth observation hosts", () => {
+    const targets = [CDSE_TOKEN_URL, EARTHDATA_URS_TOKENS_URL, ...buildEoWmtsCatalog().map((layer) => layer.urlTemplate)];
+    for (const target of targets) {
+      expect(isAllowlistedEoHost(new URL(target).hostname)).toBe(true);
+    }
+    expect(EO_UPSTREAM_HOSTS).toEqual([
+      "wmts.marine.copernicus.eu",
+      "gibs.earthdata.nasa.gov",
+      "identity.dataspace.copernicus.eu",
+      "urs.earthdata.nasa.gov",
+    ]);
+    for (const host of EO_UPSTREAM_HOSTS) {
+      expect(isAllowlistedEoHost(host.toUpperCase())).toBe(true);
+      expect(isAllowlistedEoHost(`${host}.example.org`)).toBe(false);
+    }
+  });
+
+  it("rejects non-GET and invalid coordinates and caches validated point reads for 24 hours", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () =>
+      Response.json({ features: [{ properties: { value: -4.8, uncertainty: 0.9 } }] }),
+    );
+    const relay = createCmemsPointRelay(createMemoryRelayStore(), fetcher);
+    const url = `${app}/api/cmems-point?lat=18.4598&lon=-66.0876`;
+    const post = await relay(new Request(url, { method: "POST" }));
+    expect(post.status).toBe(405);
+    expect(post.headers.get("Allow")).toBe("GET");
+    expect((await relay(new Request(`${url}&lat=0`))).status).toBe(400);
+    expect((await relay(new Request(`${app}/api/cmems-point?lat=18.4598`))).status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+
+    const first = await relay(new Request(url));
+    expect(first.status).toBe(200);
+    expect(await first.json()).toMatchObject({
+      status: "ok", provenanceMode: "live",
+      sdb100m: { depthMslMeters: 4.8, uncertaintyMeters: 0.9, notForNavigation: true },
+      cache: { ttlSeconds: 86_400, hit: false },
+    });
+    const upstream = String(fetcher.mock.calls[0]?.[0]);
+    expect(assertCmemsPointUpstream(upstream).searchParams.get("REQUEST")).toBe("GetFeatureInfo");
+    expect(() => assertCmemsPointUpstream(`${upstream}&REQUEST=GetCapabilities`)).toThrow();
+    expect(fetcher.mock.calls[0]?.[1]).toMatchObject({ method: "GET", redirect: "manual" });
+    const second = await relay(new Request(url));
+    expect(await second.json()).toMatchObject({ cache: { hit: true } });
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });

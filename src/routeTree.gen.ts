@@ -18,6 +18,7 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiAeronetRouteImport } from './routes/api/aeronet'
 import { Route as ApiAiBriefRouteImport } from './routes/api/ai-brief'
 import { Route as ApiCamsAqRouteImport } from './routes/api/cams-aq'
+import { Route as ApiCmemsPointRouteImport } from './routes/api/cmems-point'
 import { Route as ApiCoastwatchChlRouteImport } from './routes/api/coastwatch-chl'
 import { Route as ApiCoopsRouteImport } from './routes/api/coops'
 import { Route as ApiCrwRouteImport } from './routes/api/crw'
@@ -90,6 +91,11 @@ const ApiAiBriefRoute = ApiAiBriefRouteImport.update({
 const ApiCamsAqRoute = ApiCamsAqRouteImport.update({
   id: '/api/cams-aq',
   path: '/api/cams-aq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCmemsPointRoute = ApiCmemsPointRouteImport.update({
+  id: '/api/cmems-point',
+  path: '/api/cmems-point',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCoastwatchChlRoute = ApiCoastwatchChlRouteImport.update({
@@ -243,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
   '/api/cams-aq': typeof ApiCamsAqRoute
+  '/api/cmems-point': typeof ApiCmemsPointRoute
   '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/coops': typeof ApiCoopsRoute
   '/api/crw': typeof ApiCrwRoute
@@ -282,6 +289,7 @@ export interface FileRoutesByTo {
   '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
   '/api/cams-aq': typeof ApiCamsAqRoute
+  '/api/cmems-point': typeof ApiCmemsPointRoute
   '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/coops': typeof ApiCoopsRoute
   '/api/crw': typeof ApiCrwRoute
@@ -322,6 +330,7 @@ export interface FileRoutesById {
   '/api/aeronet': typeof ApiAeronetRoute
   '/api/ai-brief': typeof ApiAiBriefRoute
   '/api/cams-aq': typeof ApiCamsAqRoute
+  '/api/cmems-point': typeof ApiCmemsPointRoute
   '/api/coastwatch-chl': typeof ApiCoastwatchChlRoute
   '/api/coops': typeof ApiCoopsRoute
   '/api/crw': typeof ApiCrwRoute
@@ -363,6 +372,7 @@ export interface FileRouteTypes {
     | '/api/aeronet'
     | '/api/ai-brief'
     | '/api/cams-aq'
+    | '/api/cmems-point'
     | '/api/coastwatch-chl'
     | '/api/coops'
     | '/api/crw'
@@ -402,6 +412,7 @@ export interface FileRouteTypes {
     | '/api/aeronet'
     | '/api/ai-brief'
     | '/api/cams-aq'
+    | '/api/cmems-point'
     | '/api/coastwatch-chl'
     | '/api/coops'
     | '/api/crw'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/api/aeronet'
     | '/api/ai-brief'
     | '/api/cams-aq'
+    | '/api/cmems-point'
     | '/api/coastwatch-chl'
     | '/api/coops'
     | '/api/crw'
@@ -481,6 +493,7 @@ export interface RootRouteChildren {
   ApiAeronetRoute: typeof ApiAeronetRoute
   ApiAiBriefRoute: typeof ApiAiBriefRoute
   ApiCamsAqRoute: typeof ApiCamsAqRoute
+  ApiCmemsPointRoute: typeof ApiCmemsPointRoute
   ApiCoastwatchChlRoute: typeof ApiCoastwatchChlRoute
   ApiCoopsRoute: typeof ApiCoopsRoute
   ApiCrwRoute: typeof ApiCrwRoute
@@ -574,6 +587,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cams-aq'
       fullPath: '/api/cams-aq'
       preLoaderRoute: typeof ApiCamsAqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cmems-point': {
+      id: '/api/cmems-point'
+      path: '/api/cmems-point'
+      fullPath: '/api/cmems-point'
+      preLoaderRoute: typeof ApiCmemsPointRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/coastwatch-chl': {
@@ -785,6 +805,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAeronetRoute: ApiAeronetRoute,
   ApiAiBriefRoute: ApiAiBriefRoute,
   ApiCamsAqRoute: ApiCamsAqRoute,
+  ApiCmemsPointRoute: ApiCmemsPointRoute,
   ApiCoastwatchChlRoute: ApiCoastwatchChlRoute,
   ApiCoopsRoute: ApiCoopsRoute,
   ApiCrwRoute: ApiCrwRoute,

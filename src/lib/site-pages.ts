@@ -157,6 +157,7 @@ const dataEn: PageCopy = {
     ], links: [{ href: "https://www.usgs.gov/", label: "USGS" }] },
     { heading: "Copernicus Marine and IBTrACS", paragraphs: [
       "Generated using E.U. Copernicus Marine Service Information.",
+      "Copernicus Marine provides the ocean context layers and the indicative 100 m satellite-derived coastal bathymetry. Not for navigation.",
       "Cyclone tracks use IBTrACS v04r01, NOAA NCEI. Each product keeps the period shipped with its metadata.",
     ], links: [
       { href: "https://marine.copernicus.eu/", label: "Copernicus Marine" },
@@ -177,6 +178,9 @@ const dataEn: PageCopy = {
     { heading: "EMODnet", paragraphs: [
       "EMODnet bathymetry is read through the allowlisted GET relay /api/depth and shown when on_land is false. Coverage is reliable mainly in Europe. It is not for navigation.",
     ], links: [{ href: "https://emodnet.ec.europa.eu/", label: "EMODnet" }] },
+    { heading: "NASA EOSDIS GIBS", paragraphs: [
+      "Satellite imagery is provided by NASA Earth Observing System Data and Information System (EOSDIS) through Global Imagery Browse Services (GIBS).",
+    ], links: [{ href: "https://earthdata.nasa.gov/gibs", label: "NASA EOSDIS GIBS" }] },
   ],
 };
 const dataFr: PageCopy = {
@@ -190,6 +194,7 @@ const dataFr: PageCopy = {
     ], links: dataEn.sections[1]?.links ?? [] },
     { heading: "Copernicus Marine et IBTrACS", paragraphs: [
       "Generated using E.U. Copernicus Marine Service Information.",
+      "Le service Copernicus Marine de l’Union européenne fournit les couches de contexte océanique et la bathymétrie côtière indicative dérivée de données satellitaires à 100 m. Ne pas utiliser pour la navigation.",
       "Les trajectoires de cyclones utilisent IBTrACS v04r01, NOAA NCEI. Chaque produit conserve la période livrée avec ses métadonnées.",
     ], links: dataEn.sections[2]?.links ?? [] },
     { heading: "EarthScope", paragraphs: [
@@ -207,6 +212,9 @@ const dataFr: PageCopy = {
     { heading: "EMODnet", paragraphs: [
       "La bathymétrie EMODnet est lue par le relais GET autorisé /api/depth et affichée quand on_land vaut false. La couverture est fiable surtout en Europe. Ce n’est pas fait pour naviguer.",
     ], links: dataEn.sections[7]?.links ?? [] },
+    { heading: "NASA EOSDIS GIBS", paragraphs: [
+      "Les images satellitaires proviennent du système de données et d’information EOSDIS de la NASA, par l’intermédiaire de Global Imagery Browse Services (GIBS).",
+    ], links: dataEn.sections[8]?.links ?? [] },
   ],
 };
 

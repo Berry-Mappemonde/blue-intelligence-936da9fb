@@ -42,3 +42,17 @@ Snapshots are at most 500,000 bytes including the metadata envelope.
 
 No Step 3 provider calls, credentials, live database changes, buckets, schedules or
 VPS/CORS/DNS modifications were performed in this draft.
+
+## Earth observation credentials in Lovable Secrets
+
+In the Lovable project, open **Secrets** and add the server-side values for the providers you use.
+
+| Provider | Secret names |
+| --- | --- |
+| Copernicus Data Space Ecosystem | `CDSE_CLIENT_ID` and `CDSE_CLIENT_SECRET`, or `CDSE_USERNAME` and `CDSE_PASSWORD` |
+| Copernicus Marine | `CMEMS_USERNAME` and `CMEMS_PASSWORD` |
+| NASA Earthdata | `EARTHDATA_TOKEN`, or `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` |
+| NASA APIs | `NASA_API_KEY` |
+| NASA FIRMS | `FIRMS_MAP_KEY` |
+
+The CMEMS point relay and the public CMEMS and NASA GIBS map tiles use public endpoints. Keep provider credentials in Lovable Secrets and leave the `VITE_*` namespace for public settings.

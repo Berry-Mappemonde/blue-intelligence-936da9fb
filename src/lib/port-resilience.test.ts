@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { SDB_FORBIDDEN } from "./bathymetry-source";
+import { underKeelClearance } from "./tide-window";
 import { ar6Slice } from "./compound-flood";
 import { demoVesselFromPreset, LEOPARD_46_DEMO_PRESET } from "./demo-vessel";
 import { orderedScienceModules } from "@/bi/registry/scienceModules";
@@ -252,7 +254,19 @@ describe("eta_T and services", () => {
   });
 });
 
-describe("ETOPO and the demo vessel", () => {
+describe("Indicative bathymetry and the demo vessel", () => {
+  it("rejects satellite-derived bathymetry for M11 and Captain clearance", () => {
+    const sdb = { datasetId: "BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001", depthMslMeters: 4.8 };
+    expect(assessChannelDepth({ sdb100m: sdb })).toMatchObject({
+      code: SDB_FORBIDDEN, depthM: null, berthDepthM: null, safePassM: null,
+    });
+    expect(resolveQuayInput(sdb, "MLLW", hatForCoopsStation(SAN_JUAN_COOPS_STATION_ID, true).planes))
+      .toMatchObject({ accepted: false, zQuayReason: SDB_FORBIDDEN, zOnStationM: null });
+    expect(underKeelClearance({
+      source: sdb.datasetId, chartSoundingM: 4.8, tideM: 1, draftM: 2, marginM: 1, negativeSurgeM: 0,
+    })).toMatchObject({ ok: false, code: SDB_FORBIDDEN, clearanceM: null });
+  });
+
   it("rejects ETOPO as channel depth, berth depth and safe pass", () => {
     const rejected = assessChannelDepth({ source: "ETOPO 2022", depthM: 40, safePassM: 3, berthDepthM: 8 });
     expect(rejected.ok).toBe(false);

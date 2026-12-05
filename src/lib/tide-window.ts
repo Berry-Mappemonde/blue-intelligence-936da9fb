@@ -1,6 +1,7 @@
 // Captain tide window and under-keel clearance.
 // clearance = chart_sounding + tide - draft - margin - negative_surge
 // All terms are meters. ETOPO is rejected: a ~450 m grid must never enter under-keel clearance.
+import { mentionsSatelliteDerivedBathymetry, SDB_FORBIDDEN } from "./bathymetry-source";
 import type { DemoVesselInput } from "./demo-vessel";
 import { DEMO_VESSEL_LABEL } from "./demo-vessel";
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
@@ -16,12 +17,14 @@ export interface UnderKeelInput {
   /** Non-negative set-down (meters). Positive surge does not reduce clearance and is passed as 0. */
   negativeSurgeM: number;
   etopoDepthM?: number | null;
+  sdbDepthM?: number | null;
+  source?: string;
 }
 
 export interface UnderKeelResult {
   clearanceM: number | null;
   ok: boolean;
-  code: "OK" | "ETOPO_FORBIDDEN_FOR_UKC" | "INVALID_INPUT";
+  code: "OK" | typeof ETOPO_FORBIDDEN_FOR_UKC | typeof SDB_FORBIDDEN | "INVALID_INPUT";
   formula: typeof UKC_FORMULA;
 }
 
@@ -77,6 +80,9 @@ function etopoKey(input: object): boolean {
 export function underKeelClearance(input: UnderKeelInput): UnderKeelResult {
   if (etopoKey(input)) {
     return { clearanceM: null, ok: false, code: ETOPO_FORBIDDEN_FOR_UKC, formula: UKC_FORMULA };
+  }
+  if (mentionsSatelliteDerivedBathymetry(input)) {
+    return { clearanceM: null, ok: false, code: SDB_FORBIDDEN, formula: UKC_FORMULA };
   }
   const { chartSoundingM, tideM, draftM, marginM, negativeSurgeM } = input;
   const terms = [chartSoundingM, tideM, draftM, marginM, negativeSurgeM];

@@ -98,16 +98,17 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
     </div>
   </aside>;
 }
-function useContextRow(endpoint, place, month, revision) {
+function useContextRow(endpoint, place, month, revision, enabled = true) {
   const [state, setState] = useState({ status: "loading", data: null });
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     setState({ status: "loading", data: null });
     api.get(endpoint, { params: { lat: place.lat, lon: place.lon, ...(endpoint.includes("climatology") ? { month } : {}) }, signal: controller.signal })
       .then(({ data }) => { if (!controller.signal.aborted) setState({ status: "ok", data }); })
       .catch(() => { if (!controller.signal.aborted) setState({ status: "error", data: null }); });
     return () => controller.abort();
-  }, [endpoint, place.lat, place.lon, month, revision]);
+  }, [endpoint, place.lat, place.lon, month, revision, enabled]);
   return state;
 }
 /** The source had no name, so the place's name fell back to its OpenStreetMap id ("way/525035692"). */
@@ -150,6 +151,11 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
   const [opsView, setOpsView] = useState(DEFAULT_OPS_VIEW);
   const [revisions, setRevisions] = useState({ depth: 0, climate: 0 });
   const depth = useContextRow("/depth", place, month, revisions.depth);
+  const outsideEurope = depth.status === "ok" && depth.data?.reason === "outside_europe_coverage";
+  const cmems = useContextRow("/cmems-point", place, null, revisions.depth, outsideEurope && opsView === "science");
+  const sdb = cmems.data?.status === "ok" && cmems.data.lat === place.lat && cmems.data.lon === place.lon
+    ? cmems.data.sdb100m
+    : null;
   const climate = useContextRow("/climatology/point", place, month, revisions.climate);
   const Icon = icons[place.type];
   const scienceModules = orderedScienceModules();
@@ -190,6 +196,20 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
             <section className="text-xs space-y-1 pt-2" data-testid="place-depth">
               {depth.data?.reason === "outside_europe_coverage" ? <p className="text-m-fg" data-testid="place-depth-outside">{t("marinasDepthOutside")}</p> : <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s["no-data"] : s[depth.status]}</span></p>}
               <p className="text-m-fg2">{t("marinasDepthCaveat")}</p>
+              {outsideEurope && sdb?.notForNavigation && Number.isFinite(sdb.depthMslMeters) && (
+                <div className="space-y-1 border-t border-m-line pt-2" data-testid="place-depth-sdb">
+                  <p className="font-medium">
+                    {lang === "fr" ? "Profondeur indicative (niveau moyen de la mer)" : "Indicative depth (mean sea level)"}
+                    {" · "}<span className="font-mono">{sdb.depthMslMeters.toFixed(2)} m
+                      {Number.isFinite(sdb.uncertaintyMeters) && ` ± ${sdb.uncertaintyMeters.toFixed(2)} m`}
+                    </span>
+                  </p>
+                  {sdb.inversionMethod && <p>{sdb.inversionMethod}</p>}
+                  <p className="font-medium">{lang === "fr"
+                    ? "Bathymétrie côtière dérivée de données satellitaires (100 m) — Ne pas utiliser pour la navigation"
+                    : "Satellite-derived coastal bathymetry (100 m) — Not for navigation"}</p>
+                </div>
+              )}
               {depth.status === "error" && <Button variant="ghost" onClick={() => setRevisions((p) => ({ ...p, depth: p.depth + 1 }))} className="text-m-fg text-xs"><RefreshCw />{s.retry}</Button>}
             </section>
           </AccordionSection>
