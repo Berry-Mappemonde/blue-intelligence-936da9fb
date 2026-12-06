@@ -1,0 +1,54 @@
+/**
+ * Rebuild public/data/places-v1/world/port.json from the published port collection.
+ * The upstream read is GET-only. This script's allowlist has one writable file.
+ * It refuses ny-floodnet and every other places-v1 snapshot.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  assertBundledSnapshotWritable,
+  assertBundledWorldPort,
+  BUNDLED_WORLD_PORT_RELATIVE,
+  buildBundledWorldPortSnapshot,
+  publishedPortChanges,
+  type BundledWorldPortSnapshot,
+} from "../src/lib/bundled-world-port.ts";
+import type { PlaceSnapshot } from "../src/lib/place-snapshots.ts";
+
+const PUBLISHED_PORTS_URL = "https://blueintelligence.online/api/poe/ports";
+const USER_AGENT = "Blue-Intelligence/1.0 (read-only scientific relay; lovable.blueintelligence.online)";
+
+async function readSource(): Promise<unknown> {
+  const file = process.argv[2];
+  if (file) return JSON.parse(readFileSync(file, "utf8")) as unknown;
+  const response = await fetch(PUBLISHED_PORTS_URL, {
+    method: "GET",
+    redirect: "manual",
+    headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+  });
+  if (response.status !== 200) throw new Error(`published ports HTTP ${response.status}`);
+  return response.json() as Promise<unknown>;
+}
+
+const source = await readSource();
+const previous = JSON.parse(readFileSync(BUNDLED_WORLD_PORT_RELATIVE, "utf8")) as PlaceSnapshot;
+const generatedAt = new Date().toISOString();
+const built = buildBundledWorldPortSnapshot(source, generatedAt);
+const changes = publishedPortChanges(previous, built.snapshot);
+if (changes.length > 0) throw new Error(`published port fields changed: ${changes.slice(0, 8).join(", ")}`);
+assertBundledWorldPort(built.snapshot, new TextEncoder().encode(built.text).length);
+assertBundledSnapshotWritable(BUNDLED_WORLD_PORT_RELATIVE);
+const target = resolve(BUNDLED_WORLD_PORT_RELATIVE);
+if (!target.endsWith("/public/data/places-v1/world/port.json") || target.includes("ny-floodnet")) {
+  throw new Error(`refusing to write ${target}`);
+}
+writeFileSync(target, built.text);
+const snapshot: BundledWorldPortSnapshot["snapshot"] = built.snapshot.snapshot;
+console.log(JSON.stringify({
+  bytes: snapshot.bytes,
+  total: snapshot.total,
+  returned: snapshot.returned,
+  truncated: snapshot.truncated,
+  generatedAt: snapshot.generatedAt,
+  cbpHead: built.snapshot.features.slice(0, 29).length,
+}));

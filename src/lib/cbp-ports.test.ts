@@ -10,6 +10,7 @@ import {
 } from "./cbp-ports";
 import { PORT_COVERAGE_PAD_DEG, portCoverageBbox, presetCameraBounds } from "./cbp-coverage";
 import { buildPlaceSnapshot, type PlaceSnapshot } from "./place-snapshots";
+import { placeSnapshotPortFeatureSchema } from "./place-snapshot-schema";
 import { createBiRelay } from "./upstream-proxy.server";
 import { PRESETS, containsPoint } from "./places";
 import { bviOfficialSourceUrls } from "./bvi-port-sources";
@@ -134,5 +135,32 @@ describe("official CBP port coordinates", () => {
     expect(names).not.toContain("Albany");
     const selected = await (await relay(new Request("https://app.test/api/place-snapshot?preset=pr-usvi&type=port&place=missing"))).json();
     expect(selected.features).toEqual([]);
+  });
+
+  it("labels New York CBP ports unavailable and keeps a published port in the widened frame", async () => {
+    const newport = {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [-75.014648, 43.185904] },
+      properties: { id: "84d430f9-newport", name: "Newport", mrgid: 8456, lat: 43.185904, lon: -75.014648 },
+    };
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ type: "FeatureCollection", features: [newport] }));
+    const body = await (await createBiRelay(fetcher)(new Request("https://app.test/api/place-snapshot?preset=nyc&type=port"))).json();
+    const ids = body.features.map((feature: { properties: { id: string } }) => feature.properties.id);
+    const cbp = body.features.filter((feature: { properties: { id: string } }) => feature.properties.id.startsWith("cbp-101-3:"));
+    expect(cbp).toHaveLength(16);
+    expect(ids.slice(0, 16).every((id: string) => id.startsWith("cbp-101-3:"))).toBe(true);
+    expect(ids).toContain("cbp-101-3:new-york:new-york");
+    expect(ids).toContain("cbp-101-3:new-york:new-york-newark");
+    expect(ids.some((id: string) => id.includes("jfk"))).toBe(false);
+    for (const feature of cbp) {
+      expect(feature.properties.mrgid).toBe("unavailable");
+      expect(feature.properties.licence).toBe("unavailable");
+      const parsed = placeSnapshotPortFeatureSchema.safeParse(feature);
+      expect(parsed.success, parsed.success ? feature.properties.id : JSON.stringify(parsed.error.issues)).toBe(true);
+    }
+    const published = body.features.find((feature: { properties: { id: string } }) => feature.properties.id === "84d430f9-newport");
+    expect(published.properties.mrgid).toBe(8456);
+    expect(published.properties.licence).toBeUndefined();
+    expect(readSnapshot("ny-floodnet").features.some(feature => feature.properties["name"] === "Newport")).toBe(false);
   });
 });

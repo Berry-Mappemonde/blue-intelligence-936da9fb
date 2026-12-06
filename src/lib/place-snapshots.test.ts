@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, type PlaceSnapshot } from "./place-snapshots";
+import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION, type PlaceSnapshot } from "./place-snapshots";
 import { placeSnapshotPortFeatureSchema } from "./place-snapshot-schema";
 import { officialCbpPortFeatures } from "./cbp-ports";
 import { portCoverageBbox } from "./cbp-coverage";
+import { assertBundledSnapshotWritable, assertBundledWorldPort, BUNDLED_SNAPSHOT_WRITE_ALLOWLIST, BUNDLED_WORLD_PORT_RELATIVE, MIAMI_PORT_ID } from "./bundled-world-port";
 import { PRESETS, containsPoint, createPlace, resolvePreset, type PlaceFeature, type PlaceType, type PresetId } from "./places";
-import { createBiRelay } from "./upstream-proxy.server";
-import { createMemoryRelayStore } from "./relay-store";
+import { createBiRelay, SNAPSHOT_CACHE_GEN, snapshotCacheKey, snapshotSourceCacheKey } from "./upstream-proxy.server";
+import { createMemoryRelayStore, type RelayStore } from "./relay-store";
 
 const fixture = (id: string, lon = -66.12345678, lat = 18.45678901): PlaceFeature => ({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: { id, name: `Place ${id}`, unnecessary: "must not ship" } });
 const req = (preset = "pr-usvi", type = "marina", extra = "") => new Request(`https://app.test/api/place-snapshot?preset=${preset}&type=${type}${extra}`);
@@ -112,19 +113,21 @@ describe("bundled place snapshots", () => {
     }).success).toBe(false);
   });
 
-  it("leaves ny-floodnet/port.json byte-identical to main and the generator does not write it", () => {
+  it("records unavailable mrgid and licence on ny-floodnet CBP ports and the generator does not write that file", () => {
     const relative = "public/data/places-v1/ny-floodnet/port.json";
     const current = readFileSync(relative);
-    const committed = execFileSync("git", ["show", "287d545:public/data/places-v1/ny-floodnet/port.json"]);
-    expect(Buffer.compare(current, committed)).toBe(0);
     const data = JSON.parse(current.toString()) as PlaceSnapshot;
     expect(data.features).toHaveLength(16);
-    expect(data.snapshot).toMatchObject({ preset: "nyc", total: 16, returned: 16, bytes: current.length });
+    expect(data.snapshot).toMatchObject({ preset: "nyc", total: 16, returned: 16, truncated: false, bytes: current.length });
+    expect(data.features.some(feature => String(feature.properties["name"]).includes("JFK"))).toBe(false);
+    const live = new Map(officialCbpPortFeatures().filter(feature => feature.properties["zone_name"] === "New York").map(feature => [String(feature.properties["id"]), feature]));
+    expect(live.size).toBe(16);
     for (const feature of data.features) {
-      expect(feature.properties["mrgid"]).toBeUndefined();
-      expect(feature.properties["licence"]).toBeUndefined();
-      expect(feature.properties["mrgid"]).not.toBe("unavailable");
-      expect(feature.properties["licence"]).not.toBe("unavailable");
+      const parsed = placeSnapshotPortFeatureSchema.safeParse(feature);
+      expect(parsed.success, parsed.success ? String(feature.properties["id"]) : JSON.stringify(parsed.error.issues)).toBe(true);
+      expect(feature.properties["mrgid"]).toBe("unavailable");
+      expect(feature.properties["licence"]).toBe("unavailable");
+      expect(feature).toEqual(live.get(String(feature.properties["id"])));
     }
     const probe = execFileSync("python3", ["-c", `
 import importlib.util
@@ -173,7 +176,32 @@ print("refused-update")
 print("refused-write")
 `], { encoding: "utf8" });
     expect(probe.trim().split("\n")).toEqual(["pr-usvi-only", "refused-update", "refused-write"]);
-    expect(Buffer.compare(readFileSync(relative), committed)).toBe(0);
+    expect(Buffer.compare(readFileSync(relative), current)).toBe(0);
+  });
+
+  it("keeps the 29 traced CBP ports at the head of world/port.json under the 500,000 byte cap", () => {
+    const body = readFileSync(BUNDLED_WORLD_PORT_RELATIVE);
+    const data = JSON.parse(body.toString()) as PlaceSnapshot;
+    expect(body.length).toBeLessThanOrEqual(SNAPSHOT_MAX_BYTES);
+    expect(SNAPSHOT_MAX_BYTES).toBe(500_000);
+    assertBundledWorldPort(data, body.length);
+    const ids = data.features.map(feature => String(feature.properties["id"]));
+    expect(ids.slice(0, 29).sort()).toEqual(officialCbpPortFeatures().map(feature => String(feature.properties["id"])).sort());
+    expect(ids.filter(id => id.startsWith("cbp-101-3:new-york:")).length).toBe(16);
+    expect(data.snapshot).toMatchObject({
+      version: "places-v1", preset: "world", placeType: "port", truncated: true, storageScope: "bundled",
+      total: 1309, returned: 974, bytes: body.length,
+    });
+    expect(data.snapshot.total).toBeGreaterThan(data.snapshot.returned);
+    const miami = data.features.find(feature => feature.properties["id"] === MIAMI_PORT_ID);
+    const parsed = placeSnapshotPortFeatureSchema.safeParse(miami);
+    expect(parsed.success).toBe(true);
+    expect(miami?.properties["mrgid"]).toBe(8456);
+    expect(miami?.properties["licence"]).toBeUndefined();
+    expect(BUNDLED_SNAPSHOT_WRITE_ALLOWLIST).toEqual([BUNDLED_WORLD_PORT_RELATIVE]);
+    expect(() => assertBundledSnapshotWritable(BUNDLED_WORLD_PORT_RELATIVE)).not.toThrow();
+    expect(() => assertBundledSnapshotWritable("public/data/places-v1/ny-floodnet/port.json")).toThrow(/refusing to write/);
+    expect(() => assertBundledSnapshotWritable("public/data/places-v1/pr-usvi/port.json")).toThrow(/refusing to write/);
   });
 });
 
@@ -192,6 +220,18 @@ describe("light versioned place snapshots", () => {
       expect(result.features.length).toBeGreaterThan(0);
     });
   }
+  it("leaves a published geocode_source off the strict port snapshot", () => {
+    const result = buildPlaceSnapshot({
+      features: [{
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [-80.2579786, 25.8494759] },
+        properties: { id: MIAMI_PORT_ID, name: "Miami", mrgid: 8456, geocode_source: "nominatim", lat: 25.8494759, lon: -80.2579786 },
+      }],
+    }, "port", "world", "2026-12-06T21:38:35.304Z");
+    expect(result.features[0]?.properties["geocode_source"]).toBeUndefined();
+    expect(result.features[0]?.properties["mrgid"]).toBe(8456);
+    expect(result.features[0]?.properties["licence"]).toBeUndefined();
+  });
   it("filters data to selected preset even when the source ignores bbox", () => {
     const result = buildPlaceSnapshot({ features: [fixture("pr"), fixture("nyc", -74, 40.7)] }, "port", "nyc", "2026-12-02");
     expect(result.features.map(f => f.properties['id'])).toEqual(["nyc"]);
@@ -229,7 +269,7 @@ describe("snapshot relay and persistent adapter boundary", () => {
   it.each(["port", "marina", "mpa"] as const)("serves a stored %s snapshot with public cache headers on GET and HEAD", async type => {
     const store = createMemoryRelayStore();
     const snapshot = buildPlaceSnapshot({ features: [fixture("pr")] }, type, "pr-usvi", new Date(0).toISOString());
-    await store.set(`places-v1:pr-usvi:${type}:`, {
+    await store.set(snapshotCacheKey("pr-usvi", type), {
       text: JSON.stringify(snapshot), status: 200, headers: [["Content-Type", "application/json"]], expires: SNAPSHOT_TTL_SECONDS * 1000,
     }, "snapshot");
     const fetcher = vi.fn<typeof fetch>();
@@ -292,6 +332,49 @@ describe("snapshot relay and persistent adapter boundary", () => {
     expect(result.features).toHaveLength(1);
     expect(result.features[0].geometry.coordinates).toEqual([-66.12345678, 18.45678901]);
     expect(result.features[0].properties.id).toBe("two");
+  });
+  it("misses a snapshot stored before SNAPSHOT_CACHE_GEN and writes the generation into both cache keys", async () => {
+    const keys: string[] = [];
+    const memory = createMemoryRelayStore();
+    const store: RelayStore = {
+      scope: memory.scope,
+      get: (key, kind) => {
+        keys.push(`get ${key}`);
+        return memory.get(key, kind);
+      },
+      set: async (key, entry, kind) => {
+        keys.push(`set ${key}`);
+        await memory.set(key, entry, kind);
+      },
+    };
+    const stale = buildPlaceSnapshot({ features: [fixture("stale-published", -10, 10)] }, "port", "world", "2026-12-06T14:36:48.163Z");
+    await memory.set("places-v1:world:port:", {
+      text: JSON.stringify(stale), status: 200, headers: [["Content-Type", "application/json"]], expires: 10_000,
+    }, "snapshot");
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ features: [fixture("published", -66.1, 18.4)] }));
+    const relay = createBiRelay(fetcher, () => 0, store);
+    const response = await relay(req("world", "port"));
+    expect(response.headers.get("X-BI-Cache")).toBe("miss");
+    const body = await response.json();
+    const ids = body.features.map((feature: { properties: { id: string } }) => feature.properties.id);
+    expect(ids.filter((id: string) => id.startsWith("cbp-101-3:"))).toHaveLength(29);
+    expect(ids.slice(0, 29).every((id: string) => id.startsWith("cbp-101-3:"))).toBe(true);
+    expect(ids).toEqual(expect.arrayContaining([
+      "cbp-101-3:puerto-rico:san-juan",
+      "cbp-101-3:virgin-islands-u-s:charlotte-amalie-st-thomas",
+      "cbp-101-3:new-york:new-york",
+      "cbp-101-3:new-york:new-york-newark",
+    ]));
+    expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeLessThanOrEqual(SNAPSHOT_MAX_BYTES);
+    expect(snapshotCacheKey("world", "port")).toBe(`${SNAPSHOT_CACHE_GEN}:${SNAPSHOT_VERSION}:world:port:`);
+    expect(snapshotCacheKey("world", "port")).not.toBe("places-v1:world:port:");
+    expect(keys).toContain(`get ${snapshotCacheKey("world", "port")}`);
+    expect(keys).toContain(`set ${snapshotCacheKey("world", "port")}`);
+    expect(keys).toContain(`set ${snapshotSourceCacheKey("/api/poe/ports", "")}`);
+    expect(keys.some(key => key.includes("places-v1:world:port:") && !key.includes(SNAPSHOT_CACHE_GEN))).toBe(false);
+    const hit = await relay(req("world", "port"));
+    expect(hit.headers.get("X-BI-Cache")).toBe("hit");
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it("does not cache malformed source data", async () => {
     const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => Response.json({ error: "bad" }));

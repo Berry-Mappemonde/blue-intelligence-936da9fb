@@ -1,3 +1,5 @@
+import { CMEMS_COASTAL_SDB_LAYER } from "./bi-relay-policy";
+
 export interface CmemsPointSummary {
   status: "ok" | "outside_coastal_sdb_mask" | "unavailable";
   provenanceMode: "live" | "recorded_fixture";
@@ -115,9 +117,7 @@ export async function queryCmemsPointSummary(
   const url =
     "https://wmts.marine.copernicus.eu/teroWmts?SERVICE=WMTS&REQUEST=GetFeatureInfo&VERSION=1.0.0" +
     "&LAYER=" +
-    encodeURIComponent(
-      "BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001/cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static/elevation",
-    ) +
+    encodeURIComponent(CMEMS_COASTAL_SDB_LAYER) +
     `&TILEMATRIXSET=EPSG%3A3857&TILEMATRIX=${zoom}&TILEROW=${tileRow}&TILECOL=${tileCol}&I=${i}&J=${j}&INFOFORMAT=application%2Fjson`;
 
   try {

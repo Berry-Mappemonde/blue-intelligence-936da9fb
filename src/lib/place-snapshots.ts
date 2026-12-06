@@ -23,7 +23,12 @@ export function buildPlaceSnapshot(data: unknown, type: PlaceType, preset: Prese
     const bbox = type === "port" ? portCoverageBbox(preset) : PRESETS[preset].bbox;
     if (!place || !containsPoint(bbox, place.lon, place.lat)) return [];
     const properties: Record<string, unknown> = { id: place.id, lat: place.lat, lon: place.lon };
-    for (const key of keys) if (f.properties[key] != null) properties[key] = f.properties[key];
+    const cbp = place.id.startsWith("cbp-101-3:");
+    for (const key of keys) {
+      // Published ports stay on the strict snapshot schema: numeric mrgid, no licence, no geocode_source.
+      if (!cbp && key === "geocode_source") continue;
+      if (f.properties[key] != null) properties[key] = f.properties[key];
+    }
     const bviSources = type === "port" ? bviOfficialSourceUrls(properties["name"], properties["zone_name"]) : null;
     if (bviSources && (!Array.isArray(properties["source_urls"]) || properties["source_urls"].length === 0)) properties["source_urls"] = bviSources;
     // Light MPA snapshots carry exact source anchors rather than expensive polygon rings.

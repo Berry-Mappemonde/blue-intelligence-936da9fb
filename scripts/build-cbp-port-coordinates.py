@@ -9,8 +9,11 @@ features record them as "unavailable". The pr-usvi places-v1 file is also
 copied into the recorded place-snapshot fixture.
 
 Bundled place snapshots other than pr-usvi are not written. In particular
-public/data/places-v1/ny-floodnet/port.json is left untouched: its CBP ports
-keep the mrgid and licence values already in that file. When a feature is
+public/data/places-v1/ny-floodnet/port.json is left untouched. Its sixteen
+CBP ports record mrgid and licence as the literal "unavailable"; this script
+must not invent Marine Regions ids or rewrite that file. The world port
+snapshot is rebuilt by scripts/build-world-port-snapshot.ts, which has its
+own one-file allowlist and does not write ny-floodnet. When a feature is
 merged into pr-usvi, an existing mrgid or licence other than "unavailable"
 is kept.
 """

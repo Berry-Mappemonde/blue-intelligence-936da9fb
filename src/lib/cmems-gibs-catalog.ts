@@ -1,3 +1,5 @@
+import { CMEMS_COASTAL_SDB_LAYER } from "./bi-relay-policy";
+
 export const TRANSPARENT_1X1_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
@@ -48,9 +50,7 @@ export function buildEoWmtsCatalog(dateUtc: string = defaultGibsUtcDate()): EoWm
       provider: "cmems",
       labelEn: "Coastal Bathymetry SDB 100 m (indicative)",
       labelFr: "Bathymetrie cotiere SDB 100 m (indicative)",
-      urlTemplate: cmemsTileTemplate(
-        "BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001/cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static/elevation",
-      ),
+      urlTemplate: cmemsTileTemplate(CMEMS_COASTAL_SDB_LAYER),
       maxNativeZoom: 14,
       maxZoom: 19,
       opacity: 0.72,
