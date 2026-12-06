@@ -14,6 +14,7 @@ import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import ClearanceSection from "./ClearanceSection";
+import { MarinaDetails, OfficeDetails } from "./CertifiedFields";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 const SedimentBudget = lazy(() => import("./SedimentBudget"));
@@ -261,6 +262,9 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
     <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
       {opsView === "science" ? <>
         {place.type === "port" && <ClearanceSection props={placeProps} lang={lang} />}
+        {place.bridgeKind === "capitainerie"
+          ? <OfficeDetails properties={placeProps} lang={lang} showContact />
+          : place.type === "marina" && <MarinaDetails properties={placeProps} lang={lang} />}
         <AccordionSection
           id="science-coords"
           title={scienceModules.find((m) => m.id === "coords")?.[lang === "fr" ? "titleFr" : "titleEn"]}
@@ -496,11 +500,11 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
         <SatelliteProvenance cdse={cdse} nasa={nasa} lang={lang} />
         <AccordionSection id="science-exports" title={s.exports} lang={lang} testId="accordion-exports">
-          <div className="pt-2"><PlaceExports place={place} preset={preset} lang={lang} month={month} /></div>
+          <div className="pt-2"><PlaceExports place={place} placeProps={place.type === "port" ? placeProps : null} preset={preset} lang={lang} month={month} /></div>
         </AccordionSection>
       </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense key="expedition" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <Suspense key="captain" fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-        <CaptainView place={place} preset={preset} lang={lang} />
-      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} nasa={nasa} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
+        <CaptainView place={place} placeProps={placeProps} preset={preset} lang={lang} />
+      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} nasa={nasa} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} placeProps={placeProps} lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
     <footer className="px-4 py-2.5 border-t border-m-line text-[12px] flex items-center gap-2 text-m-fg2"><AlertTriangle className="size-4 shrink-0 text-amberx" aria-hidden="true" />{t("notForNavTitle")}</footer>
   </aside>;

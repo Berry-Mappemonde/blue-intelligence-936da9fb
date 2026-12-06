@@ -1,4 +1,6 @@
 import { containsPoint, createPlace, PRESETS, type PlaceFeature, type PlaceType, type PresetId } from "./places";
+import { MARINA_V3_KEYS, POE_V3_KEYS } from "./bi-certified";
+
 export const SNAPSHOT_VERSION = "places-v1";
 export const SNAPSHOT_MAX_BYTES = 500_000;
 export const SNAPSHOT_TTL_SECONDS = 86_400;
@@ -11,12 +13,14 @@ export interface PlaceSnapshot {
 const propertyKeys = ["id", "site_id", "osm_id", "name", "lat", "lon", "mrgid", "zone_name", "city", "validated", "confidence", "source_urls", "extracted_at", "website", "maps_url", "maps_place_url", "has_google_place", "svc", "lfp", "designation", "country", "managing_authority", "manager_url", "visit_url"];
 export function buildPlaceSnapshot(data: unknown, type: PlaceType, preset: PresetId, generatedAt: string): PlaceSnapshot {
   if (!data || typeof data !== "object" || !("features" in data) || !Array.isArray(data.features)) throw new Error("Invalid source feature collection");
+  const v3Keys = type === "port" ? POE_V3_KEYS : type === "marina" ? MARINA_V3_KEYS : [];
+  const keys = [...propertyKeys, ...v3Keys];
   const projected = (data.features as PlaceFeature[]).flatMap(f => {
     if (!f?.geometry || !f.properties) return [];
     const place = createPlace(f, type, "list");
     if (!place || !containsPoint(PRESETS[preset].bbox, place.lon, place.lat)) return [];
     const properties: Record<string, unknown> = { id: place.id, lat: place.lat, lon: place.lon };
-    for (const key of propertyKeys) if (f.properties[key] != null) properties[key] = f.properties[key];
+    for (const key of keys) if (f.properties[key] != null) properties[key] = f.properties[key];
     // Light MPA snapshots carry exact source anchors rather than expensive polygon rings.
     properties['source_bbox'] = place.bbox;
     return [{ type: "Feature" as const, geometry: { type: "Point", coordinates: [place.lon, place.lat] }, properties }];

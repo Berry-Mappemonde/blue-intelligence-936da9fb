@@ -386,7 +386,7 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
     if (kind === "project") return <ProjectFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
     if (kind === "capitainerie") return <CapitainerieFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
     if (kind === "amp") return <AmpFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
-    return <MarinaFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
+    return <MarinaFiche t={t} lang={lang} fiche={fiche} choices={choices} onChoice={applyChoice} />;
   };
 
   return (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "./api";
 import { buildWorldMarinasQueryUrl, toBridgedPlace } from "@/lib/bi-bridges";
+import { MARINA_V3_KEYS } from "@/lib/bi-certified";
 import { defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { readStoredLang } from "./lib/initialLang";
 import usePlaces from "./lib/usePlaces";
@@ -300,8 +301,15 @@ export default function App() {
     const place = shell.place;
     if (!place) return null;
     const list = shell.snapshots[place.type]?.features || [];
-    return list.find((f) => String(f.properties?.id ?? f.properties?.site_id ?? f.properties?.osm_id ?? f.id) === String(place.id))?.properties || null;
-  }, [shell.place, shell.snapshots]);
+    const properties = list.find((f) => String(f.properties?.id ?? f.properties?.site_id ?? f.properties?.osm_id ?? f.id) === String(place.id))?.properties;
+    const liveProperties = place.type === "marina"
+      ? liveMarinas?.features.find((f) => marinaId(f) === place.id)?.properties
+      : null;
+    if (!liveProperties) return properties ?? null;
+    // Keep certified values and their provenance from the same published record.
+    const liveCertified = Object.fromEntries(MARINA_V3_KEYS.map((key) => [key, liveProperties[key]]));
+    return { ...properties, ...liveProperties, ...liveCertified };
+  }, [shell.place, shell.snapshots, liveMarinas]);
   const boundedFc = (fc) => ({ ...fc, features: (fc?.features || []).filter(f => {
     const c = f.geometry?.coordinates;
     return f.geometry?.type !== "Point" || (Array.isArray(c) && containsPoint(PRESETS[shell.preset].bbox, c[0], c[1]));
@@ -580,10 +588,11 @@ export default function App() {
     if (lat == null || lat === "" || lon == null || lon === "") return;
     const office = harbormasters.find((item) => id != null && String(item.id) === String(id))
       ?? harbormasters.find((item) => item.lat === Number(lat) && item.lon === Number(lon));
-    onOpenPlaceAt(toBridgedPlace({
+    const place = toBridgedPlace({
       kind: "capitainerie", id, lat, lon, name: office?.name, source: office?.source,
       vhf: office?.vhf != null ? String(office.vhf) : null, phone: office?.phone,
-    }));
+    });
+    onOpenPlaceAt(place, office ?? place);
     setFlyToCapitainerie({ id, lat, lon, ts: Date.now() });
   };
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import api from "../api";
+import { publishedField, publishedHttpUrl } from "@/lib/bi-certified";
+import { CertifiedClearance } from "./CertifiedFields";
 
 export const CLEARANCE_STRINGS = {
   en: {
@@ -181,6 +183,7 @@ export default function ClearanceSection({ props, lang = "en" }) {
   // past the four-link cap): said in one line so nothing disappears silently.
   const hidden = (allPorts.length - ports.length) + allEntry.filter((rec) => !keepEntry(rec)).length;
   const place = [props?.city, country].filter(Boolean).join(", ");
+  const evidenceUrl = publishedHttpUrl(publishedField(props, "official_evidence.url"));
   const checked = formatCheckedDate(props?.extracted_at, lang);
 
   return <section className="rounded-lg border border-m-line bg-m-panel p-4 space-y-4" data-testid="place-clearance" aria-labelledby="clearance-title">
@@ -192,11 +195,12 @@ export default function ClearanceSection({ props, lang = "en" }) {
         {checked && <p className="text-[12px] leading-4 text-m-fg3 mt-0.5 tabular-nums" data-testid="clearance-checked">{c.checked(checked)}</p>}
       </div>
     </div>
+    <CertifiedClearance properties={props} lang={lang} />
     {ports.length > 0 && <div className="space-y-1">
       <h4 className="text-[12px] leading-4 font-medium text-m-fg3">{c.portSources}</h4>
       <SourceList items={ports} testId="clearance-port-sources" />
     </div>}
-    {ports.length === 0 && entry.length === 0 && fiche.status !== "loading" && <p className="text-[13px] text-m-fg2" data-testid="clearance-none">{c.noSources}</p>}
+    {ports.length === 0 && entry.length === 0 && !evidenceUrl && fiche.status !== "loading" && <p className="text-[13px] text-m-fg2" data-testid="clearance-none">{c.noSources}</p>}
     {fiche.status === "loading" && <p className="text-[12px] text-m-fg3" role="status">{c.loading}</p>}
     {fiche.status === "error" && <p className="text-[12px] text-m-fg3" data-testid="clearance-error">{c.error}</p>}
     {entry.length > 0 && <div className="space-y-1">

@@ -31,7 +31,14 @@ describe("Captain view", () => {
         }),
       ),
     );
-    render(<CaptainView place={place} lang="en" />);
+    const office = {
+      ...place, name: "Harbour office", confidence_level: "O2", canal_vhf: "16",
+      telephone: "+1 555 0100", opening_hours: "08:00–16:00", has_clearance_desk: false,
+    };
+    render(<CaptainView place={place} lang="en" capitaineries={[office]} />);
+    expect(screen.getByTestId("captain-harbormaster")).toHaveTextContent("BI V3 · O2");
+    expect(screen.getByText("08:00–16:00", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("+1 555 0100")).toBeInTheDocument();
     expect((await screen.findByTestId("ops-not-for-navigation")).textContent).toContain(
       "Not for navigation",
     );

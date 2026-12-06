@@ -73,17 +73,22 @@ describe("Port call view", () => {
       if (target.includes("/api/amp")) return Response.json({ type: "FeatureCollection", features: [] });
       return new Response("no", { status: 404 });
     }));
+    const placeProps = {
+      confidence_level: "C3",
+      official_evidence: { quote: "Report on arrival.", url: "https://authority.example/arrival" },
+    };
     render(
       <LandfallLedgerProvider place={place}>
-        <PortCallView place={place} lang="en" />
+        <PortCallView place={place} placeProps={placeProps} lang="en" />
       </LandfallLedgerProvider>,
     );
     expect(screen.getByTestId("portcall-not-for-nav").textContent).toContain("Not for navigation");
     expect(screen.getByTestId("portcall-not-medical").textContent).toBe("Not medical advice.");
     expect(screen.getByTestId("portcall-metronome-absent")).toBeTruthy();
     expect(screen.queryByTestId("portcall-metronome")).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(screen.getAllByTestId("portcall-poi")).toHaveLength(7);
+    expect(screen.getByText("BI V3 · C3")).toBeInTheDocument();
+    expect(screen.getByText("Report on arrival.")).toBeInTheDocument();
+    expect(await screen.findAllByTestId("portcall-poi")).toHaveLength(7);
     expect(screen.getByText("Luna Market")).toBeTruthy();
     expect(screen.getByText("Artificial fill")).toBeTruthy();
     const fill = screen.getAllByTestId("portcall-lith-unit")[0];

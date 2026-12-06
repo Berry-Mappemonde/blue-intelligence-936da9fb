@@ -78,7 +78,7 @@ export default function SwarmPanel({ t, lang, projects, funders, funderFilter, s
           </div>
         </Legend>
 
-        <ProjectList t={t} projects={projects} state={projectsState} onRetry={onRetryProjects} funderFilter={funderFilter} searchQuery={searchQuery} categoryFilter={categoryFilter} onFlyTo={onFlyTo} />
+        <ProjectList t={t} lang={lang} projects={projects} state={projectsState} onRetry={onRetryProjects} funderFilter={funderFilter} searchQuery={searchQuery} categoryFilter={categoryFilter} onFlyTo={onFlyTo} />
       </div>
 
       {/* Action de pied — signaler un projet manquant */}
