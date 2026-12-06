@@ -1,13 +1,31 @@
+import { createHash } from "node:crypto";
 import { CLIMATOLOGY_TTL_SECONDS, EMODNET_NO_DATA_TTL_SECONDS, emodnetCovers, isEmodnetNoData, normalizeRelayRequest, RELAY_TIMEOUT_MS, relayReadTimeoutMs, RelayError } from "./bi-relay-policy";
 import { projectMarinas, selectMarinas } from "./marina-snapshot";
 import { createMemoryRelayStore, type RelayEntry, type RelayStore } from "./relay-store";
 import { createCloudRelayStore } from "./relay-store.server";
 import { withOfficialCbpPorts } from "./cbp-ports";
-import { buildPlaceSnapshot, SNAPSHOT_PATHS, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION } from "./place-snapshots";
+import { buildPlaceSnapshot, SNAPSHOT_CACHE_GEN, SNAPSHOT_PATHS, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION } from "./place-snapshots";
 import { createPlace, PRESETS, type PlaceType, type PresetId, type PlaceFeature } from "./places";
 
-/** Bumped so the next place-snapshot GET misses durable bi_snapshots rows. Not part of /data/places-v1/. */
-export const SNAPSHOT_CACHE_GEN = "20261206b";
+export { SNAPSHOT_CACHE_GEN };
+
+/** Strong validator. A SNAPSHOT_CACHE_GEN bump changes the tag even when the body is unchanged. */
+export function placeSnapshotEtag(body: string, gen = SNAPSHOT_CACHE_GEN): string {
+  const hash = createHash("sha256").update(body).digest("hex");
+  return `"${gen}-${hash}"`;
+}
+
+function matchesIfNoneMatch(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  for (const part of header.split(",")) {
+    const token = part.trim();
+    if (token === "*" || token === etag) return true;
+    if (token.startsWith("W/") && token.slice(2).trim() === etag) return true;
+  }
+  return false;
+}
+
+const PLACE_SNAPSHOT_CACHE_CONTROL = `public, max-age=${SNAPSHOT_TTL_SECONDS}, stale-while-revalidate=${SNAPSHOT_STALE_SECONDS}, must-revalidate`;
 
 export function snapshotCacheKey(preset: string, type: string, selectedId = ""): string {
   return `${SNAPSHOT_CACHE_GEN}:${SNAPSHOT_VERSION}:${preset}:${type}:${selectedId}`;
@@ -91,10 +109,12 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
                 source = await sourceJob;
               }
               let data: unknown; try { data = JSON.parse(source.text); } catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place snapshot"); }
+              // Official CBP ports are not in the published collection. Merge them before
+              // the selected-id filter so a deep link can resolve a port the list omitted.
+              if (type === "port") data = withOfficialCbpPorts(data);
               if (selectedId && data && typeof data === "object" && "features" in data && Array.isArray(data.features)) {
                 data = { ...data, features: (data.features as PlaceFeature[]).filter(f => createPlace(f, type, "deep-link")?.id === selectedId) };
               }
-              if (type === "port" && !selectedId) data = withOfficialCbpPorts(data);
               let snapshot; try { snapshot = buildPlaceSnapshot(data, type, preset, new Date(now()).toISOString()); }
               catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place snapshot"); }
               const result: Entry = { text: JSON.stringify(snapshot), status: 200, headers: [["Content-Type", "application/json"]], expires: now() + SNAPSHOT_TTL_SECONDS * 1000 };
@@ -120,13 +140,19 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
         const headers = new Headers(entry.headers);
         headers.set("X-BI-Cache", hit ? "hit" : stale ? "stale" : "miss");
         headers.set("X-BI-Cache-Scope", scope);
-        headers.set("Cache-Control", selectedId ? "no-store" : `public, max-age=${SNAPSHOT_TTL_SECONDS}, stale-while-revalidate=${SNAPSHOT_STALE_SECONDS}`);
+        headers.set("Cache-Control", selectedId ? "no-store" : PLACE_SNAPSHOT_CACHE_CONTROL);
         if (!selectedId) {
           const age = Math.max(0, Math.floor((now() - Date.parse(snapshot.snapshot.generatedAt)) / 1000));
           // Preserve age when serving from storage so an HTTP cache cannot restart the freshness window.
           headers.set("Age", String(stale ? Math.max(age, SNAPSHOT_TTL_SECONDS) : age));
         }
-        return new Response(request.method === "HEAD" ? null : JSON.stringify(snapshot), { headers });
+        const body = JSON.stringify(snapshot);
+        const etag = placeSnapshotEtag(body);
+        headers.set("ETag", etag);
+        if (matchesIfNoneMatch(request.headers.get("If-None-Match"), etag)) {
+          return new Response(null, { status: 304, headers });
+        }
+        return new Response(request.method === "HEAD" ? null : body, { headers });
       }
       if (path.startsWith("/tiles/")) {
         const range = request.headers.get("range");

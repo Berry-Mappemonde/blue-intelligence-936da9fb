@@ -7,6 +7,12 @@ export const SNAPSHOT_VERSION = "places-v1";
 export const SNAPSHOT_MAX_BYTES = 500_000;
 export const SNAPSHOT_TTL_SECONDS = 86_400;
 export const SNAPSHOT_STALE_SECONDS = 604_800;
+/**
+ * Bumped so the next place-snapshot GET misses durable bi_snapshots rows.
+ * Clients also send it as `gen`, so the browser/CDN URL changes with it.
+ * Not part of /data/places-v1/.
+ */
+export const SNAPSHOT_CACHE_GEN = "20261206b";
 export const SNAPSHOT_PATHS = { port: "/api/poe/ports", marina: "/api/marinas", mpa: "/api/amp" };
 export interface PlaceSnapshot {
   type: "FeatureCollection"; features: PlaceFeature[];

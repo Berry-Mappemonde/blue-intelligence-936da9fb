@@ -9,10 +9,10 @@ import {
   unplottedCbpPorts,
 } from "./cbp-ports";
 import { PORT_COVERAGE_PAD_DEG, portCoverageBbox, presetCameraBounds } from "./cbp-coverage";
-import { buildPlaceSnapshot, type PlaceSnapshot } from "./place-snapshots";
+import { buildPlaceSnapshot, SNAPSHOT_CACHE_GEN, type PlaceSnapshot } from "./place-snapshots";
 import { placeSnapshotPortFeatureSchema } from "./place-snapshot-schema";
 import { createBiRelay } from "./upstream-proxy.server";
-import { PRESETS, containsPoint } from "./places";
+import { PRESETS, containsPoint, parsePlaceLink } from "./places";
 import { bviOfficialSourceUrls } from "./bvi-port-sources";
 
 const ports = plottedCbpPorts();
@@ -162,5 +162,29 @@ describe("official CBP port coordinates", () => {
     expect(published.properties.mrgid).toBe(8456);
     expect(published.properties.licence).toBeUndefined();
     expect(readSnapshot("ny-floodnet").features.some(feature => feature.properties["name"] === "Newport")).toBe(false);
+  });
+
+  it("resolves a CBP San Juan deep link that is absent from the published list", async () => {
+    const selection = parsePlaceLink("port:cbp-101-3:puerto-rico:san-juan");
+    expect(selection).toEqual({ type: "port", id: cbpPortId("Puerto Rico", "San Juan") });
+    const official = officialCbpPortFeatures().find(feature => feature.properties["id"] === selection?.id);
+    expect(official?.properties["name"]).toBe("San Juan");
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ type: "FeatureCollection", features: [] }));
+    const relay = createBiRelay(fetcher);
+    for (const preset of ["pr-usvi", "world"] as const) {
+      const response = await relay(new Request(`https://app.test/api/place-snapshot?preset=${preset}&type=port&place=${selection?.id}&gen=${SNAPSHOT_CACHE_GEN}`));
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.features).toHaveLength(1);
+      expect(body.snapshot.total).toBe(1);
+      expect(body.snapshot.returned).toBe(1);
+      expect(body.features[0].properties.id).toBe(official?.properties["id"]);
+      expect(body.features[0].properties.name).toBe(official?.properties["name"]);
+      expect(body.features[0].properties.lat).toBe(official?.properties["lat"]);
+      expect(body.features[0].properties.lon).toBe(official?.properties["lon"]);
+      expect(body.features[0].geometry.coordinates).toEqual(official?.geometry.coordinates);
+    }
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(String(fetcher.mock.calls[0]?.[0])).toBe("https://blueintelligence.online/api/poe/ports");
   });
 });

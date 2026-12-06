@@ -1,5 +1,10 @@
 import api from "../api";
-import { SNAPSHOT_VERSION } from "@/lib/place-snapshots";
+import { SNAPSHOT_CACHE_GEN, SNAPSHOT_VERSION } from "@/lib/place-snapshots";
+
+/** Always attaches the shared generation so a SNAPSHOT_CACHE_GEN bump changes the request URL. */
+export function placeSnapshotQuery(params, gen = SNAPSHOT_CACHE_GEN) {
+  return { ...params, gen };
+}
 
 const MAX_ATTEMPTS = 3;
 const INITIAL_BACKOFF_MS = 500;
@@ -28,7 +33,11 @@ export async function requestPlaceSnapshot(params, signal) {
   for (let attempt = 1; ; attempt++) {
     signal.throwIfAborted();
     try {
-      const { data } = await api.get("/place-snapshot", { params, signal, timeout: 75000 });
+      const { data } = await api.get("/place-snapshot", {
+        params: placeSnapshotQuery(params),
+        signal,
+        timeout: 75000,
+      });
       if (data?.type !== "FeatureCollection" || !Array.isArray(data.features)) {
         throw new Error("Invalid place snapshot");
       }
