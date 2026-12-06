@@ -27,7 +27,6 @@ import MapView from "./components/MapView";
 import AuditView from "./components/AuditView";
 import ReviewView from "./components/ReviewView";
 import SettingsPanel from "./components/SettingsPanel";
-import ReportModal from "./components/ReportModal";
 import NotForNavModal from "./components/map/NotForNavModal";
 import { FIT_TYPE_BY_MODE } from "./components/map/dataFit";
 import { DEFAULT_SCIENCE_WMS } from "./components/MapLayersSidebar";
@@ -135,7 +134,6 @@ export default function App() {
   const [ampLfpFilter, setAmpLfpFilter] = useState("All");
   const [flyToProject, setFlyToProject] = useState(null);
   const [settings, setSettings] = useState(null);
-  const [showReport, setShowReport] = useState(false);
   const [categories, setCategories] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [capitaineries, setCapitaineries] = useState({ type: "FeatureCollection", features: [] });
@@ -681,7 +679,6 @@ export default function App() {
             searchQuery={searchQuery} setSearchQuery={setSearchQuery}
             categories={categories} categoryFilter={categoryFilter} setCategoryFilter={setCategoryFilter}
             onFlyTo={(id, lat, lon) => setFlyToProject({ id, lat, lon, ts: Date.now() })}
-            onReport={() => setShowReport(true)}
           />
         )}
         {view !== "review" && mode === "marinas" && (
@@ -897,9 +894,6 @@ export default function App() {
             }} />
         )}
       </div>
-      {showReport && (
-        <ReportModal t={t} onClose={() => setShowReport(false)} onSubmitted={() => { setShowReport(false); }} />
-      )}
       <NotForNavModal
         t={t}
         open={notForNavOpen}

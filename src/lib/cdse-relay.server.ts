@@ -112,7 +112,7 @@ async function fetchWaterStats(fetchImpl: typeof fetch, token: string, bbox: num
     data?: Array<{ outputs?: Record<string, { bands?: { B0?: { stats?: BandStats } } }> }>;
   };
   const outputs = body.data?.[0]?.outputs;
-  const stats = outputs?.ndti?.bands?.B0?.stats;
+  const stats = outputs?.["ndti"]?.bands?.B0?.stats;
   const { sampleCount, noDataCount } = stats ?? {};
   if (sampleCount == null || noDataCount == null || !Number.isInteger(sampleCount) || !Number.isInteger(noDataCount) ||
     sampleCount <= 0 || noDataCount < 0 || noDataCount > sampleCount) return null;
@@ -190,9 +190,10 @@ export async function queryCdseCoastalSummary(
           observedAtUtc,
         });
         const polarizations = s1?.properties?.["sar:polarizations"] ?? [];
+        const reason = !s2 ? "no_scene" : !stats ? "upstream_error" : checked.reason;
         return {
           status: checked.accepted || Boolean(s1) ? "ok" : "unavailable",
-          reason: !s2 ? "no_scene" : !stats ? "upstream_error" : checked.reason,
+          ...(reason !== undefined ? { reason } : {}),
           provenanceMode: "live",
           sentinel2Optical: checked.optical,
           sentinel1Sar: {

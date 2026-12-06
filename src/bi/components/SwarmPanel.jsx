@@ -81,8 +81,10 @@ export default function SwarmPanel({ t, lang, projects, funders, funderFilter, s
         <ProjectList t={t} projects={projects} state={projectsState} onRetry={onRetryProjects} funderFilter={funderFilter} searchQuery={searchQuery} categoryFilter={categoryFilter} onFlyTo={onFlyTo} />
       </div>
 
-      {/* Action de pied — signaler un projet manquant */}
-      <div className="shrink-0 px-4 py-3 border-t border-m-line">
+      {/* Action de pied — signaler un projet manquant. Hidden unless a caller passes
+          onReport. ReportModal's POST cannot succeed while the API client is
+          read-only, so a report needs another channel (email, link) first. */}
+      {onReport && <div className="shrink-0 px-4 py-3 border-t border-m-line">
         <button
           type="button"
           data-testid="report-project-btn"
@@ -91,7 +93,7 @@ export default function SwarmPanel({ t, lang, projects, funders, funderFilter, s
         >
           <Flag size={14} strokeWidth={1.75} aria-hidden="true" /> {t("reportBtn")}
         </button>
-      </div>
+      </div>}
     </aside>
   );
 }
