@@ -12,7 +12,7 @@ export interface PlaceSnapshot {
   type: "FeatureCollection"; features: PlaceFeature[];
   snapshot: { version: string; generatedAt: string; source: string; preset: PresetId; placeType: PlaceType; total: number; returned: number; truncated: boolean; bytes: number; storageScope?: string };
 }
-const propertyKeys = ["id", "site_id", "osm_id", "name", "lat", "lon", "mrgid", "zone_name", "city", "validated", "confidence", "source_urls", "extracted_at", "website", "maps_url", "maps_place_url", "has_google_place", "svc", "lfp", "designation", "country", "managing_authority", "manager_url", "visit_url", "geocode_source", "geocode_note", "limits", "drawback_office", "cbp_list"];
+const propertyKeys = ["id", "site_id", "osm_id", "name", "lat", "lon", "mrgid", "zone_name", "city", "validated", "confidence", "source_urls", "extracted_at", "website", "maps_url", "maps_place_url", "has_google_place", "svc", "lfp", "designation", "country", "managing_authority", "manager_url", "visit_url", "geocode_source", "geocode_note", "limits", "drawback_office", "cbp_list", "licence"];
 export function buildPlaceSnapshot(data: unknown, type: PlaceType, preset: PresetId, generatedAt: string): PlaceSnapshot {
   if (!data || typeof data !== "object" || !("features" in data) || !Array.isArray(data.features)) throw new Error("Invalid source feature collection");
   const v3Keys = type === "port" ? POE_V3_KEYS : type === "marina" ? MARINA_V3_KEYS : [];

@@ -3,13 +3,17 @@
 
 The port names and limits come from the committed eCFR HTML. Coordinates are
 copied from NOAA CO-OPS or from the first point of a USGS GNIS query. Nothing
-in this script invents a coordinate.
+in this script invents a coordinate. A Marine Regions MRGID and a licence
+string are not in those sources, so the plotted features record them as
+"unavailable". The Puerto Rico + USVI places-v1 file is also copied into the
+recorded place-snapshot fixture.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -17,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HTML_PATH = ROOT / "src/lib/fixtures/ecfr-19-cfr-101-3.html"
 FIXTURE_PATH = ROOT / "src/lib/fixtures/cbp-port-coordinates.json"
+RECORDED_SNAPSHOT = ROOT / "src/lib/fixtures/ports-pr-usvi-snapshot.json"
 RETRIEVED = "2026-12-06"
 ECFR_URL = "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3"
 ECFR_RENDERER = "https://www.ecfr.gov/api/renderer/v1/content/enhanced/2026-12-01/title-19?section=101.3"
@@ -269,6 +274,9 @@ def feature_from(port: dict) -> dict:
         "geocode_source": port["geocode_source"],
         "geocode_note": port["geocode_note"],
         "cbp_list": port["list"],
+        # 19 CFR 101.3, NOAA CO-OPS and USGS GNIS do not publish these fields.
+        "mrgid": "unavailable",
+        "licence": "unavailable",
     }
     if port["limits"]:
         properties["limits"] = port["limits"]
@@ -319,8 +327,7 @@ def inside(bbox: tuple[float, float, float, float], lon: float, lat: float) -> b
     return south <= lat <= north and west <= lon <= east
 
 
-def main() -> None:
-    html = HTML_PATH.read_text(encoding="utf-8")
+def refresh_plotted(html: str) -> list[dict]:
     listed = parse_ports(html)
     by_key = {(port["state"], port["name"], port["list"]): port for port in listed}
     stations = {station["id"]: station for station in fetch_json(NOAA_LIST)["stations"]}
@@ -371,6 +378,17 @@ def main() -> None:
         }],
     }
     FIXTURE_PATH.write_text(json.dumps(fixture, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return plotted
+
+
+def main() -> None:
+    html = HTML_PATH.read_text(encoding="utf-8")
+    try:
+        plotted = refresh_plotted(html)
+        print("coordinates refreshed from NOAA CO-OPS and USGS GNIS")
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+        print(f"live coordinate sources unavailable ({exc.__class__.__name__}: {exc}); using the committed coordinate fixture")
+        plotted = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))["ports"]
     features = [feature_from(port) for port in plotted]
     pr_features = [feature for feature in features if feature["properties"]["zone_name"] in ("Puerto Rico", "Virgin Islands, U.S.")]
     ny_features = [feature for feature in features if feature["properties"]["zone_name"] == "New York"]
@@ -383,12 +401,54 @@ def main() -> None:
     print(f"plotted {len(plotted)} ports; world BVI links filled {filled}; bytes {world['snapshot']['bytes']}")
 
 
+def write_recorded_snapshot(data: dict) -> None:
+    snap = data["snapshot"]
+    recorded = {
+        "schema": "blue-intelligence-ports-fixture-v1",
+        "retrievedAtUtc": snap["generatedAt"],
+        "sourceUrl": snap.get("sourceUrl") or "https://lovable.blueintelligence.online/api/place-snapshot?preset=pr-usvi&type=port",
+        "attribution": None,
+        "snapshot": {
+            "version": snap["version"],
+            "generatedAt": snap["generatedAt"],
+            "source": snap["source"],
+            "preset": snap["preset"],
+            "placeType": snap["placeType"],
+            "total": snap["total"],
+            "returned": snap["returned"],
+            "truncated": snap["truncated"],
+            "bytes": snap["bytes"],
+            "storageScope": snap["storageScope"],
+        },
+        "note": (
+            "Recorded place-snapshot for preset pr-usvi. Features match the bundled places-v1 offline fallback. "
+            "The eight published ports keep their source URLs and extracted_at. "
+            "mrgid and licence are \"unavailable\" on US CBP ports because 19 CFR 101.3, NOAA CO-OPS and USGS GNIS do not publish those fields. "
+            "No coordinate is interpolated."
+        ),
+        "features": data["features"],
+    }
+    RECORDED_SNAPSHOT.write_text(json.dumps(recorded, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def update_region(path: Path, features: list[dict], preset: str) -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
     fill_bvi(data)
-    present = {feature["properties"]["id"] for feature in data["features"]}
-    data["features"].extend(feature for feature in features if feature["properties"]["id"] not in present)
-    data["features"].sort(key=lambda feature: str(feature["properties"]["id"]))
+    incoming = {str(feature["properties"]["id"]): feature for feature in features}
+    merged: list[dict] = []
+    seen: set[str] = set()
+    for feature in data["features"]:
+        fid = str(feature["properties"]["id"])
+        if fid in incoming:
+            merged.append(incoming[fid])
+            seen.add(fid)
+        else:
+            merged.append(feature)
+    for fid, feature in incoming.items():
+        if fid not in seen:
+            merged.append(feature)
+    merged.sort(key=lambda feature: str(feature["properties"]["id"]))
+    data["features"] = merged
     count = len(data["features"])
     data["snapshot"].update({
         "generatedAt": "2026-12-06T18:00:00.000Z",
@@ -401,6 +461,8 @@ def update_region(path: Path, features: list[dict], preset: str) -> None:
         "storageScope": "bundled",
     })
     write_snapshot(path, data)
+    if preset == "pr-usvi":
+        write_recorded_snapshot(data)
 
 
 if __name__ == "__main__":

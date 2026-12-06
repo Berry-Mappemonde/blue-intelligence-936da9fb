@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, type PlaceSnapshot } from "./place-snapshots";
+import { placeSnapshotPortFeatureSchema } from "./place-snapshot-schema";
+import { officialCbpPortFeatures } from "./cbp-ports";
 import { portCoverageBbox } from "./cbp-coverage";
 import { PRESETS, containsPoint, createPlace, resolvePreset, type PlaceFeature, type PlaceType, type PresetId } from "./places";
 import { createBiRelay } from "./upstream-proxy.server";
@@ -36,6 +38,77 @@ describe("bundled place snapshots", () => {
       const bbox = type === "port" ? portCoverageBbox(preset) : PRESETS[preset].bbox;
       expect(place && containsPoint(bbox, place.lon, place.lat)).toBe(true);
     }
+  });
+
+  it("records exactly the 21 port ids in pr-usvi/port.json and each entry passes the schema", () => {
+    const canonical = JSON.parse(readFileSync("public/data/places-v1/pr-usvi/port.json", "utf8")) as PlaceSnapshot;
+    const recorded = JSON.parse(readFileSync("src/lib/fixtures/ports-pr-usvi-snapshot.json", "utf8")) as PlaceSnapshot & {
+      features: PlaceSnapshot["features"];
+    };
+    const ids = (features: PlaceSnapshot["features"]) => features.map((feature) => String(feature.properties["id"])).sort();
+    const canonicalIds = ids(canonical.features);
+    expect(canonicalIds).toHaveLength(21);
+    expect(new Set(canonicalIds).size).toBe(21);
+    expect(ids(recorded.features)).toEqual(canonicalIds);
+    expect(recorded.features).toEqual(canonical.features);
+    expect(canonical.snapshot).toMatchObject({
+      version: "places-v1", preset: "pr-usvi", placeType: "port",
+      total: 21, returned: 21, truncated: false, storageScope: "bundled",
+    });
+    expect(recorded.snapshot).toMatchObject({ total: 21, returned: 21, truncated: false, version: "places-v1" });
+    const publishedAt: Record<string, string> = {
+      "290f4bbc-dfc2-4b0c-b7e3-7eb40b524467": "2026-08-26T10:43:01Z",
+      "3b0e372f-ac80-4d85-8c14-9b4d8481dcaa": "2026-08-26T12:23:14Z",
+      "999cc983-267b-4d92-9f7a-a314454d1d9c": "2026-08-26T12:23:19Z",
+      "bb9f7386-5861-42c2-980d-03f8cda3d433": "2026-08-26T10:50:44Z",
+      "be435370-311d-4be6-b5c3-b72a19aeb70c": "2026-08-26T12:23:13Z",
+      "c4158db1-4c2a-40b6-962c-295cca96fe37": "2026-08-26T10:50:50Z",
+      "c566eaa0-2787-4bf4-ba64-e1f41fa06808": "2026-08-26T12:23:16Z",
+      "eaae5788-f777-4041-90bb-370360eefaa4": "2026-08-26T10:50:39Z",
+    };
+    for (const feature of recorded.features) {
+      const parsed = placeSnapshotPortFeatureSchema.safeParse(feature);
+      expect(parsed.success, parsed.success ? String(feature.properties["id"]) : JSON.stringify(parsed.error.issues)).toBe(true);
+      const [lon, lat] = (feature.geometry as { coordinates: [number, number] }).coordinates;
+      expect(feature.properties["lon"]).toBe(lon);
+      expect(feature.properties["lat"]).toBe(lat);
+      expect(feature.properties["source_bbox"]).toEqual([lon, lat, lon, lat]);
+      const id = String(feature.properties["id"]);
+      if (id.startsWith("cbp-101-3:")) {
+        expect(feature.properties["mrgid"]).toBe("unavailable");
+        expect(feature.properties["licence"]).toBe("unavailable");
+        expect(feature.properties["extracted_at"]).toBe("2026-12-01T00:00:00Z");
+      } else {
+        expect(feature.properties["extracted_at"]).toBe(publishedAt[id]);
+        expect(feature.properties["licence"]).toBeUndefined();
+        expect(typeof feature.properties["mrgid"]).toBe("number");
+      }
+    }
+    const live = officialCbpPortFeatures().filter((feature) => {
+      const zone = feature.properties["zone_name"];
+      return zone === "Puerto Rico" || zone === "Virgin Islands, U.S.";
+    });
+    expect(live.map((feature) => String(feature.properties["id"])).sort()).toEqual(canonicalIds.filter((id) => id.startsWith("cbp-101-3:")));
+    expect(live).toHaveLength(13);
+    for (const feature of live) {
+      expect(feature.properties["mrgid"]).toBe("unavailable");
+      expect(feature.properties["licence"]).toBe("unavailable");
+    }
+    expect(placeSnapshotPortFeatureSchema.safeParse({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [-66.1, 18.4] },
+      properties: {
+        id: "invented", lat: 18.4, lon: -66.1, name: "Invented", mrgid: "guessed",
+        zone_name: "Puerto Rico", city: "Invented", validated: true,
+        source_urls: ["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3"],
+        extracted_at: "2026-12-01T00:00:00Z",
+        source_bbox: [-66.1, 18.4, -66.1, 18.4],
+        licence: "US-PD",
+        geocode_source: "interpolated",
+        geocode_note: "midpoint",
+        cbp_list: "ports-of-entry",
+      },
+    }).success).toBe(false);
   });
 });
 
