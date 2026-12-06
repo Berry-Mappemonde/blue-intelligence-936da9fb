@@ -13,7 +13,7 @@ import SciX from "./SciX";
 import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
 import NotForNavigationBanner from "./NotForNavigationBanner";
-import ClearanceSection from "./ClearanceSection";
+import ClearanceSection, { ClearanceLedgerSync } from "./ClearanceSection";
 import { ClimatologyLedgerSync, DepthLedgerSync } from "./sectionLedger";
 import { MarinaDetails, OfficeDetails } from "./CertifiedFields";
 
@@ -24,6 +24,7 @@ import { orderedScienceModules } from "../registry/scienceModules";
 import { NASA_IMERG_FACT_ID, NASA_IMERG_MODULE_ID } from "@/lib/eo-coastal";
 import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger";
 import StoryModeView from "./ops/StoryModeView";
+import ShoreWatchroom from "./ops/ShoreWatchroom";
 
 const MarineHeatwave = lazy(() => import("./landfall/MarineHeatwave.jsx"));
 import { DEMO_VESSEL_LABEL } from "@/lib/demo-vessel";
@@ -264,6 +265,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
       cmems={cmems.data}
     />
     <ClimatologyLedgerSync status={climate.status} point={climate.data} />
+    {place.type === "port" && opsView !== "science" ? <ClearanceLedgerSync props={placeProps} /> : null}
     <div className="bi-sheet-handle" aria-hidden="true" />
     <header className="p-4 border-b border-m-line flex items-start gap-3">
       <Icon className="size-5 text-m-accent-fg mt-1 shrink-0" aria-hidden="true" />
@@ -516,7 +518,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         </AccordionSection>
       </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense key="expedition" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <Suspense key="captain" fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
         <CaptainView place={place} placeProps={placeProps} preset={preset} lang={lang} />
-      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} nasa={nasa} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} placeProps={placeProps} lang={lang} /></Suspense> : <OpsViewShell viewId={opsView} lang={lang} />}
+      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} nasa={nasa} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} placeProps={placeProps} lang={lang} /></Suspense> : opsView === "shore" ? <ShoreWatchroom lang={lang} place={place} depthStatus={depth.status} climateStatus={climate.status} /> : <OpsViewShell viewId={opsView} lang={lang} />}
     </div>
     <footer className="px-4 py-2.5 border-t border-m-line text-[12px] flex items-center gap-2 text-m-fg2"><AlertTriangle className="size-4 shrink-0 text-amberx" aria-hidden="true" />{t("notForNavTitle")}</footer>
   </aside>;

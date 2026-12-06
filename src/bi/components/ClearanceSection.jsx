@@ -146,13 +146,7 @@ function SourceList({ items, testId }) {
   </ul>;
 }
 
-/**
- * The first section of a port of entry's card: what we know about clearing in
- * here, with the official sources and when they were checked. Nothing is
- * paraphrased or invented; procedures stay on the official pages.
- */
-export default function ClearanceSection({ props, lang = "en" }) {
-  const c = CLEARANCE_STRINGS[lang] || CLEARANCE_STRINGS.en;
+function useClearanceFiche(props) {
   const mrgid = Number(props?.mrgid);
   const [fiche, setFiche] = useState({ status: Number.isInteger(mrgid) && mrgid > 0 ? "loading" : "none", data: null });
 
@@ -165,9 +159,13 @@ export default function ClearanceSection({ props, lang = "en" }) {
       .catch(() => { if (alive) setFiche({ status: "error", data: null }); });
     return () => { alive = false; };
   }, [mrgid]);
+  return fiche;
+}
 
+/** Same official-link selection the clearance section shows, ready for the ledger. */
+export function clearanceLedgerModel(props, fiche) {
   const country = props?.zone_name || "";
-  const where = { iso2: fiche.data?.iso2, country };
+  const where = { iso2: fiche?.data?.iso2, country };
   const allPorts = portSources(props);
   // The port's own links were collected for this port, so they skip the
   // country test (and show before the zone sheet loads).
@@ -175,8 +173,8 @@ export default function ClearanceSection({ props, lang = "en" }) {
   // Country sources are only shown under the country's name. The zone's main
   // formalities link (url_td, the fallback) only needs a government host: the
   // engine already picked it as the page about clearing in.
-  const allEntry = country ? entrySources(fiche.data, allPorts.map((p) => p.url), Infinity) : [];
-  const usedFallback = !(fiche.data?.sources_td || []).some((rec) => rec?.url);
+  const allEntry = country ? entrySources(fiche?.data, allPorts.map((p) => p.url), Infinity) : [];
+  const usedFallback = !(fiche?.data?.sources_td || []).some((rec) => rec?.url);
   const keepEntry = (rec) => (usedFallback
     ? isGovernmentHost(rec.url) && isAboutCountry(rec, where)
     : isOfficialArrivalSource(rec, where));
@@ -184,16 +182,39 @@ export default function ClearanceSection({ props, lang = "en" }) {
   // Links left out for not being official pages about arriving (not the ones
   // past the four-link cap): said in one line so nothing disappears silently.
   const hidden = (allPorts.length - ports.length) + allEntry.filter((rec) => !keepEntry(rec)).length;
+  return {
+    country,
+    ports,
+    entry,
+    hidden,
+    ledgerFacts: clearanceLedgerFacts({
+      portUrls: ports.map((rec) => rec.url),
+      entryState: fiche?.status === "none" ? "absent" : fiche?.status,
+      entryUrls: entry.map((rec) => rec.url),
+      extractedAt: props?.extracted_at,
+      properties: props,
+    }),
+  };
+}
+
+/** Writes clearance facts while the science section is unmounted (Shore Watchroom). */
+export function ClearanceLedgerSync({ props }) {
+  const fiche = useClearanceFiche(props);
+  return <SectionLedgerSync moduleId="clearance" facts={clearanceLedgerModel(props, fiche).ledgerFacts} />;
+}
+
+/**
+ * The first section of a port of entry's card: what we know about clearing in
+ * here, with the official sources and when they were checked. Nothing is
+ * paraphrased or invented; procedures stay on the official pages.
+ */
+export default function ClearanceSection({ props, lang = "en" }) {
+  const c = CLEARANCE_STRINGS[lang] || CLEARANCE_STRINGS.en;
+  const fiche = useClearanceFiche(props);
+  const { country, ports, entry, hidden, ledgerFacts } = clearanceLedgerModel(props, fiche);
   const place = [props?.city, country].filter(Boolean).join(", ");
   const evidenceUrl = publishedHttpUrl(publishedField(props, "official_evidence.url"));
   const checked = formatCheckedDate(props?.extracted_at, lang);
-  const ledgerFacts = clearanceLedgerFacts({
-    portUrls: ports.map((rec) => rec.url),
-    entryState: fiche.status === "none" ? "absent" : fiche.status,
-    entryUrls: entry.map((rec) => rec.url),
-    extractedAt: props?.extracted_at,
-    properties: props,
-  });
 
   return <section className="rounded-lg border border-m-line bg-m-panel p-4 space-y-4" data-testid="place-clearance" aria-labelledby="clearance-title">
     <SectionLedgerSync moduleId="clearance" facts={ledgerFacts} />
