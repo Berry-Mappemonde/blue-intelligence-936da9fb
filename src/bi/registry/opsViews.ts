@@ -49,8 +49,8 @@ export const OPS_VIEWS: readonly OpsViewDef[] = [
     labelFr: "PC Terre",
     shellTitleEn: "Shore watchroom",
     shellTitleFr: "PC Terre",
-    shellBodyEn: "Wave 3 will add shore-side monitoring tiles and liaison checklists. No numbers are invented on this shell.",
-    shellBodyFr: "La Vague 3 ajoutera les tuiles de surveillance à terre et les listes de liaison. Aucun nombre n’est inventé sur cette coquille.",
+    shellBodyEn: "Clearance, depth and climatology facts copied from the Landfall Ledger. A missing source stays visible as a gap. This watch is not an official warning product.",
+    shellBodyFr: "Faits de formalités, de profondeur et de climatologie recopiés depuis le registre Landfall. Une source absente reste visible comme une lacune. Cette veille n’est pas un produit d’alerte officiel.",
   },
   {
     id: "land-watch",
