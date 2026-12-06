@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import api from "../api";
 import { publishedField, publishedHttpUrl } from "@/lib/bi-certified";
+import { clearanceLedgerFacts } from "@/lib/section-ledger";
 import { CertifiedClearance } from "./CertifiedFields";
+import { SectionLedgerSync } from "./sectionLedger";
 
 export const CLEARANCE_STRINGS = {
   en: {
@@ -185,8 +187,16 @@ export default function ClearanceSection({ props, lang = "en" }) {
   const place = [props?.city, country].filter(Boolean).join(", ");
   const evidenceUrl = publishedHttpUrl(publishedField(props, "official_evidence.url"));
   const checked = formatCheckedDate(props?.extracted_at, lang);
+  const ledgerFacts = clearanceLedgerFacts({
+    portUrls: ports.map((rec) => rec.url),
+    entryState: fiche.status === "none" ? "absent" : fiche.status,
+    entryUrls: entry.map((rec) => rec.url),
+    extractedAt: props?.extracted_at,
+    properties: props,
+  });
 
   return <section className="rounded-lg border border-m-line bg-m-panel p-4 space-y-4" data-testid="place-clearance" aria-labelledby="clearance-title">
+    <SectionLedgerSync moduleId="clearance" facts={ledgerFacts} />
     <div className="flex items-start gap-3">
       <ShieldCheck className="size-5 mt-0.5 shrink-0 text-m-accent-fg" aria-hidden="true" />
       <div className="min-w-0">

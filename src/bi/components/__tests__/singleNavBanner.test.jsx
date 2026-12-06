@@ -168,8 +168,10 @@ describe("single not-for-navigation banner", () => {
     expect(view.getAllByTestId(NAV_BANNER_TEST_ID)).toHaveLength(1);
     expect(phraseCount(view.container.textContent || "", PHRASE.en)).toBe(1);
 
-    // Unfinished views (Shore Watchroom placeholder, Land Safety Watch) are not offered to visitors.
-    expect(view.queryByTestId("place-view-shore")).toBeNull();
+    fireEvent.click(view.getByTestId("place-view-shore"));
+    const shore = view.getByTestId("ops-view-shore");
+    expect(shore.querySelector(`[data-testid="${NAV_BANNER_TEST_ID}"]`)).toBeNull();
+    expect(phraseCount(shore.textContent || "", PHRASE.en)).toBe(0);
     expect(view.queryByTestId("place-view-land-watch")).toBeNull();
 
     cleanup();
