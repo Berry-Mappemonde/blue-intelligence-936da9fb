@@ -158,3 +158,44 @@ describe("snapshot relay and persistent adapter boundary", () => {
     const relay = createBiRelay(fetcher); await relay(req()); await relay(req()); expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("BI V3 relay properties", () => {
+  const port = {
+    confidence_level: "C4",
+    official_evidence: { quote: "Arrival notice", url: "https://authority.example/notice", act_title: "Arrival notice", verified_at: "2026-11-30" },
+    clearance_points: [{ lat: 18.4, lon: -66, coord_source: "Survey", opening_hours: "08:00–16:00", quote: "Report here.", source: "https://authority.example/desk" }],
+    formalities_details: { documents: ["Passport"], fees: 0, opening_hours: "08:00–16:00", last_checked: "2026-11-30" },
+    value_provenance: { clearance_points: "measured" },
+    ai_disclosure: "AI assisted extraction.",
+  };
+  const marina = {
+    confidence_level: "M2", canal_vhf: 16, tirant_eau_max_metres: 3.2, not_hydrographic_chart: true,
+    places_visiteurs: 0, services_disponibles: ["Water"], value_provenance: { tirant_eau_max_metres: "measured" },
+  };
+  const office = {
+    confidence_level: "O2", telephone: "+1 555 0100", canal_vhf: 16, opening_hours: "24/7",
+    has_clearance_desk: false, official_site: "https://authority.example/office", value_provenance: { opening_hours: "user_input" },
+  };
+  const project = {
+    confidence_level: "P2", sites: [{ name: "North Bay", lat: 18.4, lon: -66 }, { name: "South Bay", lat: 18.3, lon: -66 }],
+    funder: "Foundation", period: { start: "2023", end: "2026" }, value_provenance: { sites: "computed" },
+  };
+
+  it.each([
+    ["/api/place-snapshot?preset=pr-usvi&type=port", "/api/poe/ports", port],
+    ["/api/place-snapshot?preset=pr-usvi&type=marina", "/api/marinas", marina],
+    ["/api/marinas?limit=1", "/api/marinas", marina],
+    ["/api/capitaineries", "/api/capitaineries", office],
+    ["/api/projects", "/api/projects", project],
+  ])("retains certified and existing data through %s", async (path, upstream, certified) => {
+    const existing = { id: "pr", name: "Legacy name", website: "https://example.test/" };
+    const features = [{ ...fixture("pr"), properties: { ...existing, ...certified } }];
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ type: "FeatureCollection", features }));
+    const relay = createBiRelay(fetcher);
+    const response = await relay(new Request(`https://app.test${path}`));
+    expect(response.status).toBe(200);
+    expect((await response.json()).features[0].properties).toMatchObject({ ...existing, ...certified });
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(fetcher).toHaveBeenCalledWith(`https://blueintelligence.online${upstream}`, expect.objectContaining({ method: "GET", redirect: "manual" }));
+  });
+});

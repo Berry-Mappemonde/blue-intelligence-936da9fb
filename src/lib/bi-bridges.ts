@@ -1,9 +1,11 @@
+import type { OfficeV3Fields } from "./bi-certified";
+
 export interface GeoPoint {
   lat: number;
   lon: number;
 }
 
-export interface HarbormasterRecord {
+export interface HarbormasterRecord extends OfficeV3Fields {
   id?: string | number;
   name?: string;
   lat: number;
@@ -14,6 +16,7 @@ export interface HarbormasterRecord {
 }
 
 export interface NearestHarbormasterMatch {
+  record: HarbormasterRecord;
   name: string;
   distanceKm: number;
   vhf: string | null;
@@ -57,6 +60,7 @@ export function findNearestHarbormaster(
     const dist = haversineDistanceKm(target, { lat: rec.lat, lon: rec.lon });
     if (dist <= maxRadiusKm && (!best || dist < best.distanceKm)) {
       best = {
+        record: rec,
         name: (rec.name && String(rec.name).trim()) || "Harbormaster",
         distanceKm: Number(dist.toFixed(2)),
         vhf: rec.vhf != null && String(rec.vhf).trim() !== "" ? String(rec.vhf).trim() : null,

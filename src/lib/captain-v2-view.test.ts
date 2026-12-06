@@ -187,6 +187,6 @@ describe("captain view wiring", () => {
     expect(source).toContain('embedded');
     expect(source).not.toContain("SedimentBudget");
     expect(source).not.toMatch(/etopo2022|etopoDepth/);
-    expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain("<CaptainView place={place} preset={preset} lang={lang} />");
+    expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain("<CaptainView place={place} placeProps={placeProps} preset={preset} lang={lang} />");
   });
 });

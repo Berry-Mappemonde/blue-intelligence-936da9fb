@@ -7,6 +7,8 @@ import { assemblePortCall, buildPortCallCsv, buildPortCallMatlab, portCallFactTo
 import AccordionSection from "../../AccordionSection";
 import { portCallCopy } from "../../i18n/ops/port-call";
 
+import { CertifiedClearance, MarinaDetails, OfficeDetails } from "../CertifiedFields";
+
 function formatKm(lang, value) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
   return `${new Intl.NumberFormat(lang === "fr" ? "fr" : "en", { maximumFractionDigits: 2 }).format(value)} km`;
@@ -124,7 +126,7 @@ function FamilyList({ copy, lang, families, pois }) {
   );
 }
 
-export default function PortCallView({ place, lang = "en" }) {
+export default function PortCallView({ place, placeProps, lang = "en" }) {
   const copy = portCallCopy(lang);
   const ledger = useLandfallLedgerOptional();
   const ledgerRef = useRef(ledger);
@@ -253,6 +255,10 @@ export default function PortCallView({ place, lang = "en" }) {
           <RefreshCw />
         </Button>
       </div>
+      {place.type === "port" && placeProps && <CertifiedClearance properties={placeProps} lang={lang} />}
+      {place.bridgeKind === "capitainerie"
+        ? <OfficeDetails properties={placeProps} lang={lang} showContact />
+        : place.type === "marina" && <MarinaDetails properties={placeProps} lang={lang} />}
       {load.status === "loading" ? <p className="text-m-fg2">{copy.loading}</p> : null}
       <AccordionSection id="portcall-chef" title={copy.chefTitle} lang={lang} defaultOpen sourceBadge="OSM · OBIS" testId="portcall-chef">
         {load.foodError ? <p role="status">{copy.unavailable}: {reasonText(copy, load.foodError)}</p> : null}

@@ -6,6 +6,8 @@ import { collectPlaceLedger } from "@/lib/ai-brief-ledger";
 import { getTsunamiPanelState } from "@/lib/tsunami-export-state";
 import { buildMatlabScript, downloadMatlabScript, matlabDownloadName, MATLAB_ONLINE_URL } from "@/lib/matlab-export";
 
+import { PublishedAiDisclosure } from "./CertifiedFields";
+
 const COPY = {
   en: {
     brief: "AI brief",
@@ -43,7 +45,7 @@ const COPY = {
 const SAFE_MODEL = /^[A-Za-z0-9._:@/-]{1,160}$/;
 const BY_CODE = { en: { GATEWAY_UNAVAILABLE: "unavailable", VALIDATION_REJECTED: "rejected", INVALID_LEDGER: "invalid", TOO_LARGE: "invalid" }, fr: { GATEWAY_UNAVAILABLE: "unavailable", VALIDATION_REJECTED: "rejected", INVALID_LEDGER: "invalid", TOO_LARGE: "invalid" } };
 
-export default function PlaceExports({ place, preset, lang, month }) {
+export default function PlaceExports({ place, placeProps, preset, lang, month }) {
   const s = COPY[lang] ?? COPY.en;
   const codes = BY_CODE[lang] ?? BY_CODE.en;
   const [briefBusy, setBriefBusy] = useState(false);
@@ -132,6 +134,7 @@ export default function PlaceExports({ place, preset, lang, month }) {
     <section className="border-t border-m-line pt-4 space-y-3" data-testid="place-ai-matlab">
       <p className="text-xs text-m-fg2" data-testid="ai-brief-model" data-provider={usedProvider} data-fallback-used={usedFallback ? "true" : "false"}>{s.model}: {shownModel}{usedFallback ? ` (${s.fallback})` : usedProvider === "nvidia-nim" ? ` (${s.nvidia})` : usedProvider === "lovable-ai-gateway" ? ` (${s.lovable})` : ""}</p>
       <p className="text-xs text-m-fg2" data-testid="ai-brief-policy">{s.policy}</p>
+      <PublishedAiDisclosure properties={placeProps} lang={lang} />
       <ul className="text-xs text-m-fg2 space-y-1 list-disc pl-4" data-testid="ai-brief-limits">
         {limitationsFor(lang).map((item) => <li key={item}>{item}</li>)}
       </ul>

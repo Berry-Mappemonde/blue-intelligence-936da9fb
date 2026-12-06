@@ -1,5 +1,8 @@
 import { FicheSection, FicheShell, KeepDrop, UrlKeepRow } from "./choiceUi";
 
+import { publishedField } from "@/lib/bi-certified";
+import { MarinaDraftWarning } from "../CertifiedFields";
+
 const FIELD_KEYS = [
   ["canal_vhf", "VHF"],
   ["places_visiteurs", "reviewPlaces"],
@@ -8,7 +11,7 @@ const FIELD_KEYS = [
   ["services_disponibles", "reviewServices"],
 ];
 
-export default function MarinaFiche({ t, fiche, choices, onChoice }) {
+export default function MarinaFiche({ t, lang = "en", fiche, choices, onChoice }) {
   if (!fiche) return null;
   const selectable = typeof onChoice === "function";
   const tags = fiche.tags || {};
@@ -21,10 +24,11 @@ export default function MarinaFiche({ t, fiche, choices, onChoice }) {
   const services = Array.isArray(fiche.services_disponibles)
     ? fiche.services_disponibles.join(", ")
     : (fiche.services_disponibles || "");
+  const draft = publishedField(fiche, "tirant_eau_max_metres");
   const fieldValues = {
     canal_vhf: fiche.canal_vhf,
     places_visiteurs: fiche.places_visiteurs,
-    tirant_eau_max_metres: fiche.tirant_eau_max_metres != null ? `${fiche.tirant_eau_max_metres} m` : null,
+    tirant_eau_max_metres: (typeof draft === "number" || typeof draft === "string") && draft !== "" ? `${draft} m` : null,
     telephone_capitainerie: fiche.telephone_capitainerie,
     services_disponibles: services,
   };
@@ -162,6 +166,9 @@ export default function MarinaFiche({ t, fiche, choices, onChoice }) {
                     {t(label) === label ? label : t(label)}
                   </p>
                   <p className="text-xs text-slate-300 mt-0.5">{String(value)}</p>
+                  {key === "tirant_eau_max_metres" && (
+                    <MarinaDraftWarning disclaimer={publishedField(fiche, "not_hydrographic_chart")} lang={lang} />
+                  )}
                 </div>
                 {selectable ? (
                   <KeepDrop

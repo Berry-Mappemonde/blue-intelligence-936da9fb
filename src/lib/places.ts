@@ -1,3 +1,5 @@
+import type { MarinaV3Fields, PoeV3Fields } from "./bi-certified";
+
 export type PlaceType = "port" | "marina" | "mpa";
 export type Bbox = [number, number, number, number];
 export interface Place {
@@ -28,7 +30,7 @@ export function containsPoint(bbox: Bbox, lon: number, lat: number) {
 export interface PlaceFeature {
   type: "Feature"; id?: string | number;
   geometry: { type: string; coordinates: unknown };
-  properties: Record<string, unknown>;
+  properties: Record<string, unknown> & (PoeV3Fields | MarinaV3Fields);
 }
 function positions(value: unknown): [number, number][] {
   if (!Array.isArray(value)) return [];

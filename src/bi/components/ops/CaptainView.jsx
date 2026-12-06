@@ -17,13 +17,14 @@ import { AnchorSwingCard, FlushHazardCard, SwellCard } from "./captain-v2";
 import NotForNavigationBanner from "../NotForNavigationBanner";
 import { formatUtc } from "../../lib/formatUtc";
 import { findNearestHarbormaster } from "../../../lib/bi-bridges";
+import { MarinaDetails, OfficeDetails, publishedText } from "../CertifiedFields";
 
 function formatMeters(value, lang) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
   return `${new Intl.NumberFormat(lang, { maximumFractionDigits: 3 }).format(value)} m`;
 }
 
-export default function CaptainView({ place, lang = "en", preset = "world", capitaineries = place.capitaineries }) {
+export default function CaptainView({ place, placeProps, lang = "en", preset = "world", capitaineries = place.capitaineries }) {
   const s = CAPTAIN_STRINGS[lang] ?? CAPTAIN_STRINGS.en;
   const ledger = useLandfallLedgerOptional();
   const [revision, setRevision] = useState(0);
@@ -148,15 +149,17 @@ export default function CaptainView({ place, lang = "en", preset = "world", capi
       data-vessel={DEMO_VESSEL_PRESET_ID}
     >
       <NotForNavigationBanner lang={lang} detail={s.notForNavigationBody} />
+      {place.type === "marina" && place.bridgeKind !== "capitainerie" && <MarinaDetails properties={placeProps} lang={lang} />}
       {harbormaster && (
         <section className="space-y-1 rounded-md border border-m-line p-3" data-testid="captain-harbormaster">
           <h3 className="text-sm font-medium">{lang === "fr" ? "Capitainerie à proximité (≤ 5 km)" : "Nearby Harbormaster (≤ 5 km)"}</h3>
           <p>{harbormaster.name} · {harbormaster.distanceKm.toLocaleString(lang, { minimumFractionDigits: 2 })} km</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-2">
-            <dt>VHF</dt><dd>{harbormaster.vhf ?? "—"}</dd>
-            <dt>{lang === "fr" ? "Téléphone" : "Phone"}</dt><dd>{harbormaster.phone ?? "—"}</dd>
+            <dt>VHF</dt><dd>{publishedText(harbormaster.record, "canal_vhf", lang) ?? harbormaster.vhf ?? "—"}</dd>
+            <dt>{lang === "fr" ? "Téléphone" : "Phone"}</dt><dd>{publishedText(harbormaster.record, "telephone", lang) ?? harbormaster.phone ?? "—"}</dd>
             <dt>Source</dt><dd>{harbormaster.source}</dd>
           </dl>
+          <OfficeDetails properties={harbormaster.record} lang={lang} />
         </section>
       )}
       <fieldset className="space-y-2 border border-m-line rounded-md p-3">

@@ -45,6 +45,7 @@ const aboutEn: PageCopy = {
     ] },
     { heading: "How it is built", paragraphs: [
       "Blue Intelligence is built with Lovable.",
+      "When a port of entry includes a Blue Intelligence V3 AI disclosure, its place brief displays the published disclosure alongside the brief’s own AI policy.",
       `The optional place brief calls the pinned model ${AI_BRIEF_MODEL_ID} through the Lovable AI Gateway first. If that gateway cannot answer, the server may call NVIDIA NIM (Nemotron) with the same fail-closed grounding checks.`,
       "Not for navigation. The map and the exported MATLAB script are decision-support views of sourced observations, not a chart.",
     ], links: [
@@ -67,6 +68,7 @@ const aboutFr: PageCopy = {
     ], links: aboutEn.sections[0]?.links ?? [] },
     { heading: "Comment c’est construit", paragraphs: [
       "Blue Intelligence est construit avec Lovable.",
+      "Lorsqu’un port d’entrée comporte une déclaration IA de Blue Intelligence V3, son résumé de lieu affiche la déclaration publiée à côté de la politique IA du résumé.",
       `Le résumé de lieu, optionnel, appelle d’abord le modèle épinglé ${AI_BRIEF_MODEL_ID} via la passerelle IA de Lovable. Si cette passerelle ne peut pas répondre, le serveur peut appeler NVIDIA NIM (Nemotron) avec les mêmes contrôles de grounding, fermés en cas d’échec.`,
       "Ce n’est pas fait pour naviguer. La carte et le script MATLAB exporté sont des vues d’observations sourcées, pas une carte marine.",
     ], links: aboutEn.sections[1]?.links ?? [] },
