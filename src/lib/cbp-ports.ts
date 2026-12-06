@@ -61,6 +61,9 @@ export function officialCbpPortFeatures(): PlaceFeature[] {
       geocode_source: port.geocode_source,
       geocode_note: port.geocode_note,
       cbp_list: port.list,
+      // The eCFR text, NOAA station list and USGS GNIS query do not publish these.
+      mrgid: "unavailable",
+      licence: "unavailable",
     };
     if (port.limits) properties["limits"] = port.limits;
     if (port.drawbackOffice) properties["drawback_office"] = true;

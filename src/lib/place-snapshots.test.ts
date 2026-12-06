@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, type PlaceSnapshot } from "./place-snapshots";
+import { placeSnapshotPortFeatureSchema } from "./place-snapshot-schema";
+import { officialCbpPortFeatures } from "./cbp-ports";
 import { portCoverageBbox } from "./cbp-coverage";
 import { PRESETS, containsPoint, createPlace, resolvePreset, type PlaceFeature, type PlaceType, type PresetId } from "./places";
 import { createBiRelay } from "./upstream-proxy.server";
@@ -36,6 +39,141 @@ describe("bundled place snapshots", () => {
       const bbox = type === "port" ? portCoverageBbox(preset) : PRESETS[preset].bbox;
       expect(place && containsPoint(bbox, place.lon, place.lat)).toBe(true);
     }
+  });
+
+  it("records exactly the 21 port ids in pr-usvi/port.json and each entry passes the schema", () => {
+    const canonical = JSON.parse(readFileSync("public/data/places-v1/pr-usvi/port.json", "utf8")) as PlaceSnapshot;
+    const recorded = JSON.parse(readFileSync("src/lib/fixtures/ports-pr-usvi-snapshot.json", "utf8")) as PlaceSnapshot & {
+      features: PlaceSnapshot["features"];
+    };
+    const ids = (features: PlaceSnapshot["features"]) => features.map((feature) => String(feature.properties["id"])).sort();
+    const canonicalIds = ids(canonical.features);
+    expect(canonicalIds).toHaveLength(21);
+    expect(new Set(canonicalIds).size).toBe(21);
+    expect(ids(recorded.features)).toEqual(canonicalIds);
+    expect(recorded.features).toEqual(canonical.features);
+    expect(canonical.snapshot).toMatchObject({
+      version: "places-v1", preset: "pr-usvi", placeType: "port",
+      total: 21, returned: 21, truncated: false, storageScope: "bundled",
+    });
+    expect(recorded.snapshot).toMatchObject({ total: 21, returned: 21, truncated: false, version: "places-v1" });
+    const publishedAt: Record<string, string> = {
+      "290f4bbc-dfc2-4b0c-b7e3-7eb40b524467": "2026-08-26T10:43:01Z",
+      "3b0e372f-ac80-4d85-8c14-9b4d8481dcaa": "2026-08-26T12:23:14Z",
+      "999cc983-267b-4d92-9f7a-a314454d1d9c": "2026-08-26T12:23:19Z",
+      "bb9f7386-5861-42c2-980d-03f8cda3d433": "2026-08-26T10:50:44Z",
+      "be435370-311d-4be6-b5c3-b72a19aeb70c": "2026-08-26T12:23:13Z",
+      "c4158db1-4c2a-40b6-962c-295cca96fe37": "2026-08-26T10:50:50Z",
+      "c566eaa0-2787-4bf4-ba64-e1f41fa06808": "2026-08-26T12:23:16Z",
+      "eaae5788-f777-4041-90bb-370360eefaa4": "2026-08-26T10:50:39Z",
+    };
+    for (const feature of recorded.features) {
+      const parsed = placeSnapshotPortFeatureSchema.safeParse(feature);
+      expect(parsed.success, parsed.success ? String(feature.properties["id"]) : JSON.stringify(parsed.error.issues)).toBe(true);
+      const [lon, lat] = (feature.geometry as { coordinates: [number, number] }).coordinates;
+      expect(feature.properties["lon"]).toBe(lon);
+      expect(feature.properties["lat"]).toBe(lat);
+      expect(feature.properties["source_bbox"]).toEqual([lon, lat, lon, lat]);
+      const id = String(feature.properties["id"]);
+      if (id.startsWith("cbp-101-3:")) {
+        expect(feature.properties["mrgid"]).toBe("unavailable");
+        expect(feature.properties["licence"]).toBe("unavailable");
+        expect(feature.properties["extracted_at"]).toBe("2026-12-01T00:00:00Z");
+      } else {
+        expect(feature.properties["extracted_at"]).toBe(publishedAt[id]);
+        expect(feature.properties["licence"]).toBeUndefined();
+        expect(typeof feature.properties["mrgid"]).toBe("number");
+      }
+    }
+    const live = officialCbpPortFeatures().filter((feature) => {
+      const zone = feature.properties["zone_name"];
+      return zone === "Puerto Rico" || zone === "Virgin Islands, U.S.";
+    });
+    expect(live.map((feature) => String(feature.properties["id"])).sort()).toEqual(canonicalIds.filter((id) => id.startsWith("cbp-101-3:")));
+    expect(live).toHaveLength(13);
+    for (const feature of live) {
+      expect(feature.properties["mrgid"]).toBe("unavailable");
+      expect(feature.properties["licence"]).toBe("unavailable");
+    }
+    expect(placeSnapshotPortFeatureSchema.safeParse({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [-66.1, 18.4] },
+      properties: {
+        id: "invented", lat: 18.4, lon: -66.1, name: "Invented", mrgid: "guessed",
+        zone_name: "Puerto Rico", city: "Invented", validated: true,
+        source_urls: ["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3"],
+        extracted_at: "2026-12-01T00:00:00Z",
+        source_bbox: [-66.1, 18.4, -66.1, 18.4],
+        licence: "US-PD",
+        geocode_source: "interpolated",
+        geocode_note: "midpoint",
+        cbp_list: "ports-of-entry",
+      },
+    }).success).toBe(false);
+  });
+
+  it("leaves ny-floodnet/port.json byte-identical to main and the generator does not write it", () => {
+    const relative = "public/data/places-v1/ny-floodnet/port.json";
+    const current = readFileSync(relative);
+    const committed = execFileSync("git", ["show", "287d545:public/data/places-v1/ny-floodnet/port.json"]);
+    expect(Buffer.compare(current, committed)).toBe(0);
+    const data = JSON.parse(current.toString()) as PlaceSnapshot;
+    expect(data.features).toHaveLength(16);
+    expect(data.snapshot).toMatchObject({ preset: "nyc", total: 16, returned: 16, bytes: current.length });
+    for (const feature of data.features) {
+      expect(feature.properties["mrgid"]).toBeUndefined();
+      expect(feature.properties["licence"]).toBeUndefined();
+      expect(feature.properties["mrgid"]).not.toBe("unavailable");
+      expect(feature.properties["licence"]).not.toBe("unavailable");
+    }
+    const probe = execFileSync("python3", ["-c", `
+import importlib.util
+spec = importlib.util.spec_from_file_location("build_cbp", "scripts/build-cbp-port-coordinates.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+paths = [path.relative_to(mod.ROOT).as_posix() for path in mod.place_snapshot_write_paths()]
+strings = mod.bundled_place_snapshot_strings()
+if paths != ["public/data/places-v1/pr-usvi/port.json"]:
+    raise SystemExit(f"write paths {paths}")
+if strings != ["public/data/places-v1/pr-usvi/port.json"]:
+    raise SystemExit(f"snapshot strings {strings}")
+ny = mod.ROOT / "public/data/places-v1/ny-floodnet/port.json"
+before = ny.read_bytes()
+kept = mod.keep_published_identity(
+    {"properties": {"mrgid": 12345, "name": "Albany"}},
+    {"properties": {"mrgid": "unavailable", "licence": "unavailable", "name": "Albany"}},
+)
+if kept["properties"]["mrgid"] != 12345 or "licence" in kept["properties"]:
+    raise SystemExit(f"published identity overwritten {kept}")
+absent = mod.keep_published_identity(
+    {"properties": {"name": "Albany"}},
+    {"properties": {"mrgid": "unavailable", "licence": "unavailable", "name": "Albany"}},
+)
+if "mrgid" in absent["properties"] or "licence" in absent["properties"]:
+    raise SystemExit(f"missing identity filled {absent}")
+for preset in ("nyc", "world"):
+    try:
+        mod.update_region(ny, [], preset)
+    except SystemExit as exc:
+        if "refusing to write" not in str(exc):
+            raise
+    else:
+        raise SystemExit("update_region wrote ny-floodnet")
+try:
+    mod.write_snapshot(ny, {"type": "FeatureCollection", "features": [], "snapshot": {}})
+except SystemExit as exc:
+    if "refusing to write" not in str(exc):
+        raise
+else:
+    raise SystemExit("write_snapshot wrote ny-floodnet")
+if ny.read_bytes() != before:
+    raise SystemExit("ny-floodnet bytes changed")
+print("pr-usvi-only")
+print("refused-update")
+print("refused-write")
+`], { encoding: "utf8" });
+    expect(probe.trim().split("\n")).toEqual(["pr-usvi-only", "refused-update", "refused-write"]);
+    expect(Buffer.compare(readFileSync(relative), committed)).toBe(0);
   });
 });
 
