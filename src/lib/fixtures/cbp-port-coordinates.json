@@ -1,0 +1,456 @@
+{
+  "ecfr": {
+    "url": "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+    "versionDate": "2026-12-01",
+    "rendererUrl": "https://www.ecfr.gov/api/renderer/v1/content/enhanced/2026-12-01/title-19?section=101.3",
+    "citation": "19 CFR 101.3"
+  },
+  "retrieved": "2026-12-06",
+  "noaaListUrl": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions",
+  "gnisLayerUrl": "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query",
+  "ports": [
+    {
+      "list": "ports-of-entry",
+      "state": "Puerto Rico",
+      "name": "Aguadilla",
+      "drawbackOffice": false,
+      "limits": "T.D. 22305.",
+      "lat": 18.45663888888889,
+      "lon": -67.16458333333334,
+      "geocode_source": "NOAA CO-OPS station 9759412 Aguadilla",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9759412 Aguadilla (PR), latitude 18.45663888888889, longitude -67.16458333333334, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9759412.json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9759412"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Puerto Rico",
+      "name": "Fajardo",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 18.3352778,
+      "lon": -65.6311111,
+      "geocode_source": "NOAA CO-OPS station 9753216 Fajardo",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9753216 Fajardo (PR), latitude 18.3352778, longitude -65.6311111, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9753216.json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9753216"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Puerto Rico",
+      "name": "Guanica",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 17.95800018310547,
+      "lon": -66.90679931640625,
+      "geocode_source": "NOAA CO-OPS station 9758627 Guanica",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9758627 Guanica (PR), latitude 17.95800018310547, longitude -66.90679931640625, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9758627.json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9758627"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Puerto Rico",
+      "name": "Humacao",
+      "drawbackOffice": false,
+      "limits": "Including territory described in T.D. 70-157.",
+      "lat": 18.149685624684874,
+      "lon": -65.82738288579006,
+      "geocode_source": "USGS GNIS populated place 1611101 Humacao (first published point)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 1611101 Humacao (PR, Humacao), latitude 18.149685624684874, longitude -65.82738288579006, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D1611101&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. NOAA CO-OPS has no tide-prediction station named Humacao. This is the official populated-place point, not a surveyed berth.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D1611101&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Puerto Rico",
+      "name": "Jobos",
+      "drawbackOffice": false,
+      "limits": "E.O. 9162, May 13, 1942 (7 FR 3569).",
+      "lat": 17.9521922606916,
+      "lon": -66.18349829305164,
+      "geocode_source": "USGS GNIS populated place 1611738 Puerto de Jobos (first published point)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 1611738 Puerto de Jobos (PR, Guayama), latitude 17.9521922606916, longitude -66.18349829305164, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D1611738&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The populated place is Puerto de Jobos. NOAA station Central Aguirre was not used because that is a different name. The point is not a surveyed berth.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D1611738&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Puerto Rico",
+      "name": "Mayaguez",
+      "drawbackOffice": false,
+      "limits": "T.D. 22305.",
+      "lat": 18.21883333333333,
+      "lon": -67.16244444444445,
+      "geocode_source": "NOAA CO-OPS station 9759394 Mayaguez",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9759394 Mayaguez (PR), latitude 18.21883333333333, longitude -67.16244444444445, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9759394.json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9759394"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Puerto Rico",
+      "name": "Ponce",
+      "drawbackOffice": false,
+      "limits": "Including territory described in T.D. 54017.",
+      "lat": 17.969600677490234,
+      "lon": -66.61990356445312,
+      "geocode_source": "NOAA CO-OPS station 9757487 Ponce",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9757487 Ponce (PR), latitude 17.969600677490234, longitude -66.61990356445312, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9757487.json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9757487"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Puerto Rico",
+      "name": "San Juan",
+      "drawbackOffice": false,
+      "limits": "Including territory described in T.D. 54017.",
+      "lat": 18.45894444444445,
+      "lon": -66.11641666666667,
+      "geocode_source": "NOAA CO-OPS station 9755371 SAN JUAN",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9755371 SAN JUAN (PR), latitude 18.45894444444445, longitude -66.11641666666667, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9755371.json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9755371"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Virgin Islands, U.S.",
+      "name": "Charlotte Amalie, St. Thomas",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 18.3305833,
+      "lon": -64.9258056,
+      "geocode_source": "NOAA CO-OPS station 9751639 CHARLOTTE AMALIE, ST. THOMAS ISLAND",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751639 CHARLOTTE AMALIE, ST. THOMAS ISLAND (VI), latitude 18.3305833, longitude -64.9258056, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751639.json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9751639"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Virgin Islands, U.S.",
+      "name": "Christiansted, St. Croix",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 17.74769444444445,
+      "lon": -64.69838888888889,
+      "geocode_source": "NOAA CO-OPS station 9751364 Christiansted Harbor, St Croix",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751364 Christiansted Harbor, St Croix (VI), latitude 17.74769444444445, longitude -64.69838888888889, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751364.json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9751364"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Virgin Islands, U.S.",
+      "name": "Coral Bay, St. John",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 18.34830093383789,
+      "lon": -64.7166976928711,
+      "geocode_source": "NOAA CO-OPS station 9751373 Coral Harbor, St. Johns",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751373 Coral Harbor, St. Johns (VI), latitude 18.34830093383789, longitude -64.7166976928711, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751373.json. The station name is Coral Harbor, St. Johns. The CFR port name is Coral Bay, St. John. The station coordinates are used as published.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9751373"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Virgin Islands, U.S.",
+      "name": "Cruz Bay, St. John",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 18.33289909362793,
+      "lon": -64.79409790039062,
+      "geocode_source": "NOAA CO-OPS station 9751472 Cruz Bay, St. John",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751472 Cruz Bay, St. John (PR), latitude 18.33289909362793, longitude -64.79409790039062, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751472.json. The NOAA station record lists state PR while the station name is Cruz Bay, St. John. The CFR port is in the U.S. Virgin Islands. The station coordinates are used as published.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9751472"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "Virgin Islands, U.S.",
+      "name": "Frederiksted, St. Croix",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 17.7133,
+      "lon": -64.8833,
+      "geocode_source": "NOAA CO-OPS station 9751584 Fredericksted, St. Croix",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751584 Fredericksted, St. Croix (VI), latitude 17.7133, longitude -64.8833, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751584.json. NOAA spells the station Fredericksted. The CFR spelling Frederiksted is kept as the port name. The station coordinates are used as published.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=9751584"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Albany",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 42.65,
+      "lon": -73.7467,
+      "geocode_source": "NOAA CO-OPS station 8518995 ALBANY",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 8518995 ALBANY (NY), latitude 42.65, longitude -73.7467, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518995.json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=8518995"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Alexandria Bay",
+      "drawbackOffice": false,
+      "limits": "Including territory described in E.O. 10042, Mar. 10, 1949 (14 FR 1155).",
+      "lat": 44.33589245776598,
+      "lon": -75.91773322062892,
+      "geocode_source": "USGS GNIS populated place 942309 Alexandria Bay (first published point)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 942309 Alexandria Bay (NY, Jefferson), latitude 44.33589245776598, longitude -75.91773322062892, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D942309&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D942309&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Buffalo-Niagara Falls",
+      "drawbackOffice": false,
+      "limits": "T.D. 56512.",
+      "lat": 42.886455271698914,
+      "lon": -78.87837205890786,
+      "geocode_source": "USGS GNIS populated place 973345 Buffalo (first of 3 published points)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 3 published points of USGS National Map GNIS populated place 973345 Buffalo (NY, Erie), latitude 42.886455271698914, longitude -78.87837205890786, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D973345&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The plotted point is the first published point of the Buffalo populated place. It is not a midpoint with Niagara Falls, and it is not a surveyed berth.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D973345&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Cape Vincent",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 44.12783870335229,
+      "lon": -76.33300303969276,
+      "geocode_source": "USGS GNIS populated place 945801 Cape Vincent (first of 2 published points)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 945801 Cape Vincent (NY, Jefferson), latitude 44.12783870335229, longitude -76.33300303969276, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D945801&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D945801&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Champlain-Rouses Point",
+      "drawbackOffice": false,
+      "limits": "Including territory described in T.D. 67-68.",
+      "lat": 44.986436369786475,
+      "lon": -73.44652665437842,
+      "geocode_source": "USGS GNIS populated place 946361 Champlain (first published point)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 946361 Champlain (NY, Clinton), latitude 44.986436369786475, longitude -73.44652665437842, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946361&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The plotted point is the first published point of the Champlain populated place, the first place named in the CFR port. It is not the Rouses Point populated place and not a surveyed berth.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946361&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Clayton",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 44.239499833516824,
+      "lon": -76.08577826796693,
+      "geocode_source": "USGS GNIS populated place 946809 Clayton (first published point)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 946809 Clayton (NY, Jefferson), latitude 44.239499833516824, longitude -76.08577826796693, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946809&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946809&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Massena",
+      "drawbackOffice": false,
+      "limits": "T.D. 54834.",
+      "lat": 44.928113903013575,
+      "lon": -74.89186703056455,
+      "geocode_source": "USGS GNIS populated place 976634 Massena (first of 2 published points)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 976634 Massena (NY, St. Lawrence), latitude 44.928113903013575, longitude -74.89186703056455, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976634&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976634&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "New York",
+      "drawbackOffice": true,
+      "limits": "Including territory described in E.O. 4205, Apr. 15, 1925 (T.D. 40809).",
+      "lat": 40.70055389404297,
+      "lon": -74.01416778564453,
+      "geocode_source": "NOAA CO-OPS station 8518750 NEW YORK (The Battery)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 8518750 NEW YORK (The Battery) (NY), latitude 40.70055389404297, longitude -74.01416778564453, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750.json. This is the 19 CFR 101.3(b)(1) port New York, marked in the CFR as a drawback office. The point is the Battery tide station, not a city centroid.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=8518750"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Ogdensburg",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 44.694238038151305,
+      "lon": -75.48633860807917,
+      "geocode_source": "USGS GNIS populated place 976759 Ogdensburg (first of 2 published points)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 976759 Ogdensburg (NY, St. Lawrence), latitude 44.694238038151305, longitude -75.48633860807917, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976759&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976759&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Oswego",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 43.45535477626694,
+      "lon": -76.51049974453029,
+      "geocode_source": "USGS GNIS populated place 959525 Oswego (first of 2 published points)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 959525 Oswego (NY, Oswego), latitude 43.45535477626694, longitude -76.51049974453029, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D959525&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D959525&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Rochester",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 43.15479307507241,
+      "lon": -77.61555957658115,
+      "geocode_source": "USGS GNIS populated place 962684 Rochester (first of 4 published points)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 4 published points of USGS National Map GNIS populated place 962684 Rochester (NY, Monroe), latitude 43.15479307507241, longitude -77.61555957658115, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D962684&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D962684&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Sodus Point",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 43.271740922019426,
+      "lon": -76.98913808468356,
+      "geocode_source": "USGS GNIS populated place 965624 Sodus Point (first published point)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 965624 Sodus Point (NY, Wayne), latitude 43.271740922019426, longitude -76.98913808468356, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D965624&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D965624&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Syracuse",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 43.04813071756665,
+      "lon": -76.14742669495037,
+      "geocode_source": "USGS GNIS populated place 966966 Syracuse (first of 3 published points)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 3 published points of USGS National Map GNIS populated place 966966 Syracuse (NY, Onondaga), latitude 43.04813071756665, longitude -76.14742669495037, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D966966&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D966966&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Trout River",
+      "drawbackOffice": false,
+      "limits": "Consolidated port includes Chateaugay and Fort Covington, T.D. 83-253.",
+      "lat": 44.991441537204814,
+      "lon": -74.30825204241619,
+      "geocode_source": "USGS GNIS populated place 967897 Trout River (first published point)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 967897 Trout River (NY, Franklin), latitude 44.991441537204814, longitude -74.30825204241619, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D967897&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D967897&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "ports-of-entry",
+      "state": "New York",
+      "name": "Utica",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 43.10091176312186,
+      "lon": -75.2326661029431,
+      "geocode_source": "USGS GNIS populated place 968324 Utica (first of 3 published points)",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 3 published points of USGS National Map GNIS populated place 968324 Utica (NY, Oneida), latitude 43.10091176312186, longitude -75.2326661029431, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D968324&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D968324&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+      ]
+    },
+    {
+      "list": "service-ports",
+      "state": "New York",
+      "name": "New York/Newark",
+      "drawbackOffice": false,
+      "limits": "",
+      "lat": 40.69,
+      "lon": -74.1333,
+      "geocode_source": "NOAA CO-OPS station 8530884 Port Newark Terminal",
+      "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 8530884 Port Newark Terminal (NJ), latitude 40.69, longitude -74.1333, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8530884.json. 19 CFR 101.3(b)(2) lists the service port New York/Newark under New York and under New Jersey. The plotted point is the NOAA station Port Newark Terminal, whose station record is in New Jersey.",
+      "source_urls": [
+        "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+        "https://tidesandcurrents.noaa.gov/stationhome.html?id=8530884"
+      ]
+    }
+  ],
+  "unplotted": [
+    {
+      "list": "service-ports",
+      "state": "New York",
+      "name": "JFK",
+      "reason": "19 CFR 101.3(b)(2) lists JFK as a New York service port and publishes no coordinates. NOAA CO-OPS has no tide-prediction station named JFK. A USGS GNIS populated-place query for Kennedy in New York returned Kennedy Corner (Tompkins, gaz_id 954504); Kennedy (Chautauqua, gaz_id 954501). Those places are not the airport, so JFK is listed by the parser and is not plotted."
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 import { containsPoint, createPlace, PRESETS, type PlaceFeature, type PlaceType, type PresetId } from "./places";
 import { MARINA_V3_KEYS, POE_V3_KEYS } from "./bi-certified";
+import { bviOfficialSourceUrls } from "./bvi-port-sources";
+import { portCoverageBbox } from "./cbp-coverage";
 
 export const SNAPSHOT_VERSION = "places-v1";
 export const SNAPSHOT_MAX_BYTES = 500_000;
@@ -10,7 +12,7 @@ export interface PlaceSnapshot {
   type: "FeatureCollection"; features: PlaceFeature[];
   snapshot: { version: string; generatedAt: string; source: string; preset: PresetId; placeType: PlaceType; total: number; returned: number; truncated: boolean; bytes: number; storageScope?: string };
 }
-const propertyKeys = ["id", "site_id", "osm_id", "name", "lat", "lon", "mrgid", "zone_name", "city", "validated", "confidence", "source_urls", "extracted_at", "website", "maps_url", "maps_place_url", "has_google_place", "svc", "lfp", "designation", "country", "managing_authority", "manager_url", "visit_url"];
+const propertyKeys = ["id", "site_id", "osm_id", "name", "lat", "lon", "mrgid", "zone_name", "city", "validated", "confidence", "source_urls", "extracted_at", "website", "maps_url", "maps_place_url", "has_google_place", "svc", "lfp", "designation", "country", "managing_authority", "manager_url", "visit_url", "geocode_source", "geocode_note", "limits", "drawback_office", "cbp_list"];
 export function buildPlaceSnapshot(data: unknown, type: PlaceType, preset: PresetId, generatedAt: string): PlaceSnapshot {
   if (!data || typeof data !== "object" || !("features" in data) || !Array.isArray(data.features)) throw new Error("Invalid source feature collection");
   const v3Keys = type === "port" ? POE_V3_KEYS : type === "marina" ? MARINA_V3_KEYS : [];
@@ -18,13 +20,21 @@ export function buildPlaceSnapshot(data: unknown, type: PlaceType, preset: Prese
   const projected = (data.features as PlaceFeature[]).flatMap(f => {
     if (!f?.geometry || !f.properties) return [];
     const place = createPlace(f, type, "list");
-    if (!place || !containsPoint(PRESETS[preset].bbox, place.lon, place.lat)) return [];
+    const bbox = type === "port" ? portCoverageBbox(preset) : PRESETS[preset].bbox;
+    if (!place || !containsPoint(bbox, place.lon, place.lat)) return [];
     const properties: Record<string, unknown> = { id: place.id, lat: place.lat, lon: place.lon };
     for (const key of keys) if (f.properties[key] != null) properties[key] = f.properties[key];
+    const bviSources = type === "port" ? bviOfficialSourceUrls(properties["name"], properties["zone_name"]) : null;
+    if (bviSources && (!Array.isArray(properties["source_urls"]) || properties["source_urls"].length === 0)) properties["source_urls"] = bviSources;
     // Light MPA snapshots carry exact source anchors rather than expensive polygon rings.
     properties['source_bbox'] = place.bbox;
     return [{ type: "Feature" as const, geometry: { type: "Point", coordinates: [place.lon, place.lat] }, properties }];
-  }).sort((a, b) => String(a.properties['id']).localeCompare(String(b.properties['id'])));
+  }).sort((a, b) => {
+    const left = String(a.properties['id']);
+    const right = String(b.properties['id']);
+    const rank = (id: string) => id.startsWith("cbp-101-3:") ? 0 : 1;
+    return rank(left) - rank(right) || left.localeCompare(right);
+  });
   const result: PlaceSnapshot = { type: "FeatureCollection", features: [], snapshot: { version: SNAPSHOT_VERSION, generatedAt, source: "Blue Intelligence published data", preset, placeType: type, total: projected.length, returned: 0, truncated: false, bytes: 0 } };
   // Include envelope overhead. A partial snapshot is labeled; never pretend it is the complete World collection.
   let size = new TextEncoder().encode(JSON.stringify(result)).length + 600;
