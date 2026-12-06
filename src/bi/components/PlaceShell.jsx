@@ -14,6 +14,7 @@ import PlaceExports from "./PlaceExports";
 import AccordionSection from "../AccordionSection";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import ClearanceSection from "./ClearanceSection";
+import { ClimatologyLedgerSync, DepthLedgerSync } from "./sectionLedger";
 import { MarinaDetails, OfficeDetails } from "./CertifiedFields";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
@@ -252,6 +253,16 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
   const moduleOpen = (id) => scienceModules.find((m) => m.id === id)?.defaultOpen !== false;
 
   return <aside className="bi-place-card bg-m-shell text-m-fg border-l border-m-line font-ui" aria-label={place.name} data-testid="place-card">
+    <DepthLedgerSync
+      depthStatus={depth.status}
+      depth={depth.data}
+      placeLat={place.lat}
+      placeLon={place.lon}
+      cmemsRequested={outsideEurope}
+      cmemsStatus={outsideEurope ? cmems.status : "idle"}
+      cmems={cmems.data}
+    />
+    <ClimatologyLedgerSync status={climate.status} point={climate.data} />
     <div className="bi-sheet-handle" aria-hidden="true" />
     <header className="p-4 border-b border-m-line flex items-start gap-3">
       <Icon className="size-5 text-m-accent-fg mt-1 shrink-0" aria-hidden="true" />

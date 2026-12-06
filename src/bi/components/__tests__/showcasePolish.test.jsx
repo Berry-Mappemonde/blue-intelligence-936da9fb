@@ -44,9 +44,9 @@ describe("weekly overlay archive check", () => {
 });
 
 describe("place views", () => {
-  it("hides the unfinished Shore and Land watch views but keeps them registered", () => {
+  it("shows Shore Watchroom and keeps Land Safety Watch registered but hidden", () => {
     const ids = VISIBLE_OPS_VIEWS.map((v) => v.id);
-    expect(ids).not.toContain("shore");
+    expect(ids).toContain("shore");
     expect(ids).not.toContain("land-watch");
     expect(OPS_VIEWS.map((v) => v.id)).toEqual(expect.arrayContaining(["shore", "land-watch"]));
     expect(VISIBLE_OPS_VIEWS.find((v) => v.id === "science")?.labelEn).toBe("Overview");

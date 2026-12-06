@@ -45,7 +45,6 @@ export const OPS_VIEWS: readonly OpsViewDef[] = [
   },
   {
     id: "shore",
-    hidden: true,
     labelEn: "Shore Watchroom",
     labelFr: "PC Terre",
     shellTitleEn: "Shore watchroom",
@@ -88,5 +87,5 @@ export function opsViewById(id: OpsViewId): OpsViewDef | undefined {
 }
 
 export const DEFAULT_OPS_VIEW: OpsViewId = "science";
-/** Views shown in the place card. Shore Watchroom is a placeholder and Land Safety Watch lists no hazards yet. */
+/** Views shown in the place card. Land Safety Watch stays hidden; Shore Watchroom is one of the five showcase views. */
 export const VISIBLE_OPS_VIEWS: readonly OpsViewDef[] = OPS_VIEWS.filter((v) => !v.hidden);
