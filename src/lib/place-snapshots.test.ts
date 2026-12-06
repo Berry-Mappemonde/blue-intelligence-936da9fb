@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, type PlaceSnapshot } from "./place-snapshots";
 import { placeSnapshotPortFeatureSchema } from "./place-snapshot-schema";
@@ -109,6 +110,70 @@ describe("bundled place snapshots", () => {
         cbp_list: "ports-of-entry",
       },
     }).success).toBe(false);
+  });
+
+  it("leaves ny-floodnet/port.json byte-identical to main and the generator does not write it", () => {
+    const relative = "public/data/places-v1/ny-floodnet/port.json";
+    const current = readFileSync(relative);
+    const committed = execFileSync("git", ["show", "287d545:public/data/places-v1/ny-floodnet/port.json"]);
+    expect(Buffer.compare(current, committed)).toBe(0);
+    const data = JSON.parse(current.toString()) as PlaceSnapshot;
+    expect(data.features).toHaveLength(16);
+    expect(data.snapshot).toMatchObject({ preset: "nyc", total: 16, returned: 16, bytes: current.length });
+    for (const feature of data.features) {
+      expect(feature.properties["mrgid"]).toBeUndefined();
+      expect(feature.properties["licence"]).toBeUndefined();
+      expect(feature.properties["mrgid"]).not.toBe("unavailable");
+      expect(feature.properties["licence"]).not.toBe("unavailable");
+    }
+    const probe = execFileSync("python3", ["-c", `
+import importlib.util
+spec = importlib.util.spec_from_file_location("build_cbp", "scripts/build-cbp-port-coordinates.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+paths = [path.relative_to(mod.ROOT).as_posix() for path in mod.place_snapshot_write_paths()]
+strings = mod.bundled_place_snapshot_strings()
+if paths != ["public/data/places-v1/pr-usvi/port.json"]:
+    raise SystemExit(f"write paths {paths}")
+if strings != ["public/data/places-v1/pr-usvi/port.json"]:
+    raise SystemExit(f"snapshot strings {strings}")
+ny = mod.ROOT / "public/data/places-v1/ny-floodnet/port.json"
+before = ny.read_bytes()
+kept = mod.keep_published_identity(
+    {"properties": {"mrgid": 12345, "name": "Albany"}},
+    {"properties": {"mrgid": "unavailable", "licence": "unavailable", "name": "Albany"}},
+)
+if kept["properties"]["mrgid"] != 12345 or "licence" in kept["properties"]:
+    raise SystemExit(f"published identity overwritten {kept}")
+absent = mod.keep_published_identity(
+    {"properties": {"name": "Albany"}},
+    {"properties": {"mrgid": "unavailable", "licence": "unavailable", "name": "Albany"}},
+)
+if "mrgid" in absent["properties"] or "licence" in absent["properties"]:
+    raise SystemExit(f"missing identity filled {absent}")
+for preset in ("nyc", "world"):
+    try:
+        mod.update_region(ny, [], preset)
+    except SystemExit as exc:
+        if "refusing to write" not in str(exc):
+            raise
+    else:
+        raise SystemExit("update_region wrote ny-floodnet")
+try:
+    mod.write_snapshot(ny, {"type": "FeatureCollection", "features": [], "snapshot": {}})
+except SystemExit as exc:
+    if "refusing to write" not in str(exc):
+        raise
+else:
+    raise SystemExit("write_snapshot wrote ny-floodnet")
+if ny.read_bytes() != before:
+    raise SystemExit("ny-floodnet bytes changed")
+print("pr-usvi-only")
+print("refused-update")
+print("refused-write")
+`], { encoding: "utf8" });
+    expect(probe.trim().split("\n")).toEqual(["pr-usvi-only", "refused-update", "refused-write"]);
+    expect(Buffer.compare(readFileSync(relative), committed)).toBe(0);
   });
 });
 

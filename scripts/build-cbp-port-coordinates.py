@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
-"""Rebuild the 19 CFR 101.3 coordinate fixture and the regional port snapshots.
+"""Rebuild the 19 CFR 101.3 coordinate fixture and the pr-usvi port snapshot.
 
 The port names and limits come from the committed eCFR HTML. Coordinates are
 copied from NOAA CO-OPS or from the first point of a USGS GNIS query. Nothing
 in this script invents a coordinate. A Marine Regions MRGID and a licence
-string are not in those sources, so the plotted features record them as
-"unavailable". The Puerto Rico + USVI places-v1 file is also copied into the
-recorded place-snapshot fixture.
+string are not in those sources, so Puerto Rico and U.S. Virgin Islands
+features record them as "unavailable". The pr-usvi places-v1 file is also
+copied into the recorded place-snapshot fixture.
+
+Bundled place snapshots other than pr-usvi are not written. In particular
+public/data/places-v1/ny-floodnet/port.json is left untouched: its CBP ports
+keep the mrgid and licence values already in that file. When a feature is
+merged into pr-usvi, an existing mrgid or licence other than "unavailable"
+is kept.
 """
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import urllib.error
@@ -22,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HTML_PATH = ROOT / "src/lib/fixtures/ecfr-19-cfr-101-3.html"
 FIXTURE_PATH = ROOT / "src/lib/fixtures/cbp-port-coordinates.json"
 RECORDED_SNAPSHOT = ROOT / "src/lib/fixtures/ports-pr-usvi-snapshot.json"
+PR_USVI_PORT_SNAPSHOT = ROOT / "public/data/places-v1/pr-usvi/port.json"
 RETRIEVED = "2026-12-06"
 ECFR_URL = "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3"
 ECFR_RENDERER = "https://www.ecfr.gov/api/renderer/v1/content/enhanced/2026-12-01/title-19?section=101.3"
@@ -274,10 +282,12 @@ def feature_from(port: dict) -> dict:
         "geocode_source": port["geocode_source"],
         "geocode_note": port["geocode_note"],
         "cbp_list": port["list"],
-        # 19 CFR 101.3, NOAA CO-OPS and USGS GNIS do not publish these fields.
-        "mrgid": "unavailable",
-        "licence": "unavailable",
     }
+    # 19 CFR 101.3, NOAA CO-OPS and USGS GNIS do not publish these fields.
+    # They are recorded only on the Puerto Rico + USVI features this script writes.
+    if port["state"] in ("Puerto Rico", "Virgin Islands, U.S."):
+        properties["mrgid"] = "unavailable"
+        properties["licence"] = "unavailable"
     if port["limits"]:
         properties["limits"] = port["limits"]
     if port["drawbackOffice"]:
@@ -308,7 +318,61 @@ def fill_bvi(data: dict) -> int:
     return filled
 
 
+def place_snapshot_write_paths() -> tuple[Path, ...]:
+    """Bundled places-v1 files this generator may rewrite. ny-floodnet is not included."""
+    return (PR_USVI_PORT_SNAPSHOT,)
+
+
+def bundled_place_snapshot_strings() -> list[str]:
+    """places-v1 file paths in executable code. Docstrings are ignored."""
+    marker = "public/data/" + "places-v1/"
+    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    docstrings: set[int] = set()
+    for node in ast.walk(tree):
+        body = getattr(node, "body", None)
+        if not isinstance(body, list) or not body:
+            continue
+        first = body[0]
+        if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+            docstrings.add(id(first.value))
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if id(node) in docstrings:
+            continue
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and marker in node.value:
+            found.append(node.value)
+    return found
+
+
+def refuse_other_place_snapshots(path: Path) -> None:
+    places = (ROOT / "public/data/places-v1").resolve()
+    resolved = path.resolve()
+    try:
+        resolved.relative_to(places)
+    except ValueError:
+        return
+    allowed = {item.resolve() for item in place_snapshot_write_paths()}
+    if resolved not in allowed:
+        raise SystemExit(f"refusing to write place snapshot {path}")
+
+
+def keep_published_identity(existing: dict | None, incoming: dict) -> dict:
+    """Keep an existing mrgid or licence that is not the honest 'unavailable' state."""
+    if existing is None:
+        return incoming
+    merged = json.loads(json.dumps(incoming))
+    old = existing.get("properties") or {}
+    props = merged.setdefault("properties", {})
+    for key in ("mrgid", "licence"):
+        if key not in old:
+            props.pop(key, None)
+        elif old[key] != "unavailable":
+            props[key] = old[key]
+    return merged
+
+
 def write_snapshot(path: Path, data: dict) -> None:
+    refuse_other_place_snapshots(path)
     encoded = ""
     for _ in range(6):
         data["snapshot"]["bytes"] = len(encoded.encode()) if encoded else 0
@@ -391,14 +455,8 @@ def main() -> None:
         plotted = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))["ports"]
     features = [feature_from(port) for port in plotted]
     pr_features = [feature for feature in features if feature["properties"]["zone_name"] in ("Puerto Rico", "Virgin Islands, U.S.")]
-    ny_features = [feature for feature in features if feature["properties"]["zone_name"] == "New York"]
-    update_region(ROOT / "public/data/places-v1/pr-usvi/port.json", pr_features, "pr-usvi")
-    update_region(ROOT / "public/data/places-v1/ny-floodnet/port.json", ny_features, "nyc")
-    world = json.loads((ROOT / "public/data/places-v1/world/port.json").read_text(encoding="utf-8"))
-    filled = fill_bvi(world)
-    world["snapshot"]["generatedAt"] = "2026-12-06T18:00:00.000Z"
-    write_snapshot(ROOT / "public/data/places-v1/world/port.json", world)
-    print(f"plotted {len(plotted)} ports; world BVI links filled {filled}; bytes {world['snapshot']['bytes']}")
+    update_region(PR_USVI_PORT_SNAPSHOT, pr_features, "pr-usvi")
+    print(f"plotted {len(plotted)} ports; wrote pr-usvi snapshot from {len(pr_features)} CBP ports")
 
 
 def write_recorded_snapshot(data: dict) -> None:
@@ -432,15 +490,19 @@ def write_recorded_snapshot(data: dict) -> None:
 
 
 def update_region(path: Path, features: list[dict], preset: str) -> None:
+    if preset != "pr-usvi" or path.resolve() != PR_USVI_PORT_SNAPSHOT.resolve():
+        raise SystemExit(f"refusing to write {path} for preset {preset}")
+    refuse_other_place_snapshots(path)
     data = json.loads(path.read_text(encoding="utf-8"))
     fill_bvi(data)
+    existing = {str(feature["properties"]["id"]): feature for feature in data["features"]}
     incoming = {str(feature["properties"]["id"]): feature for feature in features}
     merged: list[dict] = []
     seen: set[str] = set()
     for feature in data["features"]:
         fid = str(feature["properties"]["id"])
         if fid in incoming:
-            merged.append(incoming[fid])
+            merged.append(keep_published_identity(existing.get(fid), incoming[fid]))
             seen.add(fid)
         else:
             merged.append(feature)
