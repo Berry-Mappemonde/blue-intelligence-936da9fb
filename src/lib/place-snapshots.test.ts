@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, type PlaceSnapshot } from "./place-snapshots";
+import { portCoverageBbox } from "./cbp-coverage";
 import { PRESETS, containsPoint, createPlace, resolvePreset, type PlaceFeature, type PlaceType, type PresetId } from "./places";
 import { createBiRelay } from "./upstream-proxy.server";
 import { createMemoryRelayStore } from "./relay-store";
@@ -32,7 +33,8 @@ describe("bundled place snapshots", () => {
     expect(snapshot.total).toBeGreaterThanOrEqual(snapshot.returned);
     for (const feature of data.features) {
       const place = createPlace(feature, type, "list");
-      expect(place && containsPoint(PRESETS[preset].bbox, place.lon, place.lat)).toBe(true);
+      const bbox = type === "port" ? portCoverageBbox(preset) : PRESETS[preset].bbox;
+      expect(place && containsPoint(bbox, place.lon, place.lat)).toBe(true);
     }
   });
 });
@@ -194,7 +196,9 @@ describe("BI V3 relay properties", () => {
     const relay = createBiRelay(fetcher);
     const response = await relay(new Request(`https://app.test${path}`));
     expect(response.status).toBe(200);
-    expect((await response.json()).features[0].properties).toMatchObject({ ...existing, ...certified });
+    const body = await response.json();
+    const feature = body.features.find((item: { properties: { id?: string } }) => item.properties.id === "pr");
+    expect(feature.properties).toMatchObject({ ...existing, ...certified });
     expect(fetcher).toHaveBeenCalledOnce();
     expect(fetcher).toHaveBeenCalledWith(`https://blueintelligence.online${upstream}`, expect.objectContaining({ method: "GET", redirect: "manual" }));
   });

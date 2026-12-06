@@ -26,7 +26,7 @@ import useNoaaAids from "./map/useNoaaAids";
 import useTsunamiHazardLayer from "./map/useTsunamiHazardLayer";
 import useClimatologyLayer from "./map/useClimatologyLayer";
 import { DEFAULT_SAFETY_M } from "./map/safetyIsobathSpec";
-import { PRESETS } from "@/lib/places";
+import { presetCameraBounds } from "@/lib/cbp-coverage";
 import { projectFlyZoom } from "./map/flyZoom";
 
 import { applyPenRadii, makePointGroup, POPUP_OPTS } from "./map/points";
@@ -406,8 +406,11 @@ export default function MapView({
       }
       fit.listening = true;
     }
-    const [w, s, e, n] = PRESETS[preset].bbox;
-    const bounds = L.latLngBounds([s, w], [n, e]);
+    const camera = presetCameraBounds(preset);
+    const [w, s, e, n] = camera.max;
+    const [fw, fs, fe, fn] = camera.fit;
+    const maxBounds = L.latLngBounds([s, w], [n, e]);
+    const fitBounds = L.latLngBounds([fs, fw], [fn, fe]);
     fit.done = new Set();
     fit.fitting = true;
     try {
@@ -415,10 +418,12 @@ export default function MapView({
       // is what left regional presets at world zoom.
       map.stop(); map.invalidateSize({ pan: false });
       // Some room past the box, so places on its edge can still be centred.
-      map.setMaxBounds(preset === "world" ? bounds : bounds.pad(0.25));
-      map.fitBounds(bounds, { padding: [16, 16], animate: false });
+      // New York keeps the FloodNet box as the opening view. maxBounds is the
+      // wider port frame so upstate CBP ports are not clipped once dataFit runs.
+      map.setMaxBounds(preset === "world" ? maxBounds : maxBounds.pad(0.25));
+      map.fitBounds(fitBounds, { padding: [16, 16], animate: false });
     } finally { fit.fitting = false; }
-    fit.last = { bounds, options: { padding: [16, 16] } };
+    fit.last = { bounds: fitBounds, options: { padding: [16, 16] } };
     // An explicit World reset takes precedence over fitting the current dataset.
     fit.userMoved = preset === "world" && presetFitKey > 0;
   }, [preset, presetFitKey, hasSelectedStop]);

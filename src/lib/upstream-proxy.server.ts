@@ -2,6 +2,7 @@ import { CLIMATOLOGY_TTL_SECONDS, emodnetEuropeCovers, normalizeRelayRequest, RE
 import { projectMarinas, selectMarinas } from "./marina-snapshot";
 import { createMemoryRelayStore, type RelayEntry, type RelayStore } from "./relay-store";
 import { createCloudRelayStore } from "./relay-store.server";
+import { withOfficialCbpPorts } from "./cbp-ports";
 import { buildPlaceSnapshot, SNAPSHOT_PATHS, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION } from "./place-snapshots";
 import { createPlace, PRESETS, type PlaceType, type PresetId, type PlaceFeature } from "./places";
 
@@ -82,6 +83,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
               if (selectedId && data && typeof data === "object" && "features" in data && Array.isArray(data.features)) {
                 data = { ...data, features: (data.features as PlaceFeature[]).filter(f => createPlace(f, type, "deep-link")?.id === selectedId) };
               }
+              if (type === "port" && !selectedId) data = withOfficialCbpPorts(data);
               let snapshot; try { snapshot = buildPlaceSnapshot(data, type, preset, new Date(now()).toISOString()); }
               catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid place snapshot"); }
               const result: Entry = { text: JSON.stringify(snapshot), status: 200, headers: [["Content-Type", "application/json"]], expires: now() + SNAPSHOT_TTL_SECONDS * 1000 };

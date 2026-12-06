@@ -95,7 +95,7 @@ it("backs off for 500 ms then 1000 ms and uses a recovered live response", async
 });
 
 it.each([
-  ["port", "formalities", "no-data", nyPorts],
+  ["port", "formalities", "ok", nyPorts],
   ["mpa", "amp", "ok", nyProtectedAreas],
 ])("reads the bundled New York %s snapshot after the third failed attempt", async (type, mode, state, bundled) => {
   vi.useFakeTimers();
