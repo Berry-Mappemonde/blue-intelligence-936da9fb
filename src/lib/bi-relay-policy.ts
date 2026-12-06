@@ -61,6 +61,44 @@ export function emodnetEuropeCovers(lat: number, lon: number): boolean {
     && lon >= EMODNET_EUROPE.lonMin && lon <= EMODNET_EUROPE.lonMax;
 }
 
+/**
+ * EMODnet also covers the eastern Caribbean (French Antilles and neighbouring
+ * islands). Checked against blueintelligence.online/api/depth on 6 Dec 2026:
+ * depths came back for Road Town, Anegada, Charlotte Amalie, San Juan, Ponce,
+ * The Valley, Port Zante, Pointe-à-Pitre, Fort-de-France, Bridgetown and
+ * Willemstad; Kingston, Havana, Nassau, Miami, Puerto Plata and Cartagena had
+ * no data. Inside this box, points without data are answered as no_emodnet_data.
+ */
+export const EMODNET_EASTERN_CARIBBEAN = { latMin: 10, latMax: 19.5, lonMin: -69.5, lonMax: -59 } as const;
+
+/** True where the relay should ask EMODnet at all (Europe or the eastern Caribbean). */
+export function emodnetCovers(lat: number, lon: number): boolean {
+  return emodnetEuropeCovers(lat, lon) || (Number.isFinite(lat) && Number.isFinite(lon)
+    && lat >= EMODNET_EASTERN_CARIBBEAN.latMin && lat <= EMODNET_EASTERN_CARIBBEAN.latMax
+    && lon >= EMODNET_EASTERN_CARIBBEAN.lonMin && lon <= EMODNET_EASTERN_CARIBBEAN.lonMax);
+}
+
+/**
+ * Blue Intelligence answers 200 with an `error` string when EMODnet has no
+ * cell for the point: EMODnet returns an empty body, so the parse fails.
+ * That is a stable "no data here", unlike a rate limit (429) or timeout,
+ * which must stay a temporary error and never be cached.
+ */
+/**
+ * How long a no_emodnet_data answer is kept. Short on purpose: an EMODnet
+ * outage that returns an empty body or an HTML page produces the same parse
+ * error, and must not mark a point as having no depth for 30 days.
+ */
+export const EMODNET_NO_DATA_TTL_SECONDS = 21_600;
+
+export function isEmodnetNoData(data: unknown): boolean {
+  if (!data || typeof data !== "object") return false;
+  const record = data as Record<string, unknown>;
+  const error = record["error"];
+  return typeof error === "string" && error.startsWith("JSONDecodeError")
+    && record["depth_m"] == null && record["on_land"] == null;
+}
+
 function numberParam(params: URLSearchParams, key: string, min: number, max: number, integer = false) {
   const raw = params.get(key);
   if (raw == null) return undefined;

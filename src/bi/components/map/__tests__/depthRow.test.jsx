@@ -11,3 +11,9 @@ it("labels EMODnet coverage and still shows a European sea depth", () => {
   expect(formatDepthValue({ depth_m: 4, on_land: true }, makeT("en"))).toBe("—");
   expect(formatDepthValue(null, makeT("en"))).toBe("—");
 });
+
+it("says EMODnet has no depth for a covered-area point without a cell", () => {
+  const noData = { available: false, reason: "no_emodnet_data", depth_m: null };
+  expect(formatDepthValue(noData, makeT("en"))).toBe("Not available here: EMODnet has no depth for this point");
+  expect(formatDepthValue(noData, makeT("fr"))).toBe("Non disponible ici : EMODnet n’a pas de profondeur pour ce point");
+});
