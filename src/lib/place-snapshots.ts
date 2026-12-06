@@ -12,7 +12,7 @@ export const SNAPSHOT_STALE_SECONDS = 604_800;
  * Clients also send it as `gen`, so the browser/CDN URL changes with it.
  * Not part of /data/places-v1/.
  */
-export const SNAPSHOT_CACHE_GEN = "20261206b";
+export const SNAPSHOT_CACHE_GEN = "20261206c";
 export const SNAPSHOT_PATHS = { port: "/api/poe/ports", marina: "/api/marinas", mpa: "/api/amp" };
 export interface PlaceSnapshot {
   type: "FeatureCollection"; features: PlaceFeature[];
