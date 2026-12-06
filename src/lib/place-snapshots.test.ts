@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION, type PlaceSnapshot } from "./place-snapshots";
+import { buildPlaceSnapshot, SNAPSHOT_CACHE_GEN as PLACE_SNAPSHOT_CACHE_GEN, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION, type PlaceSnapshot } from "./place-snapshots";
 import { placeSnapshotPortFeatureSchema } from "./place-snapshot-schema";
 import { officialCbpPortFeatures } from "./cbp-ports";
 import { portCoverageBbox } from "./cbp-coverage";
 import { assertBundledSnapshotWritable, assertBundledWorldPort, BUNDLED_SNAPSHOT_WRITE_ALLOWLIST, BUNDLED_WORLD_PORT_RELATIVE, MIAMI_PORT_ID } from "./bundled-world-port";
+import { normalizeRelayRequest } from "./bi-relay-policy";
 import { PRESETS, containsPoint, createPlace, resolvePreset, type PlaceFeature, type PlaceType, type PresetId } from "./places";
-import { createBiRelay, SNAPSHOT_CACHE_GEN, snapshotCacheKey, snapshotSourceCacheKey } from "./upstream-proxy.server";
+import { createBiRelay, placeSnapshotEtag, SNAPSHOT_CACHE_GEN, snapshotCacheKey, snapshotSourceCacheKey } from "./upstream-proxy.server";
 import { createMemoryRelayStore, type RelayStore } from "./relay-store";
 
 const fixture = (id: string, lon = -66.12345678, lat = 18.45678901): PlaceFeature => ({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: { id, name: `Place ${id}`, unnecessary: "must not ship" } });
@@ -277,10 +278,15 @@ describe("snapshot relay and persistent adapter boundary", () => {
     const get = await relay(req("pr-usvi", type));
     const head = await relay(new Request(req("pr-usvi", type), { method: "HEAD" }));
     for (const response of [get, head]) {
-      expect(response.headers.get("Cache-Control")).toBe("public, max-age=86400, stale-while-revalidate=604800");
+      expect(response.headers.get("Cache-Control")).toBe("public, max-age=86400, stale-while-revalidate=604800, must-revalidate");
       expect(response.headers.get("X-BI-Cache")).toBe("hit");
       expect(response.headers.get("Age")).toBe("60");
+      const etag = response.headers.get("ETag") ?? "";
+      expect(etag.startsWith(`"${SNAPSHOT_CACHE_GEN}-`)).toBe(true);
+      expect(etag.endsWith('"')).toBe(true);
+      expect(etag.startsWith("W/")).toBe(false);
     }
+    expect(get.headers.get("ETag")).toBe(head.headers.get("ETag"));
     expect((await get.json()).features).toEqual(snapshot.features);
     expect(await head.text()).toBe("");
     expect(fetcher).not.toHaveBeenCalled();
@@ -374,6 +380,38 @@ describe("snapshot relay and persistent adapter boundary", () => {
     expect(keys.some(key => key.includes("places-v1:world:port:") && !key.includes(SNAPSHOT_CACHE_GEN))).toBe(false);
     const hit = await relay(req("world", "port"));
     expect(hit.headers.get("X-BI-Cache")).toBe("hit");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("accepts gen, puts it in a strong ETag, and answers 304 when If-None-Match matches", async () => {
+    expect(SNAPSHOT_CACHE_GEN).toBe(PLACE_SNAPSHOT_CACHE_GEN);
+    const accepted = normalizeRelayRequest(new Request(`https://app.test/api/place-snapshot?preset=world&type=port&place=cbp-101-3:puerto-rico:san-juan&gen=${SNAPSHOT_CACHE_GEN}`));
+    expect(accepted.params.get("gen")).toBe(SNAPSHOT_CACHE_GEN);
+    expect(normalizeRelayRequest(req()).params.has("gen")).toBe(false);
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ features: [fixture("pr")] }));
+    const rejected = await createBiRelay(vi.fn<typeof fetch>())(new Request("https://app.test/api/place-snapshot?preset=world&type=port&gen=../bad"));
+    expect(rejected.status).toBe(400);
+    const relay = createBiRelay(fetcher, () => 0);
+    const url = `https://app.test/api/place-snapshot?preset=pr-usvi&type=marina&gen=${SNAPSHOT_CACHE_GEN}`;
+    const first = await relay(new Request(url));
+    const body = await first.text();
+    const etag = first.headers.get("ETag");
+    expect(first.status).toBe(200);
+    expect(etag).toBe(placeSnapshotEtag(body));
+    expect(etag).toContain(SNAPSHOT_CACHE_GEN);
+    expect(placeSnapshotEtag(body)).not.toBe(placeSnapshotEtag(body, `${SNAPSHOT_CACHE_GEN}-next`));
+    const notModified = await relay(new Request(url, { headers: { "If-None-Match": etag ?? "" } }));
+    expect(notModified.status).toBe(304);
+    expect(notModified.headers.get("ETag")).toBe(etag);
+    expect(notModified.headers.get("Cache-Control")).toBe("public, max-age=86400, stale-while-revalidate=604800, must-revalidate");
+    expect(await notModified.text()).toBe("");
+    const listed = await relay(new Request(url, { headers: { "If-None-Match": `W/${etag}, "other"` } }));
+    expect(listed.status).toBe(304);
+    const mismatch = await relay(new Request(url, { headers: { "If-None-Match": `"${SNAPSHOT_CACHE_GEN}-not-the-body"` } }));
+    expect(mismatch.status).toBe(200);
+    const otherGen = await relay(req("pr-usvi", "marina", "&gen=other-gen"));
+    expect(otherGen.headers.get("X-BI-Cache")).toBe("hit");
+    expect(otherGen.headers.get("ETag")).toBe(etag);
+    expect(String(fetcher.mock.calls[0]?.[0])).not.toContain("gen=");
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it("does not cache malformed source data", async () => {

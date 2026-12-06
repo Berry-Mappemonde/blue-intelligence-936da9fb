@@ -140,7 +140,7 @@ export function normalizeRelayRequest(request: Request) {
     allowed = ["month", "product", "version", "stat", "spacing_deg"];
     if (path.endsWith("/point")) allowed.push("lat", "lon");
     if (path.endsWith("/crossings")) allowed.push("lat1", "lon1", "lat2", "lon2");
-  } else if (path === "/api/place-snapshot") allowed = ["preset", "type", "place"];
+  } else if (path === "/api/place-snapshot") allowed = ["preset", "type", "place", "gen"];
   else if (path === "/api/depth") allowed = ["lat", "lon"];
   else if (path === "/api/marinas") allowed = ["bbox", "limit", "q"];
   else if (path === "/api/amp" || path === "/api/noaa/aids") allowed = ["bbox"];
@@ -153,6 +153,10 @@ export function normalizeRelayRequest(request: Request) {
       (!["pr-usvi", "nyc", "world"].includes(params.get("preset") || "") ||
        !["port", "marina", "mpa"].includes(params.get("type") || "") ||
        (params.has("place") && !/^[^\x00-\x1f]{1,160}$/.test(params.get("place") || "")))) {
+    throw new RelayError("INVALID_INPUT", 400, "Invalid place snapshot parameters");
+  }
+  // Cache-buster only. Storage still uses the server's SNAPSHOT_CACHE_GEN, not this value.
+  if (path === "/api/place-snapshot" && params.has("gen") && !/^[A-Za-z0-9._-]{1,64}$/.test(params.get("gen") || "")) {
     throw new RelayError("INVALID_INPUT", 400, "Invalid place snapshot parameters");
   }
   numberParam(params, "spacing_deg", 0.25, 30);

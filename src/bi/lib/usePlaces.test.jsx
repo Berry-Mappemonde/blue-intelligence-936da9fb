@@ -2,7 +2,10 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import nyPorts from "../../../public/data/places-v1/ny-floodnet/port.json";
 import nyProtectedAreas from "../../../public/data/places-v1/ny-floodnet/mpa.json";
+import { SNAPSHOT_CACHE_GEN } from "@/lib/place-snapshots";
 import usePlaces from "./usePlaces";
+
+const snapshotParams = (preset, type) => ({ preset, type, gen: SNAPSHOT_CACHE_GEN });
 
 const { get, search } = vi.hoisted(() => ({ get: vi.fn(), search: { preset: "world" } }));
 vi.mock("../api", () => ({ default: { get } }));
@@ -41,9 +44,9 @@ it("prefetches the active preset after projects settle and reuses the result in 
   act(() => schedule.mock.calls[0][0]());
   await waitFor(() => expect(result.current.states.marina).toBe("no-data"));
   expect(requested()).toEqual([
-    { preset: "world", type: "port" },
-    { preset: "world", type: "marina" },
-    { preset: "world", type: "mpa" },
+    snapshotParams("world", "port"),
+    snapshotParams("world", "marina"),
+    snapshotParams("world", "mpa"),
   ]);
 
   rerender({ mode: "marinas", settled: true });
@@ -63,14 +66,14 @@ it("starts Marinas on demand and cancels the old preset's scheduled prefetch", a
   search.preset = "pr-usvi";
   rerender({ mode: "marinas" });
   expect(result.current.states.marina).toBe("loading");
-  expect(requested()).toEqual([{ preset: "pr-usvi", type: "marina" }]);
+  expect(requested()).toEqual([snapshotParams("pr-usvi", "marina")]);
   act(() => vi.advanceTimersByTime(399));
   expect(get).toHaveBeenCalledTimes(1);
   await act(() => vi.advanceTimersByTime(1));
   expect(requested()).toEqual([
-    { preset: "pr-usvi", type: "marina" },
-    { preset: "pr-usvi", type: "port" },
-    { preset: "pr-usvi", type: "mpa" },
+    snapshotParams("pr-usvi", "marina"),
+    snapshotParams("pr-usvi", "port"),
+    snapshotParams("pr-usvi", "mpa"),
   ]);
   expect(result.current.states.marina).toBe("no-data");
 });
@@ -107,7 +110,7 @@ it.each([
   expect(result.current.states[type]).toBe("loading");
   expect(fetch).not.toHaveBeenCalled();
   await act(() => vi.advanceTimersByTimeAsync(1));
-  expect(requested()).toEqual(Array(3).fill({ preset: "nyc", type }));
+  expect(requested()).toEqual(Array(3).fill(snapshotParams("nyc", type)));
   expect(fetch).toHaveBeenCalledWith(`/data/places-v1/ny-floodnet/${type}.json`, { signal: expect.any(AbortSignal) });
   expect(result.current.snapshots[type]).toEqual(bundled);
   expect(result.current.states[type]).toBe(state);
@@ -139,8 +142,8 @@ it("cancels retries when the active preset changes during backoff", async () => 
   await act(() => vi.advanceTimersByTimeAsync(1500));
   expect(signal.aborted).toBe(true);
   expect(requested()).toEqual([
-    { preset: "world", type: "marina" },
-    { preset: "pr-usvi", type: "marina" },
+    snapshotParams("world", "marina"),
+    snapshotParams("pr-usvi", "marina"),
   ]);
   expect(fetch).not.toHaveBeenCalled();
 });

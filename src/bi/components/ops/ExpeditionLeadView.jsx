@@ -4,6 +4,11 @@ import NotForNavigationBanner from "../NotForNavigationBanner";
 import { DEMO_VESSEL_LABEL, LEOPARD_46_DEMO_PRESET } from "@/lib/demo-vessel";
 import { fieldkitRelayPath } from "@/lib/ai-brief-ledger";
 import { harbourRows, runSaltIntrusionCompute } from "@/lib/salt-intrusion";
+import { placeSnapshotQuery } from "../../lib/placeSnapshotRequests";
+
+function placeSnapshotUrl(preset, type) {
+  return `/api/place-snapshot?${new URLSearchParams(placeSnapshotQuery({ preset, type }))}`;
+}
 
 function snapshotFeatures(body, type) {
   const features = Array.isArray(body?.features) ? body.features : [];
@@ -49,8 +54,8 @@ export default function ExpeditionLeadView({ lang, place, preset, stormSurge, m8
       return { ok: response.ok, body };
     };
     Promise.all([
-      fetch(`/api/place-snapshot?preset=${encodeURIComponent(preset)}&type=port`, { signal: controller.signal }).then(read),
-      fetch(`/api/place-snapshot?preset=${encodeURIComponent(preset)}&type=marina`, { signal: controller.signal }).then(read),
+      fetch(placeSnapshotUrl(preset, "port"), { signal: controller.signal }).then(read),
+      fetch(placeSnapshotUrl(preset, "marina"), { signal: controller.signal }).then(read),
       fetch(`/api/salt-intrusion?${new URLSearchParams({ lat: String(place.lat), lon: String(place.lon) })}`, { signal: controller.signal }).then(read),
       fieldkitPath ? fetch(fieldkitPath, { signal: controller.signal }).then(read) : Promise.resolve({ ok: true, body: null }),
     ]).then(([ports, marinas, salt, fieldkit]) => {
