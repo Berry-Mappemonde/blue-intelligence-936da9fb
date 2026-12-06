@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearEoTokenCacheForTests } from "./eo-credentials.server";
 import { createEoSummaryRelay } from "./eo-summary-route.server";
 import { createMemoryRelayStore } from "./relay-store";
-import { underKeelClearance } from "./tide-window";
+import { underKeelClearance, type UnderKeelInput } from "./tide-window";
 import { assessChannelDepth } from "./port-resilience";
 import { evaluateOpticalWaterQuality, queryCdseCoastalSummary } from "./cdse-relay.server";
 import {
@@ -126,9 +126,10 @@ describe("CDSE + NASA relays & reproducibility notebooks", () => {
   it("rejects ICESat-2 ATL24 for M11 channel depth and Captain UKC", () => {
     const source = { source: { product: "ATL24" } };
     expect(assessChannelDepth(source)).toMatchObject({ code: "ICESAT2_FORBIDDEN", depthM: null });
+    // Untrusted input: `source` arrives as an object here, not the declared string.
     expect(underKeelClearance({
       chartSoundingM: 5, tideM: 0, draftM: 2, marginM: 0.5, negativeSurgeM: 0, ...source,
-    })).toMatchObject({ code: "ICESAT2_FORBIDDEN", clearanceM: null });
+    } as unknown as UnderKeelInput)).toMatchObject({ code: "ICESAT2_FORBIDDEN", clearanceM: null });
   });
 
   it("generates deterministic nbformat v4 notebooks with zero secret strings", () => {
