@@ -5,7 +5,7 @@ import { Route as RootRoute } from "@/routes/__root";
 import { SITE_ORIGIN } from "./site-config";
 import { robotsTxt, sitemapXml } from "./site-files";
 import { AI_BRIEF_MODEL_ID, NVIDIA_NIM_MODEL_ID, NVIDIA_NIM_URL } from "./ai-brief";
-import { FULL_CATALOGUE_COUNT, PUBLIC_PATHS, infoHead, pageCopy, pagePlainText, type PageId } from "./site-pages";
+import { FULL_CATALOGUE_COUNT, PUBLIC_PATHS, SITE_PAGES, infoHead, pageCopy, pagePlainText, type PageId } from "./site-pages";
 
 const PAGES: PageId[] = ["about", "methods", "data-licences", "ai-disclosure"];
 const APEX = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])/i;
@@ -202,6 +202,20 @@ describe("bilingual mathematical reference", () => {
         expect(numbers(french[field]), `${section.anchor}: ${field}`).toEqual(numbers(english[field]));
       }
       expect(fr[index]!.links).toEqual(section.links);
+    }
+  });
+});
+
+describe("lead paragraph", () => {
+  it("no page repeats its lead paragraph as a section", () => {
+    for (const page of Object.values(SITE_PAGES)) {
+      for (const copy of [page.en, page.fr]) {
+        for (const section of copy.sections) {
+          for (const paragraph of section.paragraphs) {
+            expect(copy.description.startsWith(paragraph), `${page.id}: "${section.heading}" repeats the lead`).toBe(false);
+          }
+        }
+      }
     }
   });
 });

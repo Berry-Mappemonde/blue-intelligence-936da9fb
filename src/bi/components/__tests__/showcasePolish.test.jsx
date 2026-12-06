@@ -151,6 +151,7 @@ describe("header modes", () => {
     render(<Header {...props} mode="projects" />);
     expect(screen.getByTestId("mode-toggle-capitaineries")).toBeInTheDocument();
     expect(screen.getByTestId("mode-toggle-formalities")).toBeInTheDocument();
+  });
   it.each([["en", "Offices"], ["fr", "Capitaineries"]])("shows all seven desktop modes in %s", (lang, offices) => {
     render(<Header {...props} lang={lang} t={makeT(lang)} mode="projects" />);
     const modes = within(screen.getByTestId("mode-switch"));

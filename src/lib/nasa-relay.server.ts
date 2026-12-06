@@ -124,7 +124,7 @@ export async function queryNasaCoastalSummary(
 
   const cmrHeaders: Record<string, string> = { Accept: "application/json" };
   if (edl.ok) {
-    cmrHeaders.Authorization = edl.authorization;
+    cmrHeaders["Authorization"] = edl.authorization;
     try {
       const shortNamesQuery = NASA_COASTAL_COLLECTIONS
         .map((c) => `short_name[]=${encodeURIComponent(c.shortName)}`)
@@ -209,8 +209,8 @@ export async function queryNasaCoastalSummary(
         const param = pj.properties?.parameter;
         const clean = (v: number | undefined) =>
           typeof v === "number" && Number.isFinite(v) && v > -900 ? Number(v.toFixed(2)) : null;
-        solar = clean(param?.ALLSKY_SFC_SW_DWN?.[ymd]);
-        wind = clean(param?.WS10M?.[ymd]);
+        solar = clean(param?.["ALLSKY_SFC_SW_DWN"]?.[ymd]);
+        wind = clean(param?.["WS10M"]?.[ymd]);
       }
 
       if (granules.length > 0 || events.length > 0 || precip !== null || solar !== null || wind !== null) {

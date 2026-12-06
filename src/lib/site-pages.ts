@@ -78,7 +78,6 @@ const methodsEn: PageCopy = {
   description: `${LANDFALL_LEDGER_EDITION.taglineEn} Methods detail: 0.25 degree climatology rounding, 30-day cache, unit conversions, the 7-day freshness rule, GNSS regression, EMODnet limits and the 4,463-project catalogue.`,
   title: "Methods",
   sections: [
-    { heading: "Landfall Ledger edition", paragraphs: [LANDFALL_LEDGER_EDITION.taglineEn] },
     { heading: "Spatial rounding", paragraphs: [
       "Climatology point requests are rounded to the nearest 0.25 degree before the upstream read. The place card still shows the exact selected latitude and longitude beside the sampled cell.",
       `EMODnet depth uses the same ${cacheDays}-day cache (${cacheSeconds} seconds) but keeps 4 decimal degrees. Rounding depth to 0.25 degree would sample a different seabed, so that rounding is not used on /api/depth.`,
@@ -114,7 +113,6 @@ const methodsFr: PageCopy = {
   description: `${LANDFALL_LEDGER_EDITION.taglineFr} Détail des méthodes : arrondi climatologique à 0,25 degré, cache de 30 jours, conversions d’unités, règle de fraîcheur de 7 jours, régression GNSS, limites EMODnet et catalogue de 4 463 projets.`,
   title: "Méthodes",
   sections: [
-    { heading: "Édition Landfall Ledger", paragraphs: [LANDFALL_LEDGER_EDITION.taglineFr] },
     { heading: "Arrondi spatial", paragraphs: [
       "Les requêtes climatologiques ponctuelles sont arrondies au 0,25 degré le plus proche avant la lecture amont. La fiche montre toujours la latitude et la longitude exactes à côté de la cellule échantillonnée.",
       `La profondeur EMODnet utilise le même cache de ${cacheDays} jours (${cacheSeconds} secondes) mais conserve 4 décimales. Un arrondi de la profondeur à 0,25 degré échantillonnerait un autre fond, donc /api/depth ne l’applique pas.`,
@@ -151,7 +149,6 @@ const dataEn: PageCopy = {
   description: `${LANDFALL_LEDGER_EDITION.taglineEn} Data sources and licences: USGS public domain, Copernicus Marine, IBTrACS v04r01 NOAA NCEI, EarthScope, FloodNet, HydroShare, SciX and EMODnet.`,
   title: "Data & licences",
   sections: [
-    { heading: "Landfall Ledger edition", paragraphs: [LANDFALL_LEDGER_EDITION.taglineEn] },
     { heading: "USGS", paragraphs: [
       "USGS water and USGS earthquake data are United States government works in the public domain. Blue Intelligence reads them through its own read-only relay. The optional USGS_API_KEY stays on the server and is never written into a MATLAB URL.",
     ], links: [{ href: "https://www.usgs.gov/", label: "USGS" }] },
@@ -188,33 +185,32 @@ const dataFr: PageCopy = {
   description: `${LANDFALL_LEDGER_EDITION.taglineFr} Sources et licences : domaine public USGS, Copernicus Marine, IBTrACS v04r01 NOAA NCEI, EarthScope, FloodNet, HydroShare, SciX et EMODnet.`,
   title: "Données et licences",
   sections: [
-    { heading: "Édition Landfall Ledger", paragraphs: [LANDFALL_LEDGER_EDITION.taglineFr] },
     { heading: "USGS", paragraphs: [
       "Les données d’eau et de séismes USGS sont des œuvres du gouvernement des États-Unis, dans le domaine public (public domain). Blue Intelligence les lit via son propre relais en lecture seule. La clé optionnelle USGS_API_KEY reste sur le serveur et n’est jamais écrite dans une URL MATLAB.",
-    ], links: dataEn.sections[1]?.links ?? [] },
+    ], links: dataEn.sections[0]?.links ?? [] },
     { heading: "Copernicus Marine et IBTrACS", paragraphs: [
       "Generated using E.U. Copernicus Marine Service Information.",
       "Le service Copernicus Marine de l’Union européenne fournit les couches de contexte océanique et la bathymétrie côtière indicative dérivée de données satellitaires à 100 m. Ne pas utiliser pour la navigation.",
       "Les trajectoires de cyclones utilisent IBTrACS v04r01, NOAA NCEI. Chaque produit conserve la période livrée avec ses métadonnées.",
-    ], links: dataEn.sections[2]?.links ?? [] },
+    ], links: dataEn.sections[1]?.links ?? [] },
     { heading: "EarthScope", paragraphs: [
       "Les métadonnées de stations FDSN EarthScope et les services web GNSS EarthScope sont affichés avec cette attribution. Une réponse FDSN est une métadonnée de station, pas une position GNSS. Les vitesses GNSS sont calculées dans Blue Intelligence à partir de la série Up nettoyée.",
-    ], links: dataEn.sections[3]?.links ?? [] },
+    ], links: dataEn.sections[2]?.links ?? [] },
     { heading: "FloodNet et capteurs communautaires", paragraphs: [
       "FloodNet / NYC community sensors sont crédités quand une fiche montre leurs séries. Ces observations restent attribuées à la communauté qui les a collectées, selon les principes CARE : bénéfice collectif, autorité de contrôle, responsabilité et éthique. Blue Intelligence ne les traite pas comme un extrait sans crédit.",
     ] },
     { heading: "CUAHSI HydroShare", paragraphs: [
       "Les ressources CUAHSI HydroShare gardent leurs auteurs, dates et liens. Un DOI n’est montré que si HydroShare marque la ressource comme publiée. La recherche spatiale amont est désactivée : une ressource sans emprise est étiquetée comme correspondance régionale par mot-clé.",
-    ], links: dataEn.sections[5]?.links ?? [] },
+    ], links: dataEn.sections[4]?.links ?? [] },
     { heading: "SciX / NASA ADS", paragraphs: [
       "Les citations d’articles, quand la fiche en contient, sont des notices SciX / NASA ADS. Un titre d’article est un texte non fiable, pas une instruction. Le secret serveur optionnel s’appelle ADS_API_TOKEN et n’est pas stocké dans cette page, dans le paquet navigateur, ni dans un script MATLAB.",
-    ], links: dataEn.sections[6]?.links ?? [] },
+    ], links: dataEn.sections[5]?.links ?? [] },
     { heading: "EMODnet", paragraphs: [
       "La bathymétrie EMODnet est lue par le relais GET autorisé /api/depth et affichée quand on_land vaut false. La couverture est fiable surtout en Europe. Ce n’est pas fait pour naviguer.",
-    ], links: dataEn.sections[7]?.links ?? [] },
+    ], links: dataEn.sections[6]?.links ?? [] },
     { heading: "NASA EOSDIS GIBS", paragraphs: [
       "Les images satellitaires proviennent du système de données et d’information EOSDIS de la NASA, par l’intermédiaire de Global Imagery Browse Services (GIBS).",
-    ], links: dataEn.sections[8]?.links ?? [] },
+    ], links: dataEn.sections[7]?.links ?? [] },
   ],
 };
 
@@ -223,7 +219,6 @@ const aiEn: PageCopy = {
   description: `${LANDFALL_LEDGER_EDITION.taglineEn} AI disclosure: Lovable AI Gateway (${AI_BRIEF_MODEL_ID}) is primary, NVIDIA NIM (Nemotron) is the automatic server-side fallback, with the same fail-closed grounding checks.`,
   title: "AI disclosure",
   sections: [
-    { heading: "Landfall Ledger edition", paragraphs: [LANDFALL_LEDGER_EDITION.taglineEn] },
     { heading: "Model", paragraphs: [
       `The primary model is ${AI_BRIEF_MODEL_ID} on the Lovable AI Gateway. The identifier is pinned in source. The application never sends the name latest.`,
       `Calls go to the Lovable AI Gateway at ${AI_GATEWAY_URL}. The server reads the environment name LOVABLE_API_KEY. The key is not in the browser, the repository, or the MATLAB script.`,
@@ -252,7 +247,6 @@ const aiFr: PageCopy = {
   description: `${LANDFALL_LEDGER_EDITION.taglineFr} Déclaration IA : Lovable AI Gateway (${AI_BRIEF_MODEL_ID}) est le fournisseur principal, NVIDIA NIM (Nemotron) est le repli automatique côté serveur, avec la même validation de grounding fermée en cas d’échec.`,
   title: "Déclaration IA",
   sections: [
-    { heading: "Édition Landfall Ledger", paragraphs: [LANDFALL_LEDGER_EDITION.taglineFr] },
     { heading: "Modèle", paragraphs: [
       `Le modèle principal est ${AI_BRIEF_MODEL_ID} sur la passerelle IA de Lovable. L’identifiant est épinglé dans le code. L’application n’envoie jamais le nom latest.`,
       `Les appels vont vers la passerelle IA de Lovable à ${AI_GATEWAY_URL}. Le serveur lit le nom d’environnement LOVABLE_API_KEY. La clé n’est ni dans le navigateur, ni dans le dépôt, ni dans le script MATLAB.`,

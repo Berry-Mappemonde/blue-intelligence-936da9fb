@@ -20,7 +20,6 @@ vi.mock('../ClimatologyPanel',()=>({default:()=>null}));
 vi.mock('../AuditView',()=>({default:()=>null}));
 vi.mock('../ReviewView',()=>({default:()=>null}));
 vi.mock('../SettingsPanel',()=>({default:()=>null}));
-vi.mock('../ReportModal',()=>({default:()=>null}));
 vi.mock('../map/NotForNavModal',()=>({default:()=>null}));
 const fc=(n)=>({type:'FeatureCollection',features:Array.from({length:n},(_,i)=>({type:'Feature',properties:{id:String(i),title:'Project',funder:'Org'},geometry:{type:'Point',coordinates:[-66,18]}}))});
 beforeEach(()=>{
@@ -57,4 +56,9 @@ it('a slow previous catalogue response cannot replace an explicitly selected run
  resolve({data:fc(4463)});
  await waitFor(()=>expect(view.getByTestId('selected-run').textContent).toBe('catalogue-officiel-491'));
  expect(view.getByTestId('map-project-count').textContent).toBe('1409');
+});
+it('does not offer the missing-project report, which needs a POST the read-only API client refuses',async()=>{
+ const view=render(<App/>);
+ await waitFor(()=>expect(view.getByTestId('map-project-count').textContent).toBe('4463'));
+ expect(view.queryByTestId('report-project-btn')).toBeNull();
 });
