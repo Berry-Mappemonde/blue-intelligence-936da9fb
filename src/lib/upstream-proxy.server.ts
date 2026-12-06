@@ -6,6 +6,17 @@ import { withOfficialCbpPorts } from "./cbp-ports";
 import { buildPlaceSnapshot, SNAPSHOT_PATHS, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION } from "./place-snapshots";
 import { createPlace, PRESETS, type PlaceType, type PresetId, type PlaceFeature } from "./places";
 
+/** Bumped so the next place-snapshot GET misses durable bi_snapshots rows. Not part of /data/places-v1/. */
+export const SNAPSHOT_CACHE_GEN = "20261206b";
+
+export function snapshotCacheKey(preset: string, type: string, selectedId = ""): string {
+  return `${SNAPSHOT_CACHE_GEN}:${SNAPSHOT_VERSION}:${preset}:${type}:${selectedId}`;
+}
+
+export function snapshotSourceCacheKey(sourcePath: string, sourceParams: string): string {
+  return `${SNAPSHOT_CACHE_GEN}:${SNAPSHOT_VERSION}:source:${sourcePath}?${sourceParams}`;
+}
+
 const UPSTREAM = "https://blueintelligence.online";
 const USER_AGENT = "Blue-Intelligence/1.0 (read-only scientific relay; lovable.blueintelligence.online)";
 type Entry = RelayEntry;
@@ -50,7 +61,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
       if (path === "/api/place-snapshot") {
         const preset = params.get("preset") as PresetId, type = params.get("type") as PlaceType;
         const selectedId = params.get("place");
-        const key = `${SNAPSHOT_VERSION}:${preset}:${type}:${selectedId || ""}`;
+        const key = snapshotCacheKey(preset, type, selectedId || "");
         const cached = await store.get(key, "snapshot");
         const cacheScope = store.scope;
         const refresh = () => {
@@ -62,7 +73,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
               // Fixed, allowlisted published GET only; never a browser/upstream bypass.
               const sourcePath = SNAPSHOT_PATHS[type];
               normalizeRelayRequest(new Request(`https://relay.invalid${sourcePath}?${sourceParams}`));
-              const sourceKey = `${SNAPSHOT_VERSION}:source:${sourcePath}?${sourceParams}`;
+              const sourceKey = snapshotSourceCacheKey(sourcePath, sourceParams.toString());
               let source = await store.get(sourceKey);
               if (!source || source.expires <= now()) {
                 let sourceJob = sourcePending.get(sourceKey);

@@ -348,6 +348,9 @@ function assertHttpsAllowlist(raw: string, origin: string, pathname: string, lab
 }
 
 export const CMEMS_WMTS_ORIGIN = "https://wmts.marine.copernicus.eu";
+/** Coastal SDB composite, dataset revision 202511, variable height. The earlier /elevation identifier is not in the catalogue. */
+export const CMEMS_COASTAL_SDB_LAYER =
+  "BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001/cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static_202511/height";
 export const EO_UPSTREAM_HOSTS = [
   new URL(CMEMS_WMTS_ORIGIN).hostname,
   "gibs.earthdata.nasa.gov",
@@ -380,7 +383,7 @@ export function assertCmemsPointUpstream(raw: string): URL {
       url.searchParams.get("VERSION") !== "1.0.0" ||
       url.searchParams.get("TILEMATRIXSET") !== "EPSG:3857" ||
       url.searchParams.get("INFOFORMAT") !== "application/json" ||
-      url.searchParams.get("LAYER") !== "BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001/cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static/elevation") {
+      url.searchParams.get("LAYER") !== CMEMS_COASTAL_SDB_LAYER) {
     throw new RelayError("PATH_NOT_ALLOWED", 403, "CMEMS point query is not allowlisted");
   }
   return url;
