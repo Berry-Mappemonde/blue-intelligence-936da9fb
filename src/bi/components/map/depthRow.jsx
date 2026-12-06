@@ -18,6 +18,7 @@ export function formatDepthValue(data, t) {
     return value == null || value === "" ? key : value;
   };
   if (data && data.reason === "outside_europe_coverage") return text("marinasDepthOutside");
+  if (data && data.reason === "no_emodnet_data") return text("marinasDepthNoData");
   if (!data || data.on_land !== false || data.depth_m == null || !Number.isFinite(Number(data.depth_m))) return "—";
   const n = Number(data.depth_m);
   if (n < 0.3) return `${text("marinasApproachDry")} · EMODnet`;

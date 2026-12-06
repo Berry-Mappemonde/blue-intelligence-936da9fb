@@ -1,4 +1,4 @@
-import { CLIMATOLOGY_TTL_SECONDS, emodnetEuropeCovers, normalizeRelayRequest, RELAY_TIMEOUT_MS, relayReadTimeoutMs, RelayError } from "./bi-relay-policy";
+import { CLIMATOLOGY_TTL_SECONDS, EMODNET_NO_DATA_TTL_SECONDS, emodnetCovers, isEmodnetNoData, normalizeRelayRequest, RELAY_TIMEOUT_MS, relayReadTimeoutMs, RelayError } from "./bi-relay-policy";
 import { projectMarinas, selectMarinas } from "./marina-snapshot";
 import { createMemoryRelayStore, type RelayEntry, type RelayStore } from "./relay-store";
 import { createCloudRelayStore } from "./relay-store.server";
@@ -139,7 +139,7 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
         const data = selectMarinas(marinaIndex || [], params);
         return request.method === "HEAD" ? new Response(null, { headers: { "Content-Type": "application/json" } }) : Response.json(data);
       }
-      if (normalized.depth && !emodnetEuropeCovers(Number(params.get("lat")), Number(params.get("lon")))) {
+      if (normalized.depth && !emodnetCovers(Number(params.get("lat")), Number(params.get("lon")))) {
         const coverageTtl = CLIMATOLOGY_TTL_SECONDS;
         const coverageText = JSON.stringify({ available: false, reason: "outside_europe_coverage", depth_m: null });
         const existingCoverage = await store.get(normalized.key);
@@ -163,7 +163,10 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
       const ttl = normalized.climatology || normalized.depth ? CLIMATOLOGY_TTL_SECONDS : path === "/api/projects" ? 600 : 60;
       const existing = await store.get(normalized.key);
       let entry: Entry;
-      const hit = existing && existing.expires > now();
+      // A covered point may still hold an outside_europe_coverage answer cached
+      // before the eastern Caribbean was added: ask EMODnet again instead.
+      const staleCoverage = normalized.depth && existing?.text.includes('"outside_europe_coverage"');
+      const hit = existing && existing.expires > now() && !staleCoverage;
       if (hit) entry = existing;
       else {
         let job = pending.get(normalized.key);
@@ -173,6 +176,11 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
             upstreamParams.delete("product"); upstreamParams.delete("version");
             const { response, text } = await fetchUpstream(path, upstreamParams, undefined, false, relayReadTimeoutMs(path));
             let data: unknown; try { data = JSON.parse(text); } catch { throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Blue Intelligence returned invalid JSON"); }
+            if (normalized.depth && isEmodnetNoData(data)) {
+              const noData: Entry = { text: JSON.stringify({ available: false, reason: "no_emodnet_data", depth_m: null }), status: 200, headers: [["Content-Type", "application/json"]], expires: now() + EMODNET_NO_DATA_TTL_SECONDS * 1000 };
+              await store.set(normalized.key, noData);
+              return noData;
+            }
             if (data == null || typeof data !== "object" || ("error" in data && data.error)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Blue Intelligence returned an invalid data result");
             if (path === "/api/projects" && (!("type" in data) || data.type !== "FeatureCollection" || !("features" in data) || !Array.isArray(data.features) || data.features.some((feature: unknown) => !feature || typeof feature !== "object" || !("properties" in feature) || !feature.properties || typeof feature.properties !== "object"))) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid project catalogue");
             if (normalized.climatology && !("features" in data) && !("kind" in data && data.kind === "climatology") && !("count" in data)) throw new RelayError("INVALID_UPSTREAM_DATA", 502, "Invalid climatology result");
@@ -188,7 +196,8 @@ export function createBiRelay(fetcher: typeof fetch = fetch, now: () => number =
       const headers = new Headers(entry.headers);
       headers.set("X-BI-Cache", hit ? "hit" : "miss");
       headers.set("X-BI-Cache-Scope", store.scope);
-      headers.set("X-BI-Cache-TTL", String(ttl));
+      const entryTtl = normalized.depth && entry.text.includes('"no_emodnet_data"') ? EMODNET_NO_DATA_TTL_SECONDS : ttl;
+      headers.set("X-BI-Cache-TTL", String(entryTtl));
       // Never cache the request-specific exact location in a shared browser cache.
       headers.set("Cache-Control", normalized.requested ? "no-store" : `public, max-age=${Math.min(ttl, 300)}`);
       let text = entry.text;

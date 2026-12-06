@@ -341,6 +341,14 @@ describe("ten-location release gate", () => {
     expect(french.view.getByTestId("place-depth").textContent).not.toMatch(/Indisponible/);
   });
 
+  it("says EMODnet has no depth for a covered-area point without a cell", async () => {
+    const reef = place({ id: "reef", name: "Open water south of Curaçao", lat: 12, lon: -66 });
+    const noData = { available: false, reason: "no_emodnet_data", depth_m: null };
+    const shown = await renderPlace({ ...emptyPartners(), place: reef, preset: "world", depth: noData });
+    expect(shown.view.getByTestId("place-depth-nodata").textContent).toBe("Not available here: EMODnet has no depth for this point");
+    expect(shown.view.getByTestId("place-depth").textContent).not.toMatch(/Unavailable|European waters only/);
+  });
+
   it("7. an earthquake area lists USGS events from the relay", async () => {
     const where = place({ id: "mona", name: "Mona Passage", lat: 19, lon: -67 });
     const { view, calls } = await renderPlace({
