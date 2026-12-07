@@ -34,6 +34,20 @@ describe('EarthScope FDSN station parsing (recorded live fixtures)', () => {
     expect(parseFdsnStationText(fx('earthscope-stations-stcroix.txt'), STX.lat, STX.lon).stations.length).toBeGreaterThan(0);
     expect(parseFdsnStationText(fx('earthscope-stations-nyc.txt'), NYC.lat, NYC.lon).stations.length).toBeGreaterThan(0);
   });
+  it('drops synthetic SY stations from the recorded fixtures before counting', () => {
+    for (const [file, at] of [['earthscope-stations-sanjuan.txt', SJ], ['earthscope-stations-stcroix.txt', STX], ['earthscope-stations-nyc.txt', NYC]] as const) {
+      const raw = fx(file);
+      expect(raw.split('\n').some(l => l.startsWith('SY|')), file).toBe(true);
+      const r = parseFdsnStationText(raw, at.lat, at.lon);
+      expect(r.stations.some(s => s.network === 'SY' || /synthetic/i.test(s.name)), file).toBe(false);
+      expect(r.stations.some(s => s.start?.startsWith('1900-01-01')), file).toBe(false);
+    }
+  });
+  it('drops a station named synthetic on any network, and keeps real ones', () => {
+    const r = parseFdsnStationText('#Network | Station | Latitude | Longitude | Elevation | SiteName | StartTime | EndTime\nSY|AAA|18.4|-66.1|10|AAA synthetic|1900-01-01T00:00:00|\nXX|BBB|18.4|-66.1|10|BBB Synthetic|1900-01-01T00:00:00|\nPR|CCC|18.4|-66.1|10|Synthesis Hill|2000-01-01T00:00:00|', 18.4, -66.1);
+    expect(r.stations.map(s => s.station)).toEqual(['CCC']);
+    expect(r.total).toBe(1);
+  });
   it('rejects non-FDSN text', () => expect(() => parseFdsnStationText('<html>', 0, 0)).toThrow());
 });
 

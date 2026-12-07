@@ -35,6 +35,7 @@ const SargassumDrift = lazy(() => import("./SargassumDrift"));
 const SaltIntrusion = lazy(() => import("./SaltIntrusion"));
 const ExpeditionLeadView = lazy(() => import("./ops/ExpeditionLeadView"));
 import { plumeStrings } from "../i18n/landfall/plumes";
+import { formatDegrees } from "../lib/formatDegrees";
 
 const RiverPlumes = lazy(() => import("./RiverPlumes"));
 
@@ -302,8 +303,8 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
           testId="accordion-coords"
         >
           <div className="text-xs space-y-2 text-m-fg2 pt-2">
-            <p>{s.exact}<br /><span className="tabular-nums text-m-fg" data-testid="place-exact">{place.lat}°, {place.lon}°</span></p>
-            {climate.data?.relay && <p>{s.sampled}<br /><span className="tabular-nums text-m-fg" data-testid="place-sampled">{climate.data.relay.sampled.lat}°, {climate.data.relay.sampled.lon}°</span></p>}
+            <p>{s.exact}<br /><span className="tabular-nums text-m-fg" data-testid="place-exact">{formatDegrees(place.lat)}°, {formatDegrees(place.lon)}°</span></p>
+            {climate.data?.relay && <p>{s.sampled}<br /><span className="tabular-nums text-m-fg" data-testid="place-sampled">{formatDegrees(climate.data.relay.sampled.lat)}°, {formatDegrees(climate.data.relay.sampled.lon)}°</span></p>}
           </div>
         </AccordionSection>
         {(depth.status !== "ok" || depth.data?.on_land === false || depthUnavailableHere) && (

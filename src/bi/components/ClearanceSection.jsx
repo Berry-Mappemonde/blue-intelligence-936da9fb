@@ -18,6 +18,8 @@ export const CLEARANCE_STRINGS = {
     loading: "Loading entry requirements…",
     error: "Entry requirements for this country could not be loaded.",
     hidden: (n) => `${n} other ${n === 1 ? "link" : "links"} hidden: not an official page about arriving.`,
+    newsNotice: "news notice",
+    webPage: "web page",
   },
   fr: {
     title: "Formalités",
@@ -30,6 +32,8 @@ export const CLEARANCE_STRINGS = {
     loading: "Chargement des conditions d’entrée…",
     error: "Les conditions d’entrée de ce pays n’ont pas pu être chargées.",
     hidden: (n) => (n === 1 ? "1 autre lien masqué : pas une page officielle sur l’arrivée." : `${n} autres liens masqués : pas des pages officielles sur l’arrivée.`),
+    newsNotice: "communiqué",
+    webPage: "page web",
   },
 };
 
@@ -37,13 +41,41 @@ export function hostOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch (_) { return String(url); }
 }
 
-/** A readable title from the URL path when the source has none: "entry-requirements". */
-export function titleOf(rec) {
-  if (rec?.title) return rec.title;
-  try {
-    const leaf = decodeURIComponent(new URL(rec.url).pathname).split("/").filter(Boolean).pop() || "";
-    return leaf.replace(/[-_]+/g, " ").replace(/\.\w+$/, "").trim() || hostOf(rec.url);
-  } catch (_) { return hostOf(rec?.url); }
+const DOC_EXT = /\.(pdf|docx?|xlsx?|csv|odt|rtf)$/i;
+const NEWS_PATH = /(^|[/_-])(news|press|media-centre|media-center|notices?|announcements?|actualites?|communiques?|noticias)([/_-]|$)|\/\d{4}\/\d{1,2}\//i;
+const SHORT_SLUG = /^[a-z][a-z0-9]*(?:[-_][a-z0-9]+){0,3}$/i;
+
+/** The source's own title when the data has one, else null. Never built from the URL. */
+export function realTitleOf(rec) {
+  const t = typeof rec?.title === "string" ? rec.title.trim() : "";
+  return t || null;
+}
+
+/**
+ * The link's title. A real title from the data wins. Otherwise the host plus
+ * a short label taken from the address, never an invented title:
+ * "gov.kn · DECLARATION-FOR-YACHTS-FORM.pdf" for a document,
+ * "gov.vg · news notice" for a news item (its slug is usually a cut-off
+ * headline), "gov.uk · entry requirements" for a short page name,
+ * "gov.vg · web page" for anything longer, and the bare host for a home page.
+ */
+export function titleOf(rec, lang = "en") {
+  const real = realTitleOf(rec);
+  if (real) return real;
+  const c = CLEARANCE_STRINGS[lang] || CLEARANCE_STRINGS.en;
+  const host = hostOf(rec?.url);
+  let path;
+  try { path = decodeURIComponent(new URL(rec.url).pathname); } catch (_) { return host; }
+  const leaf = path.split("/").filter(Boolean).pop() || "";
+  if (!leaf) return host;
+  let label;
+  if (DOC_EXT.test(leaf)) label = leaf;
+  else if (NEWS_PATH.test(path)) label = c.newsNotice;
+  else {
+    const slug = leaf.replace(/\.\w+$/, "");
+    label = SHORT_SLUG.test(slug) && slug.length <= 40 ? slug.replace(/[-_]+/g, " ").toLowerCase() : c.webPage;
+  }
+  return `${host} · ${label}`;
 }
 
 export function formatCheckedDate(iso, lang) {
@@ -130,14 +162,16 @@ export function isOfficialArrivalSource(rec, where = {}) {
   return !!rec?.url && isGovernmentHost(rec.url) && isAboutArrival(rec) && isAboutCountry(rec, where);
 }
 
-function SourceList({ items, testId }) {
+function SourceList({ items, testId, lang }) {
   return <ul className="space-y-0.5" data-testid={testId}>
     {items.map((rec) => (
       <li key={rec.url}>
         <a href={rec.url} target="_blank" rel="noreferrer" className="group flex items-start gap-2 rounded-md px-2 py-1 -mx-2 hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent">
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] leading-5 text-m-fg first-letter:uppercase truncate">{titleOf(rec)}</span>
-            <span className="block text-[12px] leading-4 text-m-fg3 truncate">{hostOf(rec.url)}</span>
+            {realTitleOf(rec)
+              ? <><span className="block text-[13px] leading-5 text-m-fg first-letter:uppercase truncate">{realTitleOf(rec)}</span>
+                <span className="block text-[12px] leading-4 text-m-fg3 truncate">{hostOf(rec.url)}</span></>
+              : <span className="block text-[13px] leading-5 text-m-fg truncate" title={rec.url}>{titleOf(rec, lang)}</span>}
           </span>
           <ExternalLink className="size-3.5 mt-1 shrink-0 text-m-fg3 group-hover:text-m-fg2" aria-hidden="true" />
         </a>
@@ -229,14 +263,14 @@ export default function ClearanceSection({ props, lang = "en" }) {
     <CertifiedClearance properties={props} lang={lang} />
     {ports.length > 0 && <div className="space-y-1">
       <h4 className="text-[12px] leading-4 font-medium text-m-fg3">{c.portSources}</h4>
-      <SourceList items={ports} testId="clearance-port-sources" />
+      <SourceList items={ports} testId="clearance-port-sources" lang={lang} />
     </div>}
     {ports.length === 0 && entry.length === 0 && !evidenceUrl && fiche.status !== "loading" && <p className="text-[13px] text-m-fg2" data-testid="clearance-none">{c.noSources}</p>}
     {fiche.status === "loading" && <p className="text-[12px] text-m-fg3" role="status">{c.loading}</p>}
     {fiche.status === "error" && <p className="text-[12px] text-m-fg3" data-testid="clearance-error">{c.error}</p>}
     {entry.length > 0 && <div className="space-y-1">
       <h4 className="text-[12px] leading-4 font-medium text-m-fg3">{c.entrySources(country)}</h4>
-      <SourceList items={entry} testId="clearance-entry-sources" />
+      <SourceList items={entry} testId="clearance-entry-sources" lang={lang} />
     </div>}
     {(ports.length > 0 || entry.length > 0) && <p className="text-[12px] leading-4 text-m-fg3">{c.note}</p>}
     {hidden > 0 && fiche.status !== "loading" && <p className="text-[12px] leading-4 text-m-fg3" data-testid="clearance-hidden">{c.hidden(hidden)}</p>}

@@ -78,8 +78,8 @@ describe("Clearance section helpers", () => {
     expect(entrySources(fiche, ["https://gov.vg/entry"])).toEqual([]);
     expect(entrySources(null)).toEqual([]);
   });
-  it("titles a source from its path when it has no title", () => {
-    expect(titleOf({ url: "https://www.gov.vg/customs/entry-requirements.html" })).toBe("entry requirements");
+  it("titles a source from its host and a short page name when it has no title", () => {
+    expect(titleOf({ url: "https://www.gov.vg/customs/entry-requirements.html" })).toBe("gov.vg · entry requirements");
     expect(titleOf({ url: "https://www.gov.vg/", title: "BVI Customs" })).toBe("BVI Customs");
     expect(titleOf({ url: "https://www.gov.vg/" })).toBe("gov.vg");
     expect(hostOf("https://www.gov.vg/a")).toBe("gov.vg");

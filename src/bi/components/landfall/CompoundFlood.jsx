@@ -18,6 +18,7 @@ import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { mapObservation, waterBbox } from "@/lib/usgs-water";
 import { M1_STRINGS } from "../../i18n/landfall/m1";
 import NotForNavigationBanner from "../NotForNavigationBanner";
+import { formatDegrees } from "../../lib/formatDegrees";
 
 function formatValue(value, lang) {
   if (typeof value === "number" && Number.isFinite(value)) {
@@ -270,7 +271,7 @@ export default function CompoundFlood({
       ) : null}
       {load.bundle ? (
         <p className="font-mono text-m-fg2" data-testid="m1-sampled">
-          {s.sampled}: {load.bundle.sampled.lat}°, {load.bundle.sampled.lon}°
+          {s.sampled}: {formatDegrees(load.bundle.sampled.lat)}°, {formatDegrees(load.bundle.sampled.lon)}°
           {load.bundle.station ? ` · ${s.station} ${load.bundle.station.id}` : ` · ${s.noStation}`}
         </p>
       ) : null}

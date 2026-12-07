@@ -61,6 +61,15 @@ describe("Expedition lead", () => {
     expect(french.getByTestId("fieldkit-audit").textContent).toContain("hors de la couverture FloodNet");
   });
 
+  it("prints catalogue coordinates at 5 decimals, not raw floats", () => {
+    const ports = [{ id: "raw", name: "Raw", type: "port", lat: 18.48830093383789, lon: -66.10123456789012 }];
+    const view = render(<ExpeditionLeadView lang="en" place={place} preset="pr-usvi" sources={{ ...sources, ports }} />);
+    expect(view.getByTestId("haven-port-raw").textContent).toContain("Catalogue coordinates: 18.4883°, -66.10123°");
+    view.unmount();
+    const french = render(<ExpeditionLeadView lang="fr" place={place} preset="pr-usvi" sources={{ ...sources, ports }} />);
+    expect(french.getByTestId("haven-port-raw").textContent).toContain("Coordonnées du catalogue: 18.4883°, -66.10123°");
+  });
+
   it("keeps the salt panel closed until the accordion opens, then shows the expedition banner", async () => {
     const calls = [];
     vi.stubGlobal("Worker", undefined);

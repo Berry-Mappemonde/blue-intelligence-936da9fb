@@ -18,6 +18,7 @@ import {
   servicesForPlace,
 } from "@/lib/port-resilience";
 import { M11_STRINGS } from "../../i18n/landfall/m11";
+import { formatDegrees } from "../../lib/formatDegrees";
 
 const SERVICE_LABEL = {
   berth: "serviceBerth",
@@ -230,7 +231,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
       {remote.status === "ready" && !remote.relayReached ? <p role="alert" className="text-m-danger-fg">{s.relayUnavailable}</p> : null}
       {remote.status === "ready" ? (
         <p className="font-mono text-m-fg2" data-testid="m11-station">
-          {remote.sampled ? `${s.sampled}: ${remote.sampled.lat}°, ${remote.sampled.lon}° · ` : null}
+          {remote.sampled ? `${s.sampled}: ${formatDegrees(remote.sampled.lat)}°, ${formatDegrees(remote.sampled.lon)}° · ` : null}
           {remote.stationId ? `${s.station} ${remote.stationId}` : s.noStation}
         </p>
       ) : null}
