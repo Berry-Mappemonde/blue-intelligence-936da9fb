@@ -643,23 +643,22 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
 /* Matched port name / entry term inside an evidence excerpt */
 .m-mark { background: color-mix(in oklab, rgb(var(--m-accent)) 22%, transparent); color: rgb(var(--m-fg)); border-radius: 3px; padding: 0 2px; }
 
-/* Attribution: collapsed ⓘ circle, expands in place on hover, focus or tap (.is-open). Text stays in the DOM. */
-.leaflet-container .leaflet-control-attribution { position: relative; box-sizing: border-box; width: 28px; height: 28px; max-width: 28px; padding: 0; margin: 0 10px 10px 0; overflow: hidden; white-space: nowrap; color: transparent !important; font-size: 0; line-height: 0; background: rgba(11, 18, 32, 0.90) !important; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 9999px; backdrop-filter: blur(6px); cursor: pointer; font-family: var(--m-font); }
-.leaflet-container .leaflet-control-attribution::after { content: "ⓘ"; position: absolute; top: 0; right: 0; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: #e2e8f0; font-size: 14px; line-height: 1; pointer-events: none; }
-.leaflet-container .leaflet-control-attribution:hover,
-.leaflet-container .leaflet-control-attribution:focus-within,
-.leaflet-container .leaflet-control-attribution:focus,
-.leaflet-container .leaflet-control-attribution.is-open { width: auto; height: auto; max-width: min(78vw, 560px); border-radius: 8px; padding: 6px 32px 6px 10px; white-space: normal; text-align: left; font-size: 11px; line-height: 1.4; color: #e2e8f0 !important; z-index: 600; overflow: visible; outline: none; }
-.leaflet-container .leaflet-control-attribution:focus-visible { box-shadow: 0 0 0 2px #93c5fd; }
+/* Bottom-right dock (MapView MapDock): four pills + one shared detail line above. */
+.bi-map-dock-wrap { position: absolute; right: 10px; bottom: 10px; z-index: 500; }
+.bi-map-dock { display: flex; align-items: center; gap: 6px; }
+.bi-dock-pill { height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; background: rgba(11, 18, 32, 0.90); border: 1px solid rgba(255, 255, 255, 0.20); color: #e2e8f0; backdrop-filter: blur(6px); font-family: var(--m-font); text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.bi-dock-round { width: 28px; padding: 0; font-size: 14px; line-height: 1; }
+.bi-dock-pill[data-active="true"], .bi-dock-pill:focus-visible { border-color: #60a5fa; outline: none; }
+.bi-dock-detail { position: absolute; right: 0; bottom: 34px; z-index: 510; width: max-content; max-width: calc(100vw - 20px); background: rgba(11, 18, 32, 0.94); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.20); border-radius: 8px; padding: 5px 12px; font-size: 11px; line-height: 1.35; white-space: nowrap; overflow-x: auto; font-family: var(--m-font); }
+.bi-dock-bridge { position: absolute; right: 0; left: 0; bottom: 28px; height: 8px; }
+@media (max-width: 639px) { .bi-dock-detail { white-space: normal; max-width: calc(100vw - 20px); } }
+/* Leaflet attribution: always mounted, shown only while the credits pill is active. */
+.leaflet-container .leaflet-control-attribution { position: absolute; right: 10px; bottom: 44px; margin: 0; width: max-content; max-width: calc(100vw - 20px); box-sizing: border-box; background: rgba(11, 18, 32, 0.94) !important; color: #e2e8f0 !important; border: 1px solid rgba(255, 255, 255, 0.20); border-radius: 8px; padding: 5px 12px; font-size: 11px; line-height: 1.35; white-space: nowrap; overflow-x: auto; font-family: var(--m-font); opacity: 0; visibility: hidden; pointer-events: none; z-index: 510; }
+.bi-dock-credits .leaflet-container .leaflet-control-attribution { opacity: 1; visibility: visible; pointer-events: auto; }
+@media (max-width: 639px) { .leaflet-container .leaflet-control-attribution { white-space: normal; } }
 .leaflet-container .leaflet-control-attribution a { color: #93c5fd !important; text-decoration: none; }
 .leaflet-container .leaflet-control-attribution a:hover,
 .leaflet-container .leaflet-control-attribution a:focus-visible { text-decoration: underline; }
-
-/* Bottom-left map row: association badge, sea-map reminder, route key */
-.bi-map-bottom-left { position: absolute; bottom: 10px; left: 10px; z-index: 500; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100vw - 64px); pointer-events: none; }
-.bi-map-bottom-left > * { pointer-events: auto; }
-.bi-map-pill { background: rgba(11, 18, 32, 0.90); border: 1px solid rgba(255, 255, 255, 0.22); color: #e2e8f0; backdrop-filter: blur(6px); text-decoration: none; }
-.bi-map-pill:hover { border-color: rgba(255, 255, 255, 0.4); }
 
 /* Legend swatches */
 .legend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }

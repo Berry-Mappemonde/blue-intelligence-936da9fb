@@ -5,7 +5,7 @@ import { FALLBACK_COLORS, ROUTE_CASING_COLOR, ROUTE_CASING_WEIGHT, ROUTE_MAIN_CO
 import { BASEMAPS, DEFAULT_BASEMAP, FALLBACK_RASTER_BASEMAP, MAP_MAX_ZOOM, RASTER_TILE_OPTIONS } from "./map/basemaps";
 import { createPanes } from "./map/layerOrder";
 import { useEoWmtsLayers } from "./map/useEoWmtsLayers";
-import { installAttributionDedupe, installAttributionToggle } from "./map/attribution";
+import { installAttributionDedupe } from "./map/attribution";
 import { isEscapeKey, restoreFocus } from "../lib/a11y";
 import { zonePopupHtml } from "./map/zonePopup";
 import useAmpLayer, { popupHtml as ampPopupHtml, ampPointToLayer } from "./map/useAmpLayer";
@@ -165,7 +165,6 @@ export default function MapView({
     });
     // Presentation only: each provider once in the attribution bar.
     installAttributionDedupe(map.attributionControl);
-    installAttributionToggle(map.attributionControl);
     // Keep the Leaflet credit, without the flag icon Leaflet adds by default.
     map.attributionControl?.setPrefix?.('<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>');
     // Escape closes an open popup from anywhere and returns focus to the element
@@ -605,40 +604,7 @@ export default function MapView({
   return (
     <div className="w-full h-full relative">
       <div ref={mapRef} data-testid="map-container" data-raster-basemap={rasterBasemap} className="w-full h-full" />
-      {/* Bottom-left row: association badge, sea-map reminder, route key. */}
-      <div className="bi-map-bottom-left" data-testid="map-bottom-left">
-        <a
-          href="https://berrymappemonde.org"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="berry-mappemonde-footer-link"
-          className="bi-map-pill inline-flex items-center gap-1.5 px-2.5 py-1.5 font-ui text-[11px] leading-4 rounded-md whitespace-nowrap"
-        >
-          <img src="/berry-mappemonde-logo.jpg" alt="" className="h-3.5 w-auto rounded-[2px] object-cover shrink-0" />
-          Association Berry-Mappemonde
-        </a>
-        {/* The reminder the first-load dialog promises: on every basemap, compact, never over the data. */}
-        <div
-          data-testid="nautical-disclaimer"
-          role="note"
-          className="max-w-[22rem] px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
-        >
-          <span className="font-medium text-m-fg">{t("seaMapDisclaimerTitle")}.</span>
-          {/* Phones keep the one-line title; the sentence stays in the DOM for screen readers. */}
-          <span className="max-md:sr-only">{" "}{t("seaMapDisclaimerBody")}</span>
-        </div>
-        {/* Map key for the one layer drawn on every tab: the expedition route. */}
-        <div
-          data-testid="route-key"
-          className="max-md:hidden flex items-center gap-2 px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
-        >
-          <svg width="22" height="6" viewBox="0 0 22 6" aria-hidden="true">
-            <line x1="1" y1="3" x2="21" y2="3" stroke={ROUTE_CASING_COLOR} strokeOpacity="0.35" strokeWidth={ROUTE_CASING_WEIGHT} strokeLinecap="round" />
-            <line x1="1" y1="3" x2="21" y2="3" stroke={ROUTE_MAIN_COLOR} strokeWidth={ROUTE_MAIN_WEIGHT} strokeLinecap="round" />
-          </svg>
-          {t("routeKey")}
-        </div>
-      </div>
+      <MapDock t={t} />
       {mapRun && emptyCount === 0 ? (
         <div
           data-testid="map-run-empty"
@@ -647,6 +613,96 @@ export default function MapView({
           {t("mapRunEmpty")}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+const ROUTE_SWATCH = (
+  <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true" className="shrink-0">
+    <line x1="1" y1="3" x2="17" y2="3" stroke={ROUTE_CASING_COLOR} strokeOpacity="0.35" strokeWidth={ROUTE_CASING_WEIGHT} strokeLinecap="round" />
+    <line x1="1" y1="3" x2="17" y2="3" stroke={ROUTE_MAIN_COLOR} strokeWidth={ROUTE_MAIN_WEIGHT} strokeLinecap="round" />
+  </svg>
+);
+
+/**
+ * Bottom-right dock: four fixed pills and one shared detail line above them.
+ * At most one item is open; the credits item reveals Leaflet's own attribution
+ * control (always mounted, shown via the .bi-dock-credits class on the map wrapper).
+ */
+function MapDock({ t }) {
+  const [active, setActive] = useState(null);
+  const dockRef = useRef(null);
+  const timer = useRef(null);
+  const cancelClose = () => { clearTimeout(timer.current); };
+  const scheduleClose = () => { cancelClose(); timer.current = setTimeout(() => setActive(null), 150); };
+  const open = (item) => { cancelClose(); setActive(item); };
+  const toggle = (item) => { cancelClose(); setActive((cur) => (cur === item ? null : item)); };
+
+  useEffect(() => {
+    const wrap = dockRef.current?.parentElement;
+    if (!wrap) return undefined;
+    wrap.classList.toggle("bi-dock-credits", active === "credits");
+    const attrib = wrap.querySelector(".leaflet-control-attribution");
+    attrib?.addEventListener("mouseenter", cancelClose);
+    attrib?.addEventListener("mouseleave", scheduleClose);
+    return () => {
+      attrib?.removeEventListener("mouseenter", cancelClose);
+      attrib?.removeEventListener("mouseleave", scheduleClose);
+    };
+  }, [active]);
+
+  useEffect(() => {
+    if (!active) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setActive(null); };
+    const onDoc = (e) => {
+      const wrap = dockRef.current?.parentElement;
+      if (dockRef.current?.contains(e.target)) return;
+      if (wrap?.querySelector(".leaflet-control-attribution")?.contains(e.target)) return;
+      setActive(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDoc);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDoc); };
+  }, [active]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const pill = (item) => ({
+    onMouseEnter: () => open(item),
+    onFocus: () => open(item),
+    onClick: (e) => { if (item === "bm" && active !== "bm") e.preventDefault(); toggle(item); },
+    "data-active": active === item ? "true" : undefined,
+    "aria-expanded": active === item,
+  });
+
+  let detail = null;
+  if (active === "bm") detail = (
+    <>Association Berry-Mappemonde · <a href="https://berrymappemonde.org" target="_blank" rel="noopener noreferrer" className="text-[#93c5fd] hover:underline">berrymappemonde.org ↗</a></>
+  );
+  if (active === "route") detail = <span className="inline-flex items-center gap-2">{ROUTE_SWATCH}{t("routeKey")}</span>;
+  if (active === "nav") detail = t("seaMapDisclaimerBody");
+
+  return (
+    <div ref={dockRef} className="bi-map-dock-wrap" onMouseEnter={cancelClose} onMouseLeave={scheduleClose}>
+      {detail ? <div className="bi-dock-detail" data-testid="map-dock-detail">{detail}</div> : null}
+      {active ? <div className="bi-dock-bridge" aria-hidden="true" /> : null}
+      <div className="bi-map-dock" data-testid="map-dock">
+        <button type="button" className="bi-dock-pill bi-dock-round" aria-label="Map credits and licences" {...pill("credits")}>ⓘ</button>
+        <a
+          href="https://berrymappemonde.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="berry-mappemonde-footer-link"
+          className="bi-dock-pill px-2"
+          {...pill("bm")}
+        >
+          <img src="/berry-mappemonde-logo.jpg" alt="Association Berry-Mappemonde" className="h-4 w-auto rounded-[2px] object-cover block" />
+        </a>
+        <button type="button" data-testid="route-key" className="bi-dock-pill bi-dock-round" aria-label={t("routeKey")} {...pill("route")}>{ROUTE_SWATCH}</button>
+        <button type="button" data-testid="nautical-disclaimer" role="note" className="bi-dock-pill px-2.5 text-[11px] whitespace-nowrap" {...pill("nav")}>
+          {t("seaMapDisclaimerTitle")}
+        </button>
+      </div>
     </div>
   );
 }
