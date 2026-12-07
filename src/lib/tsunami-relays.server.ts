@@ -18,6 +18,8 @@ const KNOWN_EVENT_TTL_MS = 30 * DAY_SECONDS * 1000;
 // Run-ups are only relayed for NCEI events this server already returned from a place (bbox) query,
 // so callers cannot make the app fetch arbitrary NCEI records.
 const knownEventKey = (id: number) => `ncei:known-event:v1:${id}`;
+// Same rule for USGS detail: only event ids returned by a hazard (bbox) query are relayed.
+const knownQuakeKey = (id: string) => `usgs:known-quake:v1:${id}`;
 
 interface Bbox { minLat: number; maxLat: number; minLon: number; maxLon: number }
 type NceiQuery =
@@ -158,6 +160,8 @@ export const createHazardQuakeRelay = (store: RelayStore, fetcher?: Fetcher, now
     const url = `${USGS}/fdsnws/event/1/query?${params}`;
     const response = await upstreamGet(f, url, { origin: USGS, accept: 'application/geo+json', maxBytes: 25_000_000, signal, allow: [204], source: 'USGS hazard earthquakes' });
     const events = response.status === 204 ? [] : parseHazardQuakes(JSON.parse(response.text));
+    const knownExpires = (now ?? Date.now)() + KNOWN_EVENT_TTL_MS;
+    await Promise.all([...new Set(events.map((e) => e.id))].map((id) => store.set(knownQuakeKey(id), { text: '1', status: 200, headers: [], expires: knownExpires }).catch(() => undefined)));
     return { events, truncated: events.length === 20000, query: { minLat: q.minLat, maxLat: q.maxLat, minLon: q.minLon, maxLon: q.maxLon, minMag: q.minMag, start: q.start, maxDepthKm: 100 }, source: url, attribution: 'USGS Earthquake Hazards Program' };
   },
 }, store, fetcher, now);
@@ -202,6 +206,9 @@ function parseQuakeDetail(value: unknown): QuakeDetail {
 export const createQuakeDetailRelay = (store: RelayStore, fetcher?: Fetcher, now?: () => number) => createPartnerRelay<DetailQuery>({
   source: 'USGS earthquake detail', normalize: normalizeQuakeDetailRequest, ttlSeconds: () => 7 * DAY_SECONDS, timeoutMs: 15000,
   run: async (q, f, signal) => {
+    let known;
+    try { known = await store.get(knownQuakeKey(q.eventid)); } catch { throw new PartnerError('CACHE_UNAVAILABLE', 503, 'Relay cache is unavailable'); }
+    if (!known || known.expires <= (now ?? Date.now)()) throw new PartnerError('EVENT_NOT_ALLOWED', 403, 'Earthquake detail is only available for events returned by a place query');
     const url = `${USGS}/fdsnws/event/1/query?${new URLSearchParams({ eventid: q.eventid, format: 'geojson' })}`;
     const response = await upstreamGet(f, url, { origin: USGS, accept: 'application/geo+json', maxBytes: 3_000_000, signal, source: 'USGS earthquake detail' });
     return { event: parseQuakeDetail(JSON.parse(response.text)), query: { eventid: q.eventid }, source: url, attribution: 'USGS Earthquake Hazards Program' };

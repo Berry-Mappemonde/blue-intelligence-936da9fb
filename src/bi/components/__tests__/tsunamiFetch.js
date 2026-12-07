@@ -26,8 +26,9 @@ export function tsunamiFetch({ nceiEvents = fixture("ncei-tsunamis-pr-usvi.json"
   const neams = createNeamRelay(createMemoryRelayStore(), async () => new Response(neam ?? fixture("neamthm18-sanjuan-empty.json")), now);
   const upstream = (body) => async () => new Response(body, { status: 200 });
   const ncei = createNceiTsunamiRelay(createMemoryRelayStore(), async (url) => new Response(String(url).includes("/runups") ? fixture("ncei-runups-1458.json") : nceiEvents));
-  const hazard = createHazardQuakeRelay(createMemoryRelayStore(), upstream(fixture("usgs-quakes-hazard-pr-usvi.json")));
-  const detail = createQuakeDetailRelay(createMemoryRelayStore(), upstream(fixture("usgs-quake-usc000m1w9.json")));
+  const quakeStore = createMemoryRelayStore();
+  const hazard = createHazardQuakeRelay(quakeStore, upstream(fixture("usgs-quakes-hazard-pr-usvi.json")));
+  const detail = createQuakeDetailRelay(quakeStore, upstream(fixture("usgs-quake-usc000m1w9.json")));
   return async (url) => {
     const target = String(url);
     if (target.startsWith("/data/")) return new Response(readFileSync(`public${target}`));

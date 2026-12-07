@@ -84,9 +84,23 @@ describe('tsunami relay parsing and fixed origins', () => {
     expect((await response.json()).events).toEqual([]);
   });
 
-  it('extracts the first USGS moment-tensor product without raw product payloads', async () => {
+  it('refuses earthquake detail for events no place query returned, without fetching', async () => {
     const f = fetcher(detailFixture);
     const response = await createQuakeDetailRelay(createMemoryRelayStore(), f)(new Request(detailUrl));
+    expect(response.status).toBe(403);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('allows earthquake detail once a hazard place query returned that event', async () => {
+    const shared = createMemoryRelayStore();
+    await createHazardQuakeRelay(shared, fetcher(hazardFixture))(new Request(hazardUrl));
+    const response = await createQuakeDetailRelay(shared, fetcher(detailFixture))(new Request(detailUrl));
+    expect(response.status).toBe(200);
+  });
+
+  it('extracts the first USGS moment-tensor product without raw product payloads', async () => {
+    const f = fetcher(detailFixture);
+    const response = await createQuakeDetailRelay(knownQuakeStore(), f)(new Request(detailUrl));
     const data = await response.json();
     expect(response.status).toBe(200);
     expect(data.event).toMatchObject({ id: 'usc000m1w9', lat: 19.0428, lon: -66.8096, depthKm: 20, mag: 6.4, magType: 'mww' });
@@ -128,7 +142,7 @@ describe('tsunami relay validation and failures', () => {
   it.each([
     ['ncei', nceiFixture, eventUrl], ['hazard', hazardFixture, hazardUrl], ['detail', detailFixture, detailUrl],
   ] as const)('%s upstream 500 is a typed error and is not cached', async (kind, body, url) => {
-    const store = createMemoryRelayStore(), set = vi.spyOn(store, 'set'), f = fetcher(body, 500);
+    const store = kind === 'detail' ? knownQuakeStore() : createMemoryRelayStore(), set = vi.spyOn(store, 'set'), f = fetcher(body, 500);
     const relay = kind === 'ncei' ? createNceiTsunamiRelay(store, f) : kind === 'hazard' ? createHazardQuakeRelay(store, f) : createQuakeDetailRelay(store, f);
     const response = await relay(new Request(url));
     expect(response.status).toBe(502);
@@ -140,7 +154,7 @@ describe('tsunami relay validation and failures', () => {
     ['ncei', nceiFixture, eventUrl], ['hazard', hazardFixture, hazardUrl], ['detail', detailFixture, detailUrl],
   ] as const)('%s redirect is not followed', async (kind, body, url) => {
     const f = fetcher(body, 302);
-    const relay = kind === 'ncei' ? createNceiTsunamiRelay(store(), f) : kind === 'hazard' ? createHazardQuakeRelay(store(), f) : createQuakeDetailRelay(store(), f);
+    const relay = kind === 'ncei' ? createNceiTsunamiRelay(store(), f) : kind === 'hazard' ? createHazardQuakeRelay(store(), f) : createQuakeDetailRelay(knownQuakeStore(), f);
     const response = await relay(new Request(url));
     expect(response.status).toBe(502);
     expect((await response.json()).error.code).toBe('UPSTREAM_REDIRECT');
@@ -159,3 +173,8 @@ describe('tsunami relay validation and failures', () => {
   });
 });
 function store() { return createMemoryRelayStore(); }
+function knownQuakeStore() {
+  const s = createMemoryRelayStore();
+  void s.set('usgs:known-quake:v1:usc000m1w9', { text: '1', status: 200, headers: [], expires: Date.now() + 60_000 });
+  return s;
+}
