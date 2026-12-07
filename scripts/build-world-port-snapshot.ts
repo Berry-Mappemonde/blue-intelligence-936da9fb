@@ -13,6 +13,8 @@ import {
   publishedPortChanges,
   type BundledWorldPortSnapshot,
 } from "../src/lib/bundled-world-port.ts";
+import { PORT_COORDINATE_FIXES } from "../src/lib/port-coordinates.ts";
+import { PORT_ALIAS_GROUPS } from "../src/lib/port-dedup.ts";
 import type { PlaceSnapshot } from "../src/lib/place-snapshots.ts";
 
 const PUBLISHED_PORTS_URL = "https://blueintelligence.online/api/poe/ports";
@@ -34,7 +36,27 @@ const source = await readSource();
 const previous = JSON.parse(readFileSync(BUNDLED_WORLD_PORT_RELATIVE, "utf8")) as PlaceSnapshot;
 const generatedAt = new Date().toISOString();
 const built = buildBundledWorldPortSnapshot(source, generatedAt);
-const changes = publishedPortChanges(previous, built.snapshot);
+const allowed = new Set<string>();
+for (const id of Object.keys(PORT_COORDINATE_FIXES)) {
+  allowed.add(`${id}.lat`);
+  allowed.add(`${id}.lon`);
+  allowed.add(`${id}.source_bbox`);
+}
+for (const group of PORT_ALIAS_GROUPS) {
+  for (const id of group.ids) allowed.add(`${id}.name`);
+}
+const previousById = new Map(previous.features.map((feature) => [String(feature.properties["id"]), feature]));
+const nextById = new Map(built.snapshot.features.map((feature) => [String(feature.properties["id"]), feature]));
+const changes = publishedPortChanges(previous, built.snapshot).filter((change) => {
+  if (allowed.has(change)) return false;
+  if (!change.endsWith(".source_urls")) return true;
+  const id = change.slice(0, -".source_urls".length);
+  const before = previousById.get(id)?.properties["source_urls"];
+  const after = nextById.get(id)?.properties["source_urls"];
+  if (!Array.isArray(before) || !Array.isArray(after)) return true;
+  const kept = new Set(after.filter((url): url is string => typeof url === "string"));
+  return !before.every((url) => typeof url === "string" && kept.has(url));
+});
 if (changes.length > 0) throw new Error(`published port fields changed: ${changes.slice(0, 8).join(", ")}`);
 assertBundledWorldPort(built.snapshot, new TextEncoder().encode(built.text).length);
 assertBundledSnapshotWritable(BUNDLED_WORLD_PORT_RELATIVE);
