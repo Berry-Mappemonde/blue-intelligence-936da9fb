@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SCIENTIFIC_LIMIT } from "./marine-heatwave";
+import type { LedgerFact } from "./landfall-ledger";
+import { clearanceLedgerFacts, climatologyLedgerFacts, depthLedgerFacts } from "./section-ledger";
 import { formatExact, poolCount, renderStory, type StoryFact, type StorySentence } from "./story-mode";
 
 function languageKeys(source: string): { en: string[]; fr: string[] } {
@@ -140,5 +142,137 @@ describe("renderStory", () => {
     expect(keys.en).toEqual(["title", "empty", "scientificLimit", "citation", "readOnly"]);
     expect(source).toContain(SCIENTIFIC_LIMIT.en);
     expect(source).toContain(SCIENTIFIC_LIMIT.fr);
+  });
+});
+
+// Road Town Jetty / Port of Road Town (port of entry, 18.425766, -64.6230914).
+// Facts are built by the same producers the place card uses, so the ids match the ledger.
+const ROAD_TOWN_CLIMATE = {
+  kind: "climatology",
+  month: 12,
+  relay: { sampled: { lat: 18.5, lon: -64.5 } },
+  wind_atlas: { stat: "rose", most_likely: { speed_knots: 17, dir_deg: 80 }, calm_pct: 1.5, gale_pct: 0.3, sample_count: 744 },
+  wave: { stat: "mean", hs_p50_m: 1.3, hs_p90_m: 2.1, period_s: 7.4, dir_deg: 65 },
+  current: { speed_knots: 0.35, direction_to_deg: 285 },
+  cyclone: { tracks_in_month: 0 },
+};
+
+function toStory(facts: LedgerFact[]): StoryFact[] {
+  return facts.map((fact) => ({ factId: fact.factId, value: fact.value, unit: fact.unit, kind: fact.kind, uncertainty: fact.uncertainty ?? null }));
+}
+
+function roadTownFacts(): StoryFact[] {
+  return toStory([
+    ...clearanceLedgerFacts({
+      portUrls: ["https://bviports.org/", "https://www.bvicustoms.gov.vg/"],
+      entryState: "absent",
+      entryUrls: [],
+      extractedAt: "2026-08-26T10:50:39Z",
+      properties: null,
+    }),
+    ...(depthLedgerFacts({
+      depthStatus: "ok",
+      depth: { on_land: true, depth_m: null },
+      placeLat: 18.425766,
+      placeLon: -64.6230914,
+      cmemsRequested: false,
+      cmemsStatus: "idle",
+      cmems: null,
+    }) ?? []),
+    ...(climatologyLedgerFacts("ok", ROAD_TOWN_CLIMATE) ?? []),
+  ]);
+}
+
+/** Every digit run must come from a cited fact: strings are removed verbatim, numbers must equal a cited value. */
+function inventedNumbers(sentence: StorySentence, facts: StoryFact[]): string[] {
+  const cited = facts.filter((fact) => sentence.factIds.includes(fact.factId));
+  let body = sentence.text.replace(/\s*(\[[^\]]+\]\s*)+$/, "");
+  for (const fact of cited) if (typeof fact.value === "string") body = body.split(fact.value).join(" ");
+  const allowed = new Set<number>();
+  for (const fact of cited) {
+    if (typeof fact.value === "number") allowed.add(fact.value);
+    if (typeof fact.uncertainty === "number") allowed.add(fact.uncertainty);
+  }
+  return (body.match(/-?\d+(?:\.\d+)?/g) ?? []).filter((token) => !allowed.has(Number(token)));
+}
+
+describe("renderStory for a port of entry (Road Town)", () => {
+  const facts = roadTownFacts();
+
+  it("tells a non-empty, fully cited logbook in English and French", () => {
+    for (const lang of ["en", "fr"] as const) {
+      const story = renderStory(facts, lang);
+      expect(story.length).toBeGreaterThanOrEqual(6);
+      for (const sentence of story) {
+        expect(sentence.factIds.length).toBeGreaterThan(0);
+        for (const id of sentence.factIds) {
+          expect(facts.some((fact) => fact.factId === id)).toBe(true);
+          expect(sentence.text).toContain(`[${id}]`);
+        }
+      }
+      const cited = new Set(story.flatMap((sentence) => sentence.factIds));
+      for (const id of ["clearance:checked", "clearance:port:0", "clearance:entry:none", "depth:emodnet", "climatology:wind-speed", "climatology:wave-hs-p50", "climatology:current-speed", "climatology:cyclone-tracks"]) {
+        expect(cited.has(id), id).toBe(true);
+      }
+    }
+  });
+
+  it("copies values verbatim and states the on-land depth as a gap", () => {
+    const en = renderStory(facts, "en").map((sentence) => sentence.text).join("\n");
+    const fr = renderStory(facts, "fr").map((sentence) => sentence.text).join("\n");
+    expect(en).toContain("The clearance record was last checked on 2026-08-26T10:50:39Z.");
+    expect(fr).toContain("La fiche de formalités a été vérifiée pour la dernière fois le 2026-08-26T10:50:39Z.");
+    expect(en).toContain("Official port sources: https://bviports.org/, https://www.bvicustoms.gov.vg/.");
+    expect(en).toContain("No water depth here: EMODnet says the point is on land.");
+    expect(fr).toContain("Pas de profondeur d’eau ici : selon EMODnet, le point est à terre.");
+    expect(en).toContain("most likely speed 17 kn; most likely direction 80 deg; calm 1.5 %; gale 0.3 %");
+    expect(fr).toContain("vitesse la plus probable 17 kn ; direction la plus probable 80 deg");
+    expect(en).toContain("0 tracks in the month");
+    expect(en).toContain("No official entry source is on record.");
+    expect(en).not.toMatch(/EMODnet water depth is/);
+  });
+
+  it("never prints a number that is not in a cited fact", () => {
+    for (const lang of ["en", "fr"] as const) {
+      for (const sentence of renderStory(facts, lang)) {
+        expect(inventedNumbers(sentence, facts), sentence.text).toEqual([]);
+      }
+    }
+    const decoy = facts.map((fact) => (fact.factId === "climatology:wind-speed" ? { ...fact, value: 17.25 } : fact));
+    const wind = renderStory(decoy, "en").find((sentence) => sentence.factIds.includes("climatology:wind-speed"));
+    expect(wind?.text).toContain("17.25 kn");
+    expect(inventedNumbers(wind!, facts)).toEqual(["17.25"]);
+  });
+
+  it("states every source gap when the relays returned nothing", () => {
+    const gaps = toStory([
+      ...clearanceLedgerFacts({ portUrls: [], entryState: "error", entryUrls: [], extractedAt: null, properties: null }),
+      ...(depthLedgerFacts({ depthStatus: "error", depth: null, placeLat: 0, placeLon: 0, cmemsRequested: false, cmemsStatus: "idle", cmems: null }) ?? []),
+      ...(climatologyLedgerFacts("error", null) ?? []),
+    ]);
+    for (const lang of ["en", "fr"] as const) {
+      const story = renderStory(gaps, lang);
+      expect(story.map((sentence) => sentence.factIds[0])).toEqual([
+        "clearance:port:none",
+        "clearance:entry:none",
+        "depth:emodnet",
+        "climatology:wind",
+        "climatology:wave",
+        "climatology:current",
+        "climatology:cyclone",
+      ]);
+      for (const sentence of story) expect(sentence.text.replace(/\[[^\]]+\]/g, "")).not.toMatch(/\d/);
+    }
+  });
+
+  it("reads a sea point's depth and indicative depth with its uncertainty", () => {
+    const story = renderStory([
+      { factId: "depth:emodnet", value: 18.2, unit: "m", kind: "measured" },
+      { factId: "depth:cmems-sdb", value: 6.4, unit: "m", kind: "computed", uncertainty: 1.2 },
+    ], "en");
+    expect(story.map((sentence) => sentence.text)).toEqual([
+      "EMODnet water depth is 18.2 m. [depth:emodnet]",
+      "Copernicus Marine indicative depth is 6.4 m ± 1.2, not for navigation. [depth:cmems-sdb]",
+    ]);
   });
 });

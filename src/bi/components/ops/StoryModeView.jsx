@@ -11,6 +11,7 @@ export default function StoryModeView({ lang = "en" }) {
       value: fact.value,
       unit: fact.unit,
       kind: fact.kind,
+      uncertainty: fact.uncertainty,
     })),
     lang === "fr" ? "fr" : "en",
   );
