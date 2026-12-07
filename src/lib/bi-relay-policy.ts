@@ -6,6 +6,12 @@ export const RELAY_TIMEOUT_MS = 25_000;
 /** Full /api/projects catalogue. Larger than a point read and slower on a cold miss. */
 export const CATALOGUE_TIMEOUT_MS = 60_000;
 export const RELAY_VERSION = "bi-relay-v1";
+/**
+ * Bump to drop every cached /api/depth answer. d2: Blue Intelligence read
+ * EMODnet's sign the wrong way round, so land altitude was cached as depth
+ * (Blue-Intelligence-V3 #113). Merge only once that fix is live.
+ */
+export const DEPTH_CACHE_GENERATION = "d2";
 
 export function relayReadTimeoutMs(path: string): number {
   return path === "/api/projects" ? CATALOGUE_TIMEOUT_MS : RELAY_TIMEOUT_MS;
@@ -64,10 +70,11 @@ export function emodnetEuropeCovers(lat: number, lon: number): boolean {
 /**
  * EMODnet also covers the eastern Caribbean (French Antilles and neighbouring
  * islands). Checked against blueintelligence.online/api/depth on 6 Dec 2026:
- * depths came back for Road Town, Anegada, Charlotte Amalie, San Juan, Ponce,
- * The Valley, Port Zante, Pointe-à-Pitre, Fort-de-France, Bridgetown and
- * Willemstad; Kingston, Havana, Nassau, Miami, Puerto Plata and Cartagena had
- * no data. Inside this box, points without data are answered as no_emodnet_data.
+ * EMODnet answered (water or land) for Road Town, Anegada, Charlotte Amalie,
+ * San Juan, Ponce, The Valley, Port Zante, Pointe-à-Pitre, Fort-de-France,
+ * Bridgetown and Willemstad; Kingston, Havana, Nassau, Miami, Puerto Plata and
+ * Cartagena had no data. Inside this box, points without data are answered as
+ * no_emodnet_data.
  */
 export const EMODNET_EASTERN_CARIBBEAN = { latMin: 10, latMax: 19.5, lonMin: -69.5, lonMax: -59 } as const;
 
@@ -195,7 +202,7 @@ export function normalizeRelayRequest(request: Request) {
   }
   params.sort();
   return { path, params, requested, sampled, depth, climatology: path.startsWith("/api/climatology/"),
-    key: `${RELAY_VERSION}:${path}?${params.toString()}` };
+    key: depth ? `${RELAY_VERSION}:${DEPTH_CACHE_GENERATION}:${path}?${params.toString()}` : `${RELAY_VERSION}:${path}?${params.toString()}` };
 }
 
 /** Sargassum relays (AOML AFAI + Open-Meteo). Additions only — existing guards above are unchanged. */
