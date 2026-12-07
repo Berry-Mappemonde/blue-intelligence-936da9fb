@@ -11,12 +11,12 @@ const bundled = {
 
 it("offers Retry on a bundled copy once the live snapshot has failed", () => {
   render(<PlaceSnapshotNotice snapshot={bundled} lang="en" onRetry={vi.fn()} />);
-  expect(screen.getByText(/saved copy 2026-12-06/)).toBeTruthy();
+  expect(screen.getByText(/Offline copy \(6 Dec\)/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 });
 
 it("hides Retry while the live snapshot is still on its way", () => {
   render(<PlaceSnapshotNotice snapshot={{ ...bundled, liveLoading: true }} lang="en" onRetry={vi.fn()} />);
-  expect(screen.getByText(/saved copy 2026-12-06/)).toBeTruthy();
+  expect(screen.getByText(/Offline copy \(6 Dec\)/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });

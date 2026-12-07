@@ -264,7 +264,7 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
         ? <OfficeDetails properties={placeProps} lang={lang} showContact />
         : place.type === "marina" && <MarinaDetails properties={placeProps} lang={lang} />}
       {load.status === "loading" ? <p className="text-m-fg2">{copy.loading}</p> : null}
-      <AccordionSection id="portcall-chef" title={copy.chefTitle} lang={lang} defaultOpen sourceBadge="OSM · OBIS" testId="portcall-chef">
+      <AccordionSection id="portcall-chef" title={copy.chefTitle} hint={copy.chefHint} lang={lang} defaultOpen sourceBadge="OSM · OBIS" testId="portcall-chef">
         {load.foodError ? <p role="status">{copy.unavailable}: {reasonText(copy, load.foodError)}</p> : null}
         <FamilyList copy={copy} lang={lang} families={load.food?.families} pois={model?.food} />
         <div className="mt-3 space-y-2" data-testid="portcall-species">
@@ -300,7 +300,7 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
           </ul>
         </div>
       </AccordionSection>
-      <AccordionSection id="portcall-spa" title={copy.spaTitle} lang={lang} defaultOpen sourceBadge="Tp · Macrostrat · iNat" testId="portcall-spa">
+      <AccordionSection id="portcall-spa" title={copy.spaTitle} hint={copy.spaHint} lang={lang} defaultOpen sourceBadge="Tp · Macrostrat · iNat" testId="portcall-spa">
         <p data-testid="portcall-not-medical">{copy.notMedicalAdvice}</p>
         <p>{copy.osmNotCertification}</p>
         {showMetronome ? (
