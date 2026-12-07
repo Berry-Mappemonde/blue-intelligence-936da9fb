@@ -452,11 +452,11 @@ button { transition: background-color 0.15s ease, border-color 0.15s ease, color
   .bi-layers-toggle { width: auto; padding: 0 8px; gap: 6px; }
 }
 
-/* Wordmark: the attribution hides once the row left of the nav is too short for
-   "Blue Intelligence by Berry-Mappemonde" (Show review label expanded, narrow windows);
-   the title never gives way. Container query, with truncation as the fallback. */
+/* Wordmark: the two attribution lines are shown whole or not at all. The pair
+   hides only when the row left of the nav cannot hold all ~218px of it, so a
+   line is never cut. Container query on the brand column; the title never gives way. */
 .brand { container-type: inline-size; }
-@container (max-width: 272px) { .brand-sub { display: none; } }
+@container (max-width: 219px) { .brand-sub { display: none; } }
 
 /* ---- Controls ---- */
 .m-btn {
@@ -694,6 +694,8 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
   .bi-header { grid-template-columns: minmax(112px, 1fr) minmax(0, auto) auto; grid-template-areas: "brand nav tools"; }
   .bi-tools { gap: 4px; }
   .bi-nav { overflow: visible; }
+  /* Wordmark: reclaim the outer inset so the two attribution lines fit the row. */
+  .bi-header { padding-inline: 8px; }
 }
 @media (max-width: 767px) {
   .bi-nav .nav-tab, .bi-nav .nav-icon-btn, .bi-tools .nav-tab, .bi-tools .nav-icon-btn { min-height: 44px; min-width: 44px; }
@@ -709,7 +711,6 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
   .bi-nav [data-testid="mode-switch"] > .nav-tab { flex: none; }
   .nav-group.invisible { display: none; }
   [data-testid="place-view-toggle"] [role="tablist"] { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 20px; }
-  .bi-header .brand-sub { display: none; }
   .bi-tools { gap: 4px; }
   .bi-tools [role="group"] .nav-tab { min-width: 36px; }
   .bi-nav [data-testid="run-selector-btn"] { min-height: 44px; }

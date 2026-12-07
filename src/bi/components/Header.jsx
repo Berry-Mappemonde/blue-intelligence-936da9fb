@@ -31,14 +31,15 @@ export default function Header({
   return (
     <header className="bi-header shrink-0 grid grid-cols-[minmax(0,1fr)] items-center gap-2 px-4 py-2 border-b border-m-line bg-m-shell z-[1200] font-ui text-[13px] whitespace-nowrap">
       <div className="brand flex flex-col items-start justify-center min-w-0 flex-1">
-        {/* Wordmark only (no invented logo): title and attribution on one baseline.
-            The block shrinks before the nav does: the title never gives way, the
-            attribution truncates when the row is short (Show review label expanded). */}
-        <h1 className="m-0 flex items-baseline gap-2 min-w-0 max-w-full whitespace-nowrap" title={t("subtitle")}>
+        {/* Wordmark only (no invented logo): the two attribution lines stack in a
+            22px block that sits inside the existing 28px row, so the header never
+            grows. Nothing truncates; the pair hides only when the row left of the
+            nav is too narrow to hold it whole (.brand-sub container query). */}
+        <h1 className="m-0 flex items-center gap-0.5 min-w-0 max-w-full whitespace-nowrap" title={t("subtitle")}>
           <span className="shrink-0 text-[14px] leading-7 font-semibold text-m-fg">Blue Intelligence</span>
-          <span className="brand-sub min-w-0 truncate text-[12px] leading-7 text-m-fg3">by Berry-Mappemonde</span>
-          <span className="brand-sub min-w-0 truncate text-[11px] leading-7 text-m-fg3" data-testid="landfall-ledger-edition">
-            {lang === "fr" ? "· Édition Landfall Ledger" : "· Landfall Ledger edition"}
+          <span className="brand-sub inline-flex flex-col justify-center items-start gap-0 m-0 p-0 shrink-0 overflow-visible whitespace-nowrap text-[10px] leading-[11px] text-m-fg3">
+            <span className="whitespace-nowrap shrink-0 overflow-visible">{t("brandBy")}</span>
+            <span className="whitespace-nowrap shrink-0 overflow-visible" data-testid="landfall-ledger-edition">{t("brandLedger")}</span>
           </span>
         </h1>
         {status?.running && (
