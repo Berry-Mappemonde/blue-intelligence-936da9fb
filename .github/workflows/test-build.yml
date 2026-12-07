@@ -18,6 +18,8 @@ jobs:
         uses: actions/checkout@v5
         with:
           persist-credentials: false
+          # release-gate reads `git log -- .env`; a depth of 1 hides that history.
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
