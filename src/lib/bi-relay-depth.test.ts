@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createBiRelay } from "./upstream-proxy.server";
-import { CLIMATOLOGY_TTL_SECONDS, EMODNET_NO_DATA_TTL_SECONDS, emodnetCovers, emodnetEuropeCovers, isEmodnetNoData, normalizeRelayRequest } from "./bi-relay-policy";
+import { CLIMATOLOGY_TTL_SECONDS, DEPTH_CACHE_GENERATION, EMODNET_NO_DATA_TTL_SECONDS, RELAY_VERSION, emodnetCovers, emodnetEuropeCovers, isEmodnetNoData, normalizeRelayRequest } from "./bi-relay-policy";
 import { createMemoryRelayStore } from "./relay-store";
 
 const depthReq = (q: string, method = "GET") => new Request(`https://app.test/api/depth?${q}`, { method });
@@ -138,5 +138,22 @@ describe("EMODnet depth in the eastern Caribbean", () => {
     expect(isEmodnetNoData(RATE_LIMITED)).toBe(false);
     expect(isEmodnetNoData(ROAD_TOWN)).toBe(false);
     expect(isEmodnetNoData(null)).toBe(false);
+  });
+});
+
+describe("depth cache generation", () => {
+  it("puts only depth keys in their own generation, so a bump drops old depths and nothing else", () => {
+    const depth = normalizeRelayRequest(depthReq("lat=18.4258&lon=-64.6231"));
+    expect(depth.key.startsWith(`${RELAY_VERSION}:${DEPTH_CACHE_GENERATION}:/api/depth?`)).toBe(true);
+    const ports = normalizeRelayRequest(new Request("https://app.test/api/poe/ports"));
+    expect(ports.key).toBe(`${RELAY_VERSION}:/api/poe/ports?`);
+  });
+  it("does not serve a depth cached under the previous key", async () => {
+    const store = createMemoryRelayStore();
+    await store.set(`${RELAY_VERSION}:/api/depth?lat=18.4258&lon=-64.6231`, { text: JSON.stringify({ depth_m: 13.4, on_land: false }), status: 200, headers: [["Content-Type", "application/json"]], expires: 10 ** 12 });
+    const fetcher = depthFetch({ lat: 18.4258, lon: -64.6231, depth_m: null, on_land: true, source: "emodnet-bathymetry", cached: false });
+    const res = await createBiRelay(fetcher, () => 0, store)(depthReq("lat=18.4258&lon=-64.6231"));
+    expect(await res.json()).toMatchObject({ depth_m: null, on_land: true });
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
