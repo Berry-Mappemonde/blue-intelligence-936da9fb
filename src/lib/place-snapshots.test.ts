@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { buildPlaceSnapshot, SNAPSHOT_CACHE_GEN as PLACE_SNAPSHOT_CACHE_GEN, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION, type PlaceSnapshot } from "./place-snapshots";
+import { buildPlaceSnapshot, PORT_SNAPSHOT_MAX_BYTES, SNAPSHOT_CACHE_GEN as PLACE_SNAPSHOT_CACHE_GEN, SNAPSHOT_MAX_BYTES, SNAPSHOT_STALE_SECONDS, SNAPSHOT_TTL_SECONDS, SNAPSHOT_VERSION, type PlaceSnapshot } from "./place-snapshots";
 import { placeSnapshotPortFeatureSchema } from "./place-snapshot-schema";
 import { officialCbpPortFeatures } from "./cbp-ports";
 import { portCoverageBbox } from "./cbp-coverage";
@@ -33,7 +33,8 @@ describe("bundled place snapshots", () => {
       returned: data.features.length, bytes: body.length,
       sourceUrl,
     });
-    expect(body.length).toBeLessThanOrEqual(SNAPSHOT_MAX_BYTES);
+    const byteCap = directory === "world" && type === "port" ? PORT_SNAPSHOT_MAX_BYTES : SNAPSHOT_MAX_BYTES;
+    expect(body.length).toBeLessThanOrEqual(byteCap);
     expect(snapshot.truncated).toBe(snapshot.total > snapshot.returned);
     expect(snapshot.total).toBeGreaterThanOrEqual(snapshot.returned);
     for (const feature of data.features) {
@@ -180,20 +181,20 @@ print("refused-write")
     expect(Buffer.compare(readFileSync(relative), current)).toBe(0);
   });
 
-  it("keeps the 29 traced CBP ports at the head of world/port.json under the 500,000 byte cap", () => {
+  it("returns every world port, with the 29 traced CBP ports still at the head", () => {
     const body = readFileSync(BUNDLED_WORLD_PORT_RELATIVE);
     const data = JSON.parse(body.toString()) as PlaceSnapshot;
-    expect(body.length).toBeLessThanOrEqual(SNAPSHOT_MAX_BYTES);
+    expect(body.length).toBeLessThanOrEqual(PORT_SNAPSHOT_MAX_BYTES);
     expect(SNAPSHOT_MAX_BYTES).toBe(500_000);
     assertBundledWorldPort(data, body.length);
     const ids = data.features.map(feature => String(feature.properties["id"]));
     expect(ids.slice(0, 29).sort()).toEqual(officialCbpPortFeatures().map(feature => String(feature.properties["id"])).sort());
     expect(ids.filter(id => id.startsWith("cbp-101-3:new-york:")).length).toBe(16);
     expect(data.snapshot).toMatchObject({
-      version: "places-v1", preset: "world", placeType: "port", truncated: true, storageScope: "bundled",
-      total: 1281, returned: 971, bytes: body.length,
+      version: "places-v1", preset: "world", placeType: "port", truncated: false, storageScope: "bundled",
+      total: data.features.length, returned: data.features.length, bytes: body.length,
     });
-    expect(data.snapshot.total).toBeGreaterThan(data.snapshot.returned);
+    expect(data.snapshot.returned).toBe(data.snapshot.total);
     const miami = data.features.find(feature => feature.properties["id"] === MIAMI_PORT_ID);
     const parsed = placeSnapshotPortFeatureSchema.safeParse(miami);
     expect(parsed.success).toBe(true);
@@ -208,17 +209,24 @@ print("refused-write")
 
 describe("light versioned place snapshots", () => {
   for (const preset of Object.keys(PRESETS) as PresetId[]) for (const type of ["port", "marina", "mpa"] as PlaceType[]) {
-    it(`${preset}/${type} stays at or below 500,000 bytes`, () => {
+    it(`${preset}/${type} ${type === "port" ? "returns the whole collection" : "stays at or below 500,000 bytes"}`, () => {
       const [w, s, e, n] = PRESETS[preset].bbox;
       const features = Array.from({ length: 3000 }, (_, i) => ({
         ...fixture(String(i), (w + e) / 2 + (i % 100) * 0.0001, (s + n) / 2 + Math.floor(i / 100) * 0.0001),
         properties: { id: String(i), name: type === "port" ? `large named place ${i}`.repeat(3) : "large named place".repeat(10) },
       }));
       const result = buildPlaceSnapshot({ features }, type, preset, "2026-12-02T09:38:00.000Z");
-      expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThanOrEqual(500_000);
+      const bytes = new TextEncoder().encode(JSON.stringify(result)).length;
       expect(SNAPSHOT_MAX_BYTES).toBe(500_000);
-      expect(result.snapshot.truncated).toBe(true);
       expect(result.snapshot.total).toBe(3000);
+      if (type === "port") {
+        expect(bytes).toBeLessThanOrEqual(PORT_SNAPSHOT_MAX_BYTES);
+        expect(result.snapshot.truncated).toBe(false);
+        expect(result.snapshot.returned).toBe(3000);
+      } else {
+        expect(bytes).toBeLessThanOrEqual(500_000);
+        expect(result.snapshot.truncated).toBe(true);
+      }
       expect(result.snapshot.generatedAt).toBe("2026-12-02T09:38:00.000Z");
       expect(result.snapshot.version).toBe("places-v1");
       expect(result.features.length).toBeGreaterThan(0);

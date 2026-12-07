@@ -28,7 +28,10 @@ Spot checks (also in `src/lib/fixtures/tsunami-asset-samples.json`):
 `places-v1/<preset>/<type>.json` holds successful captures of the published Blue
 Intelligence relay. Each file records its source URL and generation time.
 The feature records and coverage counts come from the published data.
-World captures are partial and retain the relay's truncation metadata.
+World marinas stay partial: the relay keeps that snapshot inside 500,000 bytes
+and labels it truncated. The marina total is the published collection
+`https://blueintelligence.online/api/marinas` after harbour-office names are
+removed (`src/lib/marina-catalogue.ts`). World ports are returned in full.
 
 The New York / FloodNet files use the `ny-floodnet` directory and the existing
 `nyc` relay key. The empty New York ports file records a successful response
