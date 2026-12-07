@@ -1,6 +1,6 @@
 import { withOfficialCbpPorts } from "./cbp-ports";
 import { placeSnapshotPortFeatureSchema } from "./place-snapshot-schema";
-import { buildPlaceSnapshot, SNAPSHOT_MAX_BYTES, type PlaceSnapshot } from "./place-snapshots";
+import { buildPlaceSnapshot, PORT_SNAPSHOT_MAX_BYTES, type PlaceSnapshot } from "./place-snapshots";
 
 /** The only places-v1 file this builder may write. ny-floodnet is intentionally absent. */
 export const BUNDLED_WORLD_PORT_RELATIVE = "public/data/places-v1/world/port.json";
@@ -49,10 +49,10 @@ export function publishedPortChanges(previous: PlaceSnapshot, next: PlaceSnapsho
 }
 
 export function assertBundledWorldPort(snapshot: PlaceSnapshot, byteLength: number): void {
-  if (byteLength > SNAPSHOT_MAX_BYTES) throw new Error(`world port snapshot is ${byteLength} bytes, above ${SNAPSHOT_MAX_BYTES}`);
+  if (byteLength > PORT_SNAPSHOT_MAX_BYTES) throw new Error(`world port snapshot is ${byteLength} bytes, above ${PORT_SNAPSHOT_MAX_BYTES}`);
   if (snapshot.snapshot.bytes !== byteLength) throw new Error("world port snapshot byte count does not match the file");
-  if (!(snapshot.snapshot.total > snapshot.snapshot.returned) || snapshot.snapshot.truncated !== true) {
-    throw new Error("world port snapshot must stay truncated");
+  if (snapshot.snapshot.truncated !== false || snapshot.snapshot.returned !== snapshot.snapshot.total || snapshot.features.length !== snapshot.snapshot.total) {
+    throw new Error("world port snapshot must include every port");
   }
   const ids = snapshot.features.map(feature => String(feature.properties["id"]));
   const head = ids.slice(0, 29);

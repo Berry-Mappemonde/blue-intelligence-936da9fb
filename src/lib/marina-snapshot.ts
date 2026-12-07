@@ -1,6 +1,7 @@
 import { MARINA_LIMIT, parseBbox } from "./bi-relay-policy";
 
 import { MARINA_V3_KEYS, type MarinaV3Fields } from "./bi-certified";
+import { isHarbourOfficeMarinaName } from "./marina-eligibility";
 
 const propertyKeys = ["id", "osm_id", "name", "website", "maps_url", "maps_place_url", "has_google_place", "svc", ...MARINA_V3_KEYS];
 
@@ -18,6 +19,7 @@ export function projectMarinas(data: unknown): MarinaFeature[] {
     const p = f.properties as Record<string, unknown> | null;
     const lon = g?.coordinates?.[0], lat = g?.coordinates?.[1];
     if (g?.type !== "Point" || typeof lon !== "number" || typeof lat !== "number" || !p) return [];
+    if (isHarbourOfficeMarinaName(p["name"])) return [];
     const properties: Record<string, unknown> = {};
     for (const key of propertyKeys) {
       if (p[key] != null) properties[key] = p[key];
