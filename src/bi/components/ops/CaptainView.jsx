@@ -262,7 +262,7 @@ export default function CaptainView({ place, placeProps, lang = "en", preset = "
       </div>
       {validation.ok ? (
         <ul className="space-y-1">
-          {facts.map((entry) => (
+          {facts.filter((entry) => entry.tag !== "absent").map((entry) => (
             <li
               key={entry.factId}
               data-testid={`captain-fact-${entry.factId}`}
@@ -271,11 +271,25 @@ export default function CaptainView({ place, placeProps, lang = "en", preset = "
             >
               <span>{lang === "fr" ? entry.labelFr : entry.labelEn}</span>
               <span className="font-mono">
-                {entry.tag === "absent" ? s.absentTag : formatMeters(entry.value, lang)} ·{" "}
-                {tag(entry.tag)}
+                {formatMeters(entry.value, lang)} · {tag(entry.tag)}
               </span>
             </li>
           ))}
+          {facts.some((entry) => entry.tag === "absent") ? (
+            <li className="text-m-fg2" data-testid="captain-facts-absent">
+              {s.notComputed}
+              {s.colon}
+              {facts
+                .filter((entry) => entry.tag === "absent")
+                .map((entry, index) => (
+                  <span key={entry.factId} data-testid={`captain-fact-${entry.factId}`} data-tag="absent">
+                    {index ? " · " : ""}
+                    {lang === "fr" ? entry.labelFr : entry.labelEn}
+                  </span>
+                ))}
+              .
+            </li>
+          ) : null}
         </ul>
       ) : null}
       <div data-testid="captain-v2" className="space-y-3 border-t border-m-line-soft pt-2">

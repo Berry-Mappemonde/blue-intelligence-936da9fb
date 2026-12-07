@@ -107,11 +107,11 @@ describe("Captain view", () => {
     render(<CaptainView place={{ lat: 40.544, lon: -74.133, name: "New York" }} preset="nyc" lang="en" />);
     expect(screen.getByTestId("ops-not-for-navigation").textContent).toContain("Not for navigation");
     expect(screen.getByTestId("captain-demo-label").textContent).toContain("Demo user input — Leopard 46");
-    const wave = await screen.findByTestId("swell-wave-height");
+    const wave = await screen.findByTestId("swell-latest-empty");
     expect(wave.getAttribute("data-tag")).toBe("absent");
-    expect(wave.textContent).toContain("No value");
-    expect(wave.textContent).toContain("NDBC missing (MM)");
-    expect(wave.textContent).not.toContain("0.8");
+    expect(wave.textContent).toBe("The buoy's latest report (Fri 4 Dec, 02:10 UTC) has no wave values.");
+    expect(screen.queryByTestId("swell-wave-height")).toBeNull();
+    expect(screen.getByTestId("captain-swell").textContent).not.toContain("0.8");
     expect(screen.getByTestId("anchor-wind").textContent).toContain("8");
     expect(screen.getByTestId("anchor-wind").getAttribute("data-tag")).toBe("value");
     expect(screen.getByTestId("anchor-marine").textContent).toContain(
@@ -139,7 +139,24 @@ describe("Captain view", () => {
     expect(screen.getByTestId("captain-demo-label").textContent).toContain(
       "Entrée utilisateur de démo — Leopard 46",
     );
-    expect((await screen.findByTestId("swell-wave-height")).textContent).toContain("Aucune valeur");
-    expect(screen.getByTestId("swell-wave-height").textContent).toContain("Manquant NDBC (MM)");
+    expect((await screen.findByTestId("swell-latest-empty")).textContent).toContain(
+      "Le dernier relevé de la bouée",
+    );
+    expect(screen.getByTestId("captain-swell").textContent).not.toContain("Manquant NDBC (MM)");
+  });
+
+  it("collapses absent tide and clearance facts into one line instead of 'Absent · Absent' rows", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 503 })));
+    render(<CaptainView place={place} lang="en" />);
+    const line = await screen.findByTestId("captain-facts-absent");
+    expect(line.textContent).toBe("No value yet: Tide at clearance time · Negative surge · Under-keel clearance.");
+    expect(screen.getByTestId("captain-fact-captain:ukc").getAttribute("data-tag")).toBe("absent");
+    expect(screen.getByTestId("captain-fact-captain:draft").getAttribute("data-tag")).toBe("user_input");
+    expect(screen.getByTestId("captain-view").textContent).not.toContain("Absent · Absent");
+    cleanup();
+    render(<CaptainView place={place} lang="fr" />);
+    expect((await screen.findByTestId("captain-facts-absent")).textContent).toBe(
+      "Pas encore de valeur : Marée à l’instant du tirant · Décote · Tirant d’eau sous quille.",
+    );
   });
 });
