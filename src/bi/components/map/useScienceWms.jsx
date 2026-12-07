@@ -18,7 +18,7 @@ export const SCIENCE_WMS_LAYERS = [
     layers: "emodnet:mean_atlas_land",
     opacity: 0.5,
     pane: "science-wms-bathy",
-    attribution: "EMODnet Bathymetry",
+    attribution: "© EMODnet Bathymetry (CC BY 4.0)",
   },
   {
     id: "substrate",
@@ -26,7 +26,7 @@ export const SCIENCE_WMS_LAYERS = [
     layers: "seabed_substrate_1m",
     opacity: 0.75,
     pane: "science-wms-substrate",
-    attribution: "EMODnet Geology",
+    attribution: "© EMODnet Geology (CC BY 4.0)",
   },
   {
     id: "cables",
@@ -34,7 +34,7 @@ export const SCIENCE_WMS_LAYERS = [
     layers: "telecablesactual,powercables",
     opacity: 1,
     pane: "science-wms-cables",
-    attribution: "EMODnet Human Activities",
+    attribution: "© EMODnet Human Activities (CC BY 4.0)",
   },
 ];
 

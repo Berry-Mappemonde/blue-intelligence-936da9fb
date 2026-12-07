@@ -5,7 +5,7 @@ import { FALLBACK_COLORS, ROUTE_CASING_COLOR, ROUTE_CASING_WEIGHT, ROUTE_MAIN_CO
 import { BASEMAPS, DEFAULT_BASEMAP, FALLBACK_RASTER_BASEMAP, MAP_MAX_ZOOM, RASTER_TILE_OPTIONS } from "./map/basemaps";
 import { createPanes } from "./map/layerOrder";
 import { useEoWmtsLayers } from "./map/useEoWmtsLayers";
-import { installAttributionDedupe } from "./map/attribution";
+import { installAttributionDedupe, installAttributionToggle } from "./map/attribution";
 import { isEscapeKey, restoreFocus } from "../lib/a11y";
 import { zonePopupHtml } from "./map/zonePopup";
 import useAmpLayer, { popupHtml as ampPopupHtml, ampPointToLayer } from "./map/useAmpLayer";
@@ -165,6 +165,7 @@ export default function MapView({
     });
     // Presentation only: each provider once in the attribution bar.
     installAttributionDedupe(map.attributionControl);
+    installAttributionToggle(map.attributionControl);
     // Keep the Leaflet credit, without the flag icon Leaflet adds by default.
     map.attributionControl?.setPrefix?.('<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>');
     // Escape closes an open popup from anywhere and returns focus to the element
@@ -604,26 +605,39 @@ export default function MapView({
   return (
     <div className="w-full h-full relative">
       <div ref={mapRef} data-testid="map-container" data-raster-basemap={rasterBasemap} className="w-full h-full" />
-      {/* Map key for the one layer drawn on every tab: the expedition route. */}
-      <div
-        data-testid="route-key"
-        className="absolute z-[1000] bottom-7 right-3 max-md:hidden flex items-center gap-2 px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
-      >
-        <svg width="22" height="6" viewBox="0 0 22 6" aria-hidden="true">
-          <line x1="1" y1="3" x2="21" y2="3" stroke={ROUTE_CASING_COLOR} strokeOpacity="0.35" strokeWidth={ROUTE_CASING_WEIGHT} strokeLinecap="round" />
-          <line x1="1" y1="3" x2="21" y2="3" stroke={ROUTE_MAIN_COLOR} strokeWidth={ROUTE_MAIN_WEIGHT} strokeLinecap="round" />
-        </svg>
-        {t("routeKey")}
-      </div>
-      {/* The reminder the first-load dialog promises: on every basemap, compact, never over the data. */}
-      <div
-        data-testid="nautical-disclaimer"
-        role="note"
-        className="absolute z-[1000] bottom-7 left-3 max-w-[22rem] px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
-      >
-        <span className="font-medium text-m-fg">{t("seaMapDisclaimerTitle")}.</span>
-        {/* Phones keep the one-line title; the sentence stays in the DOM for screen readers. */}
-        <span className="max-md:sr-only">{" "}{t("seaMapDisclaimerBody")}</span>
+      {/* Bottom-left row: association badge, sea-map reminder, route key. */}
+      <div className="bi-map-bottom-left" data-testid="map-bottom-left">
+        <a
+          href="https://berrymappemonde.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="berry-mappemonde-footer-link"
+          className="bi-map-pill inline-flex items-center gap-1.5 px-2.5 py-1.5 font-ui text-[11px] leading-4 rounded-md whitespace-nowrap"
+        >
+          <img src="/berry-mappemonde-logo.jpg" alt="" className="h-3.5 w-auto rounded-[2px] object-cover shrink-0" />
+          Association Berry-Mappemonde
+        </a>
+        {/* The reminder the first-load dialog promises: on every basemap, compact, never over the data. */}
+        <div
+          data-testid="nautical-disclaimer"
+          role="note"
+          className="max-w-[22rem] px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
+        >
+          <span className="font-medium text-m-fg">{t("seaMapDisclaimerTitle")}.</span>
+          {/* Phones keep the one-line title; the sentence stays in the DOM for screen readers. */}
+          <span className="max-md:sr-only">{" "}{t("seaMapDisclaimerBody")}</span>
+        </div>
+        {/* Map key for the one layer drawn on every tab: the expedition route. */}
+        <div
+          data-testid="route-key"
+          className="max-md:hidden flex items-center gap-2 px-2.5 py-1.5 font-ui text-[12px] leading-4 bg-m-overlay/95 border border-m-line-strong text-m-fg2 rounded-md pointer-events-none"
+        >
+          <svg width="22" height="6" viewBox="0 0 22 6" aria-hidden="true">
+            <line x1="1" y1="3" x2="21" y2="3" stroke={ROUTE_CASING_COLOR} strokeOpacity="0.35" strokeWidth={ROUTE_CASING_WEIGHT} strokeLinecap="round" />
+            <line x1="1" y1="3" x2="21" y2="3" stroke={ROUTE_MAIN_COLOR} strokeWidth={ROUTE_MAIN_WEIGHT} strokeLinecap="round" />
+          </svg>
+          {t("routeKey")}
+        </div>
       </div>
       {mapRun && emptyCount === 0 ? (
         <div
