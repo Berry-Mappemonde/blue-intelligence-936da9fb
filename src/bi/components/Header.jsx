@@ -122,7 +122,7 @@ export default function Header({
           className="nav-tab bi-agu26-link border border-line rounded-md"
         >
           <Heart {...ICON} aria-hidden="true" />
-          <span className="hidden sm:inline">{t("agu26Like")}</span>
+          <span className="hidden min-[1440px]:inline">{t("agu26Like")}</span>
         </a>
         <div className="nav-group m-num" role="group" aria-label="Language">
           <button

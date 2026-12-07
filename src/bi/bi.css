@@ -421,7 +421,7 @@ button { transition: background-color 0.15s ease, border-color 0.15s ease, color
 /* AGU26 showcase vote (Header): the coral accent comes from the semantic
    danger token. Written unlayered like .nav-group, because .nav-tab's own
    colour would otherwise beat a layered Tailwind text utility. */
-.bi-agu26-link { color: rgb(var(--m-danger-fg)); padding: 0 6px; gap: 4px; }
+.bi-agu26-link { color: rgb(var(--m-danger-fg)); padding: 0 4px; gap: 4px; }
 .bi-agu26-link:hover { color: rgb(var(--m-danger)); }
 .nav-group {
   display: flex;
@@ -690,8 +690,9 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
   .bi-nav [data-testid="mode-switch"] { flex-wrap: wrap; overflow: visible; }
 }
 @media (min-width: 1200px) {
-  /* AGU26 pill: keep the mode tabs on one row */
-  .bi-header { grid-template-columns: minmax(120px, 1fr) minmax(0, auto) auto; grid-template-areas: "brand nav tools"; }
+  /* AGU26 pill: one-row tabs */
+  .bi-header { grid-template-columns: minmax(112px, 1fr) minmax(0, auto) auto; grid-template-areas: "brand nav tools"; }
+  .bi-tools { gap: 4px; }
   .bi-nav { overflow: visible; }
 }
 @media (max-width: 767px) {
