@@ -8,6 +8,7 @@ import { useId, useState } from "react";
 export default function AccordionSection({
   id,
   title,
+  hint,
   lang = "en",
   defaultOpen = false,
   sourceBadge,
@@ -42,6 +43,7 @@ export default function AccordionSection({
       aria-expanded={open}
       aria-controls={`${panelId}-panel`}
       onClick={toggle}
+      title={hint || undefined}
     >
       <ChevronDown className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       <span className="flex-1 min-w-0">{title}</span>

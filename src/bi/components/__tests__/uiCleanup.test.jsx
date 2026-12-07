@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeT } from "../../i18n";
 import Header from "../Header";
-import { PortPlaceList, snapshotDetails, snapshotSummary } from "../PlaceShell";
+import { PLACE_STRINGS, PortPlaceList, snapshotDetails, snapshotSummary, snapshotTooltip } from "../PlaceShell";
 import { fmtCoord } from "../ClimatologyPanel";
 import RunSelector from "../RunSelector";
 import api from "../../api";
@@ -12,22 +12,28 @@ vi.mock("../../api", () => ({ default: { get: vi.fn().mockResolvedValue({ data: 
 afterEach(cleanup);
 
 const en = makeT("en");
-const strings = { snapshot: "Snapshot", bundledSnapshot: "Bundled snapshot", subset: "partial", shownOf: "{shown} of {total} shown", placesCount: "{total} places", placeCount: "1 place", savedCopy: "saved copy {date}" };
+const strings = PLACE_STRINGS.en;
 const snap = (over) => ({ generatedAt: "2026-12-04T10:00:00Z", version: "places-v1", returned: 1023, total: 1280, truncated: true, ...over });
 
 describe("snapshot strip under the presets", () => {
   it("shows visitors a count, and says when the list is partial", () => {
-    expect(snapshotSummary(snap(), strings)).toBe("1023 of 1280 shown · partial");
+    expect(snapshotSummary(snap(), strings)).toBe("Showing 1,023 of 1,280");
+    expect(snapshotSummary(snap({ returned: 1192, total: 31764 }), PLACE_STRINGS.fr)).toBe("1 192 sur 31 764 affichés");
     expect(snapshotSummary(snap({ returned: 8, total: 8, truncated: false }), strings)).toBe("8 places");
     expect(snapshotSummary(snap({ returned: 1, total: 1, truncated: false }), strings)).toBe("1 place");
   });
   it("still says visibly when the list is the bundled fallback, with its date", () => {
     expect(snapshotSummary(snap({ storageScope: "bundled", returned: 8, total: 8, truncated: false }), strings))
-      .toBe("8 places · saved copy 2026-12-04");
+      .toBe("8 places · Offline copy (4 Dec)");
+    expect(snapshotSummary(snap({ storageScope: "bundled", returned: 8, total: 8, truncated: false }), PLACE_STRINGS.fr))
+      .toBe("8 lieux · Copie hors ligne (4 déc.)");
   });
   it("keeps the pipeline details out of the visible text but available as a tooltip", () => {
     expect(snapshotSummary(snap(), strings)).not.toMatch(/places-v1|2026-12-04/);
     expect(snapshotDetails(snap(), strings)).toBe("Snapshot 2026-12-04 · places-v1 · 1023/1280");
+    expect(snapshotTooltip(snap({ storageScope: "bundled" }), strings)).toBe(
+      "The live list is still loading or unavailable. This is the copy shipped with the app.\nZoom in or search to see more.\nBundled snapshot 2026-12-04 · places-v1 · 1023/1280",
+    );
   });
 });
 
