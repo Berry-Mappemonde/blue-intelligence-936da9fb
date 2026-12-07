@@ -149,14 +149,14 @@ describe("Captain view", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 503 })));
     render(<CaptainView place={place} lang="en" />);
     const line = await screen.findByTestId("captain-facts-absent");
-    expect(line.textContent).toBe("No value yet: Tide at clearance time · Negative surge · Under-keel clearance.");
+    expect(line.textContent).toBe("No value: Tide at clearance time · Negative surge · Under-keel clearance.");
     expect(screen.getByTestId("captain-fact-captain:ukc").getAttribute("data-tag")).toBe("absent");
     expect(screen.getByTestId("captain-fact-captain:draft").getAttribute("data-tag")).toBe("user_input");
     expect(screen.getByTestId("captain-view").textContent).not.toContain("Absent · Absent");
     cleanup();
     render(<CaptainView place={place} lang="fr" />);
     expect((await screen.findByTestId("captain-facts-absent")).textContent).toBe(
-      "Pas encore de valeur : Marée à l’instant du tirant · Décote · Tirant d’eau sous quille.",
+      "Aucune valeur : Marée à l’instant du tirant · Décote · Tirant d’eau sous quille.",
     );
   });
 });
