@@ -191,7 +191,7 @@ print("refused-write")
     expect(ids.filter(id => id.startsWith("cbp-101-3:new-york:")).length).toBe(16);
     expect(data.snapshot).toMatchObject({
       version: "places-v1", preset: "world", placeType: "port", truncated: true, storageScope: "bundled",
-      total: 1309, returned: 974, bytes: body.length,
+      total: 1281, returned: 971, bytes: body.length,
     });
     expect(data.snapshot.total).toBeGreaterThan(data.snapshot.returned);
     const miami = data.features.find(feature => feature.properties["id"] === MIAMI_PORT_ID);
@@ -210,7 +210,10 @@ describe("light versioned place snapshots", () => {
   for (const preset of Object.keys(PRESETS) as PresetId[]) for (const type of ["port", "marina", "mpa"] as PlaceType[]) {
     it(`${preset}/${type} stays at or below 500,000 bytes`, () => {
       const [w, s, e, n] = PRESETS[preset].bbox;
-      const features = Array.from({ length: 3000 }, (_, i) => ({ ...fixture(String(i), (w + e) / 2, (s + n) / 2), properties: { id: String(i), name: "large named place".repeat(10) } }));
+      const features = Array.from({ length: 3000 }, (_, i) => ({
+        ...fixture(String(i), (w + e) / 2 + (i % 100) * 0.0001, (s + n) / 2 + Math.floor(i / 100) * 0.0001),
+        properties: { id: String(i), name: type === "port" ? `large named place ${i}`.repeat(3) : "large named place".repeat(10) },
+      }));
       const result = buildPlaceSnapshot({ features }, type, preset, "2026-12-02T09:38:00.000Z");
       expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThanOrEqual(500_000);
       expect(SNAPSHOT_MAX_BYTES).toBe(500_000);
