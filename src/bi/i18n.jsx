@@ -351,6 +351,7 @@ export const DICT = {
     marinasDepthCaveat: "EMODnet DTM — reliable mainly in Europe; not for navigation",
     marinasDepthOutside: "Not available here: EMODnet covers European waters only",
     marinasDepthNoData: "Not available here: EMODnet has no depth for this point",
+    marinasDepthOnLand: "Not available here: this point is on land, so there is no water depth",
     marinasEnriched: "Enriched",
     marinasFetchedAt: "Fetched",
     // Phase 8 — anchorages (mouillages)
@@ -1111,6 +1112,7 @@ export const DICT = {
     marinasDepthCaveat: "MNT EMODnet — fiable surtout en Europe ; pas pour la navigation",
     marinasDepthOutside: "Non disponible ici : EMODnet couvre uniquement les eaux européennes",
     marinasDepthNoData: "Non disponible ici : EMODnet n’a pas de profondeur pour ce point",
+    marinasDepthOnLand: "Non disponible ici : ce point est à terre, il n’y a donc pas de profondeur d’eau",
     marinasEnriched: "Enrichie",
     marinasFetchedAt: "Récupérée",
     // Phase 8 — anchorages

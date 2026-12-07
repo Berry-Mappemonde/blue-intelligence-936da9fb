@@ -320,7 +320,9 @@ describe("ten-location release gate", () => {
     const inland = place({ id: "inland", name: "Interior sample", lat: 18.22, lon: -66.6 });
     const hidden = await renderPlace({ ...emptyPartners(), place: inland, preset: "pr-usvi", land: true, depth: { depth_m: 4, on_land: true } });
     expect(hidden.view.getByTestId("place-climatology").textContent).toContain("Wind / swell / current are null on land.");
-    expect(hidden.view.queryByTestId("place-depth")).toBeNull();
+    // On land the depth row stays, saying why there is no water depth, and never shows the 4 m.
+    expect(hidden.view.getByTestId("place-depth-onland").textContent).toBe("Not available here: this point is on land, so there is no water depth");
+    expect(hidden.view.getByTestId("place-depth").textContent).not.toMatch(/4(\.0)? m/);
     cleanup();
 
     const sea = place({ id: "sea", name: "Seabed sample", lat: 18.5, lon: -66.2 });

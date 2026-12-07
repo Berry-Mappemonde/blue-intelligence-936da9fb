@@ -113,7 +113,7 @@ describe("place sections write the ledger", () => {
     expect(facts).toEqual([expect.objectContaining({
       moduleId: "depth",
       factId: "depth:emodnet",
-      value: "no data from EMODnet",
+      value: "on land: no water depth at this point",
       kind: "unavailable",
       source: expect.objectContaining({ id: "emodnet-bathymetry", labelEn: "EMODnet" }),
     })]);

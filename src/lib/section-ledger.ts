@@ -104,16 +104,33 @@ function makeFact(draft: FactDraft): LedgerFact {
   return fact;
 }
 
-function noData(moduleId: string, factId: string, labelEn: string, labelFr: string, source: LandfallFactSource): LedgerFact {
+/** The one unavailable reason allowed besides "no data from <source>": EMODnet answered, the point is on land. */
+export const DEPTH_ON_LAND_VALUE = "on land: no water depth at this point";
+
+export const DEPTH_ON_LAND_CAVEAT = {
+  en: "EMODnet answered: this point is on land, so there is no water depth.",
+  fr: "EMODnet a répondu : ce point est à terre, il n’y a donc pas de profondeur d’eau.",
+} as const;
+
+function noData(
+  moduleId: string,
+  factId: string,
+  labelEn: string,
+  labelFr: string,
+  source: LandfallFactSource,
+  value = `no data from ${source.labelEn}`,
+  caveat?: { en: string; fr: string },
+): LedgerFact {
   return makeFact({
     moduleId,
     factId,
     labelEn,
     labelFr,
-    value: `no data from ${source.labelEn}`,
+    value,
     unit: null,
     kind: "unavailable",
     source,
+    ...(caveat ? { caveatEn: caveat.en, caveatFr: caveat.fr } : {}),
   });
 }
 
@@ -366,6 +383,10 @@ function emodnetFact(input: DepthLedgerInput): LedgerFact {
   const absent = () => noData("depth", "depth:emodnet", "EMODnet depth", "Profondeur EMODnet", source);
   if (input.depthStatus !== "ok") return absent();
   const data = record(input.depth);
+  // EMODnet answered, and the point is on land: say that, not "no data".
+  if (data && data["on_land"] === true) {
+    return noData("depth", "depth:emodnet", "EMODnet depth", "Profondeur EMODnet", source, DEPTH_ON_LAND_VALUE, DEPTH_ON_LAND_CAVEAT);
+  }
   if (!data || data["reason"] === "outside_europe_coverage" || data["on_land"] !== false) return absent();
   const depth = finite(data["depth_m"]);
   if (depth === null) return absent();
@@ -439,7 +460,8 @@ export function sourcedLedgerProblems(facts: readonly LedgerFact[], payload: unk
     const id = fact?.factId || "(missing id)";
     if (!fact?.source?.id || !fact.source.labelEn || !fact.source.labelFr) problems.push(`${id}: missing source`);
     if (fact?.kind === "unavailable") {
-      if (fact.value !== `no data from ${fact.source?.labelEn ?? ""}`) problems.push(`${id}: expected an explicit no-data value`);
+      const onLand = id === "depth:emodnet" && fact.value === DEPTH_ON_LAND_VALUE;
+      if (fact.value !== `no data from ${fact.source?.labelEn ?? ""}` && !onLand) problems.push(`${id}: expected an explicit no-data value`);
       if (fact.unit !== null) problems.push(`${id}: no-data entry must not carry a unit`);
     } else if (fact?.kind === "measured" || fact?.kind === "computed" || fact?.kind === "user_input") {
       if (typeof fact.value === "number") {
@@ -451,8 +473,10 @@ export function sourcedLedgerProblems(facts: readonly LedgerFact[], payload: unk
     if (typeof fact?.uncertainty === "number" && !numbers.has(fact.uncertainty)) problems.push(`${id}: invented uncertainty`);
     if (typeof fact?.timestampUtc === "string" && !strings.has(fact.timestampUtc)) problems.push(`${id}: invented timestamp`);
     if (typeof fact?.doi === "string" && !strings.has(fact.doi)) problems.push(`${id}: invented doi`);
-    if (typeof fact?.caveatEn === "string" && !strings.has(fact.caveatEn)) problems.push(`${id}: invented caveat`);
-    if (typeof fact?.caveatFr === "string" && !strings.has(fact.caveatFr)) problems.push(`${id}: invented French caveat`);
+    // The on-land note is fixed text tied to on_land === true, not a copied value.
+    const onLandNote = id === "depth:emodnet" && fact?.value === DEPTH_ON_LAND_VALUE;
+    if (typeof fact?.caveatEn === "string" && !strings.has(fact.caveatEn) && !(onLandNote && fact.caveatEn === DEPTH_ON_LAND_CAVEAT.en)) problems.push(`${id}: invented caveat`);
+    if (typeof fact?.caveatFr === "string" && !strings.has(fact.caveatFr) && !(onLandNote && fact.caveatFr === DEPTH_ON_LAND_CAVEAT.fr)) problems.push(`${id}: invented French caveat`);
     const url = fact?.source?.url;
     if (typeof url === "string" && !strings.has(url) && !CANONICAL_SOURCE_URLS.has(url)) problems.push(`${id}: invented source url`);
   }

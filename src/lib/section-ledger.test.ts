@@ -140,7 +140,9 @@ describe("depth ledger", () => {
   it("does not copy a land sounding or an out-of-coverage null into a depth", () => {
     const onLand = depthInput({ depth: { depth_m: 4, on_land: true, placeholder: 0 } });
     const landFacts = depthLedgerFacts(onLand) ?? [];
-    expect(landFacts.map((fact) => fact.value)).toEqual(["no data from EMODnet"]);
+    expect(landFacts.map((fact) => fact.value)).toEqual(["on land: no water depth at this point"]);
+    expect(landFacts[0]?.kind).toBe("unavailable");
+    expect(landFacts[0]?.caveatFr).toBe("EMODnet a répondu : ce point est à terre, il n’y a donc pas de profondeur d’eau.");
     expect(sourcedLedgerProblems(landFacts, onLand)).toEqual([]);
     expect(landFacts.some((fact) => fact.value === 4 || fact.value === 0)).toBe(false);
 
