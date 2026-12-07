@@ -103,7 +103,7 @@ const methodsEn: PageCopy = {
       "The audited product periods are wind 1994–2020, waves 1993–2019, currents 1993–2016, and IBTrACS cyclones 1980–present.",
     ] },
     { heading: "EMODnet depth", paragraphs: [
-      "EMODnet depth is shown only when the relay returns on_land = false. It is reliable mainly in Europe. On land the value is hidden. It is not for navigation.",
+      "EMODnet depth is shown only when the relay returns on_land = false. It is reliable mainly in Europe. On land the place card says so and shows no depth. It is not for navigation.",
     ] },
     { heading: "Project catalogue", paragraphs: [
       `The default map loads the full live project catalogue, and the organisation filter uses that same catalogue. The audited full catalogue contains 4,463 (${FULL_CATALOGUE_COUNT}) projects. A run chosen in the selector loads only that run and is not the full catalogue.`,
@@ -138,7 +138,7 @@ const methodsFr: PageCopy = {
       "Les périodes auditées sont : vent 1994–2020, vagues 1993–2019, courants 1993–2016, et cyclones IBTrACS 1980–aujourd’hui.",
     ] },
     { heading: "Profondeur EMODnet", paragraphs: [
-      "La profondeur EMODnet n’est affichée que si le relais renvoie on_land = false. Elle est fiable surtout en Europe. À terre, la valeur est masquée. Ce n’est pas fait pour naviguer.",
+      "La profondeur EMODnet n’est affichée que si le relais renvoie on_land = false. Elle est fiable surtout en Europe. À terre, la fiche l’indique et n’affiche aucune profondeur. Ce n’est pas fait pour naviguer.",
     ] },
     { heading: "Catalogue de projets", paragraphs: [
       `La carte par défaut charge le catalogue vivant complet, et le filtre d’organisation utilise ce même catalogue. Le catalogue complet audité contient 4 463 (${FULL_CATALOGUE_COUNT}) projets. Une exécution choisie dans le sélecteur ne charge que cette exécution et n’est pas le catalogue complet.`,

@@ -78,6 +78,15 @@ describe("shore watchroom ledger display", () => {
     expect(shoreValueText(gap, "fr")).toBe("aucune donnée de Copernicus Marine");
     expect(shoreValueText(disguised, "en")).toBe(`${SHORE_GAP.en} Copernicus Marine`);
     expect(shoreValueText(disguised, "en")).not.toContain("99");
+    const onLand = fact({
+      moduleId: "depth",
+      factId: "depth:emodnet",
+      kind: "unavailable",
+      value: "on land: no water depth at this point",
+      source: { id: "emodnet-bathymetry", labelEn: "EMODnet", labelFr: "EMODnet" },
+    });
+    expect(shoreValueText(onLand, "en")).toBe("EMODnet answered: this point is on land, so there is no water depth.");
+    expect(shoreValueText(onLand, "fr")).toBe("EMODnet a répondu : ce point est à terre, il n’y a donc pas de profondeur d’eau.");
     expect(
       shoreValueText(
         fact({

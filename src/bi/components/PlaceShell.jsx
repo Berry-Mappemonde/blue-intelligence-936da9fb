@@ -236,6 +236,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
   const [revisions, setRevisions] = useState({ depth: 0, climate: 0 });
   const depth = useContextRow("/depth", place, month, revisions.depth);
   const depthUnavailableHere = depth.status === "ok" && (depth.data?.reason === "outside_europe_coverage" || depth.data?.reason === "no_emodnet_data");
+  const depthOnLand = depth.status === "ok" && depth.data?.on_land === true;
   const outsideEurope = depthUnavailableHere;
   const cmems = useContextRow("/cmems-point", place, null, revisions.depth, outsideEurope && opsView === "science");
   const sdb = cmems.data?.status === "ok" && cmems.data.lat === place.lat && cmems.data.lon === place.lon
@@ -307,7 +308,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
             {climate.data?.relay && <p>{s.sampled}<br /><span className="tabular-nums text-m-fg" data-testid="place-sampled">{formatDegrees(climate.data.relay.sampled.lat)}°, {formatDegrees(climate.data.relay.sampled.lon)}°</span></p>}
           </div>
         </AccordionSection>
-        {(depth.status !== "ok" || depth.data?.on_land === false || depthUnavailableHere) && (
+        {(depth.status !== "ok" || depth.data?.on_land === false || depthUnavailableHere || depthOnLand) && (
           <AccordionSection
             id="science-depth"
             title={scienceModules.find((m) => m.id === "depth")?.[lang === "fr" ? "titleFr" : "titleEn"]}
@@ -317,7 +318,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
             testId="accordion-depth"
           >
             <section className="text-xs space-y-1 pt-2" data-testid="place-depth">
-              {depth.data?.reason === "outside_europe_coverage" ? <p className="text-m-fg" data-testid="place-depth-outside">{t("marinasDepthOutside")}</p> : depth.data?.reason === "no_emodnet_data" ? <p className="text-m-fg" data-testid="place-depth-nodata">{t("marinasDepthNoData")}</p> : <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s["no-data"] : s[depth.status]}</span></p>}
+              {depth.data?.reason === "outside_europe_coverage" ? <p className="text-m-fg" data-testid="place-depth-outside">{t("marinasDepthOutside")}</p> : depth.data?.reason === "no_emodnet_data" ? <p className="text-m-fg" data-testid="place-depth-nodata">{t("marinasDepthNoData")}</p> : depthOnLand ? <p className="text-m-fg" data-testid="place-depth-onland">{t("marinasDepthOnLand")}</p> : <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s["no-data"] : s[depth.status]}</span></p>}
               <p className="text-m-fg2">{t("marinasDepthCaveat")}</p>
               {outsideEurope && sdb?.notForNavigation && Number.isFinite(sdb.depthMslMeters) && (
                 <div className="space-y-1 border-t border-m-line pt-2" data-testid="place-depth-sdb">

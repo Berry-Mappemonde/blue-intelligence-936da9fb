@@ -1,6 +1,7 @@
 // Shore Watchroom reads clearance, depth and climatology facts already on the ledger.
 // Display only: values are copied from those facts.
 import type { LedgerFact } from "./landfall-ledger";
+import { DEPTH_ON_LAND_CAVEAT, DEPTH_ON_LAND_VALUE } from "./section-ledger";
 
 export const SHORE_MODULES = ["clearance", "depth", "climatology"] as const;
 export type ShoreModuleId = (typeof SHORE_MODULES)[number];
@@ -56,6 +57,9 @@ export function shoreFactsByModule(
 /** Visible text for one fact. Unavailable facts name the source already on the fact. */
 export function shoreValueText(fact: LedgerFact, lang: ShoreLang): string {
   const language: ShoreLang = lang === "fr" ? "fr" : "en";
+  if (fact.kind === "unavailable" && fact.factId === "depth:emodnet" && fact.value === DEPTH_ON_LAND_VALUE) {
+    return DEPTH_ON_LAND_CAVEAT[language];
+  }
   if (fact.kind === "unavailable" || fact.value === null || fact.value === undefined) {
     const label = language === "fr" ? fact.source.labelFr : fact.source.labelEn;
     return `${SHORE_GAP[language]} ${label}`;
