@@ -63,7 +63,7 @@ const aboutFr: PageCopy = {
     { heading: "Qui construit Blue Intelligence", paragraphs: [
       "Blue Intelligence est développé par Clément Filisetti pour l’Association Berry-Mappemonde.",
       "Contact : clementfilisetti@berrymappemonde.org.",
-      "Financement : No external funding.",
+      "Financement : aucun financement extérieur (No external funding).",
       "Le code source est publié sous la licence open source MIT.",
     ], links: aboutEn.sections[0]?.links ?? [] },
     { heading: "Comment c’est construit", paragraphs: [

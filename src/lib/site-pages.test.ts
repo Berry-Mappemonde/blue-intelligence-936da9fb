@@ -50,7 +50,8 @@ describe("public pages and own-domain metadata", () => {
     expect(about).toContain("MIT open-source licence");
     expect(about).toContain("Blue Intelligence is built with Lovable.");
     expect(about).toContain(AI_BRIEF_MODEL_ID);
-    expect(pagePlainText("about", "fr")).toContain("No external funding.");
+    expect(pagePlainText("about", "fr")).toContain("aucun financement extérieur");
+    expect(pagePlainText("about", "fr")).not.toContain("Financement : No external funding.");
 
     const methods = pagePlainText("methods", "en");
     expect(methods).toContain("0.25");

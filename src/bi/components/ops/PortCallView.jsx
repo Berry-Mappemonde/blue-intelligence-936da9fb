@@ -18,9 +18,13 @@ function formatSeconds(lang, value) {
   return `${new Intl.NumberFormat(lang === "fr" ? "fr" : "en", { maximumFractionDigits: 3 }).format(value)} s`;
 }
 
-function reasonText(copy, reason) {
+export function reasonText(copy, reason) {
   if (!reason) return "";
-  return copy.reasons[reason] ?? reason;
+  if (copy.reasons[reason]) return copy.reasons[reason];
+  // A relay error status (http_502, http_429…) is not a sentence: say what it means.
+  const status = /^http_(\d{3})$/.exec(reason);
+  if (status) return copy.reasons.http_status.replace("{status}", status[1]);
+  return reason;
 }
 
 function fishingText(copy, reason) {
