@@ -418,6 +418,11 @@ button { transition: background-color 0.15s ease, border-color 0.15s ease, color
 .nav-tab[aria-current="true"] svg { color: rgb(var(--m-accent)); }
 .nav-tab:focus-visible { outline: 2px solid rgb(var(--m-accent)); outline-offset: -2px; }
 .nav-tab svg { flex: none; }
+/* AGU26 showcase vote (Header): the coral accent comes from the semantic
+   danger token. Written unlayered like .nav-group, because .nav-tab's own
+   colour would otherwise beat a layered Tailwind text utility. */
+.bi-agu26-link { color: rgb(var(--m-danger-fg)); padding: 0 6px; gap: 4px; }
+.bi-agu26-link:hover { color: rgb(var(--m-danger)); }
 .nav-group {
   display: flex;
   border: 1px solid rgb(var(--line-rgb));
@@ -685,7 +690,8 @@ html[data-input="pointer"] .m-focus-target:focus-visible { outline: none; }
   .bi-nav [data-testid="mode-switch"] { flex-wrap: wrap; overflow: visible; }
 }
 @media (min-width: 1200px) {
-  .bi-header { grid-template-columns: minmax(180px, 1fr) minmax(0, auto) auto; grid-template-areas: "brand nav tools"; }
+  /* AGU26 pill: keep the mode tabs on one row */
+  .bi-header { grid-template-columns: minmax(120px, 1fr) minmax(0, auto) auto; grid-template-areas: "brand nav tools"; }
   .bi-nav { overflow: visible; }
 }
 @media (max-width: 767px) {

@@ -1,4 +1,4 @@
-import { Anchor, ClipboardCheck, Compass, Eye, FlaskConical, Map as MapIcon, Radar, Radio, ScrollText, Layers, Shield, UserPlus, Wind } from "lucide-react";
+import { Anchor, ClipboardCheck, Compass, Eye, FlaskConical, Heart, Map as MapIcon, Radar, Radio, ScrollText, Layers, Shield, UserPlus, Wind } from "lucide-react";
 import RunSelector from "./RunSelector";
 import { reviewToggleClass, reviewToggleLabelClass } from "./headerState";
 import { HELLOASSO_MEMBERSHIP_URL } from "../config/helloasso";
@@ -109,6 +109,20 @@ export default function Header({
         >
           <UserPlus {...ICON} />
           <span className="hidden min-[1280px]:inline">{t("membershipCtaShort")}</span>
+        </a>
+        {/* AGU26 showcase vote — external, opens in a new tab. Icon only below
+            sm: so the header never wraps; icon + label from sm: up. */}
+        <a
+          href="https://hackagu26.lovable.app/showcase"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="agu26-like-link"
+          title={t("agu26LikeTooltip")}
+          aria-label={t("agu26Like")}
+          className="nav-tab bi-agu26-link border border-line rounded-md"
+        >
+          <Heart {...ICON} aria-hidden="true" />
+          <span className="hidden sm:inline">{t("agu26Like")}</span>
         </a>
         <div className="nav-group m-num" role="group" aria-label="Language">
           <button
