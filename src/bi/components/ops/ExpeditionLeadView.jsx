@@ -5,6 +5,7 @@ import { DEMO_VESSEL_LABEL, LEOPARD_46_DEMO_PRESET } from "@/lib/demo-vessel";
 import { fieldkitRelayPath } from "@/lib/ai-brief-ledger";
 import { harbourRows, runSaltIntrusionCompute } from "@/lib/salt-intrusion";
 import { placeSnapshotQuery } from "../../lib/placeSnapshotRequests";
+import { formatDegrees } from "../../lib/formatDegrees";
 
 function placeSnapshotUrl(preset, type) {
   return `/api/place-snapshot?${new URLSearchParams(placeSnapshotQuery({ preset, type }))}`;
@@ -105,7 +106,7 @@ export default function ExpeditionLeadView({ lang, place, preset, stormSurge, m8
       <ul className="space-y-2">
         {harbours.map((harbour) => <li key={`${harbour.type}-${harbour.id}`} data-testid={`haven-${harbour.type}-${harbour.id}`}>
           <p className="font-medium">{harbour.name} · {harbour.type === "port" ? copy.port : copy.marina}</p>
-          <p className="font-mono text-m-fg2">{copy.coordinates}: {harbour.lat}°, {harbour.lon}°</p>
+          <p className="font-mono text-m-fg2">{copy.coordinates}: {formatDegrees(harbour.lat)}°, {formatDegrees(harbour.lon)}°</p>
           <p><span className="text-m-fg3">{copy.distance}</span>: {harbour.distanceKm.toFixed(2)} km</p>
         </li>)}
       </ul>

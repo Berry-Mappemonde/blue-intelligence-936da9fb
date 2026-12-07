@@ -14,6 +14,7 @@ import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSalDust } from "../salDustJob";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import { formatDegrees } from "../lib/formatDegrees";
 
 const ND_WINDOW = { start: "2026-11-01", end: "2026-12-31" };
 const JUNE_WINDOW = { start: "2020-06-01", end: "2020-06-30" };
@@ -414,13 +415,13 @@ export default function SalDust({ place, lang }) {
       <div className="space-y-1" data-testid="sal-live">
         <h4 className="font-medium">{copy.liveHeading}</h4>
         <p className="text-m-fg2">{copy.liveNote}</p>
-        <p className="text-m-fg2">{copy.livePlace}: {place.lat}, {place.lon}</p>
+        <p className="text-m-fg2">{copy.livePlace}: {formatDegrees(place.lat)}, {formatDegrees(place.lon)}</p>
         {live.status === "loading" && <p>{copy.loading}</p>}
         {live.error && <p data-testid="sal-live-error">{copy.unavailable}: {live.error}</p>}
         {live.cams?.status === "ok" && (
           <p data-testid="sal-live-cams">
             {copy.camsCell}: {showNum(live.cams.cell?.latitude, copy.missing)}, {showNum(live.cams.cell?.longitude, copy.missing)}
-            {" · "}{copy.queried}: {live.cams.queried?.lat}, {live.cams.queried?.lon}
+            {" · "}{copy.queried}: {formatDegrees(live.cams.queried?.lat)}, {formatDegrees(live.cams.queried?.lon)}
             {" · "}{live.cams.hours?.length ?? 0}
           </p>
         )}

@@ -22,6 +22,13 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
 const num = (v: string | undefined) => { if (v == null || !v.trim() || v.trim() === 'NULL') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const iso = (v: string | undefined) => { const t = v?.trim(); if (!t) return null; const d = new Date(/Z$|[+-]\d\d:?\d\d$/.test(t) ? t : `${t}Z`); return Number.isNaN(d.getTime()) ? null : d.toISOString(); };
 
+/**
+ * EarthScope lists synthetic stations (network SY, site name "... synthetic",
+ * start 1900-01-01) that mirror real stations for seismogram synthesis. They
+ * are not instruments, so they are dropped before counting or capping.
+ */
+export const isSyntheticStation = (network: string, name: string) => network.toUpperCase() === 'SY' || /\bsynthetic\b/i.test(name);
+
 export interface StationRow { network: string; station: string; name: string; lat: number; lon: number; elevationM: number | null; start: string | null; end: string | null; operating: boolean; distanceKm: number }
 export function parseFdsnStationText(text: string, lat: number, lon: number, now = Date.now()) {
   const lines = text.split(/\r?\n/).filter(l => l.trim());
@@ -33,6 +40,7 @@ export function parseFdsnStationText(text: string, lat: number, lon: number, now
     if (p.length < 8) throw new PartnerError('PARSE_FAILURE', 502, 'Invalid FDSN station row');
     const la = num(p[2]), lo = num(p[3]);
     if (la == null || lo == null) throw new PartnerError('PARSE_FAILURE', 502, 'Invalid FDSN coordinates');
+    if (isSyntheticStation(p[0]!.trim(), p[5]!.trim())) continue;
     const end = iso(p[7]);
     rows.push({ network: p[0]!.trim(), station: p[1]!.trim(), lat: la, lon: lo, elevationM: num(p[4]), name: p[5]!.trim(), start: iso(p[6]), end, operating: !end || Date.parse(end) > now, distanceKm: Math.round(haversineKm(lat, lon, la, lo) * 10) / 10 });
   }
@@ -147,7 +155,7 @@ function guard(request: Request, path: string) {
 export function normalizeStationRequest(request: Request) {
   const u = guard(request, '/api/earthscope-stations'); strictParams(u, ['lat', 'lon', 'radiuskm']);
   const p = point(u), r = radius(u, STATION_MAX_KM);
-  return { ...p, radiusKm: r, key: `earthscope:stations:v1:${p.lat},${p.lon},${r}` };
+  return { ...p, radiusKm: r, key: `earthscope:stations:v2:${p.lat},${p.lon},${r}` };
 }
 export function gnssBbox(lat: number, lon: number, km = GNSS_MAX_KM) {
   const dLat = km / 111.0, dLon = Math.min(180, km / (111.32 * Math.max(0.05, Math.cos(lat * Math.PI / 180))));

@@ -6,6 +6,7 @@ import { HYPOXIA_MATLAB } from "@/lib/hypoxia-matlab";
 import { hypoxiaText } from "../i18n/landfall/hypoxia";
 import { startHypoxiaCompute } from "../hypoxiaCompute";
 import NotForNavigationBanner from "./NotForNavigationBanner";
+import { formatDegrees } from "../lib/formatDegrees";
 
 const REASONS = {
   empty: "reasonEmpty",
@@ -266,7 +267,7 @@ export default function CoastalHypoxia({ place, lang }) {
       {payload?.fetchedAt && <p className="text-m-fg3">{copy.fetched}: {payload.fetchedAt}</p>}
       {payload?.query && (
         <p className="font-mono text-m-fg2" data-testid="hypoxia-search-center">
-          {copy.searchCenter}: {payload.query.lat}°, {payload.query.lon}°
+          {copy.searchCenter}: {formatDegrees(payload.query.lat)}°, {formatDegrees(payload.query.lon)}°
         </p>
       )}
       <p data-testid="hypoxia-risk" data-risk={risk}>

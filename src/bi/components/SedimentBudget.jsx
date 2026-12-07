@@ -4,6 +4,7 @@ import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSedimentBalance } from "../sedimentBalance";
 import { placeSedimentCsv, sedimentWaveBalanceCsv, sedimentWaveBalanceMatlab, waveEnergyFluxKwPerM } from "@/lib/sediment-budget";
+import { formatDegrees } from "../lib/formatDegrees";
 
 function formatQuantity(lang, value) {
   if (value == null || !Number.isFinite(value)) return null;
@@ -155,7 +156,7 @@ export default function SedimentBudget({ place, preset, lang }) {
         <>
           <p className="text-m-fg2">{copy.selectionCap}</p>
           <p>
-            {copy.requested}: <span className="font-mono">{place.lat}, {place.lon}</span>
+            {copy.requested}: <span className="font-mono">{formatDegrees(place.lat)}, {formatDegrees(place.lon)}</span>
           </p>
           <StationBlock copy={copy} lang={lang} ndbc={payload.ndbc} />
           <MarineBlock copy={copy} lang={lang} marine={payload.marine} balance={balance} />
@@ -242,7 +243,7 @@ function MarineBlock({ copy, lang, marine, balance }) {
   return (
     <div className="space-y-1">
       <p className="text-m-fg2">{copy.periodMarine}</p>
-      <p>{copy.sampled}: <span className="font-mono">{marine.sampled?.lat}, {marine.sampled?.lon}</span></p>
+      <p>{copy.sampled}: <span className="font-mono">{formatDegrees(marine.sampled?.lat)}, {formatDegrees(marine.sampled?.lon)}</span></p>
       <p>{copy.waveHeight}: <Quantity lang={lang} copy={copy} value={current?.waveHeightM?.value ?? null} reason={current?.waveHeightM?.reason} unit="m" /></p>
       <p data-testid="marine-power">{copy.marinePower}: <Quantity lang={lang} copy={copy} value={balance?.marinePowerKwPerM ?? null} reason={balance ? "power-missing" : null} unit="kW/m" /> · {copy.derived}</p>
       <p>{copy.ndbcPower}: <Quantity lang={lang} copy={copy} value={balance?.ndbcPowerKwPerM ?? null} reason={balance ? "power-missing" : null} unit="kW/m" /> · {copy.derived}</p>

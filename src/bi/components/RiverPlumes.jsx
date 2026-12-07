@@ -9,6 +9,7 @@ import { plumeStrings } from "../i18n/landfall/plumes";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { ERR, useRelay } from "./SeismicGeodesy";
 import { startPlumeAnalysis } from "../lib/plumeAnalysis";
+import { formatDegrees } from "../lib/formatDegrees";
 
 const num = (lang, value) => new Intl.NumberFormat(lang, { maximumSignificantDigits: 8 }).format(value);
 const reasonText = (s, code) => (code && s.reasons[code]) || code || s.unavailable;
@@ -136,7 +137,7 @@ export default function RiverPlumes({ place, preset, lang }) {
     {coast.data?.chlorophyll && <div className="space-y-1 border-t border-m-line-soft pt-2" data-testid="plume-chlorophyll">
       <h4 className="font-medium">{s.chlorophyll}</h4>
       <p className="text-m-fg3">{s.dataset}: <span className="font-mono">{coast.data.chlorophyll.dataset}</span></p>
-      <p className="text-m-fg2">{s.gridCell}: <span className="font-mono">{coast.data.chlorophyll.sampled?.latitude}, {coast.data.chlorophyll.sampled?.longitude}</span></p>
+      <p className="text-m-fg2">{s.gridCell}: <span className="font-mono">{formatDegrees(coast.data.chlorophyll.sampled?.latitude)}, {formatDegrees(coast.data.chlorophyll.sampled?.longitude)}</span></p>
       {coast.data.chlorophyll.partial && <p className="text-amberx">{s.partialWindow}</p>}
       <SeriesList samples={chlorophyll} now={now} lang={lang} s={s} testId="chl-sample" />
       {coast.data.chlorophyll.page && <a href={coast.data.chlorophyll.page} target="_blank" rel="noreferrer" className="text-m-accent-fg inline-flex items-center">{s.source}<ExternalLink className="size-3 ml-0.5" /></a>}
