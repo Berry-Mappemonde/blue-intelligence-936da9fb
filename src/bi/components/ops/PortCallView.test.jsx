@@ -5,7 +5,7 @@ import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger
 import { PORT_CALL_I18N } from "../../i18n/ops/port-call";
 import { interpretOverpass, parseMacrostrat } from "@/lib/port-call";
 import { useEffect, useState } from "react";
-import PortCallView from "./PortCallView";
+import PortCallView, { reasonText } from "./PortCallView";
 
 const read = (name) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
 const place = { type: "port", id: "sanjuan", lat: 18.4655, lon: -66.1057, name: "San Juan" };
@@ -131,5 +131,17 @@ describe("Port call view", () => {
     expect(screen.getByTestId("portcall-metronome").getAttribute("data-interval-s")).toBe("4.4");
     expect(screen.getByTestId("portcall-open-meteo").textContent).toContain("Open-Meteo.com");
     expect(screen.getByTestId("portcall-not-medical").textContent).toBe("Ceci n’est pas un avis médical.");
+  });
+});
+
+describe("Port call reason text", () => {
+  it("turns a relay error status into a sentence instead of showing http_502", () => {
+    expect(reasonText(PORT_CALL_I18N.en, "http_502")).toBe("The source is not answering right now (error 502). Try again in a few minutes.");
+    expect(reasonText(PORT_CALL_I18N.fr, "http_429")).toBe("La source ne répond pas pour le moment (erreur 429). Réessayez dans quelques minutes.");
+  });
+  it("keeps named reasons and passes unknown ones through", () => {
+    expect(reasonText(PORT_CALL_I18N.en, "timeout")).toBe("The source timed out.");
+    expect(reasonText(PORT_CALL_I18N.en, "something_new")).toBe("something_new");
+    expect(reasonText(PORT_CALL_I18N.en, null)).toBe("");
   });
 });
