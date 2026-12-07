@@ -212,16 +212,16 @@ function clearanceSentences(byId: Map<string, StoryFact>, lang: Lang): StorySent
       { en: "Official port source", fr: "Source officielle du port" },
       { en: "Official port sources", fr: "Sources officielles du port" }) ??
     gap(byId.get("clearance:port:none"), lang,
-      "No official port source is on record.",
-      "Aucune source officielle du port n’est répertoriée."),
+      "Official port sources: no data from the source.",
+      "Sources officielles du port : aucune donnée de la source."),
   );
   out.push(
     linkSentence(indexedFacts(facts, "clearance:entry"), lang,
       { en: "Official entry source", fr: "Source officielle d’entrée" },
       { en: "Official entry sources", fr: "Sources officielles d’entrée" }) ??
     gap(byId.get("clearance:entry:none"), lang,
-      "No official entry source is on record.",
-      "Aucune source officielle d’entrée n’est répertoriée."),
+      "Official entry sources: no data from the source.",
+      "Sources officielles d’entrée : aucune donnée de la source."),
   );
   return out.filter((item): item is StorySentence => item !== null);
 }
@@ -259,7 +259,9 @@ function countSegment(fact: StoryFact | undefined, en: [string, string], fr: [st
   if (!fact || !hasValue(fact)) return null;
   const value = formatExact(fact.value);
   const one = fact.value === 1;
-  return { fact, en: `${value} ${one ? en[0] : en[1]}`, fr: `${value} ${one ? fr[0] : fr[1]}` };
+  // French uses the singular for 0 and 1 ("0 trajectoire").
+  const frOne = typeof fact.value === "number" && fact.value >= 0 && fact.value < 2;
+  return { fact, en: `${value} ${one ? en[0] : en[1]}`, fr: `${value} ${frOne ? fr[0] : fr[1]}` };
 }
 
 function climatologySentences(byId: Map<string, StoryFact>, lang: Lang): StorySentence[] {

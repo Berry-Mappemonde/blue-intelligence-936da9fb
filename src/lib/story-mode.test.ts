@@ -228,7 +228,7 @@ describe("renderStory for a port of entry (Road Town)", () => {
     expect(en).toContain("most likely speed 17 kn; most likely direction 80 deg; calm 1.5 %; gale 0.3 %");
     expect(fr).toContain("vitesse la plus probable 17 kn ; direction la plus probable 80 deg");
     expect(en).toContain("0 tracks in the month");
-    expect(en).toContain("No official entry source is on record.");
+    expect(en).toContain("Official entry sources: no data from the source.");
     expect(en).not.toMatch(/EMODnet water depth is/);
   });
 
