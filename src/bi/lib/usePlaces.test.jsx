@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import nyPorts from "../../../public/data/places-v1/ny-floodnet/port.json";
 import nyProtectedAreas from "../../../public/data/places-v1/ny-floodnet/mpa.json";
 import { SNAPSHOT_CACHE_GEN } from "@/lib/place-snapshots";
-import usePlaces from "./usePlaces";
+import usePlaces, { BUNDLED_AFTER_MS } from "./usePlaces";
 
 const snapshotParams = (preset, type) => ({ preset, type, gen: SNAPSHOT_CACHE_GEN });
 
@@ -93,27 +93,64 @@ it("backs off for 500 ms then 1000 ms and uses a recovered live response", async
   expect(result.current.states.marina).toBe("loading");
   await act(() => vi.advanceTimersByTimeAsync(1));
   expect(get).toHaveBeenCalledTimes(3);
-  expect(fetch).not.toHaveBeenCalled();
+  // The bundled copy was tried at 800 ms (missing in this test); the live answer still wins.
+  expect(fetch).toHaveBeenCalledTimes(1);
   expect(result.current.states.marina).toBe("no-data");
 });
 
 it.each([
   ["port", "formalities", "ok", nyPorts],
   ["mpa", "amp", "ok", nyProtectedAreas],
-])("reads the bundled New York %s snapshot after the third failed attempt", async (type, mode, state, bundled) => {
+])("shows the bundled New York %s snapshot while the live one keeps failing", async (type, mode, state, bundled) => {
   vi.useFakeTimers();
   search.preset = "ny-floodnet";
   get.mockRejectedValue(new Error("Relay offline"));
   fetch.mockResolvedValue(Response.json(bundled));
   const { result } = renderHook(() => usePlaces(setMode, mode, false));
-  await act(() => vi.advanceTimersByTimeAsync(1499));
+  await act(() => vi.advanceTimersByTimeAsync(BUNDLED_AFTER_MS - 1));
   expect(result.current.states[type]).toBe("loading");
   expect(fetch).not.toHaveBeenCalled();
   await act(() => vi.advanceTimersByTimeAsync(1));
-  expect(requested()).toEqual(Array(3).fill(snapshotParams("nyc", type)));
   expect(fetch).toHaveBeenCalledWith(`/data/places-v1/ny-floodnet/${type}.json`, { signal: expect.any(AbortSignal) });
+  expect(result.current.snapshots[type].snapshot.liveLoading).toBe(true);
+  expect(result.current.states[type]).toBe(state);
+  await act(() => vi.advanceTimersByTimeAsync(1500));
+  expect(requested()).toEqual(Array(3).fill(snapshotParams("nyc", type)));
+  expect(fetch).toHaveBeenCalledTimes(1);
   expect(result.current.snapshots[type]).toEqual(bundled);
   expect(result.current.states[type]).toBe(state);
+});
+
+it("swaps the live snapshot in when it arrives after the bundled copy", async () => {
+  vi.useFakeTimers();
+  search.preset = "ny-floodnet";
+  const live = { ...nyPorts, snapshot: { ...nyPorts.snapshot, storageScope: "shared" } };
+  let answer;
+  get.mockReturnValue(new Promise(resolve => { answer = resolve; }));
+  fetch.mockResolvedValue(Response.json(nyPorts));
+  const { result } = renderHook(() => usePlaces(setMode, "formalities", false));
+  await act(() => vi.advanceTimersByTimeAsync(BUNDLED_AFTER_MS));
+  expect(result.current.snapshots.port.features).toEqual(nyPorts.features);
+  expect(result.current.snapshots.port.snapshot).toEqual({ ...nyPorts.snapshot, liveLoading: true });
+  expect(result.current.states.port).toBe("ok");
+  await act(async () => answer({ data: live }));
+  expect(result.current.snapshots.port).toBe(live);
+  expect(result.current.states.port).toBe("ok");
+});
+
+it("does not let a late bundled copy replace a live answer", async () => {
+  vi.useFakeTimers();
+  search.preset = "ny-floodnet";
+  let answer, bundledAnswer;
+  get.mockReturnValue(new Promise(resolve => { answer = resolve; }));
+  fetch.mockReturnValue(new Promise(resolve => { bundledAnswer = resolve; }));
+  const { result } = renderHook(() => usePlaces(setMode, "formalities", false));
+  await act(() => vi.advanceTimersByTimeAsync(BUNDLED_AFTER_MS));
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await act(async () => answer({ data: empty }));
+  await act(async () => bundledAnswer(Response.json(nyPorts)));
+  expect(result.current.snapshots.port).toBe(empty);
+  expect(result.current.states.port).toBe("no-data");
 });
 
 it("shows Unavailable after a missing bundle and starts over on manual Retry", async () => {

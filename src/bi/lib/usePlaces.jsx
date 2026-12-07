@@ -8,6 +8,10 @@ const empty = { type: "FeatureCollection", features: [] };
 const emptySnapshots = { port: empty, marina: empty, mpa: empty };
 const loadingStates = { port: "loading", marina: "loading", mpa: "loading" };
 const typesByMode = { formalities: "port", marinas: "marina", amp: "mpa" };
+// If the live snapshot hasn't answered by then, show the copy shipped with the
+// app and swap the live one in when it lands. A fast live answer skips the
+// bundled download entirely.
+export const BUNDLED_AFTER_MS = 800;
 
 export default function usePlaces(setMode, mode, projectsSettled) {
   const search = route.useSearch();
@@ -44,21 +48,38 @@ export default function usePlaces(setMode, mode, projectsSettled) {
     if (!type || started.has(type)) return;
     started.add(type);
     const { signal } = controller;
+    const show = (data) => {
+      if (signal.aborted) return;
+      const status = data.features.length ? "ok" : "no-data";
+      setResult(prev => ({
+        ...prev,
+        snapshots: { ...prev.snapshots, [type]: data },
+        states: { ...prev.states, [type]: status },
+      }));
+    };
+    let bundled = null;
+    const readBundled = () => (bundled ??= readBundledPlaceSnapshot(preset, type, signal));
+    let liveSettled = false;
+    const timer = setTimeout(() => {
+      // liveLoading hides Retry: retrying now would only cancel the live request.
+      readBundled().then(data => {
+        if (!liveSettled) show({ ...data, snapshot: { ...data.snapshot, liveLoading: true } });
+      }, () => {});
+    }, BUNDLED_AFTER_MS);
+    signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
     requestPlaceSnapshot({ preset, type }, signal)
-      .catch(() => {
-        signal.throwIfAborted();
-        return readBundledPlaceSnapshot(preset, type, signal);
-      })
       .then(data => {
-        if (controller.signal.aborted) return;
-        const status = data.features.length ? "ok" : "no-data";
-        setResult(prev => ({
-          ...prev,
-          snapshots: { ...prev.snapshots, [type]: data },
-          states: { ...prev.states, [type]: status },
-        }));
-      }).catch(() => {
-        if (!controller.signal.aborted) {
+        liveSettled = true;
+        clearTimeout(timer);
+        show(data);
+      }, () => {
+        liveSettled = true;
+        clearTimeout(timer);
+        signal.throwIfAborted();
+        return readBundled().then(show);
+      })
+      .catch(() => {
+        if (!signal.aborted) {
           setResult(prev => ({ ...prev, states: { ...prev.states, [type]: "error" } }));
         }
       });

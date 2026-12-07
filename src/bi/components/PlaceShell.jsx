@@ -94,7 +94,7 @@ export function PlaceSnapshotNotice({ snapshot, lang, onRetry }) {
   return (
     <div className="mb-2 flex items-center gap-2 text-xs text-m-fg3">
       <span title={snapshotDetails(snapshot, s)}>{snapshotSummary(snapshot, s)}</span>
-      {snapshot.storageScope === "bundled" && onRetry && (
+      {snapshot.storageScope === "bundled" && !snapshot.liveLoading && onRetry && (
         <Button variant="ghost" size="icon" className="size-7 shrink-0" onClick={onRetry} aria-label={s.retry} title={s.retry}>
           <RefreshCw />
         </Button>
