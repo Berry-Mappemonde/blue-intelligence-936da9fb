@@ -63,9 +63,27 @@ function checkRange(name: string, value: unknown, min: number, max: number, erro
 export function validateDemoVessel(input: Partial<DemoVesselInput>): DemoVesselValidation {
   const errors: string[] = [];
   checkRange("draftM", input.draftM, LIMITS.draftM.min, LIMITS.draftM.max, errors);
-  checkRange("safetyMarginM", input.safetyMarginM, LIMITS.safetyMarginM.min, LIMITS.safetyMarginM.max, errors);
-  checkRange("chartSoundingM", input.chartSoundingM, LIMITS.chartSoundingM.min, LIMITS.chartSoundingM.max, errors);
-  checkRange("dockHeightAboveMllwM", input.dockHeightAboveMllwM, LIMITS.dockHeightAboveMllwM.min, LIMITS.dockHeightAboveMllwM.max, errors);
+  checkRange(
+    "safetyMarginM",
+    input.safetyMarginM,
+    LIMITS.safetyMarginM.min,
+    LIMITS.safetyMarginM.max,
+    errors,
+  );
+  checkRange(
+    "chartSoundingM",
+    input.chartSoundingM,
+    LIMITS.chartSoundingM.min,
+    LIMITS.chartSoundingM.max,
+    errors,
+  );
+  checkRange(
+    "dockHeightAboveMllwM",
+    input.dockHeightAboveMllwM,
+    LIMITS.dockHeightAboveMllwM.min,
+    LIMITS.dockHeightAboveMllwM.max,
+    errors,
+  );
   return { ok: errors.length === 0, errors };
 }
 
@@ -78,7 +96,9 @@ export function emptyDemoVessel(): DemoVesselInput {
   };
 }
 
-export function demoVesselFromPreset(preset: DemoVesselPreset = LEOPARD_46_DEMO_PRESET): DemoVesselInput {
+export function demoVesselFromPreset(
+  preset: DemoVesselPreset = LEOPARD_46_DEMO_PRESET,
+): DemoVesselInput {
   return {
     draftM: preset.draftM,
     safetyMarginM: preset.safetyMarginM,

@@ -55,10 +55,16 @@ export async function readBundledPlaceSnapshot(preset, type, signal) {
   if (!response.ok) throw new Error("Bundled place snapshot unavailable");
   const data = await response.json();
   const snapshot = data?.snapshot;
-  if (data?.type !== "FeatureCollection" || !Array.isArray(data.features) ||
-      snapshot?.version !== SNAPSHOT_VERSION || snapshot.preset !== preset ||
-      snapshot.placeType !== type || snapshot.storageScope !== "bundled" ||
-      snapshot.returned !== data.features.length || !Number.isFinite(Date.parse(snapshot.generatedAt))) {
+  if (
+    data?.type !== "FeatureCollection" ||
+    !Array.isArray(data.features) ||
+    snapshot?.version !== SNAPSHOT_VERSION ||
+    snapshot.preset !== preset ||
+    snapshot.placeType !== type ||
+    snapshot.storageScope !== "bundled" ||
+    snapshot.returned !== data.features.length ||
+    !Number.isFinite(Date.parse(snapshot.generatedAt))
+  ) {
     throw new Error("Invalid bundled place snapshot");
   }
   return data;

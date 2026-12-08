@@ -3,22 +3,28 @@ export const M11_STRINGS = {
   en: {
     notForNavigation: "Not for navigation",
     formula: "F = Z_quay − (HAT + η_T + dSLR(t) − v_up × dt)",
-    formulaUnits: "Z_quay, HAT, η_T and dSLR are metres on one station datum. v_up from GNSS is mm/yr and is divided by 1000. dt is the year minus 2005.",
-    oneDatum: "Land-side freeboard uses one datum: the CO-OPS station datum, after the quay elevation is shifted from the datum you name.",
+    formulaUnits:
+      "Z_quay, HAT, η_T and dSLR are metres on one station datum. v_up from GNSS is mm/yr and is divided by 1000. dt is the year minus 2005.",
+    oneDatum:
+      "Land-side freeboard uses one datum: the CO-OPS station datum, after the quay elevation is shifted from the datum you name.",
     etopo: "ETOPO is not used for channel depth, berth depth, or a safe pass.",
     noSafePass: "No safe pass and no navigable depth are computed.",
     loading: "Loading…",
     retry: "Retry",
-    relayUnavailable: "The CO-OPS relay is unavailable, so HAT is not taken from the San Juan document.",
+    relayUnavailable:
+      "The CO-OPS relay is unavailable, so HAT is not taken from the San Juan document.",
     quayLabel: "Quay elevation",
-    quayHint: "Type the quay elevation yourself and name its datum. It is not filled from a measurement or from the demo vessel.",
+    quayHint:
+      "Type the quay elevation yourself and name its datum. It is not filled from a measurement or from the demo vessel.",
     datumLabel: "Quay datum",
     datumPlaceholder: "Select a datum",
-    userInputRejected: "This quay elevation is not published until the number and a published datum are both accepted.",
+    userInputRejected:
+      "This quay elevation is not published until the number and a published datum are both accepted.",
     scenarioLabel: "AR6 scenario on the card",
     scenarioHint: "Published AR6 scenario. Choosing one does not create a value.",
     cardTitle: "Port access — quay freeboard",
-    cardNote: "2026, 2050 and 2100 show quay freeboard only. Draft, channel depth and quay elevation are not invented.",
+    cardNote:
+      "2026, 2050 and 2100 show quay freeboard only. Draft, channel depth and quay elevation are not invented.",
     servicesTitle: "Services on the published record",
     noServices: "No listed service",
     unmatched: "This place is not in the published collection.",
@@ -37,7 +43,8 @@ export const M11_STRINGS = {
     safetyMargin: "Safety margin",
     chartSounding: "Chart sounding",
     dockHeight: "Dock height above MLLW",
-    vesselNotChannel: "These vessel numbers are not a channel depth and are not used for freeboard.",
+    vesselNotChannel:
+      "These vessel numbers are not a channel depth and are not used for freeboard.",
     demoLabel: "Demo user input — Leopard 46",
     downloadMatlab: "Download port_access.m",
     downloadJson: "Download user inputs (JSON)",
@@ -55,22 +62,29 @@ export const M11_STRINGS = {
   fr: {
     notForNavigation: "Ne pas utiliser pour la navigation",
     formula: "F = Z_quai − (HAT + η_T + dSLR(t) − v_up × dt)",
-    formulaUnits: "Z_quai, HAT, η_T et dSLR sont en mètres sur une seule référence de station. v_up GNSS est en mm/an et est divisé par 1000. dt est l’année moins 2005.",
-    oneDatum: "Le franc-bord côté terre utilise une seule référence : le zéro de la station CO-OPS, après décalage de l’altitude du quai depuis la référence que vous nommez.",
-    etopo: "ETOPO n’est pas utilisé pour la profondeur de chenal, la profondeur de poste ou un passage sûr.",
+    formulaUnits:
+      "Z_quai, HAT, η_T et dSLR sont en mètres sur une seule référence de station. v_up GNSS est en mm/an et est divisé par 1000. dt est l’année moins 2005.",
+    oneDatum:
+      "Le franc-bord côté terre utilise une seule référence : le zéro de la station CO-OPS, après décalage de l’altitude du quai depuis la référence que vous nommez.",
+    etopo:
+      "ETOPO n’est pas utilisé pour la profondeur de chenal, la profondeur de poste ou un passage sûr.",
     noSafePass: "Aucun passage sûr et aucune profondeur navigable ne sont calculés.",
     loading: "Chargement…",
     retry: "Réessayer",
-    relayUnavailable: "Le relais CO-OPS est indisponible : la HAT n’est pas prise dans le document de San Juan.",
+    relayUnavailable:
+      "Le relais CO-OPS est indisponible : la HAT n’est pas prise dans le document de San Juan.",
     quayLabel: "Altitude du quai",
-    quayHint: "Saisissez l’altitude du quai et nommez sa référence. Elle n’est pas remplie depuis une mesure ni depuis le navire de démo.",
+    quayHint:
+      "Saisissez l’altitude du quai et nommez sa référence. Elle n’est pas remplie depuis une mesure ni depuis le navire de démo.",
     datumLabel: "Référence du quai",
     datumPlaceholder: "Choisir une référence",
-    userInputRejected: "Cette altitude de quai n’est pas publiée tant que le nombre et une référence publiée ne sont pas tous les deux acceptés.",
+    userInputRejected:
+      "Cette altitude de quai n’est pas publiée tant que le nombre et une référence publiée ne sont pas tous les deux acceptés.",
     scenarioLabel: "Scénario AR6 sur la fiche",
     scenarioHint: "Scénario AR6 publié. Le choix n’ajoute pas de valeur.",
     cardTitle: "Accès portuaire — franc-bord du quai",
-    cardNote: "2026, 2050 et 2100 affichent seulement le franc-bord du quai. Le tirant d’eau, la profondeur de chenal et l’altitude du quai ne sont pas inventés.",
+    cardNote:
+      "2026, 2050 et 2100 affichent seulement le franc-bord du quai. Le tirant d’eau, la profondeur de chenal et l’altitude du quai ne sont pas inventés.",
     servicesTitle: "Services sur la fiche publiée",
     noServices: "Aucun service listé",
     unmatched: "Ce lieu n’est pas dans la collection publiée.",
@@ -82,14 +96,16 @@ export const M11_STRINGS = {
     provenance: "Provenance",
     uncertainty: "Incertitude",
     vesselTitle: "Champs du navire",
-    vesselHint: "Le préréglage démo ne remplit que les champs du navire. Il ne fixe pas l’altitude du quai.",
+    vesselHint:
+      "Le préréglage démo ne remplit que les champs du navire. Il ne fixe pas l’altitude du quai.",
     applyLeopard: "Remplir les champs du navire depuis le préréglage démo",
     clearVessel: "Effacer les champs du navire",
     draft: "Tirant d’eau",
     safetyMargin: "Marge de sécurité",
     chartSounding: "Sonde carte",
     dockHeight: "Hauteur de quai au-dessus de MLLW",
-    vesselNotChannel: "Ces nombres de navire ne sont pas une profondeur de chenal et ne servent pas au franc-bord.",
+    vesselNotChannel:
+      "Ces nombres de navire ne sont pas une profondeur de chenal et ne servent pas au franc-bord.",
     demoLabel: "Entrée utilisateur de démo — Leopard 46",
     downloadMatlab: "Télécharger port_access.m",
     downloadJson: "Télécharger les entrées utilisateur (JSON)",

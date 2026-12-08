@@ -9,7 +9,12 @@
 
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
 import { SCIENCE_MODULES } from "../bi/registry/scienceModules";
-import { NASA_IMERG_FACT_ID, NASA_IMERG_MODULE_ID, WAHL_2015_CASCADE_SPEC, shouldUnlockWahl2015Cascade } from "./eo-coastal";
+import {
+  NASA_IMERG_FACT_ID,
+  NASA_IMERG_MODULE_ID,
+  WAHL_2015_CASCADE_SPEC,
+  shouldUnlockWahl2015Cascade,
+} from "./eo-coastal";
 import { M6_MATLAB_HELPERS } from "./multi-hazard-matlab";
 
 export { M6_MATLAB_HELPERS };
@@ -64,7 +69,12 @@ export const M6_HAZARDS: readonly M6HazardDef[] = [
   { slot: "m1", moduleId: "m1", labelEn: "Compound flooding", labelFr: "Submersion composée" },
   { slot: "m2", moduleId: "storm-surge", labelEn: "Storm surge", labelFr: "Surcote" },
   { slot: "m3", moduleId: "mhw", labelEn: "Marine heatwaves", labelFr: "Canicules marines" },
-  { slot: "m4", moduleId: "sargassum", labelEn: "Sargassum drift", labelFr: "Dérive des sargasses" },
+  {
+    slot: "m4",
+    moduleId: "sargassum",
+    labelEn: "Sargassum drift",
+    labelFr: "Dérive des sargasses",
+  },
   { slot: "m5", moduleId: "plumes", labelEn: "River plumes", labelFr: "Panaches fluviaux" },
   { slot: "m7", moduleId: "salt", labelEn: "Saltwater intrusion", labelFr: "Intrusion saline" },
   { slot: "m8", moduleId: "m8", labelEn: "Module M8", labelFr: "Module M8" },
@@ -157,8 +167,10 @@ export const M6_CASCADE_RULES: readonly M6CascadeRule[] = [
     rightModuleId: NASA_IMERG_MODULE_ID,
     consequenceEn: WAHL_2015_CASCADE_SPEC.titleEn,
     consequenceFr: WAHL_2015_CASCADE_SPEC.titleFr,
-    reasonEn: "Wahl et al. (2015) describe compound flooding from storm surge and heavy rainfall. The ledger lists both inputs as context. Flood depth remains unavailable.",
-    reasonFr: "Wahl et al. (2015) décrivent la submersion composée liée à la surcote et aux fortes pluies. Le registre présente ces deux entrées comme contexte. La hauteur d’inondation reste indisponible.",
+    reasonEn:
+      "Wahl et al. (2015) describe compound flooding from storm surge and heavy rainfall. The ledger lists both inputs as context. Flood depth remains unavailable.",
+    reasonFr:
+      "Wahl et al. (2015) décrivent la submersion composée liée à la surcote et aux fortes pluies. Le registre présente ces deux entrées comme contexte. La hauteur d’inondation reste indisponible.",
     citation: WAHL_2015_CASCADE_SPEC.citation,
     doi: WAHL_2015_CASCADE_SPEC.doi.replace("https://doi.org/", ""),
   },
@@ -269,7 +281,9 @@ const FULL_RULES: Record<M6Lang, readonly string[]> = {
 
 const SHORT_RULES: Record<M6Lang, readonly string[]> = {
   en: ["No score. Stale if age > 7 days. A missing time is not stale. Licence is not on the fact."],
-  fr: ["Pas de score. Périmé si l’âge dépasse 7 jours. Une heure absente n’est pas périmée. Licence absente du fait."],
+  fr: [
+    "Pas de score. Périmé si l’âge dépasse 7 jours. Une heure absente n’est pas périmée. Licence absente du fait.",
+  ],
 };
 
 const NOTES: Record<M6Lang, { sources: string; times: string; units: string; values: string }> = {
@@ -320,7 +334,9 @@ export function formatLedgerNumber(value: number | string): string {
   return value;
 }
 
-export function rejectSentinel(value: number | string | null): { ok: true; value: number | string } | { ok: false; reason: M6SentinelReason } {
+export function rejectSentinel(
+  value: number | string | null,
+): { ok: true; value: number | string } | { ok: false; reason: M6SentinelReason } {
   if (value === null) return { ok: false, reason: "empty" };
   if (typeof value === "number") {
     if (Object.is(value, -0)) return { ok: true, value: 0 };
@@ -358,7 +374,10 @@ function parseClock(asOfUtc: string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function headlineOf(facts: readonly LedgerFact[]): { headline: UsableFact | null; rejections: M6Rejection[] } {
+function headlineOf(facts: readonly LedgerFact[]): {
+  headline: UsableFact | null;
+  rejections: M6Rejection[];
+} {
   const rejections: M6Rejection[] = [];
   const usable: UsableFact[] = [];
   const ordered = [...facts].sort((left, right) => compareText(left.factId, right.factId));
@@ -377,7 +396,11 @@ function headlineOf(facts: readonly LedgerFact[]): { headline: UsableFact | null
   }
   const pick = (numeric: boolean): UsableFact | null => {
     const pool = usable.filter((entry) => entry.numeric === numeric);
-    pool.sort((left, right) => KIND_PRIORITY[left.kind] - KIND_PRIORITY[right.kind] || compareText(left.fact.factId, right.fact.factId));
+    pool.sort(
+      (left, right) =>
+        KIND_PRIORITY[left.kind] - KIND_PRIORITY[right.kind] ||
+        compareText(left.fact.factId, right.fact.factId),
+    );
     return pool[0] ?? null;
   };
   return { headline: pick(true) ?? pick(false), rejections };
@@ -389,7 +412,11 @@ function labelsFor(def: M6HazardDef): { en: string; fr: string; inRegistry: bool
   return { en: found.titleEn, fr: found.titleFr, inRegistry: true };
 }
 
-function blankRow(def: M6HazardDef, labels: { en: string; fr: string; inRegistry: boolean }, rejections: M6Rejection[]): M6HazardRow {
+function blankRow(
+  def: M6HazardDef,
+  labels: { en: string; fr: string; inRegistry: boolean },
+  rejections: M6Rejection[],
+): M6HazardRow {
   return {
     moduleId: def.moduleId,
     slot: def.slot,
@@ -419,7 +446,9 @@ function blankRow(def: M6HazardDef, labels: { en: string; fr: string; inRegistry
 }
 
 function competitionRanks(entries: readonly { moduleId: string; value: number }[]): M6RankEntry[] {
-  const sorted = [...entries].sort((left, right) => right.value - left.value || compareText(left.moduleId, right.moduleId));
+  const sorted = [...entries].sort(
+    (left, right) => right.value - left.value || compareText(left.moduleId, right.moduleId),
+  );
   let lastValue: number | null = null;
   let lastRank = 0;
   return sorted.map((entry, index) => {
@@ -430,7 +459,10 @@ function competitionRanks(entries: readonly { moduleId: string; value: number }[
   });
 }
 
-export function buildM6Synthesis(ledger: M6LedgerInput, options?: { asOfUtc?: string | null }): M6Synthesis {
+export function buildM6Synthesis(
+  ledger: M6LedgerInput,
+  options?: { asOfUtc?: string | null },
+): M6Synthesis {
   if (!ledger || !Array.isArray(ledger.facts)) {
     throw new Error("buildM6Synthesis requires a ledger with a facts array");
   }
@@ -452,7 +484,8 @@ export function buildM6Synthesis(ledger: M6LedgerInput, options?: { asOfUtc?: st
     const { headline, rejections } = headlineOf(facts);
     if (!headline) return blankRow(def, labels, rejections);
     const licence = statedLicence(headline.fact);
-    const timestampUtc = typeof headline.fact.timestampUtc === "string" ? headline.fact.timestampUtc : null;
+    const timestampUtc =
+      typeof headline.fact.timestampUtc === "string" ? headline.fact.timestampUtc : null;
     let status: M6Status = "present";
     let reasonEn: string | null = null;
     let reasonFr: string | null = null;
@@ -513,7 +546,8 @@ export function buildM6Synthesis(ledger: M6LedgerInput, options?: { asOfUtc?: st
     }));
   const rankByModule = new Map<string, { rank: number; unit: string }>();
   for (const group of ranks) {
-    for (const entry of group.entries) rankByModule.set(entry.moduleId, { rank: entry.rank, unit: group.unit });
+    for (const entry of group.entries)
+      rankByModule.set(entry.moduleId, { rank: entry.rank, unit: group.unit });
   }
   const rankedRows = rows.map((row) => {
     const rank = rankByModule.get(row.moduleId);
@@ -523,8 +557,14 @@ export function buildM6Synthesis(ledger: M6LedgerInput, options?: { asOfUtc?: st
 
   const statusByModule = new Map(rankedRows.map((row) => [row.moduleId, row.status]));
   const measuredRain = ledger.facts.find((fact) => {
-    if (fact?.factId !== NASA_IMERG_FACT_ID || fact.kind !== "measured" || typeof fact.value !== "number" ||
-      !Number.isFinite(fact.value) || fact.value < 0) return false;
+    if (
+      fact?.factId !== NASA_IMERG_FACT_ID ||
+      fact.kind !== "measured" ||
+      typeof fact.value !== "number" ||
+      !Number.isFinite(fact.value) ||
+      fact.value < 0
+    )
+      return false;
     const timestamp = parseClock(fact.timestampUtc ?? null);
     return clock === null || timestamp === null || clock - timestamp <= M6_STALE_MS;
   });
@@ -535,7 +575,10 @@ export function buildM6Synthesis(ledger: M6LedgerInput, options?: { asOfUtc?: st
         measuredPrecip24hMm: typeof measuredRain?.value === "number" ? measuredRain.value : null,
       });
     }
-    return statusByModule.get(rule.leftModuleId) === "present" && statusByModule.get(rule.rightModuleId) === "present";
+    return (
+      statusByModule.get(rule.leftModuleId) === "present" &&
+      statusByModule.get(rule.rightModuleId) === "present"
+    );
   }).map((rule) => ({
     id: rule.id,
     leftModuleId: rule.leftModuleId,
@@ -586,7 +629,11 @@ interface BriefingFlags {
   cascades: boolean;
 }
 
-function renderBriefing(synthesis: M6Synthesis, lang: M6Lang, flags: BriefingFlags): { text: string; notes: string[] } {
+function renderBriefing(
+  synthesis: M6Synthesis,
+  lang: M6Lang,
+  flags: BriefingFlags,
+): { text: string; notes: string[] } {
   const notes: string[] = [];
   let omittedSource = false;
   let omittedTime = false;
@@ -610,7 +657,9 @@ function renderBriefing(synthesis: M6Synthesis, lang: M6Lang, flags: BriefingFla
     const time = flags.times ? briefToken(row.timestampUtc, 40) : { text: "_", omitted: false };
     if (flags.times && time.omitted) omittedTime = true;
     const kind = row.kind ? KIND_WORD[lang][row.kind] : "_";
-    lines.push(`${row.moduleId} ${STATUS_WORD[lang][row.status]} ${value.text} ${unit.text} ${source.text} ${time.text} ${kind}`);
+    lines.push(
+      `${row.moduleId} ${STATUS_WORD[lang][row.status]} ${value.text} ${unit.text} ${source.text} ${time.text} ${kind}`,
+    );
   }
   if (flags.ranks) {
     for (const group of synthesis.ranks) {
@@ -621,7 +670,9 @@ function renderBriefing(synthesis: M6Synthesis, lang: M6Lang, flags: BriefingFla
   }
   if (flags.cascades) {
     for (const link of synthesis.cascades) {
-      lines.push(`${lang === "fr" ? "lien" : "link"} ${link.leftModuleId}+${link.rightModuleId} ${link.doi}`);
+      lines.push(
+        `${lang === "fr" ? "lien" : "link"} ${link.leftModuleId}+${link.rightModuleId} ${link.doi}`,
+      );
     }
   }
   if (!flags.sources) notes.push(NOTES[lang].sources);
@@ -643,14 +694,22 @@ const BRIEFING_VARIANTS: readonly BriefingFlags[] = [
   { header: "short", sources: false, times: false, ranks: false, cascades: false },
 ];
 
-export function renderWatchBriefing(facts: readonly LedgerFact[], lang: M6Lang, asOfUtc?: string | null): string {
+export function renderWatchBriefing(
+  facts: readonly LedgerFact[],
+  lang: M6Lang,
+  asOfUtc?: string | null,
+): string {
   const language = asLang(lang);
   const synthesis = buildM6Synthesis({ facts }, asOfUtc === undefined ? undefined : { asOfUtc });
   for (const flags of BRIEFING_VARIANTS) {
     const rendered = renderBriefing(synthesis, language, flags);
     if (utf8ByteLength(rendered.text) <= M6_BRIEFING_BYTE_LIMIT) return rendered.text;
   }
-  const fallback = renderBriefing(synthesis, language, BRIEFING_VARIANTS[BRIEFING_VARIANTS.length - 1] ?? BRIEFING_VARIANTS[0]!);
+  const fallback = renderBriefing(
+    synthesis,
+    language,
+    BRIEFING_VARIANTS[BRIEFING_VARIANTS.length - 1] ?? BRIEFING_VARIANTS[0]!,
+  );
   return `BRIEFING_TRUNCATED\n${fallback.text}`;
 }
 
@@ -744,7 +803,9 @@ function matlabNumber(value: number | null): string {
 export function buildM6Matlab(synthesis: M6Synthesis): string {
   const moduleIds = synthesis.rows.map((row) => matlabString(row.moduleId));
   const statuses = synthesis.rows.map((row) => matlabString(row.status));
-  const values = synthesis.rows.map((row) => matlabNumber(typeof row.value === "number" ? row.value : null));
+  const values = synthesis.rows.map((row) =>
+    matlabNumber(typeof row.value === "number" ? row.value : null),
+  );
   const units = synthesis.rows.map((row) => matlabString(row.unit ?? ""));
   const kinds = synthesis.rows.map((row) => matlabString(row.kind ?? ""));
   const ordinaryRules = M6_CASCADE_RULES.filter((rule) => rule.id !== WAHL_2015_CASCADE_SPEC.id);
@@ -754,7 +815,9 @@ export function buildM6Matlab(synthesis: M6Synthesis): string {
   );
   const rainfall = synthesis.cascades.find((link) => link.id === WAHL_2015_CASCADE_SPEC.id);
   if (rainfall) {
-    links.push(`if cascade_ok(status_of(${matlabString(rainfall.leftModuleId)}, module_id, status), 'present')\n    fprintf('link %s+%s %s\\n', ${matlabString(rainfall.leftModuleId)}, ${matlabString(rainfall.rightModuleId)}, ${matlabString(rainfall.doi)});\nend`);
+    links.push(
+      `if cascade_ok(status_of(${matlabString(rainfall.leftModuleId)}, module_id, status), 'present')\n    fprintf('link %s+%s %s\\n', ${matlabString(rainfall.leftModuleId)}, ${matlabString(rainfall.rightModuleId)}, ${matlabString(rainfall.doi)});\nend`,
+    );
   }
   const body = [
     "function multi_hazard_synthesis()",

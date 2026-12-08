@@ -6,7 +6,7 @@ const CRC32_TABLE: Uint32Array = (() => {
   for (let n = 0; n < 256; n += 1) {
     let crc = n;
     for (let bit = 0; bit < 8; bit += 1) {
-      crc = (crc & 1) !== 0 ? (0xedb88320 ^ (crc >>> 1)) : crc >>> 1;
+      crc = (crc & 1) !== 0 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
     }
     table[n] = crc >>> 0;
   }

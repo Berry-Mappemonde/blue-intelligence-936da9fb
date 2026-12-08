@@ -1,17 +1,41 @@
-import { Anchor, ClipboardCheck, Compass, Eye, FlaskConical, Heart, Map as MapIcon, Radar, Radio, ScrollText, Layers, Shield, UserPlus, Wind } from "lucide-react";
+import {
+  Anchor,
+  ClipboardCheck,
+  Compass,
+  Eye,
+  FlaskConical,
+  Heart,
+  Map as MapIcon,
+  Radar,
+  Radio,
+  ScrollText,
+  Layers,
+  Shield,
+  UserPlus,
+  Wind,
+} from "lucide-react";
 import RunSelector from "./RunSelector";
 import { reviewToggleClass, reviewToggleLabelClass } from "./headerState";
 import { HELLOASSO_MEMBERSHIP_URL } from "../config/helloasso";
 import BasemapMenu from "./BasemapMenu";
-
 
 // Seven data modes: projects / marinas / capitaineries / formalities / amp / science / climatology.
 // Explicit test ids (the backend source checks look for the literals).
 const MODES = [
   { id: "projects", testId: "mode-toggle-projects", Icon: Compass, labelKey: "modeProjects" },
   { id: "marinas", testId: "mode-toggle-marinas", Icon: Anchor, labelKey: "modeMarinas" },
-  { id: "capitaineries", testId: "mode-toggle-capitaineries", Icon: Radio, labelKey: "modeCapitaineries" },
-  { id: "formalities", testId: "mode-toggle-formalities", Icon: ScrollText, labelKey: "modeFormalities" },
+  {
+    id: "capitaineries",
+    testId: "mode-toggle-capitaineries",
+    Icon: Radio,
+    labelKey: "modeCapitaineries",
+  },
+  {
+    id: "formalities",
+    testId: "mode-toggle-formalities",
+    Icon: ScrollText,
+    labelKey: "modeFormalities",
+  },
   { id: "amp", testId: "mode-toggle-amp", Icon: Shield, labelKey: "modeAmp" },
   { id: "science", testId: "mode-toggle-science", Icon: FlaskConical, labelKey: "modeScience" },
   { id: "climatology", testId: "mode-toggle-climatology", Icon: Wind, labelKey: "modeClimatology" },
@@ -20,10 +44,20 @@ const MODES = [
 const ICON = { size: 14, strokeWidth: 1.75 };
 
 export default function Header({
-  lang, setLang, view, setView, showSettings, setShowSettings,
-  status, t, basemap, setBasemap,
-  mode, setMode,
-  mapRun, onSelectMapRun,
+  lang,
+  setLang,
+  view,
+  setView,
+  showSettings,
+  setShowSettings,
+  status,
+  t,
+  basemap,
+  setBasemap,
+  mode,
+  setMode,
+  mapRun,
+  onSelectMapRun,
   isAdmin = false,
   showReview = false,
   onToggleShowReview,
@@ -35,15 +69,28 @@ export default function Header({
             22px block that sits inside the existing 28px row, so the header never
             grows. Nothing truncates; the pair hides only when the row left of the
             nav is too narrow to hold it whole (.brand-sub container query). */}
-        <h1 className="m-0 flex items-center gap-0.5 min-w-0 max-w-full whitespace-nowrap" title={t("subtitle")}>
-          <span className="shrink-0 text-[14px] leading-7 font-semibold text-m-fg">Blue Intelligence</span>
+        <h1
+          className="m-0 flex items-center gap-0.5 min-w-0 max-w-full whitespace-nowrap"
+          title={t("subtitle")}
+        >
+          <span className="shrink-0 text-[14px] leading-7 font-semibold text-m-fg">
+            Blue Intelligence
+          </span>
           <span className="brand-sub inline-flex flex-col justify-center items-start gap-0 m-0 p-0 shrink-0 overflow-visible whitespace-nowrap text-[10px] leading-[11px] text-m-fg3">
             <span className="whitespace-nowrap shrink-0 overflow-visible">{t("brandBy")}</span>
-            <span className="whitespace-nowrap shrink-0 overflow-visible" data-testid="landfall-ledger-edition">{t("brandLedger")}</span>
+            <span
+              className="whitespace-nowrap shrink-0 overflow-visible"
+              data-testid="landfall-ledger-edition"
+            >
+              {t("brandLedger")}
+            </span>
           </span>
         </h1>
         {status?.running && (
-          <span className="ml-1 inline-flex items-center gap-2 h-6 px-2 border border-line rounded-md text-[12px] text-m-fg2" data-testid="swarm-running">
+          <span
+            className="ml-1 inline-flex items-center gap-2 h-6 px-2 border border-line rounded-md text-[12px] text-m-fg2"
+            data-testid="swarm-running"
+          >
             <span className="w-1.5 h-1.5 rounded-full bg-bio animate-pulse" aria-hidden="true" />
             {t("runningStatus")}
           </span>
@@ -64,7 +111,10 @@ export default function Header({
             enabled={mode === "projects"}
             mapRun={mapRun}
             t={t}
-            onSelect={(run) => { onSelectMapRun(run); setView("map"); }}
+            onSelect={(run) => {
+              onSelectMapRun(run);
+              setView("map");
+            }}
           />
         </span>
         {/* Seven-mode switch — projects / marinas / capitaineries / formalities / amp / science / climatology */}
@@ -80,7 +130,10 @@ export default function Header({
               aria-label={t(id === "climatology" ? "modeClimatologyFull" : labelKey)}
               title={id === "climatology" ? t("modeClimatologyFull") : t(labelKey)}
             >
-              <Icon {...ICON} /> <span className={mode === id ? "inline" : "hidden lg:inline"}>{t(id === "climatology" ? "modeClimatologyFull" : labelKey)}</span>
+              <Icon {...ICON} />{" "}
+              <span className={mode === id ? "inline" : "hidden lg:inline"}>
+                {t(id === "climatology" ? "modeClimatologyFull" : labelKey)}
+              </span>
             </button>
           ))}
         </div>
@@ -133,7 +186,9 @@ export default function Header({
             className="nav-tab !px-2"
             aria-pressed={lang === "en"}
             lang="en"
-          >EN</button>
+          >
+            EN
+          </button>
           <button
             type="button"
             data-testid="lang-toggle-fr"
@@ -141,7 +196,9 @@ export default function Header({
             className="nav-tab !px-2"
             aria-pressed={lang === "fr"}
             lang="fr"
-          >FR</button>
+          >
+            FR
+          </button>
         </div>
         {isAdmin && mode !== "science" && mode !== "climatology" && (
           <button

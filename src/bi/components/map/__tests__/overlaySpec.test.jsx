@@ -9,9 +9,12 @@ import {
 describe("overlaySpec", () => {
   test("URL: overrides cannot bypass the same-origin relay", () => {
     expect(overlayUrlFromEnv({})).toBe("/tiles/bi-overlay/current.pmtiles");
-    expect(overlayUrlFromEnv({ VITE_BI_OVERLAY_URL: "https://example.test/w.pmtiles" }))
-      .toBe("/tiles/bi-overlay/current.pmtiles");
-    expect(() => absoluteOverlayUrl("https://blueintelligence.online/tiles/w.pmtiles", "https://bi.test")).toThrow();
+    expect(overlayUrlFromEnv({ VITE_BI_OVERLAY_URL: "https://example.test/w.pmtiles" })).toBe(
+      "/tiles/bi-overlay/current.pmtiles",
+    );
+    expect(() =>
+      absoluteOverlayUrl("https://blueintelligence.online/tiles/w.pmtiles", "https://bi.test"),
+    ).toThrow();
   });
 
   test("pmtiles:// on an absolute URL", () => {
@@ -29,8 +32,16 @@ describe("overlaySpec", () => {
     expect(style.sources[BI_OVERLAY_SOURCE_ID].url).toMatch(/^pmtiles:\/\//);
     expect(style.layers.some((l) => l.type === "background")).toBe(false);
     const ids = style.layers.map((l) => l["source-layer"]);
-    expect(ids).toEqual(expect.arrayContaining([
-      "route", "amp", "projects", "marinas", "anchorages", "capitaineries", "poe",
-    ]));
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "route",
+        "amp",
+        "projects",
+        "marinas",
+        "anchorages",
+        "capitaineries",
+        "poe",
+      ]),
+    );
   });
 });

@@ -35,8 +35,9 @@ const read = (name: string) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
 const app = "https://app.test";
 
 function languageKeys(source: string): { en: string[]; fr: string[] } {
-  const match = source.match(/en:\s*\{([\s\S]*?)\n  \},\n  fr:\s*\{([\s\S]*?)\n  \},/);
-  const keys = (body: string) => [...body.matchAll(/\n    ([A-Za-z][A-Za-z0-9]*):/g)].map((item) => item[1] ?? "");
+  const match = source.match(/en:\s*\{([\s\S]*?)\n {2}\},\n {2}fr:\s*\{([\s\S]*?)\n {2}\},/);
+  const keys = (body: string) =>
+    [...body.matchAll(/\n {4}([A-Za-z][A-Za-z0-9]*):/g)].map((item) => item[1] ?? "");
   return { en: keys(match?.[1] ?? ""), fr: keys(match?.[2] ?? "") };
 }
 
@@ -49,7 +50,11 @@ function daysOf(year: number): string[] {
 }
 
 function override(start: string, end: string, sst: number, into: Map<string, number>) {
-  for (let time = Date.parse(`${start}T00:00:00Z`); time <= Date.parse(`${end}T00:00:00Z`); time += 86_400_000) {
+  for (
+    let time = Date.parse(`${start}T00:00:00Z`);
+    time <= Date.parse(`${end}T00:00:00Z`);
+    time += 86_400_000
+  ) {
     into.set(new Date(time).toISOString().slice(0, 10), sst);
   }
 }
@@ -74,7 +79,8 @@ function syntheticHeatwaves(): SstSample[] {
 function crwFetcher(fileName: string, coralName: string, coralStatus = 200) {
   return vi.fn<typeof fetch>(async (input) => {
     const target = String(input);
-    if (target.startsWith("https://coralreefwatch.noaa.gov/")) return new Response(read(fileName), { status: 200 });
+    if (target.startsWith("https://coralreefwatch.noaa.gov/"))
+      return new Response(read(fileName), { status: 200 });
     if (target.startsWith("https://coastwatch.noaa.gov/")) {
       return new Response(coralStatus === 200 ? read(coralName) : "", { status: coralStatus });
     }
@@ -93,13 +99,15 @@ describe("CRW parsing and sentinels", () => {
     expect(parsed.rows[0]?.sstMin).toBeNull();
     expect(parsed.rows[0]?.sst90).toBeNull();
     expect(parsed.rows[0]?.dhw).toBeNull();
-    expect(parsed.rows[0]?.nulls).toEqual(expect.arrayContaining([
-      { field: "sstMin", reason: "-999" },
-      { field: "sstMax", reason: "MM" },
-      { field: "sst90", reason: "NaN" },
-      { field: "hotspot", reason: "-999" },
-      { field: "dhw", reason: "MM" },
-    ]));
+    expect(parsed.rows[0]?.nulls).toEqual(
+      expect.arrayContaining([
+        { field: "sstMin", reason: "-999" },
+        { field: "sstMax", reason: "MM" },
+        { field: "sst90", reason: "NaN" },
+        { field: "hotspot", reason: "-999" },
+        { field: "dhw", reason: "MM" },
+      ]),
+    );
     expect(parsed.rows[1]?.sst90).toBe(26.5);
     expect(parsed.rows[1]?.dhw).toBe(4);
     expect(() => parseCrwText("not a station file")).toThrow(PartnerError);
@@ -108,7 +116,13 @@ describe("CRW parsing and sentinels", () => {
   it("reads the Puerto Rico and USVI virtual-station headers", () => {
     const puertoRico = parseCrwText(read("crw-puerto-rico.txt"));
     const usvi = parseCrwText(read("crw-usvi.txt"));
-    expect(puertoRico.metadata).toMatchObject({ name: "Puerto Rico", polygonLat: 18.2, polygonLon: -66.625, mmm: 28.6163, firstValidDhw: "1985 25 03" });
+    expect(puertoRico.metadata).toMatchObject({
+      name: "Puerto Rico",
+      polygonLat: 18.2,
+      polygonLon: -66.625,
+      mmm: 28.6163,
+      firstValidDhw: "1985 25 03",
+    });
     expect(usvi.metadata.name).toBe("Virgin Islands");
     expect(puertoRico.rows.at(-1)?.date).toBe("2026-12-02");
     expect(usvi.rows.at(-1)?.dhw).toBeCloseTo(14.9629, 4);
@@ -161,15 +175,38 @@ describe("Hobday marine heatwaves", () => {
     expect(result.climatologyStartYear).toBe(1985);
     expect(result.climatologyEndYear).toBe(2024);
     expect(result.climatologyYearCount).toBe(40);
-    expect(result.events.map((event) => event.start)).toEqual(["2025-08-01", "2025-10-01", "2025-11-08"]);
+    expect(result.events.map((event) => event.start)).toEqual([
+      "2025-08-01",
+      "2025-10-01",
+      "2025-11-08",
+    ]);
     const august = result.events[0];
     const october = result.events[1];
     const november = result.events[2];
-    expect(august).toMatchObject({ end: "2025-08-10", peak: "2025-08-07", durationDays: 10, category: 3, maxIntensityC: 17, cumulativeIntensityC: 98 });
+    expect(august).toMatchObject({
+      end: "2025-08-10",
+      peak: "2025-08-07",
+      durationDays: 10,
+      category: 3,
+      maxIntensityC: 17,
+      cumulativeIntensityC: 98,
+    });
     expect(august?.meanIntensityC).toBeCloseTo(9.8, 6);
-    expect(october).toMatchObject({ end: "2025-10-06", durationDays: 6, category: 1, meanIntensityC: 7 });
-    expect(november).toMatchObject({ end: "2025-11-12", durationDays: 5, category: 4, maxIntensityC: 21 });
-    expect(result.events.some((event) => event.start === "2025-09-01" || event.start === "2025-11-01")).toBe(false);
+    expect(october).toMatchObject({
+      end: "2025-10-06",
+      durationDays: 6,
+      category: 1,
+      meanIntensityC: 7,
+    });
+    expect(november).toMatchObject({
+      end: "2025-11-12",
+      durationDays: 5,
+      category: 4,
+      maxIntensityC: 21,
+    });
+    expect(
+      result.events.some((event) => event.start === "2025-09-01" || event.start === "2025-11-01"),
+    ).toBe(false);
   });
 });
 
@@ -206,13 +243,23 @@ describe("M3 facts, exports and ledger", () => {
       expect(fact.caveatFr).toContain(SCIENTIFIC_LIMIT.fr);
       const ledger = m3FactToLedger(fact);
       expect(ledger.moduleId).toBe("mhw");
-      expect(ledger.kind).toBe(fact.kind === "measured" ? "measured" : fact.kind === "derived" ? "computed" : "unavailable");
+      expect(ledger.kind).toBe(
+        fact.kind === "measured"
+          ? "measured"
+          : fact.kind === "derived"
+            ? "computed"
+            : "unavailable",
+      );
     }
     expect(facts.find((fact) => fact.factId === M3_FACT_IDS.dhw)?.kind).toBe("measured");
     expect(facts.find((fact) => fact.factId === M3_FACT_IDS.dhwRecomputed)?.kind).toBe("derived");
     expect(facts.find((fact) => fact.factId === M3_FACT_IDS.alert)?.value).toBe("alert-level-2");
-    expect(facts.find((fact) => fact.factId === M3_FACT_IDS.mhwCategory)?.doi).toBe(HOBDAY_2018_DOI);
-    expect(facts.find((fact) => fact.factId === M3_FACT_IDS.mhwDuration)?.doi).toBe(HOBDAY_2016_DOI);
+    expect(facts.find((fact) => fact.factId === M3_FACT_IDS.mhwCategory)?.doi).toBe(
+      HOBDAY_2018_DOI,
+    );
+    expect(facts.find((fact) => fact.factId === M3_FACT_IDS.mhwDuration)?.doi).toBe(
+      HOBDAY_2016_DOI,
+    );
     const script = buildMhwDhwMatlab(parsed.rows);
     expect(script).toContain("function value = bi_percentile_linear");
     expect(script).toContain("acc / 7");
@@ -221,7 +268,11 @@ describe("M3 facts, exports and ledger", () => {
     expect(script).not.toContain("prctile");
     expect(script).not.toContain("webread");
     const csv = buildCrwCsv(parsed.rows);
-    expect(csv.startsWith("date,sst_min_c,sst_max_c,sst_90th_c,ssta_90th_c,hotspot_c,dhw_published_c_weeks,dhw_recomputed_c_weeks,baa_7day_max\n")).toBe(true);
+    expect(
+      csv.startsWith(
+        "date,sst_min_c,sst_max_c,sst_90th_c,ssta_90th_c,hotspot_c,dhw_published_c_weeks,dhw_recomputed_c_weeks,baa_7day_max\n",
+      ),
+    ).toBe(true);
     expect(csv).toContain("2026-12-01");
     expect(csv).toContain("13.9029");
   });
@@ -245,14 +296,28 @@ describe("CRW relay", () => {
     expect(selectCrwStation(40.54, -74.13).stationId).toBeNull();
     const blocked = vi.fn<typeof fetch>();
     const relay = createCrwRelay(createMemoryRelayStore(), blocked);
-    expect((await relay(new Request(`${app}/api/crw?url=https://example.invalid/secret`))).status).toBe(400);
+    expect(
+      (await relay(new Request(`${app}/api/crw?url=https://example.invalid/secret`))).status,
+    ).toBe(400);
     expect((await relay(new Request(`${app}/api/crw?station=atlantic`))).status).toBe(403);
-    expect((await relay(new Request(`${app}/api/crw?lat=18.4655&lon=-66.1057&station=usvi`))).status).toBe(403);
+    expect(
+      (await relay(new Request(`${app}/api/crw?lat=18.4655&lon=-66.1057&station=usvi`))).status,
+    ).toBe(403);
     expect((await relay(new Request(`${app}/api/crw`, { method: "POST" }))).status).toBe(405);
     expect(blocked).not.toHaveBeenCalled();
-    expect(() => assertCrwUpstreamUrl("https://user:pass@coralreefwatch.noaa.gov/product/vs/data/puerto_rico.txt")).toThrow(PartnerError);
-    expect(() => assertCrwUpstreamUrl("https://coralreefwatch.noaa.gov.evil.com/product/vs/data/puerto_rico.txt")).toThrow(PartnerError);
-    expect(normalizeCrwRequest(new Request(`${app}/api/crw?station=puerto_rico`)).key).toBe("crw:v1:puerto_rico");
+    expect(() =>
+      assertCrwUpstreamUrl(
+        "https://user:pass@coralreefwatch.noaa.gov/product/vs/data/puerto_rico.txt",
+      ),
+    ).toThrow(PartnerError);
+    expect(() =>
+      assertCrwUpstreamUrl(
+        "https://coralreefwatch.noaa.gov.evil.com/product/vs/data/puerto_rico.txt",
+      ),
+    ).toThrow(PartnerError);
+    expect(normalizeCrwRequest(new Request(`${app}/api/crw?station=puerto_rico`)).key).toBe(
+      "crw:v1:puerto_rico",
+    );
   });
 
   it("fetches the fixed NOAA hosts, caches them, and drops client coordinates from the upstream URL", async () => {
@@ -269,11 +334,18 @@ describe("CRW relay", () => {
     const urls = fetcher.mock.calls.map((call) => String(call[0]));
     expect(urls).toEqual([crwStationFileUrl("puerto_rico"), coralTempLatestUrl("puerto_rico")]);
     expect(urls.join(" ")).not.toContain("18.4655");
-    expect(urls.every((url) => ["coralreefwatch.noaa.gov", "coastwatch.noaa.gov"].includes(new URL(url).hostname))).toBe(true);
+    expect(
+      urls.every((url) =>
+        ["coralreefwatch.noaa.gov", "coastwatch.noaa.gov"].includes(new URL(url).hostname),
+      ),
+    ).toBe(true);
     await relay(new Request(`${app}/api/crw?lat=18.4&lon=-66.2`));
     expect(fetcher).toHaveBeenCalledTimes(2);
     const outsideFetcher = vi.fn<typeof fetch>();
-    const outside = await createCrwRelay(createMemoryRelayStore(), outsideFetcher)(new Request(`${app}/api/crw?lat=40.54&lon=-74.13`));
+    const outside = await createCrwRelay(
+      createMemoryRelayStore(),
+      outsideFetcher,
+    )(new Request(`${app}/api/crw?lat=40.54&lon=-74.13`));
     expect(outside.status).toBe(200);
     expect((await outside.json()).reason).toBe("outside-coverage");
     expect(outsideFetcher).not.toHaveBeenCalled();
@@ -281,15 +353,26 @@ describe("CRW relay", () => {
 
   it("keeps a valid virtual station when CoralTemp fails and does not cache a parse failure", async () => {
     const fetcher = crwFetcher("crw-usvi.txt", "crw-coraltemp-usvi.txt", 500);
-    const body = await (await createCrwRelay(createMemoryRelayStore(), fetcher)(new Request(`${app}/api/crw?station=usvi`))).json();
+    const body = await (
+      await createCrwRelay(
+        createMemoryRelayStore(),
+        fetcher,
+      )(new Request(`${app}/api/crw?station=usvi`))
+    ).json();
     expect(body.available).toBe(true);
     expect(body.station.id).toBe("usvi");
     expect(body.coralTemp.sst).toBeNull();
     expect(body.coralTemp.reason).toBe("UPSTREAM_OUTAGE");
     const store = createMemoryRelayStore();
     const set = vi.spyOn(store, "set");
-    const broken = vi.fn<typeof fetch>(async (input) => new Response(String(input).includes("coastwatch") ? "" : "garbage", { status: 200 }));
-    const failed = await createCrwRelay(store, broken)(new Request(`${app}/api/crw?station=puerto_rico`));
+    const broken = vi.fn<typeof fetch>(
+      async (input) =>
+        new Response(String(input).includes("coastwatch") ? "" : "garbage", { status: 200 }),
+    );
+    const failed = await createCrwRelay(
+      store,
+      broken,
+    )(new Request(`${app}/api/crw?station=puerto_rico`));
     expect((await failed.json()).error.code).toBe("PARSE_FAILURE");
     expect(set).not.toHaveBeenCalled();
   });
@@ -297,10 +380,14 @@ describe("CRW relay", () => {
   it("times out at 8 seconds", async () => {
     vi.useFakeTimers();
     try {
-      const fetcher: typeof fetch = async (_url, init) => new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
-      });
-      const pending = createCrwRelay(createMemoryRelayStore(), fetcher)(new Request(`${app}/api/crw?station=puerto_rico`));
+      const fetcher: typeof fetch = async (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        });
+      const pending = createCrwRelay(
+        createMemoryRelayStore(),
+        fetcher,
+      )(new Request(`${app}/api/crw?station=puerto_rico`));
       await vi.advanceTimersByTimeAsync(CRW_TIMEOUT_MS);
       expect((await (await pending).json()).error.code).toBe("TIMEOUT");
       expect(CRW_TIMEOUT_MS).toBe(8000);
@@ -317,10 +404,15 @@ describe("CRW relay", () => {
     Object.defineProperty(globalThis, "postMessage", {
       configurable: true,
       writable: true,
-      value: (message: unknown) => { posted.push(message); },
+      value: (message: unknown) => {
+        posted.push(message);
+      },
     });
     try {
-      if (handler) handler.call(window, { data: { stationId: null, rows: [], coralTemp: null, mmm: null, fetchedAt: null } } as MessageEvent);
+      if (handler)
+        handler.call(window, {
+          data: { stationId: null, rows: [], coralTemp: null, mmm: null, fetchedAt: null },
+        } as MessageEvent);
       expect(posted[0]).toMatchObject({ ok: true });
       const message = posted[0] as { result?: { facts?: { factId: string }[] } };
       expect(message.result?.facts?.some((fact) => fact.factId === M3_FACT_IDS.dhw)).toBe(true);

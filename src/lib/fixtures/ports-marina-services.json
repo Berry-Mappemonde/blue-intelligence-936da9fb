@@ -9,10 +9,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          17.3163026,
-          60.7870522
-        ]
+        "coordinates": [17.3163026, 60.7870522]
       },
       "properties": {
         "id": "node/14089233578",
@@ -28,19 +25,10 @@
         "has_google_place": false,
         "fetched_at": "2026-09-08T11:21:14Z",
         "svc": {
-          "berth": [
-            "capacity=50"
-          ],
-          "supply": [
-            "drinking_water=yes"
-          ],
-          "tech": [
-            "sanitary_dump_station=yes"
-          ],
-          "shore": [
-            "shower=yes",
-            "toilets=yes"
-          ]
+          "berth": ["capacity=50"],
+          "supply": ["drinking_water=yes"],
+          "tech": ["sanitary_dump_station=yes"],
+          "shore": ["shower=yes", "toilets=yes"]
         }
       }
     },
@@ -48,10 +36,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -66.087592,
-          18.4598296
-        ]
+        "coordinates": [-66.087592, 18.4598296]
       },
       "properties": {
         "id": "node/2080483222",

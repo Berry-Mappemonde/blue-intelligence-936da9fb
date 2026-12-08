@@ -52,7 +52,15 @@ export function KeepDrop({ t, verdict, onKeep, onDrop, keepTestId, dropTestId })
 }
 
 export function UrlKeepRow({
-  rec, t, selectable, kept, onToggle, keepTestId, testId, pathTestId, badge,
+  rec,
+  t,
+  selectable,
+  kept,
+  onToggle,
+  keepTestId,
+  testId,
+  pathTestId,
+  badge,
 }) {
   const href = rec?.url || rec || "";
   return (
@@ -96,7 +104,10 @@ export function UrlKeepRow({
         >
           <span className="block truncate">{hostOf(href)}</span>
           {pathHint(href) ? (
-            <span className="block font-mono text-[10px] text-slate-400 truncate" data-testid={pathTestId}>
+            <span
+              className="block font-mono text-[10px] text-slate-400 truncate"
+              data-testid={pathTestId}
+            >
               {pathHint(href)}
             </span>
           ) : null}
@@ -115,9 +126,7 @@ export function UrlKeepRow({
 export function FicheShell({ testId, kindLabel, title, subtitle, extra, children }) {
   return (
     <section className="p-3 border-b border-line bg-raised/30 space-y-3" data-testid={testId}>
-      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
-        {kindLabel}
-      </p>
+      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">{kindLabel}</p>
       <div>
         <p className="font-heading text-sm text-white leading-snug">{title || "—"}</p>
         {subtitle ? (
@@ -137,9 +146,7 @@ export function FicheSection({ label, count, testId, children, empty }) {
         {label}
         {count != null ? <span className="text-accent"> ({count})</span> : null}
       </p>
-      {children || (
-        <p className="text-[11px] text-slate-500 leading-relaxed">{empty}</p>
-      )}
+      {children || <p className="text-[11px] text-slate-500 leading-relaxed">{empty}</p>}
     </div>
   );
 }

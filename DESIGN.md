@@ -12,12 +12,12 @@ This file sets the look for the map app. The tokens live in `src/bi/bi.css` (Mer
 
 ## References
 
-| Product | Take | Don't take |
-| --- | --- | --- |
-| Windy | Full-bleed map; small floating controls; layers in one compact picker | Many overlays on at once |
-| Google Maps (place sheet) | Bottom sheet on phones; title, key facts, then details | Promoted listings and clutter |
-| Navily | Sailor-first port information as the main content | Social feed noise |
-| Linear | Neutral surfaces, one accent, 13px UI text, quiet borders | Marketing gradients |
+| Product                   | Take                                                                  | Don't take                    |
+| ------------------------- | --------------------------------------------------------------------- | ----------------------------- |
+| Windy                     | Full-bleed map; small floating controls; layers in one compact picker | Many overlays on at once      |
+| Google Maps (place sheet) | Bottom sheet on phones; title, key facts, then details                | Promoted listings and clutter |
+| Navily                    | Sailor-first port information as the main content                     | Social feed noise             |
+| Linear                    | Neutral surfaces, one accent, 13px UI text, quiet borders             | Marketing gradients           |
 
 ## Rules
 

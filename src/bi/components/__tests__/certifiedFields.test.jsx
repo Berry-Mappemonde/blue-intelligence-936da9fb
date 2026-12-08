@@ -1,6 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { CertifiedClearance, MarinaDetails, OfficeDetails, ProjectDetails, PublishedAiDisclosure } from "../CertifiedFields";
+import {
+  CertifiedClearance,
+  MarinaDetails,
+  OfficeDetails,
+  ProjectDetails,
+  PublishedAiDisclosure,
+} from "../CertifiedFields";
 
 describe("BI V3 cards", () => {
   it("renders published official evidence, clearance points, formalities and the brief disclosure", () => {
@@ -12,14 +18,39 @@ describe("BI V3 cards", () => {
         act_title: "Arrival notice",
         verified_at: "2026-11-30",
       },
-      clearance_points: [{ lat: 0, lon: -66, coord_source: "Survey", opening_hours: "08:00–16:00", quote: "Use the main desk.", source: "https://authority.example/desk" }],
-      formalities_details: { documents: ["Passport", "Registration"], fees: 0, opening_hours: "Mon–Fri", last_checked: "2026-11-29" },
+      clearance_points: [
+        {
+          lat: 0,
+          lon: -66,
+          coord_source: "Survey",
+          opening_hours: "08:00–16:00",
+          quote: "Use the main desk.",
+          source: "https://authority.example/desk",
+        },
+      ],
+      formalities_details: {
+        documents: ["Passport", "Registration"],
+        fees: 0,
+        opening_hours: "Mon–Fri",
+        last_checked: "2026-11-29",
+      },
       ai_disclosure: "AI assisted extraction. Checked by the publisher.",
-      value_provenance: { clearance_points: "measured", formalities_details: { fees: { kind: "computed" } } },
+      value_provenance: {
+        clearance_points: "measured",
+        formalities_details: { fees: { kind: "computed" } },
+      },
     };
-    render(<><CertifiedClearance properties={properties} lang="en" /><PublishedAiDisclosure properties={properties} lang="en" /></>);
+    render(
+      <>
+        <CertifiedClearance properties={properties} lang="en" />
+        <PublishedAiDisclosure properties={properties} lang="en" />
+      </>,
+    );
     expect(screen.getByText("BI V3 · C4")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Arrival notice" })).toHaveAttribute("href", properties.official_evidence.url);
+    expect(screen.getByRole("link", { name: "Arrival notice" })).toHaveAttribute(
+      "href",
+      properties.official_evidence.url,
+    );
     expect(screen.getByText(properties.official_evidence.quote)).toBeInTheDocument();
     expect(screen.getByText(/Verified · 2026-11-30/)).toBeInTheDocument();
     expect(screen.getByText(/08:00–16:00/)).toBeInTheDocument();
@@ -32,27 +63,69 @@ describe("BI V3 cards", () => {
   });
 
   it("pairs any published draft with a disclaimer and suppresses an explicitly unavailable draft", () => {
-    const properties = { confidence_level: "M2", canal_vhf: 16, tirant_eau_max_metres: 3.2, places_visiteurs: 0, services_disponibles: ["Water"] };
+    const properties = {
+      confidence_level: "M2",
+      canal_vhf: 16,
+      tirant_eau_max_metres: 3.2,
+      places_visiteurs: 0,
+      services_disponibles: ["Water"],
+    };
     const { rerender } = render(<MarinaDetails properties={properties} lang="en" />);
     expect(screen.getByText(/3.2 m/)).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent("This is not a hydrographic chart.");
     expect(screen.getByText(/Water/)).toBeInTheDocument();
-    rerender(<MarinaDetails properties={{ ...properties, not_hydrographic_chart: "Check official charts." }} lang="en" />);
+    rerender(
+      <MarinaDetails
+        properties={{ ...properties, not_hydrographic_chart: "Check official charts." }}
+        lang="en"
+      />,
+    );
     expect(screen.getByRole("note")).toHaveTextContent("Check official charts.");
-    rerender(<MarinaDetails properties={{ ...properties, value_provenance: { tirant_eau_max_metres: "unavailable" } }} lang="en" />);
+    rerender(
+      <MarinaDetails
+        properties={{ ...properties, value_provenance: { tirant_eau_max_metres: "unavailable" } }}
+        lang="en"
+      />,
+    );
     expect(screen.queryByText(/3.2 m/)).toBeNull();
     expect(screen.getByText("unavailable")).toBeInTheDocument();
   });
 
   it("renders office details and each project site, preserving a published false", () => {
-    render(<>
-      <OfficeDetails properties={{ confidence_level: "O2", telephone: "+1 555 0100", canal_vhf: "16", opening_hours: "24/7", has_clearance_desk: false, official_site: "https://office.example/" }} lang="en" showContact />
-      <ProjectDetails properties={{ confidence_level: "P2", period: "2023–2026", sites: [{ name: "North Bay", lat: 0 }, { name: "South Bay", lon: 0 }], value_provenance: { sites: "user_input" } }} lang="en" />
-    </>);
+    render(
+      <>
+        <OfficeDetails
+          properties={{
+            confidence_level: "O2",
+            telephone: "+1 555 0100",
+            canal_vhf: "16",
+            opening_hours: "24/7",
+            has_clearance_desk: false,
+            official_site: "https://office.example/",
+          }}
+          lang="en"
+          showContact
+        />
+        <ProjectDetails
+          properties={{
+            confidence_level: "P2",
+            period: "2023–2026",
+            sites: [
+              { name: "North Bay", lat: 0 },
+              { name: "South Bay", lon: 0 },
+            ],
+            value_provenance: { sites: "user_input" },
+          }}
+          lang="en"
+        />
+      </>,
+    );
     expect(screen.getByText("BI V3 · O2")).toBeInTheDocument();
     expect(screen.getByText(/\+1 555 0100/)).toBeInTheDocument();
     expect(screen.getByText(/24\/7/)).toBeInTheDocument();
-    expect(screen.getByText("Clearance desk").parentElement).toHaveTextContent("Clearance desk · No");
+    expect(screen.getByText("Clearance desk").parentElement).toHaveTextContent(
+      "Clearance desk · No",
+    );
     expect(screen.getByRole("link", { name: "https://office.example/" })).toBeInTheDocument();
     expect(screen.getByText("BI V3 · P2")).toBeInTheDocument();
     expect(screen.getByText(/2023–2026/)).toBeInTheDocument();
@@ -63,13 +136,15 @@ describe("BI V3 cards", () => {
 
   it("adds no markup for legacy data without any V3 fields", () => {
     const properties = { name: "Legacy", confidence: 0.8, svc: { water: true } };
-    const { container } = render(<>
-      <CertifiedClearance properties={properties} lang="en" />
-      <MarinaDetails properties={properties} lang="en" />
-      <OfficeDetails properties={properties} lang="en" showContact />
-      <ProjectDetails properties={properties} lang="en" />
-      <PublishedAiDisclosure properties={properties} lang="en" />
-    </>);
+    const { container } = render(
+      <>
+        <CertifiedClearance properties={properties} lang="en" />
+        <MarinaDetails properties={properties} lang="en" />
+        <OfficeDetails properties={properties} lang="en" showContact />
+        <ProjectDetails properties={properties} lang="en" />
+        <PublishedAiDisclosure properties={properties} lang="en" />
+      </>,
+    );
     expect(container).toBeEmptyDOMElement();
   });
 });

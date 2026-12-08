@@ -5,9 +5,9 @@ export default function AmpFiche({ t, fiche, choices, onChoice }) {
   if (!fiche) return null;
   const selectable = typeof onChoice === "function";
   const lfp = Number(fiche.lfp) || 0;
-  const candidates = fiche.visit_candidates || (
-    fiche.visit_url ? [{ url: fiche.visit_url, status: fiche.visit_url_status }] : []
-  );
+  const candidates =
+    fiche.visit_candidates ||
+    (fiche.visit_url ? [{ url: fiche.visit_url, status: fiche.visit_url_status }] : []);
   const visitMap = choices?.visit || {};
   const noVisit = Boolean(choices?.no_visit);
   return (
@@ -16,11 +16,12 @@ export default function AmpFiche({ t, fiche, choices, onChoice }) {
       kindLabel={t("reviewKindAmp")}
       title={fiche.name}
       subtitle={[fiche.country, fiche.designation, fiche.site_id].filter(Boolean).join(" · ")}
-      extra={(
+      extra={
         <p className="text-[12px] mt-1" style={{ color: LFP_COLORS[lfp] }}>
-          {lfp ? `${t("ampLfpOf").replace("{n}", String(lfp))} · ` : ""}{t(`lfp${lfp}`)}
+          {lfp ? `${t("ampLfpOf").replace("{n}", String(lfp))} · ` : ""}
+          {t(`lfp${lfp}`)}
         </p>
-      )}
+      }
     >
       {fiche.managing_authority ? (
         <p className="text-sm text-slate-300">{fiche.managing_authority}</p>
@@ -56,20 +57,24 @@ export default function AmpFiche({ t, fiche, choices, onChoice }) {
                   kept={visitMap[rec.url] === "keep"}
                   keepTestId={i === 0 ? "amp-fiche-visit-keep" : `amp-fiche-visit-keep-${i}`}
                   testId={i === 0 ? "amp-fiche-visit" : `amp-fiche-visit-${i}`}
-                  badge={rec.same_as_manager ? (
-                    <span className="font-mono text-[8px] uppercase tracking-widest text-alert border border-alert/40 px-1 py-px rounded-sm">
-                      {t("reviewSameAsManager")}
-                    </span>
-                  ) : rec.status ? (
-                    <span className="font-mono text-[8px] uppercase tracking-widest text-slate-500">
-                      {rec.status}
-                    </span>
-                  ) : null}
-                  onToggle={() => onChoice({
-                    target: "visit",
-                    url: rec.url,
-                    action: visitMap[rec.url] === "keep" ? "clear" : "keep",
-                  })}
+                  badge={
+                    rec.same_as_manager ? (
+                      <span className="font-mono text-[8px] uppercase tracking-widest text-alert border border-alert/40 px-1 py-px rounded-sm">
+                        {t("reviewSameAsManager")}
+                      </span>
+                    ) : rec.status ? (
+                      <span className="font-mono text-[8px] uppercase tracking-widest text-slate-500">
+                        {rec.status}
+                      </span>
+                    ) : null
+                  }
+                  onToggle={() =>
+                    onChoice({
+                      target: "visit",
+                      url: rec.url,
+                      action: visitMap[rec.url] === "keep" ? "clear" : "keep",
+                    })
+                  }
                 />
               </li>
             ))}
@@ -83,10 +88,12 @@ export default function AmpFiche({ t, fiche, choices, onChoice }) {
             type="checkbox"
             data-testid="amp-fiche-no-visit"
             checked={noVisit}
-            onChange={() => onChoice({
-              target: "no_visit",
-              action: noVisit ? "clear" : "keep",
-            })}
+            onChange={() =>
+              onChoice({
+                target: "no_visit",
+                action: noVisit ? "clear" : "keep",
+              })
+            }
             className="accent-accent"
           />
           {t("reviewNoVisit")}

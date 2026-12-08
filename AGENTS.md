@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,9 +28,11 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Blue Intelligence migration
+
 - The map app lives in src/bi/ as plain JSX ported from Create React App; it is loaded client-only from src/routes/index.tsx because it reads window/localStorage at import time.
 - BI reads use the fixed-origin allowlisted GET relay in src/lib/upstream-proxy.server.ts via same-origin /api and /tiles adapters; browser overrides are forbidden to keep upstream access read-only and server-side.
 - public/maplibre/ holds the MapLibre worker copied from node_modules; refresh it when upgrading maplibre-gl.

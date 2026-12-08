@@ -17,18 +17,26 @@ export default function ProjectsCard({ t, status, refresh, rulesPayload }) {
   useEffect(() => {
     if (status?.run_id) return undefined;
     let alive = true;
-    api.get("/projects/runs").then(({ data }) => {
-      if (!alive) return;
-      const id = pickJournalRunId(data);
-      const row = (data.items || []).find((r) => (r.id || r._id) === id);
-      if (id) {
-        setLastRun((prev) => prev || {
-          run_id: id,
-          journal_lines: row?.journal_lines,
-        });
-      }
-    }).catch(() => {});
-    return () => { alive = false; };
+    api
+      .get("/projects/runs")
+      .then(({ data }) => {
+        if (!alive) return;
+        const id = pickJournalRunId(data);
+        const row = (data.items || []).find((r) => (r.id || r._id) === id);
+        if (id) {
+          setLastRun(
+            (prev) =>
+              prev || {
+                run_id: id,
+                journal_lines: row?.journal_lines,
+              },
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [status?.run_id]);
 
   const deploy = async () => {
@@ -43,10 +51,12 @@ export default function ProjectsCard({ t, status, refresh, rulesPayload }) {
       });
       setLastRun(data);
       invalidateRuns("projects");
-      refresh && refresh();
+      if (refresh) refresh();
     } catch (e) {
       alert(e.response?.data?.detail || e.message);
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   };
   const stop = async () => {
     setBusy(true);
@@ -56,8 +66,10 @@ export default function ProjectsCard({ t, status, refresh, rulesPayload }) {
       } else {
         await api.post("/swarm/stop");
       }
-      refresh && refresh();
-    } finally { setBusy(false); }
+      if (refresh) refresh();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -85,11 +97,18 @@ export default function ProjectsCard({ t, status, refresh, rulesPayload }) {
       <div className="grid grid-cols-2 gap-px bg-line border border-line">
         <div className="bg-surface p-2">
           <p className="font-mono text-[9px] text-slate-500 uppercase">{t("active")}</p>
-          <p data-testid="active-agents-count" className="font-heading font-black text-lg text-sonar">{status?.active ?? 0}</p>
+          <p
+            data-testid="active-agents-count"
+            className="font-heading font-black text-lg text-sonar"
+          >
+            {status?.active ?? 0}
+          </p>
         </div>
         <div className="bg-surface p-2">
           <p className="font-mono text-[9px] text-slate-500 uppercase">{t("queued")}</p>
-          <p data-testid="queued-count" className="font-heading font-black text-lg text-slate-200">{status?.queued ?? 0}</p>
+          <p data-testid="queued-count" className="font-heading font-black text-lg text-slate-200">
+            {status?.queued ?? 0}
+          </p>
         </div>
       </div>
 
@@ -98,12 +117,16 @@ export default function ProjectsCard({ t, status, refresh, rulesPayload }) {
           data-testid="mode-test-btn"
           onClick={() => setSwarmMode("test")}
           className={`flex-1 py-1.5 text-xs font-semibold border rounded-sm ${swarmMode === "test" ? "border-sonar/50 bg-sonar/10 text-sonar" : "border-line text-slate-400 hover:bg-raised"}`}
-        >{t("modeTest")}</button>
+        >
+          {t("modeTest")}
+        </button>
         <button
           data-testid="mode-full-btn"
           onClick={() => setSwarmMode("full")}
           className={`flex-1 py-1.5 text-xs font-semibold border rounded-sm ${swarmMode === "full" ? "border-sonar/50 bg-sonar/10 text-sonar" : "border-line text-slate-400 hover:bg-raised"}`}
-        >{t("modeFull")}</button>
+        >
+          {t("modeFull")}
+        </button>
       </div>
       <button
         data-testid="deploy-swarm-btn"
@@ -113,7 +136,10 @@ export default function ProjectsCard({ t, status, refresh, rulesPayload }) {
       >
         <Play size={14} /> {t("launchRun")}
       </button>
-      <p className="font-mono text-[9px] text-slate-500 leading-relaxed" data-testid="isolated-run-hint">
+      <p
+        className="font-mono text-[9px] text-slate-500 leading-relaxed"
+        data-testid="isolated-run-hint"
+      >
         {t("isolatedRunHint")}
       </p>
       {runId && (
@@ -121,7 +147,10 @@ export default function ProjectsCard({ t, status, refresh, rulesPayload }) {
           <p className="font-mono text-[10px] text-sonar/80" data-testid="project-run-id">
             {t("currentRun")} {runId} · {t("wroteProjectsFalse")}
             {journalCount != null && (
-              <span className="text-slate-500"> · {t("journalLines").replace("{n}", String(journalCount))}</span>
+              <span className="text-slate-500">
+                {" "}
+                · {t("journalLines").replace("{n}", String(journalCount))}
+              </span>
             )}
           </p>
           <JournalDownloadButton t={t} runId={runId} />
@@ -136,19 +165,31 @@ export default function ProjectsCard({ t, status, refresh, rulesPayload }) {
         <Square size={12} /> {t("stopSwarm")}
       </button>
 
-      <div className="console-scanlines bg-black/60 border border-line rounded-sm h-32 overflow-y-auto p-2 font-mono text-[10px] leading-relaxed" data-testid="swarm-log-stream">
+      <div
+        className="console-scanlines bg-black/60 border border-line rounded-sm h-32 overflow-y-auto p-2 font-mono text-[10px] leading-relaxed"
+        data-testid="swarm-log-stream"
+      >
         {(status?.logs || []).slice(-40).map((l, i) => (
-          <div key={i} className={
-            l.level === "error" ? "text-alert" :
-            l.level === "warn" ? "text-amberx" :
-            l.level === "success" ? "text-bio" : "text-sonar/80"
-          }>
+          <div
+            key={i}
+            className={
+              l.level === "error"
+                ? "text-alert"
+                : l.level === "warn"
+                  ? "text-amberx"
+                  : l.level === "success"
+                    ? "text-bio"
+                    : "text-sonar/80"
+            }
+          >
             <span className="text-slate-600">{l.ts?.slice(11, 19)}</span> {l.msg}
           </div>
         ))}
         {running && <span className="text-bio cursor-blink">▊</span>}
       </div>
-      <p className="font-mono text-[9px] text-slate-500 leading-relaxed">{t("journalCompleteHint")}</p>
+      <p className="font-mono text-[9px] text-slate-500 leading-relaxed">
+        {t("journalCompleteHint")}
+      </p>
     </div>
   );
 }

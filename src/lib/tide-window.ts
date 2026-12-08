@@ -1,7 +1,12 @@
 // Captain tide window and under-keel clearance.
 // clearance = chart_sounding + tide - draft - margin - negative_surge
 // All terms are meters. ETOPO is rejected: a ~450 m grid must never enter under-keel clearance.
-import { ICESAT2_FORBIDDEN, mentionsIcesat2, mentionsSatelliteDerivedBathymetry, SDB_FORBIDDEN } from "./bathymetry-source";
+import {
+  ICESAT2_FORBIDDEN,
+  mentionsIcesat2,
+  mentionsSatelliteDerivedBathymetry,
+  SDB_FORBIDDEN,
+} from "./bathymetry-source";
 import type { DemoVesselInput } from "./demo-vessel";
 import { DEMO_VESSEL_LABEL } from "./demo-vessel";
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
@@ -24,7 +29,12 @@ export interface UnderKeelInput {
 export interface UnderKeelResult {
   clearanceM: number | null;
   ok: boolean;
-  code: "OK" | typeof ETOPO_FORBIDDEN_FOR_UKC | typeof SDB_FORBIDDEN | typeof ICESAT2_FORBIDDEN | "INVALID_INPUT";
+  code:
+    | "OK"
+    | typeof ETOPO_FORBIDDEN_FOR_UKC
+    | typeof SDB_FORBIDDEN
+    | typeof ICESAT2_FORBIDDEN
+    | "INVALID_INPUT";
   formula: typeof UKC_FORMULA;
 }
 

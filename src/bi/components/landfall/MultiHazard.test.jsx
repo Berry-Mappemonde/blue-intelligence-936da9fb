@@ -55,9 +55,13 @@ describe("M6 panel", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     mount("en", fixture.facts);
-    expect((await screen.findByTestId("m6-not-for-nav")).textContent).toContain("Not for navigation");
+    expect((await screen.findByTestId("m6-not-for-nav")).textContent).toContain(
+      "Not for navigation",
+    );
     expect(screen.getByTestId("m6-etopo").textContent).toContain("ETOPO is not used");
-    expect(screen.getByTestId("m6-etopo").textContent).toContain("Under-keel clearance is not computed");
+    expect(screen.getByTestId("m6-etopo").textContent).toContain(
+      "Under-keel clearance is not computed",
+    );
     expect(screen.queryByText(/Leopard/)).toBeNull();
     fireEvent.click(screen.getByTestId("m6-synthesize"));
     const briefing = await screen.findByTestId("m6-briefing");
@@ -67,17 +71,23 @@ describe("M6 panel", () => {
     expect(screen.getByTestId("m6-value-storm-surge").getAttribute("data-value")).toBe("0.5");
     expect(screen.getByTestId("m6-row-sargassum").getAttribute("data-status")).toBe("absent");
     expect(screen.getByTestId("m6-row-salt").getAttribute("data-status")).toBe("stale");
-    expect(screen.getByTestId("m6-cascade-surge-river-compound").textContent).toContain("10.1073/pnas.1620325114");
+    expect(screen.getByTestId("m6-cascade-surge-river-compound").textContent).toContain(
+      "10.1073/pnas.1620325114",
+    );
     expect(screen.getByTestId("m6-absent-m8").textContent).toContain("module not available yet");
     expect(screen.getByTestId("m6-rank-group-m").textContent).toContain("m1");
     expect(fetchMock).not.toHaveBeenCalled();
     cleanup();
     mount("fr", fixture.facts, "ops");
     expect((await screen.findByTestId("m6-view-title")).textContent).toBe("Vue PC Sécurité Terre");
-    expect(screen.getByTestId("m6-not-for-nav").textContent).toContain("Ne pas utiliser pour la navigation");
+    expect(screen.getByTestId("m6-not-for-nav").textContent).toContain(
+      "Ne pas utiliser pour la navigation",
+    );
     expect(screen.getByTestId("m6-etopo").textContent).toContain("tirant d’eau sous quille");
     fireEvent.click(screen.getByTestId("m6-synthesize"));
-    expect((await screen.findByTestId("m6-briefing")).textContent).toContain("Pas encore disponible");
+    expect((await screen.findByTestId("m6-briefing")).textContent).toContain(
+      "Pas encore disponible",
+    );
     expect(screen.getByTestId("m6-absent-hypoxia").textContent).toContain("Pas encore disponible");
     expect(screen.getByTestId("m6-row-m11").textContent).toContain("Entrée utilisateur");
     expect(fetchMock).not.toHaveBeenCalled();

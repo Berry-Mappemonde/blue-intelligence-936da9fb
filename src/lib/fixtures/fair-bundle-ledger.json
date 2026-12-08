@@ -17,7 +17,12 @@
       "value": 1.234,
       "unit": "m",
       "kind": "measured",
-      "source": { "id": "usgs-water", "labelEn": "USGS Water", "labelFr": "Eau USGS", "url": "https://waterdata.usgs.gov/" },
+      "source": {
+        "id": "usgs-water",
+        "labelEn": "USGS Water",
+        "labelFr": "Eau USGS",
+        "url": "https://waterdata.usgs.gov/"
+      },
       "uncertainty": 0.003,
       "timestampUtc": "2026-12-03T12:00:00.000Z",
       "caveatEn": "Fixture stage copied for the bundle test.",
@@ -101,7 +106,11 @@
       "value": "MM",
       "unit": "m",
       "kind": "measured",
-      "source": { "id": "ndbc-dart", "labelEn": "NOAA NDBC DART", "labelFr": "Bouées DART NOAA NDBC" },
+      "source": {
+        "id": "ndbc-dart",
+        "labelEn": "NOAA NDBC DART",
+        "labelFr": "Bouées DART NOAA NDBC"
+      },
       "uncertainty": null,
       "caveatEn": "MM means missing.",
       "caveatFr": "MM signifie manquant."
@@ -154,7 +163,11 @@
       "value": 3.5,
       "unit": "m",
       "kind": "measured",
-      "source": { "id": "usgs-earthquake", "labelEn": "USGS Earthquake", "labelFr": "Séismes USGS" },
+      "source": {
+        "id": "usgs-earthquake",
+        "labelEn": "USGS Earthquake",
+        "labelFr": "Séismes USGS"
+      },
       "uncertainty": null,
       "caveatEn": "Present fixture value.",
       "caveatFr": "Valeur de fixture présente."

@@ -50,7 +50,9 @@ export function writeNotForNavAccepted(storage, title, body) {
   };
   try {
     (storage || localStorage).setItem(NOT_FOR_NAV_STORAGE_KEY, JSON.stringify(rec));
-  } catch (_) { /* quota / private */ }
+  } catch (_) {
+    /* quota / private */
+  }
   return rec;
 }
 

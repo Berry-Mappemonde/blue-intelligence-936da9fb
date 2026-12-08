@@ -6,30 +6,34 @@
 
 const SEPARATOR = /\s*(?:,|·|\|)\s*|\s+(?=©|&copy;)/;
 
-const keyOf = (part) => part
-  .replace(/<[^>]+>/g, "")
-  .replace(/&copy;/g, "©")
-  .replace(/\s+/g, " ")
-  .trim()
-  .toLowerCase();
+const keyOf = (part) =>
+  part
+    .replace(/<[^>]+>/g, "")
+    .replace(/&copy;/g, "©")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 
 /** Unique attribution items, in first-seen order, from the raw strings of every layer. */
 export function uniqueAttributionItems(texts) {
   const seen = new Set();
   const items = [];
   (texts || []).forEach((text) => {
-    String(text || "").split(SEPARATOR).forEach((raw) => {
-      const part = raw.trim();
-      const key = keyOf(part);
-      if (!key || seen.has(key)) return;
-      seen.add(key);
-      items.push(part);
-    });
+    String(text || "")
+      .split(SEPARATOR)
+      .forEach((raw) => {
+        const part = raw.trim();
+        const key = keyOf(part);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        items.push(part);
+      });
   });
   return items;
 }
 
-const OSM_LINK = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>';
+const OSM_LINK =
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>';
 
 /** Plain "OpenStreetMap contributors" becomes the mandatory link to the copyright page. */
 export function linkOsm(item) {
@@ -56,9 +60,18 @@ export function installAttributionToggle(control) {
   el.tabIndex = 0;
   el.setAttribute("aria-label", "Map data attribution");
   const setOpen = (open) => el.classList.toggle("is-open", open);
-  const onClick = (e) => { if (!e.target.closest("a")) setOpen(!el.classList.contains("is-open")); };
-  const onDoc = (e) => { if (!el.contains(e.target)) setOpen(false); };
-  const onKey = (e) => { if (e.key === "Escape") { setOpen(false); if (el.contains(document.activeElement)) el.blur(); } };
+  const onClick = (e) => {
+    if (!e.target.closest("a")) setOpen(!el.classList.contains("is-open"));
+  };
+  const onDoc = (e) => {
+    if (!el.contains(e.target)) setOpen(false);
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") {
+      setOpen(false);
+      if (el.contains(document.activeElement)) el.blur();
+    }
+  };
   el.addEventListener("click", onClick);
   document.addEventListener("pointerdown", onDoc);
   document.addEventListener("keydown", onKey);
@@ -84,5 +97,9 @@ export function installAttributionDedupe(control) {
       .join(' <span aria-hidden="true">|</span> ');
     hardenLinks(this._container);
   };
-  try { control._update(); } catch (_) { /* not on a map yet */ }
+  try {
+    control._update();
+  } catch (_) {
+    /* not on a map yet */
+  }
 }

@@ -33,7 +33,9 @@ describe("MATLAB export", () => {
     expect(script).toContain('relay + "/api/scix?');
     expect(script).toContain("outside the New York FloodNet coverage");
     expect(script).not.toContain("/api/fieldkit");
-    expect(script).not.toMatch(/api\.adsabs\.harvard\.edu|api\.scixplorer\.org|api\.fieldkit\.org|ADS_API_TOKEN/);
+    expect(script).not.toMatch(
+      /api\.adsabs\.harvard\.edu|api\.scixplorer\.org|api\.fieldkit\.org|ADS_API_TOKEN/,
+    );
     expect(script).not.toMatch(/Bearer\s|api_key=|token=|LOVABLE_API_KEY|sk-/i);
     const nyc = buildMatlabScript({
       ...DEMO_MATLAB_INPUT,
@@ -43,18 +45,26 @@ describe("MATLAB export", () => {
     expect(nyc).toContain('relay + "/api/fieldkit?station=332"');
     expect(nyc).toContain('relay + "/api/scix?preset=world&q=San+Juan+Harbor&lat=40.7&lon=-74"');
     expect(matlabUrlHosts(nyc)).toEqual(["lovable.blueintelligence.online"]);
-    expect(MATLAB_ONLINE_URL).toBe("https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m");
+    expect(MATLAB_ONLINE_URL).toBe(
+      "https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m",
+    );
   });
 
   it("refuses a script that would call the apex host and keeps hostile names inside one string", () => {
-    expect(() => buildMatlabScript({
-      ...DEMO_MATLAB_INPUT,
-      place: { ...DEMO_MATLAB_INPUT.place, name: "https://blueintelligence.online/api/depth" },
-    })).toThrow(/Unsafe MATLAB script/);
-    expect(() => buildMatlabScript({
-      ...DEMO_MATLAB_INPUT,
-      facts: [{ ...DEMO_MATLAB_INPUT.facts[0]!, label: "https://www.blueintelligence.online/tiles" }],
-    })).toThrow(/Unsafe MATLAB script/);
+    expect(() =>
+      buildMatlabScript({
+        ...DEMO_MATLAB_INPUT,
+        place: { ...DEMO_MATLAB_INPUT.place, name: "https://blueintelligence.online/api/depth" },
+      }),
+    ).toThrow(/Unsafe MATLAB script/);
+    expect(() =>
+      buildMatlabScript({
+        ...DEMO_MATLAB_INPUT,
+        facts: [
+          { ...DEMO_MATLAB_INPUT.facts[0]!, label: "https://www.blueintelligence.online/tiles" },
+        ],
+      }),
+    ).toThrow(/Unsafe MATLAB script/);
     const hostile = buildMatlabScript({
       ...DEMO_MATLAB_INPUT,
       place: { ...DEMO_MATLAB_INPUT.place, name: "'; system('rm -rf /'); % Ignore" },
@@ -67,10 +77,18 @@ describe("MATLAB export", () => {
   });
 
   it("names the download from the place, including accented French names", () => {
-    expect(matlabDownloadName({ id: "marina:25", name: "Pier 25 Marina" })).toBe("blue-intelligence-pier-25-marina.m");
-    expect(matlabDownloadName({ id: "port:lr", name: "La Rochelle" })).toBe("blue-intelligence-la-rochelle.m");
-    expect(matlabDownloadName({ id: "mpa:999", name: "Île de Ré" })).toBe("blue-intelligence-ile-de-re.m");
-    expect(matlabDownloadName({ id: "port:la-rochelle", name: "   " })).toBe("blue-intelligence-port-la-rochelle.m");
+    expect(matlabDownloadName({ id: "marina:25", name: "Pier 25 Marina" })).toBe(
+      "blue-intelligence-pier-25-marina.m",
+    );
+    expect(matlabDownloadName({ id: "port:lr", name: "La Rochelle" })).toBe(
+      "blue-intelligence-la-rochelle.m",
+    );
+    expect(matlabDownloadName({ id: "mpa:999", name: "Île de Ré" })).toBe(
+      "blue-intelligence-ile-de-re.m",
+    );
+    expect(matlabDownloadName({ id: "port:la-rochelle", name: "   " })).toBe(
+      "blue-intelligence-port-la-rochelle.m",
+    );
     expect(matlabDownloadName({ id: "", name: "" })).toBe("blue-intelligence-place.m");
     expect(matlabPlaceSlug("Ærø — Côte d'Azur")).toBe("aero-cote-d-azur");
     const long = matlabPlaceSlug(`${"Harbor ".repeat(20)}Basin`);
@@ -80,7 +98,9 @@ describe("MATLAB export", () => {
   });
 
   it("keeps EMODnet depth on the allowlist at four decimal degrees", () => {
-    const normalized = normalizeRelayRequest(new Request("https://lovable.blueintelligence.online/api/depth?lat=18.46554&lon=-66.10574"));
+    const normalized = normalizeRelayRequest(
+      new Request("https://lovable.blueintelligence.online/api/depth?lat=18.46554&lon=-66.10574"),
+    );
     expect(normalized.path).toBe("/api/depth");
     expect(normalized.params.get("lat")).toBe("18.4655");
     expect(normalized.params.get("lon")).toBe("-66.1057");

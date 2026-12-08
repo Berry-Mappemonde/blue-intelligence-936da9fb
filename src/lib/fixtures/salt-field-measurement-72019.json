@@ -14,9 +14,7 @@
         "value": "20.97",
         "unit_of_measure": "ft",
         "time": "2016-02-22T19:51:00+00:00",
-        "qualifier": [
-          "Static"
-        ],
+        "qualifier": ["Static"],
         "vertical_datum": "Local Assumed Datum",
         "approval_status": "Approved",
         "measuring_agency": "USGS",
@@ -31,10 +29,7 @@
       "id": "0002e6a9-6385-4605-b875-c09a4d739c98",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -66.6362,
-          18.011578
-        ]
+        "coordinates": [-66.6362, 18.011578]
       }
     }
   ],

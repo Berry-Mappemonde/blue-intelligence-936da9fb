@@ -1,7 +1,8 @@
 /** UI copy for M2 storm surge. Fact labels are bilingual on the ledger facts themselves. */
 export const M2_I18N = {
   en: {
-    disclaimer: "Order-of-magnitude screening only. This 1-D analytical model is neither SLOSH nor ADCIRC. It produces no flood inundation map and excludes breaking-wave setup. Not a forecast and not for navigation.",
+    disclaimer:
+      "Order-of-magnitude screening only. This 1-D analytical model is neither SLOSH nor ADCIRC. It produces no flood inundation map and excludes breaking-wave setup. Not a forecast and not for navigation.",
     liveTitle: "NHC Atlantic (live relay)",
     liveLoading: "Loading the NHC relay…",
     liveEmpty: "No active storm in CurrentStorms.json.",
@@ -16,8 +17,10 @@ export const M2_I18N = {
     hindcast: "Historical setup on the reference shelf",
     storm: "Storm",
     shelf: "Reference shelf",
-    shelfOutside: "This place is outside the two committed ETOPO shelves. The 1-D transect stays on the shelf you select; it is not a flood path at this place.",
-    shelfLocked: "The transect is the committed reference shelf for this region, not a flood path at the selected place.",
+    shelfOutside:
+      "This place is outside the two committed ETOPO shelves. The 1-D transect stays on the shelf you select; it is not a flood path at this place.",
+    shelfLocked:
+      "The transect is the committed reference shelf for this region, not a flood path at the selected place.",
     shelfPr: "Puerto Rico / USVI — San Juan north shelf",
     shelfNy: "New York Bight — Sandy Hook shelf",
     offset: "Track offset",
@@ -31,7 +34,8 @@ export const M2_I18N = {
     cat4: "Category 4 assumption",
     cat5: "Category 5 assumption",
     customDp: "Custom central pressure deficit Δp (hPa)",
-    customDpHint: "Leave empty to use the scenario above. A filled value is an operator assumption, not a measurement.",
+    customDpHint:
+      "Leave empty to use the scenario above. A filled value is an operator assumption, not a measurement.",
     results: "Ledger facts",
     tagMeasured: "measured",
     tagDerived: "derived",
@@ -51,11 +55,13 @@ export const M2_I18N = {
     exportMatlab: "Export holland_surge.m",
     exportTrack: "Export HURDAT2 track CSV",
     exportTransect: "Export ETOPO transect CSV",
-    sources: "Sources: NOAA NHC HURDAT2 subset · Holland (1980) · NOAA ETOPO 2022 (doi:10.25921/fd45-gt74). CO-OPS peaks are absent unless a sourced peak is supplied.",
+    sources:
+      "Sources: NOAA NHC HURDAT2 subset · Holland (1980) · NOAA ETOPO 2022 (doi:10.25921/fd45-gt74). CO-OPS peaks are absent unless a sourced peak is supplied.",
     anchorDistance: "Distance from this place to the reference anchor",
   },
   fr: {
-    disclaimer: "Ordre de grandeur seulement. Ce modèle analytique 1D n'est ni SLOSH ni ADCIRC. Il ne produit aucune carte d'inondation et exclut le setup de déferlement. Ce n'est pas une prévision et ce n'est pas pour la navigation.",
+    disclaimer:
+      "Ordre de grandeur seulement. Ce modèle analytique 1D n'est ni SLOSH ni ADCIRC. Il ne produit aucune carte d'inondation et exclut le setup de déferlement. Ce n'est pas une prévision et ce n'est pas pour la navigation.",
     liveTitle: "Atlantique NHC (relais en direct)",
     liveLoading: "Chargement du relais NHC…",
     liveEmpty: "Aucune tempête active dans CurrentStorms.json.",
@@ -70,12 +76,15 @@ export const M2_I18N = {
     hindcast: "Setup historique sur le plateau de référence",
     storm: "Tempête",
     shelf: "Plateau de référence",
-    shelfOutside: "Ce lieu est hors des deux plateaux ETOPO inclus. Le transect 1D reste sur le plateau choisi ; ce n'est pas un tracé d'inondation à ce lieu.",
-    shelfLocked: "Le transect est le plateau de référence inclus pour cette région, pas un tracé d'inondation au lieu sélectionné.",
+    shelfOutside:
+      "Ce lieu est hors des deux plateaux ETOPO inclus. Le transect 1D reste sur le plateau choisi ; ce n'est pas un tracé d'inondation à ce lieu.",
+    shelfLocked:
+      "Le transect est le plateau de référence inclus pour cette région, pas un tracé d'inondation au lieu sélectionné.",
     shelfPr: "Porto Rico / îles Vierges — plateau nord de San Juan",
     shelfNy: "New York Bight — plateau de Sandy Hook",
     offset: "Décalage de trajectoire",
-    offsetHint: "Un décalage positif éloigne le centre vers le large, le long du transect du plateau.",
+    offsetHint:
+      "Un décalage positif éloigne le centre vers le large, le long du transect du plateau.",
     category: "Scénario de pression",
     historical: "Vent HURDAT2 (déficit de pression dérivé)",
     catTS: "Hypothèse tempête tropicale",
@@ -85,7 +94,8 @@ export const M2_I18N = {
     cat4: "Hypothèse catégorie 4",
     cat5: "Hypothèse catégorie 5",
     customDp: "Déficit de pression centrale personnalisé Δp (hPa)",
-    customDpHint: "Laisser vide pour utiliser le scénario ci-dessus. Une valeur saisie est une hypothèse de l'opérateur, pas une mesure.",
+    customDpHint:
+      "Laisser vide pour utiliser le scénario ci-dessus. Une valeur saisie est une hypothèse de l'opérateur, pas une mesure.",
     results: "Faits du registre",
     tagMeasured: "mesuré",
     tagDerived: "dérivé",
@@ -105,7 +115,8 @@ export const M2_I18N = {
     exportMatlab: "Exporter holland_surge.m",
     exportTrack: "Exporter le CSV de trajectoire HURDAT2",
     exportTransect: "Exporter le CSV du transect ETOPO",
-    sources: "Sources : sous-ensemble HURDAT2 NOAA NHC · Holland (1980) · NOAA ETOPO 2022 (doi:10.25921/fd45-gt74). Les pics CO-OPS sont absents tant qu'un pic sourcé n'est pas fourni.",
+    sources:
+      "Sources : sous-ensemble HURDAT2 NOAA NHC · Holland (1980) · NOAA ETOPO 2022 (doi:10.25921/fd45-gt74). Les pics CO-OPS sont absents tant qu'un pic sourcé n'est pas fourni.",
     anchorDistance: "Distance de ce lieu à l'ancre de référence",
   },
 };

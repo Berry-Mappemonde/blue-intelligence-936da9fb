@@ -4,7 +4,7 @@ import type { PlumeSample } from "./plume-response";
 import { SITE_ORIGIN } from "./site-config";
 
 function csvCell(value: string): string {
-  if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, "\"\"")}"`;
+  if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
 }
 
@@ -12,13 +12,16 @@ function csvCell(value: string): string {
 export function plumeCsv(samples: readonly PlumeSample[]): string {
   const lines = ["time_utc,value,unit,reason"];
   for (const sample of samples) {
-    const value = sample.value == null ? "" : sample.text ?? Number(sample.value.toPrecision(12)).toString();
-    lines.push([
-      csvCell(sample.time ?? ""),
-      csvCell(value),
-      csvCell(sample.unit ?? ""),
-      csvCell(sample.reason ?? ""),
-    ].join(","));
+    const value =
+      sample.value == null ? "" : (sample.text ?? Number(sample.value.toPrecision(12)).toString());
+    lines.push(
+      [
+        csvCell(sample.time ?? ""),
+        csvCell(value),
+        csvCell(sample.unit ?? ""),
+        csvCell(sample.reason ?? ""),
+      ].join(","),
+    );
   }
   return `${lines.join("\n")}\n`;
 }
@@ -31,8 +34,14 @@ export interface PlumeMatlabHeader {
 }
 
 export function buildPlumeMatlabScript(input: PlumeMatlabHeader): string {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generatedAt)) throw new Error("Invalid generation date");
-  if (!Number.isFinite(input.lat) || !Number.isFinite(input.lon) || Math.abs(input.lat) > 90 || Math.abs(input.lon) > 180) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generatedAt))
+    throw new Error("Invalid generation date");
+  if (
+    !Number.isFinite(input.lat) ||
+    !Number.isFinite(input.lon) ||
+    Math.abs(input.lat) > 90 ||
+    Math.abs(input.lon) > 180
+  ) {
     throw new Error("Invalid coordinates");
   }
   const header = [

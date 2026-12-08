@@ -85,8 +85,12 @@ describe("shore watchroom ledger display", () => {
       value: "on land: no water depth at this point",
       source: { id: "emodnet-bathymetry", labelEn: "EMODnet", labelFr: "EMODnet" },
     });
-    expect(shoreValueText(onLand, "en")).toBe("EMODnet answered: this point is on land, so there is no water depth.");
-    expect(shoreValueText(onLand, "fr")).toBe("EMODnet a répondu : ce point est à terre, il n’y a donc pas de profondeur d’eau.");
+    expect(shoreValueText(onLand, "en")).toBe(
+      "EMODnet answered: this point is on land, so there is no water depth.",
+    );
+    expect(shoreValueText(onLand, "fr")).toBe(
+      "EMODnet a répondu : ce point est à terre, il n’y a donc pas de profondeur d’eau.",
+    );
     expect(
       shoreValueText(
         fact({

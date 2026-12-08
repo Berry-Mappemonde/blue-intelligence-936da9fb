@@ -80,14 +80,16 @@ describe("quay freeboard", () => {
     expect(ar6Slice(SAN_JUAN_COOPS_STATION_ID, "SSP2-4.5", 2050)?.medianM).toBeCloseTo(dslr, 10);
     expect(hatForCoopsStation(SAN_JUAN_COOPS_STATION_ID, true).hatM).toBeCloseTo(hat, 10);
     expect(manual).toBeCloseTo(0.71925, 8);
-    expect(quayFreeboardM({
-      zQuayOnStationM: z,
-      hatM: hat,
-      etaTM: eta,
-      dslrM: dslr,
-      vUpMmPerYr: vUp,
-      year,
-    })).toBeCloseTo(manual, 12);
+    expect(
+      quayFreeboardM({
+        zQuayOnStationM: z,
+        hatM: hat,
+        etaTM: eta,
+        dslrM: dslr,
+        vUpMmPerYr: vUp,
+        year,
+      }),
+    ).toBeCloseTo(manual, 12);
 
     const facts = buildM11Facts(baseInput());
     const freeboard = factValue(facts, "m11:freeboard:SSP2-4.5:2050");
@@ -112,10 +114,12 @@ describe("quay freeboard", () => {
     expect(mllw?.metersAboveStation).toBeCloseTo(1.032, 8);
     expect(hat.planes.map((plane) => plane.name)).not.toContain("GT");
     const onStation = buildM11Facts(baseInput());
-    const shifted = buildM11Facts(baseInput({
-      zQuayRaw: 3 - (mllw?.metersAboveStation ?? 0),
-      datum: "mllw",
-    }));
+    const shifted = buildM11Facts(
+      baseInput({
+        zQuayRaw: 3 - (mllw?.metersAboveStation ?? 0),
+        datum: "mllw",
+      }),
+    );
     expect(factValue(shifted, "m11:datum")?.value).toBe("MLLW");
     expect(factValue(shifted, "m11:z-quay-station")?.value).toBeCloseTo(3, 8);
     expect(factValue(shifted, "m11:freeboard:SSP2-4.5:2050")?.value).toBeCloseTo(
@@ -136,7 +140,11 @@ describe("quay freeboard", () => {
     expect(factValue(unknown, "m11:datum")?.provenanceEn).toContain("DATUM_UNKNOWN");
     expect(factValue(unknown, "m11:freeboard:SSP2-4.5:2050")?.value).toBeNull();
 
-    const unresolved = resolveQuayInput(3, null, hatForCoopsStation(SAN_JUAN_COOPS_STATION_ID, true).planes);
+    const unresolved = resolveQuayInput(
+      3,
+      null,
+      hatForCoopsStation(SAN_JUAN_COOPS_STATION_ID, true).planes,
+    );
     expect(unresolved.accepted).toBe(false);
     expect(unresolved.datumReason).toBe("DATUM_MISSING");
     expect(unresolved.zOnStationM).toBeNull();
@@ -156,7 +164,10 @@ describe("quay freeboard", () => {
     }
     const parsed = parseHatDatums({
       units: "meters",
-      datums: [{ name: "STND", value: 0 }, { name: "GT", value: 0.481 }],
+      datums: [
+        { name: "STND", value: 0 },
+        { name: "GT", value: 0.481 },
+      ],
       HAT: "MM",
     });
     expect(parsed.hatM).toBeNull();
@@ -168,19 +179,23 @@ describe("quay freeboard", () => {
     expect(ar6Slice(SAN_JUAN_COOPS_STATION_ID, "SSP2-4.5", 2026)).toBeNull();
     expect(hatForCoopsStation("8518750", true).hatM).toBeNull();
     expect(hatForCoopsStation(SAN_JUAN_COOPS_STATION_ID, false).hatM).toBeNull();
-    expect(hatForCoopsStation(SAN_JUAN_COOPS_STATION_ID, false).hatAbsentReason).toBe("relay_unavailable");
+    expect(hatForCoopsStation(SAN_JUAN_COOPS_STATION_ID, false).hatAbsentReason).toBe(
+      "relay_unavailable",
+    );
 
     const noVelocity = buildM11Facts(baseInput({ vUpMmPerYr: null }));
     expect(factValue(noVelocity, "m11:v-up")?.tag).toBe("absent");
     expect(factValue(noVelocity, "m11:freeboard:SSP2-4.5:2050")?.value).toBeNull();
     expect(factValue(noVelocity, "m11:freeboard:SSP2-4.5:2050")?.provenanceEn).toContain("v_up");
 
-    const otherStation = buildM11Facts(baseInput({
-      ...hatForCoopsStation("8518750", true),
-      hatM: null,
-      stationId: "8518750",
-      planes: [],
-    }));
+    const otherStation = buildM11Facts(
+      baseInput({
+        ...hatForCoopsStation("8518750", true),
+        hatM: null,
+        stationId: "8518750",
+        planes: [],
+      }),
+    );
     expect(factValue(otherStation, "m11:hat")?.value).toBeNull();
     expect(factValue(otherStation, "m11:hat")?.provenanceEn).toContain("9755371");
     expect(factValue(otherStation, "m11:freeboard:SSP2-4.5:2050")?.value).toBeNull();
@@ -189,18 +204,23 @@ describe("quay freeboard", () => {
 
 describe("eta_T and services", () => {
   it("reads eta_T only from a tide-free M1 or M2 fact", () => {
-    expect(etaFromModuleFacts([
-      { factId: "m1:water-level", value: 1.2, unit: "m", kind: "measured" },
-      { factId: "m2:eta-wind-m", value: 0.8, unit: "m", kind: "computed" },
-      { factId: "m1:gev:100", value: 2, unit: "m", kind: "computed" },
-    ])).toEqual({ valueM: null, factId: null });
-    expect(etaFromModuleFacts([
-      { factId: "m1:eta-t", value: 0.2, unit: "m", kind: "computed" },
-      { factId: "m2:eta-total-m", value: 0.4, unit: "m", kind: "computed" },
-    ])).toEqual({ valueM: 0.4, factId: "m2:eta-total-m" });
-    expect(etaFromModuleFacts([
-      { factId: "m2:eta-total-m", value: -999, unit: "m", kind: "computed" },
-    ]).valueM).toBeNull();
+    expect(
+      etaFromModuleFacts([
+        { factId: "m1:water-level", value: 1.2, unit: "m", kind: "measured" },
+        { factId: "m2:eta-wind-m", value: 0.8, unit: "m", kind: "computed" },
+        { factId: "m1:gev:100", value: 2, unit: "m", kind: "computed" },
+      ]),
+    ).toEqual({ valueM: null, factId: null });
+    expect(
+      etaFromModuleFacts([
+        { factId: "m1:eta-t", value: 0.2, unit: "m", kind: "computed" },
+        { factId: "m2:eta-total-m", value: 0.4, unit: "m", kind: "computed" },
+      ]),
+    ).toEqual({ valueM: 0.4, factId: "m2:eta-total-m" });
+    expect(
+      etaFromModuleFacts([{ factId: "m2:eta-total-m", value: -999, unit: "m", kind: "computed" }])
+        .valueM,
+    ).toBeNull();
 
     const absent = buildM11Facts(baseInput({ etaM: null, etaFactId: null }));
     expect(factValue(absent, "m11:eta-t")?.value).toBeNull();
@@ -212,8 +232,15 @@ describe("eta_T and services", () => {
     const esk = marinas.features[0]?.properties;
     const club = marinas.features[1]?.properties;
     expect(esk?.["name"]).toBe("Esköhamn");
-    expect(presentServices(esk).map((service) => service.key)).toEqual(["berth", "supply", "tech", "shore"]);
-    expect(presentServices(esk).find((service) => service.key === "berth")?.items).toEqual(["capacity=50"]);
+    expect(presentServices(esk).map((service) => service.key)).toEqual([
+      "berth",
+      "supply",
+      "tech",
+      "shore",
+    ]);
+    expect(presentServices(esk).find((service) => service.key === "berth")?.items).toEqual([
+      "capacity=50",
+    ]);
     expect(presentServices(club)).toEqual([]);
     const noisy = {
       ...esk,
@@ -238,9 +265,13 @@ describe("eta_T and services", () => {
     );
     expect(road.matched).toBe(true);
     expect(road.services).toEqual([]);
-    expect(servicesForPlace({ id: "node/14089233578", type: "marina" }, marinas).services).toHaveLength(4);
+    expect(
+      servicesForPlace({ id: "node/14089233578", type: "marina" }, marinas).services,
+    ).toHaveLength(4);
     expect(servicesForPlace({ id: "missing", type: "port" }, ports).matched).toBe(false);
-    expect(servicesForPlace({ id: "node/14089233578", type: "mpa" }, marinas).placeKind).toBe("other");
+    expect(servicesForPlace({ id: "node/14089233578", type: "mpa" }, marinas).placeKind).toBe(
+      "other",
+    );
 
     expect(snapshot.features.length).toBeGreaterThan(0);
     for (const feature of snapshot.features) {
@@ -258,17 +289,33 @@ describe("Indicative bathymetry and the demo vessel", () => {
   it("rejects satellite-derived bathymetry for M11 and Captain clearance", () => {
     const sdb = { datasetId: "BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001", depthMslMeters: 4.8 };
     expect(assessChannelDepth({ sdb100m: sdb })).toMatchObject({
-      code: SDB_FORBIDDEN, depthM: null, berthDepthM: null, safePassM: null,
+      code: SDB_FORBIDDEN,
+      depthM: null,
+      berthDepthM: null,
+      safePassM: null,
     });
-    expect(resolveQuayInput(sdb, "MLLW", hatForCoopsStation(SAN_JUAN_COOPS_STATION_ID, true).planes))
-      .toMatchObject({ accepted: false, zQuayReason: SDB_FORBIDDEN, zOnStationM: null });
-    expect(underKeelClearance({
-      source: sdb.datasetId, chartSoundingM: 4.8, tideM: 1, draftM: 2, marginM: 1, negativeSurgeM: 0,
-    })).toMatchObject({ ok: false, code: SDB_FORBIDDEN, clearanceM: null });
+    expect(
+      resolveQuayInput(sdb, "MLLW", hatForCoopsStation(SAN_JUAN_COOPS_STATION_ID, true).planes),
+    ).toMatchObject({ accepted: false, zQuayReason: SDB_FORBIDDEN, zOnStationM: null });
+    expect(
+      underKeelClearance({
+        source: sdb.datasetId,
+        chartSoundingM: 4.8,
+        tideM: 1,
+        draftM: 2,
+        marginM: 1,
+        negativeSurgeM: 0,
+      }),
+    ).toMatchObject({ ok: false, code: SDB_FORBIDDEN, clearanceM: null });
   });
 
   it("rejects ETOPO as channel depth, berth depth and safe pass", () => {
-    const rejected = assessChannelDepth({ source: "ETOPO 2022", depthM: 40, safePassM: 3, berthDepthM: 8 });
+    const rejected = assessChannelDepth({
+      source: "ETOPO 2022",
+      depthM: 40,
+      safePassM: 3,
+      berthDepthM: 8,
+    });
     expect(rejected.ok).toBe(false);
     expect(rejected.code).toBe(ETOPO_FORBIDDEN_FOR_PORT_ACCESS);
     expect(rejected.depthM).toBeNull();
@@ -280,21 +327,30 @@ describe("Indicative bathymetry and the demo vessel", () => {
     expect(nested.code).toBe(ETOPO_FORBIDDEN_FOR_PORT_ACCESS);
     expect(nested.depthM).toBeNull();
 
-    const plain = assessChannelDepth({ depthM: 12, channelDepthM: 9, berthDepthM: 4, safePassM: 1 });
+    const plain = assessChannelDepth({
+      depthM: 12,
+      channelDepthM: 9,
+      berthDepthM: 4,
+      safePassM: 1,
+    });
     expect(plain.code).toBe("NOT_A_CHANNEL_DEPTH");
     expect(plain.depthM).toBeNull();
     expect(plain.safePassM).toBeNull();
     expect(JSON.stringify(plain)).not.toMatch(/12|9/);
 
-    const facts = buildM11Facts(baseInput({
-      channelProbe: { etopoDepthM: 40, purpose: "safe pass" },
-      vessel: demoVesselFromPreset(),
-    }));
+    const facts = buildM11Facts(
+      baseInput({
+        channelProbe: { etopoDepthM: 40, purpose: "safe pass" },
+        vessel: demoVesselFromPreset(),
+      }),
+    );
     const channel = factValue(facts, "m11:channel-depth");
     expect(channel?.value).toBeNull();
     expect(channel?.provenanceEn).toMatch(/ETOPO/);
     expect(JSON.stringify(channel)).not.toContain("40");
-    expect(factValue(facts, "m11:channel-depth")?.value).not.toBe(LEOPARD_46_DEMO_PRESET.chartSoundingM);
+    expect(factValue(facts, "m11:channel-depth")?.value).not.toBe(
+      LEOPARD_46_DEMO_PRESET.chartSoundingM,
+    );
   });
 
   it("keeps the Leopard 46 preset on vessel fields and out of the freeboard", () => {
@@ -305,7 +361,9 @@ describe("Indicative bathymetry and the demo vessel", () => {
       10,
     );
     expect(factValue(filled, "m11:z-quay")?.value).toBe(3);
-    expect(factValue(filled, "m11:z-quay")?.value).not.toBe(LEOPARD_46_DEMO_PRESET.dockHeightAboveMllwM);
+    expect(factValue(filled, "m11:z-quay")?.value).not.toBe(
+      LEOPARD_46_DEMO_PRESET.dockHeightAboveMllwM,
+    );
     const draft = factValue(filled, "m11:vessel-draft");
     expect(draft?.tag).toBe("user_input");
     expect(draft?.value).toBe(LEOPARD_46_DEMO_PRESET.draftM);
@@ -344,31 +402,42 @@ describe("exports, copy and registration", () => {
     expect(script).toContain("(vUpMmPerYr / 1000)");
     expect(script).not.toContain("webread");
     expect(script).toContain("ETOPO is not used");
-    expect(() => buildPortAccessMatlab({
-      placeName: "San Juan",
-      generatedAt: "yesterday",
-      zQuayRaw: 3,
-      datum: "STND",
-      planes: hat.planes,
-      hatM: hat.hatM,
-      etaM: null,
-      etaFactId: null,
-      vUpMmPerYr: null,
-      stationId: null,
-      vessel: null,
-    })).toThrow(/Invalid generation date/);
+    expect(() =>
+      buildPortAccessMatlab({
+        placeName: "San Juan",
+        generatedAt: "yesterday",
+        zQuayRaw: 3,
+        datum: "STND",
+        planes: hat.planes,
+        hatM: hat.hatM,
+        etaM: null,
+        etaFactId: null,
+        vUpMmPerYr: null,
+        stationId: null,
+        vessel: null,
+      }),
+    ).toThrow(/Invalid generation date/);
 
-    const exported = JSON.parse(buildPortAccessUserInputJson({
-      zQuayRaw: 3,
-      datum: null,
-      planes: hat.planes,
-      vessel: demoVesselFromPreset(),
-    })) as {
+    const exported = JSON.parse(
+      buildPortAccessUserInputJson({
+        zQuayRaw: 3,
+        datum: null,
+        planes: hat.planes,
+        vessel: demoVesselFromPreset(),
+      }),
+    ) as {
       tag: string;
       zQuayM: number;
       freeboardAccepted: boolean;
       datumReason: string;
-      vessel: { tag: string; labelEn: string; labelFr: string; usedForFreeboard: boolean; usedForChannelDepth: boolean; draftM: number };
+      vessel: {
+        tag: string;
+        labelEn: string;
+        labelFr: string;
+        usedForFreeboard: boolean;
+        usedForChannelDepth: boolean;
+        draftM: number;
+      };
     };
     expect(exported.tag).toBe("user_input");
     expect(exported.zQuayM).toBe(3);
@@ -382,7 +451,9 @@ describe("exports, copy and registration", () => {
     expect(exported.vessel.draftM).toBe(LEOPARD_46_DEMO_PRESET.draftM);
 
     const csv = buildPortAccessCsv(buildM11Facts(baseInput()));
-    expect(csv.split("\n")[0]).toBe("fact_id,tag,value,unit,uncertainty,provenance_en,provenance_fr");
+    expect(csv.split("\n")[0]).toBe(
+      "fact_id,tag,value,unit,uncertainty,provenance_en,provenance_fr",
+    );
     expect(csv).toContain("m11:freeboard:SSP2-4.5:2050,derived,");
     expect(csv).toContain("m11:freeboard:SSP2-4.5:2026,absent,");
     const card = portAccessCard(buildM11Facts(baseInput()));

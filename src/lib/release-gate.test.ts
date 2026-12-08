@@ -22,9 +22,13 @@ describe("release assets and hygiene", () => {
     expect(blocks, JSON.stringify(blocks, null, 2)).toEqual([]);
     const codes = findings.map((finding) => finding.code);
     expect(codes).toContain("licence");
-    expect(findings.find((finding) => finding.code === "history-dotenv")?.detail).toContain("does not rewrite history");
+    expect(findings.find((finding) => finding.code === "history-dotenv")?.detail).toContain(
+      "does not rewrite history",
+    );
     expect(JSON.stringify(findings)).not.toMatch(/sb_publishable_[A-Za-z0-9_-]+/);
-    expect(matlabScriptIsRelayOnly(readFileSync("matlab/blue_intelligence_demo.m", "utf8"))).toBe(true);
+    expect(matlabScriptIsRelayOnly(readFileSync("matlab/blue_intelligence_demo.m", "utf8"))).toBe(
+      true,
+    );
     expect(matlabScriptIsRelayOnly(demoMatlabScript())).toBe(true);
   });
 
@@ -81,10 +85,15 @@ describe("release assets and hygiene", () => {
     expect(citation).toContain("family-names: Filisetti");
     expect(citation).toContain("affiliation: Association Berry-Mappemonde");
     expect(citation).toContain("license: MIT");
-    expect(citation).toContain("repository-code: https://github.com/Berry-Mappemonde/blue-intelligence-936da9fb");
+    expect(citation).toContain(
+      "repository-code: https://github.com/Berry-Mappemonde/blue-intelligence-936da9fb",
+    );
     expect(citation).toContain("url: https://lovable.blueintelligence.online");
 
-    const description = readFileSync("docs/agu26-submission-description.md", "utf8").replace(/\n$/, "");
+    const description = readFileSync("docs/agu26-submission-description.md", "utf8").replace(
+      /\n$/,
+      "",
+    );
     const characters = [...description].length;
     expect(characters, `AGU26 description is ${characters} characters`).toBeLessThanOrEqual(1000);
     expect(characters).toBeGreaterThan(400);
@@ -92,19 +101,29 @@ describe("release assets and hygiene", () => {
     expect(description).toContain(AI_GATEWAY_URL);
     expect(description).toContain(AI_BRIEF_MODEL_ID);
     for (const phrase of [
-      "Landfall Ledger", "Association Berry-Mappemonde (https://berrymappemonde.org)",
-      "zero-invented-data", "13 science capabilities", "M1–M12",
-      "five operational views", "Captain, Expedition Lead, Shore Watchroom, Story Mode and Port Call",
-      "toolbox-free MATLAB Online (.m)", "CSV", "FAIR ZIP", `${SITE_ORIGIN}/methods`, "Not for navigation",
-    ]) expect(description).toContain(phrase);
+      "Landfall Ledger",
+      "Association Berry-Mappemonde (https://berrymappemonde.org)",
+      "zero-invented-data",
+      "13 science capabilities",
+      "M1–M12",
+      "five operational views",
+      "Captain, Expedition Lead, Shore Watchroom, Story Mode and Port Call",
+      "toolbox-free MATLAB Online (.m)",
+      "CSV",
+      "FAIR ZIP",
+      `${SITE_ORIGIN}/methods`,
+      "Not for navigation",
+    ])
+      expect(description).toContain(phrase);
     expect(description).not.toContain("Clément Filisetti");
   });
 
   it("gives the full catalogue a 60 second client timeout", async () => {
     const get = vi.fn(async (path: string) => ({
-      data: path === "/projects"
-        ? { type: "FeatureCollection", features: [] }
-        : { total: FULL_CATALOGUE_COUNT, funders: [] },
+      data:
+        path === "/projects"
+          ? { type: "FeatureCollection", features: [] }
+          : { total: FULL_CATALOGUE_COUNT, funders: [] },
     }));
     await loadProjectCatalogue({ get });
     expect(get).toHaveBeenCalledWith("/projects", { timeout: CATALOGUE_TIMEOUT_MS });

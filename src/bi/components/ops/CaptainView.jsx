@@ -24,7 +24,13 @@ function formatMeters(value, lang) {
   return `${new Intl.NumberFormat(lang, { maximumFractionDigits: 3 }).format(value)} m`;
 }
 
-export default function CaptainView({ place, placeProps, lang = "en", preset = "world", capitaineries = place.capitaineries }) {
+export default function CaptainView({
+  place,
+  placeProps,
+  lang = "en",
+  preset = "world",
+  capitaineries = place.capitaineries,
+}) {
   const s = CAPTAIN_STRINGS[lang] ?? CAPTAIN_STRINGS.en;
   const ledger = useLandfallLedgerOptional();
   const [revision, setRevision] = useState(0);
@@ -32,7 +38,10 @@ export default function CaptainView({ place, placeProps, lang = "en", preset = "
   const [load, setLoad] = useState({ status: "loading", bundle: null });
   const [sediment, setSediment] = useState({ status: "loading", cards: null });
   const presetId = resolvePreset(preset);
-  const harbormaster = useMemo(() => findNearestHarbormaster(place, capitaineries, 5), [place, capitaineries]);
+  const harbormaster = useMemo(
+    () => findNearestHarbormaster(place, capitaineries, 5),
+    [place, capitaineries],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -149,15 +158,32 @@ export default function CaptainView({ place, placeProps, lang = "en", preset = "
       data-vessel={DEMO_VESSEL_PRESET_ID}
     >
       <NotForNavigationBanner lang={lang} detail={s.notForNavigationBody} />
-      {place.type === "marina" && place.bridgeKind !== "capitainerie" && <MarinaDetails properties={placeProps} lang={lang} />}
+      {place.type === "marina" && place.bridgeKind !== "capitainerie" && (
+        <MarinaDetails properties={placeProps} lang={lang} />
+      )}
       {harbormaster && (
-        <section className="space-y-1 rounded-md border border-m-line p-3" data-testid="captain-harbormaster">
-          <h3 className="text-sm font-medium">{lang === "fr" ? "Capitainerie à proximité (≤ 5 km)" : "Nearby Harbormaster (≤ 5 km)"}</h3>
-          <p>{harbormaster.name} · {harbormaster.distanceKm.toLocaleString(lang, { minimumFractionDigits: 2 })} km</p>
+        <section
+          className="space-y-1 rounded-md border border-m-line p-3"
+          data-testid="captain-harbormaster"
+        >
+          <h3 className="text-sm font-medium">
+            {lang === "fr" ? "Capitainerie à proximité (≤ 5 km)" : "Nearby Harbormaster (≤ 5 km)"}
+          </h3>
+          <p>
+            {harbormaster.name} ·{" "}
+            {harbormaster.distanceKm.toLocaleString(lang, { minimumFractionDigits: 2 })} km
+          </p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-2">
-            <dt>VHF</dt><dd>{publishedText(harbormaster.record, "canal_vhf", lang) ?? harbormaster.vhf ?? "—"}</dd>
-            <dt>{lang === "fr" ? "Téléphone" : "Phone"}</dt><dd>{publishedText(harbormaster.record, "telephone", lang) ?? harbormaster.phone ?? "—"}</dd>
-            <dt>Source</dt><dd>{harbormaster.source}</dd>
+            <dt>VHF</dt>
+            <dd>
+              {publishedText(harbormaster.record, "canal_vhf", lang) ?? harbormaster.vhf ?? "—"}
+            </dd>
+            <dt>{lang === "fr" ? "Téléphone" : "Phone"}</dt>
+            <dd>
+              {publishedText(harbormaster.record, "telephone", lang) ?? harbormaster.phone ?? "—"}
+            </dd>
+            <dt>Source</dt>
+            <dd>{harbormaster.source}</dd>
           </dl>
           <OfficeDetails properties={harbormaster.record} lang={lang} />
         </section>
@@ -230,7 +256,10 @@ export default function CaptainView({ place, placeProps, lang = "en", preset = "
                   {sample.kind === "H" ? s.high : sample.kind === "L" ? s.low : s.windowTitle}
                 </span>
                 <span>
-                  <time dateTime={sample.timeUtc ?? undefined} title={sample.timeUtc ?? undefined}>{formatUtc(sample.timeUtc, lang)}</time> · {formatMeters(sample.heightM, lang)}
+                  <time dateTime={sample.timeUtc ?? undefined} title={sample.timeUtc ?? undefined}>
+                    {formatUtc(sample.timeUtc, lang)}
+                  </time>{" "}
+                  · {formatMeters(sample.heightM, lang)}
                 </span>
               </li>
             ))}
@@ -279,7 +308,9 @@ export default function CaptainView({ place, placeProps, lang = "en", preset = "
         </ul>
       ) : null}
       <div data-testid="captain-v2" className="space-y-3 border-t border-m-line-soft pt-2">
-        {sediment.status === "loading" ? <p data-testid="captain-v2-loading">{s.v2Loading}</p> : null}
+        {sediment.status === "loading" ? (
+          <p data-testid="captain-v2-loading">{s.v2Loading}</p>
+        ) : null}
         {sediment.cards ? (
           <>
             <SwellCard lang={lang} snapshot={sediment.cards.swell} embedded />

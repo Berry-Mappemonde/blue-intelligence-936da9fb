@@ -1,11 +1,18 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SCIENTIFIC_LIMIT } from "./marine-heatwave";
-import { formatExact, poolCount, renderStory, type StoryFact, type StorySentence } from "./story-mode";
+import {
+  formatExact,
+  poolCount,
+  renderStory,
+  type StoryFact,
+  type StorySentence,
+} from "./story-mode";
 
 function languageKeys(source: string): { en: string[]; fr: string[] } {
-  const match = source.match(/en:\s*\{([\s\S]*?)\n  \},\n  fr:\s*\{([\s\S]*?)\n  \},/);
-  const keys = (body: string) => [...body.matchAll(/\n    ([A-Za-z][A-Za-z0-9]*):/g)].map((item) => item[1] ?? "");
+  const match = source.match(/en:\s*\{([\s\S]*?)\n {2}\},\n {2}fr:\s*\{([\s\S]*?)\n {2}\},/);
+  const keys = (body: string) =>
+    [...body.matchAll(/\n {4}([A-Za-z][A-Za-z0-9]*):/g)].map((item) => item[1] ?? "");
   return { en: keys(match?.[1] ?? ""), fr: keys(match?.[2] ?? "") };
 }
 
@@ -43,7 +50,8 @@ function assertEverySentenceIsCited(sentences: StorySentence[], facts: StoryFact
     const body = sentence.text.replace(/\s*\[[^\]]+\]\s*$/, "");
     const tokens = body.match(/-?\d+(?:[.,]\d+)*(?:[ \u00A0]\d{3})*/g) ?? [];
     const allowed = allowedNumbers(sentence, facts);
-    for (const token of tokens) expect(allowed.has(canonical(token)), `${token} in ${sentence.text}`).toBe(true);
+    for (const token of tokens)
+      expect(allowed.has(canonical(token)), `${token} in ${sentence.text}`).toBe(true);
   }
 }
 
@@ -74,7 +82,9 @@ describe("renderStory", () => {
       "fact:m3-dhw",
       "fact:m3-mhw-category",
     ]);
-    expect(english.some((sentence) => sentence.factIds.includes("fact:quake-magnitude"))).toBe(false);
+    expect(english.some((sentence) => sentence.factIds.includes("fact:quake-magnitude"))).toBe(
+      false,
+    );
     expect(english.some((sentence) => sentence.text.includes("4.2"))).toBe(false);
     const discharge = english.find((sentence) => sentence.factIds[0] === "fact:discharge");
     const dischargeFr = french.find((sentence) => sentence.factIds[0] === "fact:discharge");
@@ -85,14 +95,24 @@ describe("renderStory", () => {
     expect(dischargeFr?.text).toContain("12.5");
     expect(dischargeFr?.text).toContain("2,500 m³");
     expect(dischargeFr?.text).toContain("2 500 m³");
-    expect(english.find((sentence) => sentence.factIds[0] === "fact:m3-dhw")?.text).toContain("13.9029");
-    expect(english.find((sentence) => sentence.factIds[0] === "fact:m3-mhw-category")?.text).toContain("Severe");
-    expect(french.find((sentence) => sentence.factIds[0] === "fact:m3-mhw-category")?.text).toContain("Sévère");
-    expect(readFileSync("src/lib/story-mode.ts", "utf8")).not.toMatch(/fetch\(|openai|LOVABLE_API|anthropic/i);
+    expect(english.find((sentence) => sentence.factIds[0] === "fact:m3-dhw")?.text).toContain(
+      "13.9029",
+    );
+    expect(
+      english.find((sentence) => sentence.factIds[0] === "fact:m3-mhw-category")?.text,
+    ).toContain("Severe");
+    expect(
+      french.find((sentence) => sentence.factIds[0] === "fact:m3-mhw-category")?.text,
+    ).toContain("Sévère");
+    expect(readFileSync("src/lib/story-mode.ts", "utf8")).not.toMatch(
+      /fetch\(|openai|LOVABLE_API|anthropic/i,
+    );
   });
 
   it("keeps the raw discharge beside the pool analogy for cubic feet per second", () => {
-    const facts: StoryFact[] = [{ factId: "fact:discharge", value: 346, unit: "ft³/s", kind: "measured" }];
+    const facts: StoryFact[] = [
+      { factId: "fact:discharge", value: 346, unit: "ft³/s", kind: "measured" },
+    ];
     const english = renderStory(facts, "en")[0];
     const french = renderStory(facts, "fr")[0];
     expect(english?.text).toContain("346");
@@ -103,14 +123,19 @@ describe("renderStory", () => {
   });
 
   it("omits absent topics and does not invent a number for an unavailable discharge", () => {
-    const missing: StoryFact[] = [{ factId: "fact:discharge", value: null, unit: "m³/s", kind: "unavailable" }];
+    const missing: StoryFact[] = [
+      { factId: "fact:discharge", value: null, unit: "m³/s", kind: "unavailable" },
+    ];
     const sentence = renderStory(missing, "en")[0];
     const sentenceFr = renderStory(missing, "fr")[0];
     expect(sentence?.factIds).toEqual(["fact:discharge"]);
     expect(sentence?.text).not.toMatch(/\d/);
     expect(sentenceFr?.text).not.toMatch(/\d/);
     expect(sentence?.text).not.toContain("2,500");
-    const depthOnly = renderStory([{ factId: "fact:etopo-depth", value: 10, unit: "m", kind: "measured" }], "en");
+    const depthOnly = renderStory(
+      [{ factId: "fact:etopo-depth", value: 10, unit: "m", kind: "measured" }],
+      "en",
+    );
     expect(depthOnly).toHaveLength(1);
     expect(depthOnly[0]?.text).not.toMatch(/trench|discharge|earthquake|heatwave|DHW/i);
     const latestMissing: StoryFact[] = [
@@ -127,7 +152,10 @@ describe("renderStory", () => {
     ];
     expect(renderStory(raw, "en")[0]?.text).toContain("9");
     expect(renderStory(raw, "en")[0]?.text).not.toContain(" 1 m");
-    const fallback = renderStory([{ factId: "fact:discharge-raw", value: 2, unit: "m³/s", kind: "measured" }], "en");
+    const fallback = renderStory(
+      [{ factId: "fact:discharge-raw", value: 2, unit: "m³/s", kind: "measured" }],
+      "en",
+    );
     expect(fallback[0]?.factIds).toEqual(["fact:discharge-raw"]);
     expect(renderStory([], "en")).toEqual([]);
     expect(renderStory([], "fr")).toEqual([]);

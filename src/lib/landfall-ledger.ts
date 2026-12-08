@@ -112,7 +112,12 @@ function kindFromAiBrief(fact: BriefLedgerFact): LandfallFactKind {
 }
 
 function moduleFromAiBrief(fact: BriefLedgerFact): string {
-  if (fact.id.startsWith("fact:tsunami") || fact.sourceId === "okada-1985" || fact.sourceId === "slab2" || fact.sourceId === "etopo-2022") {
+  if (
+    fact.id.startsWith("fact:tsunami") ||
+    fact.sourceId === "okada-1985" ||
+    fact.sourceId === "slab2" ||
+    fact.sourceId === "etopo-2022"
+  ) {
     return "tsunami";
   }
   if (fact.sourceId === "usgs-water") return "water";
@@ -120,8 +125,13 @@ function moduleFromAiBrief(fact: BriefLedgerFact): string {
   if (fact.sourceId === "hydroshare") return "datasets";
   if (fact.sourceId === "scix") return "papers";
   if (fact.sourceId === "emodnet-bathymetry") return "depth";
-  if (fact.sourceId === "copernicus-marine" || fact.sourceId === "ibtracs-noaa-ncei") return "climatology";
-  if (fact.sourceId === "earthscope-fdsn" || fact.sourceId === "unavco-gnss" || fact.sourceId === "usgs-earthquake") {
+  if (fact.sourceId === "copernicus-marine" || fact.sourceId === "ibtracs-noaa-ncei")
+    return "climatology";
+  if (
+    fact.sourceId === "earthscope-fdsn" ||
+    fact.sourceId === "unavco-gnss" ||
+    fact.sourceId === "usgs-earthquake"
+  ) {
     return "seismic";
   }
   return "core";
@@ -194,16 +204,19 @@ export function LandfallLedgerProvider({
     });
   }, []);
 
-  const api = useMemo<LandfallLedgerApi>(() => ({
-    placeKey,
-    facts: Object.values(facts),
-    getFact: (factId) => Object.values(facts).find((f) => f.factId === factId),
-    upsertFact,
-    removeFact,
-    clearModule,
-    clearAll,
-    ingestFromPlaceLedger,
-  }), [placeKey, facts, upsertFact, removeFact, clearModule, clearAll, ingestFromPlaceLedger]);
+  const api = useMemo<LandfallLedgerApi>(
+    () => ({
+      placeKey,
+      facts: Object.values(facts),
+      getFact: (factId) => Object.values(facts).find((f) => f.factId === factId),
+      upsertFact,
+      removeFact,
+      clearModule,
+      clearAll,
+      ingestFromPlaceLedger,
+    }),
+    [placeKey, facts, upsertFact, removeFact, clearModule, clearAll, ingestFromPlaceLedger],
+  );
 
   useEffect(() => {
     setFacts({});

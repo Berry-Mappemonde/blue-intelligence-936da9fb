@@ -5,7 +5,10 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import PlaceCard, { OpsViewShell } from "../PlaceShell";
 import CaptainView from "../ops/CaptainView";
 import ExpeditionLeadView from "../ops/ExpeditionLeadView";
-import NotForNavigationBanner, { NAV_BANNER_TEST_ID, RETIRED_NAV_BANNER_TEST_IDS } from "../NotForNavigationBanner";
+import NotForNavigationBanner, {
+  NAV_BANNER_TEST_ID,
+  RETIRED_NAV_BANNER_TEST_IDS,
+} from "../NotForNavigationBanner";
 import { navigationText } from "../../i18n/landfall/navigation";
 import { makeT } from "../../i18n";
 
@@ -15,7 +18,10 @@ import { makeT } from "../../i18n";
  * m1-not-for-nav, not-for-navigation) stay on that same component via the testId prop.
  */
 const apiGet = vi.hoisted(() => vi.fn());
-vi.mock("../../api", () => ({ default: { get: (...args) => apiGet(...args) }, verifyZonePoe: vi.fn() }));
+vi.mock("../../api", () => ({
+  default: { get: (...args) => apiGet(...args) },
+  verifyZonePoe: vi.fn(),
+}));
 
 const place = {
   id: "sju",
@@ -45,7 +51,9 @@ function phraseCount(text, phrase) {
 }
 
 function expectOneBanner(root, phrase) {
-  const notes = [...root.querySelectorAll('[role="note"]')].filter((node) => (node.textContent || "").includes(phrase));
+  const notes = [...root.querySelectorAll('[role="note"]')].filter((node) =>
+    (node.textContent || "").includes(phrase),
+  );
   expect(notes).toHaveLength(1);
   expect(root.querySelectorAll(`[data-testid="${NAV_BANNER_TEST_ID}"]`)).toHaveLength(1);
   expect(phraseCount(root.textContent || "", phrase)).toBe(1);
@@ -87,7 +95,8 @@ describe("single not-for-navigation banner", () => {
     const banner = readFileSync("src/bi/components/NotForNavigationBanner.jsx", "utf8");
     for (const id of RETIRED_NAV_BANNER_TEST_IDS) expect(banner).toContain(`"${id}"`);
     for (const file of walk("src")) {
-      if (file.endsWith("NotForNavigationBanner.jsx") || file.endsWith("singleNavBanner.test.jsx")) continue;
+      if (file.endsWith("NotForNavigationBanner.jsx") || file.endsWith("singleNavBanner.test.jsx"))
+        continue;
       const source = readFileSync(file, "utf8");
       for (const id of RETIRED_NAV_BANNER_TEST_IDS) {
         expect(source, `${file} ${id}`).not.toContain(`data-testid="${id}"`);
@@ -96,7 +105,9 @@ describe("single not-for-navigation banner", () => {
       expect(source, file).not.toContain("not-for-navigation-${");
       expect(source, file).not.toContain("ops-nav-banner-${");
     }
-    expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain('viewId === "captain" || viewId === "expedition"');
+    expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain(
+      'viewId === "captain" || viewId === "expedition"',
+    );
   });
 
   it("shows exactly one banner on the captain and expedition shells", () => {
@@ -115,10 +126,16 @@ describe("single not-for-navigation banner", () => {
   });
 
   it("shows exactly one banner in Captain view and Expedition view", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), {
-      status: 502,
-      headers: { "content-type": "application/json" },
-    })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), {
+            status: 502,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
     const captain = render(<CaptainView place={place} lang="en" />);
     expectOneBanner(await captain.findByTestId("captain-view"), PHRASE.en);
     cleanup();
@@ -135,26 +152,45 @@ describe("single not-for-navigation banner", () => {
       harbourError: false,
       saltError: false,
     };
-    const expedition = render(<ExpeditionLeadView lang="en" place={place} preset="pr-usvi" sources={sources} />);
+    const expedition = render(
+      <ExpeditionLeadView lang="en" place={place} preset="pr-usvi" sources={sources} />,
+    );
     expectOneBanner(expedition.getByTestId("expedition-lead"), PHRASE.en);
     cleanup();
-    const frenchExpedition = render(<ExpeditionLeadView lang="fr" place={place} preset="pr-usvi" sources={sources} />);
+    const frenchExpedition = render(
+      <ExpeditionLeadView lang="fr" place={place} preset="pr-usvi" sources={sources} />,
+    );
     expectOneBanner(frenchExpedition.getByTestId("expedition-lead"), PHRASE.fr);
   });
 
   it("shows the disclaimer once per place-card captain and expedition view", async () => {
     apiGet.mockImplementation(async (path) => {
       if (String(path).includes("depth")) return { data: { depth_m: 18.2, on_land: false } };
-      if (String(path).includes("climatology")) return { data: { relay: { sampled: { lat: 18.5, lon: -66 } } } };
+      if (String(path).includes("climatology"))
+        return { data: { relay: { sampled: { lat: 18.5, lon: -66 } } } };
       throw new Error(String(path));
     });
     vi.stubGlobal("Worker", undefined);
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), {
-      status: 502,
-      headers: { "content-type": "application/json" },
-    })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), {
+            status: 502,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
     const view = render(
-      <PlaceCard place={place} preset="pr-usvi" lang="en" t={makeT("en")} onClose={() => undefined} month={1} onMonth={() => undefined} />,
+      <PlaceCard
+        place={place}
+        preset="pr-usvi"
+        lang="en"
+        t={makeT("en")}
+        onClose={() => undefined}
+        month={1}
+        onMonth={() => undefined}
+      />,
     );
     fireEvent.click(view.getByTestId("place-view-captain"));
     const captain = await view.findByTestId("captain-view");
@@ -176,7 +212,15 @@ describe("single not-for-navigation banner", () => {
 
     cleanup();
     const french = render(
-      <PlaceCard place={place} preset="pr-usvi" lang="fr" t={makeT("fr")} onClose={() => undefined} month={1} onMonth={() => undefined} />,
+      <PlaceCard
+        place={place}
+        preset="pr-usvi"
+        lang="fr"
+        t={makeT("fr")}
+        onClose={() => undefined}
+        month={1}
+        onMonth={() => undefined}
+      />,
     );
     fireEvent.click(french.getByTestId("place-view-captain"));
     expectOneBanner(await french.findByTestId("captain-view"), PHRASE.fr);

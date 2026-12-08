@@ -1,8 +1,17 @@
 import BatchHub from "./BatchHub";
 
 export default function AuditView({
-  t, lang, mode, status, refresh, onPoeRefresh, settings, onSettingsSaved,
-  showAnchorages, setShowAnchorages, anchoragesCount,
+  t,
+  lang,
+  mode,
+  status,
+  refresh,
+  onPoeRefresh,
+  settings,
+  onSettingsSaved,
+  showAnchorages,
+  setShowAnchorages,
+  anchoragesCount,
 }) {
   return (
     <div className="h-full overflow-y-auto p-5 space-y-5 bi-audit-themed" data-testid="audit-view">

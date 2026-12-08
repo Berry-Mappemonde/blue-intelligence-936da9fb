@@ -26,11 +26,16 @@ export default function ScienceCard({ t, rulesPayload }) {
       try {
         const { data } = await api.get("/science/build/status");
         if (alive) setBuildStatus(data);
-      } catch (_) { /* transient */ }
+      } catch (_) {
+        /* transient */
+      }
     };
     check();
     pollRef.current = setInterval(check, 3000);
-    return () => { alive = false; clearInterval(pollRef.current); };
+    return () => {
+      alive = false;
+      clearInterval(pollRef.current);
+    };
   }, []);
 
   const toggleSource = (id) => {
@@ -57,13 +62,19 @@ export default function ScienceCard({ t, rulesPayload }) {
         ...extra(),
       });
       invalidateRuns("science");
-    } catch (e) { alert(e.response?.data?.detail || e.message); }
-    finally { setTimeout(() => setStarting(false), 800); }
+    } catch (e) {
+      alert(e.response?.data?.detail || e.message);
+    } finally {
+      setTimeout(() => setStarting(false), 800);
+    }
   };
 
   const stopBuild = async () => {
-    try { await api.post("/science/build/cancel"); }
-    catch (e) { console.warn("science build cancel failed", e); }
+    try {
+      await api.post("/science/build/cancel");
+    } catch (e) {
+      console.warn("science build cancel failed", e);
+    }
   };
 
   const summary = buildStatus?.summary || null;
@@ -72,9 +83,13 @@ export default function ScienceCard({ t, rulesPayload }) {
   return (
     <div className="space-y-3" data-testid="science-launch">
       <LaunchScope
-        t={t} scope={scope} setScope={setScope}
-        onLaunch={startBuild} onStop={stopBuild}
-        running={!!buildStatus?.running} busy={starting || sources.size === 0}
+        t={t}
+        scope={scope}
+        setScope={setScope}
+        onLaunch={startBuild}
+        onStop={stopBuild}
+        running={!!buildStatus?.running}
+        busy={starting || sources.size === 0}
         hint={scope === "test" ? t("launchScienceTestHint") : t("launchScienceFullHint")}
         launchLabel={launchLabel}
         launchTestId="audit-science-scan-btn"
@@ -119,7 +134,10 @@ export default function ScienceCard({ t, rulesPayload }) {
       )}
       {summary && !buildStatus?.running && (
         <div className="text-[9px] font-mono text-slate-500" data-testid="audit-science-summary">
-          <p>✓ +{summary.inserted ?? 0} · ~{summary.updated ?? 0} · {summary.unlocated ?? 0} {t("journalUnlocated")}</p>
+          <p>
+            ✓ +{summary.inserted ?? 0} · ~{summary.updated ?? 0} · {summary.unlocated ?? 0}{" "}
+            {t("journalUnlocated")}
+          </p>
           {SOURCE_DEFS.filter((s) => perSource[s.id]).map((s) => {
             const st = perSource[s.id];
             return (

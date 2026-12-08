@@ -3,11 +3,12 @@ import L from "leaflet";
 import { formatCapitainerieSource } from "../../lib/capitainerieSource";
 import { circleOpts, POPUP_OPTS } from "./points";
 
-const esc = (value) => String(value ?? "")
-  .replace(/&/g, "&amp;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;");
+const esc = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 const COLOR = "#38bdf8";
 
@@ -15,7 +16,11 @@ const COLOR = "#38bdf8";
  * Harbour-master layer: OSM + SHOM + NOAA, canvas dots, no clustering.
  */
 export default function useCapitaineriesLayer({
-  mapObj, clusterRef, markersById, capitaineries, tRef,
+  mapObj,
+  clusterRef,
+  markersById,
+  capitaineries,
+  tRef,
 }) {
   const sigRef = useRef("");
 
@@ -26,7 +31,9 @@ export default function useCapitaineriesLayer({
     const feats = (capitaineries && capitaineries.features) || [];
     const first = feats[0]?.properties || {};
     const last = feats[feats.length - 1]?.properties || {};
-    const withContact = feats.filter((f) => f.properties?.telephone || f.properties?.canal_vhf).length;
+    const withContact = feats.filter(
+      (f) => f.properties?.telephone || f.properties?.canal_vhf,
+    ).length;
     const sig = `${feats.length}:${withContact}:${first.id || ""}:${last.id || ""}`;
     if (sig === sigRef.current) return;
     sigRef.current = sig;
@@ -39,18 +46,25 @@ export default function useCapitaineriesLayer({
       const [lon, lat] = f.geometry?.coordinates || [0, 0];
       const p = f.properties || {};
       const hasContact = !!(p.telephone || p.canal_vhf);
-      const m = L.circleMarker([lat, lon], circleOpts(COLOR, {
-        zoom, bump: hasContact ? 0.4 : 0, weight: hasContact ? 1.4 : 1,
-        fillOpacity: hasContact ? 0.92 : 0.65, renderer,
-      }));
+      const m = L.circleMarker(
+        [lat, lon],
+        circleOpts(COLOR, {
+          zoom,
+          bump: hasContact ? 0.4 : 0,
+          weight: hasContact ? 1.4 : 1,
+          fillOpacity: hasContact ? 0.92 : 0.65,
+          renderer,
+        }),
+      );
       m._biBump = hasContact ? 0.4 : 0;
       m.bindPopup(
         () => {
           const t = tRef.current;
           const displayName = p.name || t("capitaineriesUnnamed");
           const website = p.website;
-          const mapsUrl = p.maps_url
-            || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+          const mapsUrl =
+            p.maps_url ||
+            `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
               `${p.name || ""} ${lat},${lon}`.trim(),
             )}`;
           const src = formatCapitainerieSource(p.source, t);
@@ -65,7 +79,11 @@ export default function useCapitaineriesLayer({
           const siteRow = website
             ? `<div style="font-size:11px;color:#94a3b8;margin-top:6px;">
                 <span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("marinasWebsite"))}</span>
-                <a href="${esc(website)}" target="_blank" rel="noreferrer" style="color:#38bdf8;text-decoration:none;">${esc(String(website).replace(/^https?:\/\//, "").slice(0, 42))}</a>
+                <a href="${esc(website)}" target="_blank" rel="noreferrer" style="color:#38bdf8;text-decoration:none;">${esc(
+                  String(website)
+                    .replace(/^https?:\/\//, "")
+                    .slice(0, 42),
+                )}</a>
               </div>`
             : "";
           return `<div style="min-width:220px;max-width:300px;" data-testid="capitainerie-popup">
@@ -81,7 +99,7 @@ export default function useCapitaineriesLayer({
                  style="font-size:10px;font-weight:600;color:#fff;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.45);border-radius:2px;padding:3px 10px;text-decoration:none;">
                 ${esc(t("marinasGoogleMaps"))}
               </a>
-              <span style="font-size:9px;color:#64748b;font-family:'JetBrains Mono',monospace;">${p.osm_id ? "OSM " + esc(p.osm_id) : (p.shom_id ? esc(p.shom_id) : "")}</span>
+              <span style="font-size:9px;color:#64748b;font-family:'JetBrains Mono',monospace;">${p.osm_id ? "OSM " + esc(p.osm_id) : p.shom_id ? esc(p.shom_id) : ""}</span>
             </div>
           </div>`;
         },

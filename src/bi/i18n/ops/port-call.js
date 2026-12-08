@@ -19,9 +19,11 @@ export const PORT_CALL_I18N = {
     openMeteoAttribution: "Weather data by Open-Meteo.com",
     openMeteoLicense: "CC BY 4.0",
     chefTitle: "Fresh food nearby",
-    chefHint: "Markets, fishmongers, greengrocers and farm shops within 5 km (OpenStreetMap), and marine species recorded nearby (OBIS).",
+    chefHint:
+      "Markets, fishmongers, greengrocers and farm shops within 5 km (OpenStreetMap), and marine species recorded nearby (OBIS).",
     spaTitle: "Wellbeing nearby",
-    spaHint: "Herbalists, cosmetics shops and soap makers within 5 km, plus the local geology and plants. Not medical advice.",
+    spaHint:
+      "Herbalists, cosmetics shops and soap makers within 5 km, plus the local geology and plants. Not medical advice.",
     sightsTitle: "What to see",
     lithologyTitle: "Geology at the anchorage",
     plantsTitle: "Plants within 5 km",
@@ -50,7 +52,8 @@ export const PORT_CALL_I18N = {
     bboxNote: "OBIS records within about 5 km of the place.",
     insideMpa: "Inside a marine protected area — not a fishing suggestion.",
     checklistOnly: "Recorded nearby in OBIS. This is not a fishing suggestion.",
-    mpaUnchecked: "The marine protected area layer could not be read, so no fishing suggestion is shown.",
+    mpaUnchecked:
+      "The marine protected area layer could not be read, so no fishing suggestion is shown.",
     reasons: {
       html_200: "The OpenStreetMap server returned an HTML page instead of a place list.",
       html_body: "The OpenStreetMap server returned an HTML page instead of a place list.",
@@ -58,7 +61,8 @@ export const PORT_CALL_I18N = {
       not_json: "The source sent an answer that could not be read.",
       timeout: "The source timed out.",
       upstream_outage: "The source could not be reached.",
-      http_status: "The source is not answering right now (error {status}). Try again in a few minutes.",
+      http_status:
+        "The source is not answering right now (error {status}). Try again in a few minutes.",
       missing_success: "The geology source (Macrostrat) sent an incomplete answer.",
       missing_data: "The geology source (Macrostrat) sent an answer without map units.",
       missing_geosearch: "Wikipedia did not return a list of nearby pages.",
@@ -87,7 +91,8 @@ export const PORT_CALL_I18N = {
     partial: "Partiel : la source a signalé plus d’enregistrements que cette page.",
     noResults: "La source n’a renvoyé aucun lieu correspondant.",
     notMedicalAdvice: "Ceci n’est pas un avis médical.",
-    osmNotCertification: "Les attributs OpenStreetMap shop et craft ne sont pas une certification biologique.",
+    osmNotCertification:
+      "Les attributs OpenStreetMap shop et craft ne sont pas une certification biologique.",
     metronomeLabel: "Métronome respiratoire",
     metronomePace: "Calé sur la période de vague mesurée (Tp).",
     metronomeAbsent: "Métronome respiratoire indisponible.",
@@ -95,9 +100,11 @@ export const PORT_CALL_I18N = {
     openMeteoAttribution: "Données météo par Open-Meteo.com",
     openMeteoLicense: "CC BY 4.0",
     chefTitle: "Produits frais à proximité",
-    chefHint: "Marchés, poissonneries, primeurs et fermes dans un rayon de 5 km (OpenStreetMap), et espèces marines observées à proximité (OBIS).",
+    chefHint:
+      "Marchés, poissonneries, primeurs et fermes dans un rayon de 5 km (OpenStreetMap), et espèces marines observées à proximité (OBIS).",
     spaTitle: "Bien-être à proximité",
-    spaHint: "Herboristeries, boutiques de cosmétiques et savonneries dans un rayon de 5 km, ainsi que la géologie et les plantes du lieu. Ceci n’est pas un avis médical.",
+    spaHint:
+      "Herboristeries, boutiques de cosmétiques et savonneries dans un rayon de 5 km, ainsi que la géologie et les plantes du lieu. Ceci n’est pas un avis médical.",
     sightsTitle: "À voir",
     lithologyTitle: "Géologie au mouillage",
     plantsTitle: "Plantes dans un rayon de 5 km",
@@ -126,22 +133,27 @@ export const PORT_CALL_I18N = {
     bboxNote: "Observations OBIS à environ 5 km du lieu.",
     insideMpa: "Dans une aire marine protégée — ce n’est pas une suggestion de pêche.",
     checklistOnly: "Observé à proximité dans OBIS. Ce n’est pas une suggestion de pêche.",
-    mpaUnchecked: "La couche d’aires marines protégées n’a pas pu être lue, donc aucune suggestion de pêche n’est affichée.",
+    mpaUnchecked:
+      "La couche d’aires marines protégées n’a pas pu être lue, donc aucune suggestion de pêche n’est affichée.",
     reasons: {
       html_200: "Le serveur OpenStreetMap a renvoyé une page HTML à la place d’une liste de lieux.",
-      html_body: "Le serveur OpenStreetMap a renvoyé une page HTML à la place d’une liste de lieux.",
+      html_body:
+        "Le serveur OpenStreetMap a renvoyé une page HTML à la place d’une liste de lieux.",
       missing_elements: "La réponse OpenStreetMap ne contenait pas de liste de lieux.",
       not_json: "La réponse de la source n’a pas pu être lue.",
       timeout: "La source a expiré.",
       upstream_outage: "La source n’a pas pu être jointe.",
-      http_status: "La source ne répond pas pour le moment (erreur {status}). Réessayez dans quelques minutes.",
+      http_status:
+        "La source ne répond pas pour le moment (erreur {status}). Réessayez dans quelques minutes.",
       missing_success: "La source géologique (Macrostrat) a renvoyé une réponse incomplète.",
-      missing_data: "La source géologique (Macrostrat) a renvoyé une réponse sans unités cartographiques.",
+      missing_data:
+        "La source géologique (Macrostrat) a renvoyé une réponse sans unités cartographiques.",
       missing_geosearch: "Wikipédia n’a pas renvoyé de liste de pages proches.",
       missing_results: "La source n’a pas renvoyé de liste de résultats.",
       tp_not_in_ledger: "Pas de période de vague mesurée (Tp) pour ce lieu.",
       tp_null: "La période de vague mesurée (Tp) est manquante.",
-      tp_not_measured: "Le fait de période n’est pas une valeur mesurée, le métronome reste éteint.",
+      tp_not_measured:
+        "Le fait de période n’est pas une valeur mesurée, le métronome reste éteint.",
       tp_unit: "Le fait de période n’est pas en secondes, le métronome reste éteint.",
       empty: "Vide dans la source.",
       sentinel: "La source a envoyé une valeur de remplacement, affichée comme manquante.",

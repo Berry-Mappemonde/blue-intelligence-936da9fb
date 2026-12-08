@@ -1,8 +1,15 @@
 import { useMemo, useState } from "react";
 import { HelpCircle } from "lucide-react";
 import {
-  GROUP_ORDER, PROFILE_ORDER, coerceValue, contractRules, inInterval, isIntRule, loc,
-  matchingProfile, varyRules,
+  GROUP_ORDER,
+  PROFILE_ORDER,
+  coerceValue,
+  contractRules,
+  inInterval,
+  isIntRule,
+  loc,
+  matchingProfile,
+  varyRules,
 } from "../../lib/runRules";
 import { smallInput } from "./CardShell";
 
@@ -21,9 +28,12 @@ function RuleField({ rule, lang, value, onChange, error, disabled }) {
   const isBool = typeof rule.value === "boolean";
   const isInt = isIntRule(rule);
   const iv = rule.interval;
-  const step = isInt ? 1 : (iv ? ((iv[1] - iv[0]) <= 2 ? 0.01 : 0.1) : 0.1);
+  const step = isInt ? 1 : iv ? (iv[1] - iv[0] <= 2 ? 0.01 : 0.1) : 0.1;
   return (
-    <div className={`space-y-1 ${disabled ? "opacity-50" : ""}`} data-testid={`rules-field-${rule.id}`}>
+    <div
+      className={`space-y-1 ${disabled ? "opacity-50" : ""}`}
+      data-testid={`rules-field-${rule.id}`}
+    >
       <div className="flex items-start gap-1.5">
         <label className="flex-1 font-mono text-[10px] text-slate-300 leading-snug">{title}</label>
         <HelpTip text={help} />
@@ -61,7 +71,9 @@ function RuleField({ rule, lang, value, onChange, error, disabled }) {
             onChange={(e) => onChange(coerceValue(rule, e.target.value))}
             className={`${smallInput} w-20`}
           />
-          {rule.unit && <span className="font-mono text-[9px] text-slate-500 w-10">{rule.unit}</span>}
+          {rule.unit && (
+            <span className="font-mono text-[9px] text-slate-500 w-10">{rule.unit}</span>
+          )}
         </div>
       ) : (
         <input
@@ -73,16 +85,24 @@ function RuleField({ rule, lang, value, onChange, error, disabled }) {
         />
       )}
       {error && <p className="font-mono text-[9px] text-alert">{error}</p>}
-      {rule.legacy && (
-        <p className="font-mono text-[9px] text-slate-500">{loc(rule.help, lang)}</p>
-      )}
+      {rule.legacy && <p className="font-mono text-[9px] text-slate-500">{loc(rule.help, lang)}</p>}
     </div>
   );
 }
 
 export default function RulesPanel({
-  t, lang, mode, catalog, values, setValues, profile, lastProfile,
-  onSelectProfile, errors, setErrors, onSaveDefaults,
+  t,
+  lang,
+  mode,
+  catalog,
+  values,
+  setValues,
+  profile,
+  lastProfile,
+  onSelectProfile,
+  errors,
+  setErrors,
+  onSaveDefaults,
 }) {
   const [contractsOpen, setContractsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -144,7 +164,9 @@ export default function RulesPanel({
       await onSaveDefaults(body);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const hasSettingsKeys = varyRules(catalog).some((r) => r.settings_key && !r.legacy);
@@ -155,8 +177,16 @@ export default function RulesPanel({
         {PROFILE_ORDER.map((id) => {
           const spec = catalog?.profiles?.[id] || {};
           const active = profile === id;
-          const fallbackLabel = { cdc_default: "rulesProfileDefault", strict: "rulesProfileStrict", recall: "rulesProfileRecall" }[id];
-          const fallbackHint = { cdc_default: "rulesProfileDefaultHint", strict: "rulesProfileStrictHint", recall: "rulesProfileRecallHint" }[id];
+          const fallbackLabel = {
+            cdc_default: "rulesProfileDefault",
+            strict: "rulesProfileStrict",
+            recall: "rulesProfileRecall",
+          }[id];
+          const fallbackHint = {
+            cdc_default: "rulesProfileDefaultHint",
+            strict: "rulesProfileStrictHint",
+            recall: "rulesProfileRecallHint",
+          }[id];
           return (
             <button
               key={id}
@@ -189,22 +219,31 @@ export default function RulesPanel({
       )}
 
       {showIdentity && (
-        <div className="border border-line bg-raised/40 px-3 py-2 space-y-1" data-testid="rules-identity-banner">
+        <div
+          className="border border-line bg-raised/40 px-3 py-2 space-y-1"
+          data-testid="rules-identity-banner"
+        >
           <p className="font-mono text-[10px] text-slate-300">
             {loc(banner.merge_sites, lang)}
-            {titleOf("shared.dedup_dist_km") ? ` — ${titleOf("shared.dedup_dist_km")}, 60 % / 90 %` : ""}
+            {titleOf("shared.dedup_dist_km")
+              ? ` — ${titleOf("shared.dedup_dist_km")}, 60 % / 90 %`
+              : ""}
           </p>
           <p className="font-mono text-[10px] text-slate-300">
             {loc(banner.overlay_office, lang)}
             {titleOf("capitaineries.merge_km") ? ` — ${titleOf("capitaineries.merge_km")}` : ""}
           </p>
-          <p className="font-mono text-[9px] text-slate-500 leading-relaxed">{loc(banner.help, lang)}</p>
+          <p className="font-mono text-[9px] text-slate-500 leading-relaxed">
+            {loc(banner.help, lang)}
+          </p>
         </div>
       )}
 
       {GROUP_ORDER.filter((g) => g !== "contracts" && (byGroup[g] || []).length).map((gid) => (
         <section key={gid} className="space-y-2.5" data-testid={`rules-group-${gid}`}>
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent/80">{groupLabel(gid)}</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent/80">
+            {groupLabel(gid)}
+          </p>
           {(byGroup[gid] || []).map((rule) => (
             <RuleField
               key={rule.id}

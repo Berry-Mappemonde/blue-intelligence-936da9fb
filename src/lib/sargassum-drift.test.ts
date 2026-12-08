@@ -35,22 +35,32 @@ const read = (name: string) => JSON.parse(readFileSync(`src/lib/fixtures/${name}
 
 function hourlyTimes(count: number): string[] {
   const origin = Date.parse("2026-12-04T00:00:00.000Z");
-  return Array.from({ length: count }, (_, index) => new Date(origin + index * 3_600_000).toISOString());
+  return Array.from({ length: count }, (_, index) =>
+    new Date(origin + index * 3_600_000).toISOString(),
+  );
 }
 
-function constantField(lats: number[], lons: number[], east: number, north: number, hours: number): ForcingField {
+function constantField(
+  lats: number[],
+  lons: number[],
+  east: number,
+  north: number,
+  hours: number,
+): ForcingField {
   const times = hourlyTimes(hours);
   return {
     times,
     speedUnit: "m/s",
     directionSense: "to",
     missingSamples: 0,
-    nodes: lats.flatMap((lat) => lons.map((lon) => ({
-      lat,
-      lon,
-      eastMs: times.map(() => east),
-      northMs: times.map(() => north),
-    }))),
+    nodes: lats.flatMap((lat) =>
+      lons.map((lon) => ({
+        lat,
+        lon,
+        eastMs: times.map(() => east),
+        northMs: times.map(() => north),
+      })),
+    ),
   };
 }
 
@@ -74,17 +84,25 @@ describe("sargassum sentinels and AFAI fixtures", () => {
   it("keeps the recorded cloudy AFAI pixel null and does not seed it", () => {
     const grid = parseAfaiGrid(read("sargassum-afai-7d-mixed.json"));
     expect(grid.time).toBe("2026-12-03T12:00:00Z");
-    const hole = grid.pixels.find((pixel) => pixel.lat === 14.941966048164232 && pixel.lon === -51.95);
+    const hole = grid.pixels.find(
+      (pixel) => pixel.lat === 14.941966048164232 && pixel.lon === -51.95,
+    );
     expect(hole?.afai).toBeNull();
     expect(hole?.reason).toBe("missing");
-    const finite = grid.pixels.filter((pixel) => pixel.afai != null).map((pixel) => pixel.afai as number);
+    const finite = grid.pixels
+      .filter((pixel) => pixel.afai != null)
+      .map((pixel) => pixel.afai as number);
     const mean = finite.reduce((sum, value) => sum + value, 0) / finite.length;
     expect(hole?.afai).not.toBe(mean);
-    expect(grid.pixels.filter((pixel) => pixel.lat === hole?.lat && pixel.lon === hole?.lon)).toHaveLength(1);
+    expect(
+      grid.pixels.filter((pixel) => pixel.lat === hole?.lat && pixel.lon === hole?.lon),
+    ).toHaveLength(1);
     const seeded = seedParticles(grid.pixels, AFAI_THRESHOLD_WANG_HU_2016);
     expect(seeded.qualifying).toBe(0);
     expect(seeded.particles).toEqual([]);
-    const line = afaiCsv(grid.pixels).split("\n").find((row) => row.includes("14.941966048164232") && row.includes("-51.95"));
+    const line = afaiCsv(grid.pixels)
+      .split("\n")
+      .find((row) => row.includes("14.941966048164232") && row.includes("-51.95"));
     expect(line).toContain(",NaN,missing");
     expect(line).not.toContain(String(mean));
   });
@@ -92,16 +110,29 @@ describe("sargassum sentinels and AFAI fixtures", () => {
   it("seeds the two recorded pixels above the Wang & Hu 2016 threshold and no others", () => {
     expect(AFAI_THRESHOLD_WANG_HU_2016).toBe(1.79e-4);
     const grid = parseAfaiGrid(read("sargassum-afai-7d-high.json"));
-    const raw = read("sargassum-afai-7d-high.json").table.rows as [string, number, number, number][];
+    const raw = read("sargassum-afai-7d-high.json").table.rows as [
+      string,
+      number,
+      number,
+      number,
+    ][];
     const expected = raw.filter((row) => row[3] > AFAI_THRESHOLD_WANG_HU_2016);
     expect(expected).toHaveLength(2);
     const seeded = seedParticles(grid.pixels, AFAI_THRESHOLD_WANG_HU_2016);
     expect(seeded.qualifying).toBe(2);
     expect(seeded.truncated).toBe(false);
-    expect(seeded.particles.map((particle) => particle.afai).sort((a, b) => a - b)).toEqual([0.000528, 0.001243]);
-    const below = grid.pixels.filter((pixel) => pixel.afai != null && pixel.afai <= AFAI_THRESHOLD_WANG_HU_2016);
+    expect(seeded.particles.map((particle) => particle.afai).sort((a, b) => a - b)).toEqual([
+      0.000528, 0.001243,
+    ]);
+    const below = grid.pixels.filter(
+      (pixel) => pixel.afai != null && pixel.afai <= AFAI_THRESHOLD_WANG_HU_2016,
+    );
     expect(below.length).toBeGreaterThan(0);
-    expect(seeded.particles.some((particle) => below.some((pixel) => pixel.lat === particle.lat && pixel.lon === particle.lon))).toBe(false);
+    expect(
+      seeded.particles.some((particle) =>
+        below.some((pixel) => pixel.lat === particle.lat && pixel.lon === particle.lon),
+      ),
+    ).toBe(false);
   });
 });
 
@@ -124,7 +155,15 @@ describe("sargassum RK2", () => {
     const lon0 = -66;
     const east = 0.25;
     const end = advectConstantMs({
-      lat: lat0, lon: lon0, eastMs: east, northMs: 0, windEastMs: 9, windNorthMs: 9, alpha: 0, steps, dtSeconds: dt,
+      lat: lat0,
+      lon: lon0,
+      eastMs: east,
+      northMs: 0,
+      windEastMs: 9,
+      windNorthMs: 9,
+      alpha: 0,
+      steps,
+      dtSeconds: dt,
     });
     const expectedLon = lon0 + (east * steps * dt) / metersPerDegree(lat0).lon;
     expect(end.lat).toBeCloseTo(lat0, 10);
@@ -163,7 +202,15 @@ describe("sargassum RK2", () => {
       targets: [],
     });
     const analytic = advectConstantMs({
-      lat: lat0, lon: lon0, eastMs: east, northMs: 0, windEastMs: 0, windNorthMs: 0, alpha: 0, steps: 168, dtSeconds: 3600,
+      lat: lat0,
+      lon: lon0,
+      eastMs: east,
+      northMs: 0,
+      windEastMs: 0,
+      windNorthMs: 0,
+      alpha: 0,
+      steps: 168,
+      dtSeconds: 3600,
     });
     const end = result.tracks[0]?.points.find((point) => point.hour === 168);
     expect(end?.lat).toBeCloseTo(analytic.lat, 8);
@@ -179,12 +226,14 @@ describe("sargassum RK2", () => {
       speedUnit: "m/s",
       directionSense: "to",
       missingSamples: 0,
-      nodes: [17.7, 18, 18.3].flatMap((lat) => [-66.4, -66, -65.6].map((lon) => ({
-        lat,
-        lon,
-        eastMs: times.map((_, index) => (index === 0 ? 0 : 0.02)),
-        northMs: times.map(() => 0),
-      }))),
+      nodes: [17.7, 18, 18.3].flatMap((lat) =>
+        [-66.4, -66, -65.6].map((lon) => ({
+          lat,
+          lon,
+          eastMs: times.map((_, index) => (index === 0 ? 0 : 0.02)),
+          northMs: times.map(() => 0),
+        })),
+      ),
     };
     const result = runDrift({
       particles: [{ id: "p0", lat: 18, lon: -66 }],
@@ -218,18 +267,33 @@ describe("Open-Meteo forcing fixtures", () => {
     expect(fromEast.y).toBeCloseTo(0, 12);
     expect(fromEast.x).toBeCloseTo(-2, 12);
 
-    const field = parseOpenMeteoVectors(read("sargassum-open-meteo-marine.json"), "ocean_current_velocity", "ocean_current_direction", "to");
+    const field = parseOpenMeteoVectors(
+      read("sargassum-open-meteo-marine.json"),
+      "ocean_current_velocity",
+      "ocean_current_direction",
+      "to",
+    );
     expect(field.speedUnit).toBe("m/s");
     expect(field.times[0]).toBe("2026-12-04T00:00:00.000Z");
     expect(field.nodes[0]?.eastMs[0]).toBeCloseTo(-0.05, 10);
     expect(field.nodes[0]?.northMs[0]).toBeCloseTo(0, 10);
-    const multi = parseOpenMeteoVectors(read("sargassum-open-meteo-marine-multi.json"), "ocean_current_velocity", "ocean_current_direction", "to");
+    const multi = parseOpenMeteoVectors(
+      read("sargassum-open-meteo-marine-multi.json"),
+      "ocean_current_velocity",
+      "ocean_current_direction",
+      "to",
+    );
     expect(multi.nodes).toHaveLength(2);
     expect(multi.nodes[0]?.lon).not.toBe(multi.nodes[1]?.lon);
   });
 
   it("reads the recorded 10 m wind as a from-direction", () => {
-    const wind = parseOpenMeteoVectors(read("sargassum-open-meteo-wind.json"), "wind_speed_10m", "wind_direction_10m", "from");
+    const wind = parseOpenMeteoVectors(
+      read("sargassum-open-meteo-wind.json"),
+      "wind_speed_10m",
+      "wind_direction_10m",
+      "from",
+    );
     expect(wind.speedUnit).toBe("m/s");
     expect(wind.nodes[0]?.eastMs[0]).toBeCloseTo(directionToComponents(6.69, 84, "from").x, 10);
     expect(wind.nodes[0]?.northMs[0]).toBeCloseTo(directionToComponents(6.69, 84, "from").y, 10);
@@ -242,7 +306,9 @@ describe("Open-Meteo forcing fixtures", () => {
     const forecast = new URL(openMeteoForecastUrl(points));
     expect(marine.origin).toBe("https://marine-api.open-meteo.com");
     expect(marine.pathname).toBe("/v1/marine");
-    expect(marine.searchParams.get("hourly")).toBe("ocean_current_velocity,ocean_current_direction");
+    expect(marine.searchParams.get("hourly")).toBe(
+      "ocean_current_velocity,ocean_current_direction",
+    );
     expect(marine.searchParams.get("apikey")).toBeNull();
     expect(forecast.origin).toBe("https://api.open-meteo.com");
     expect(forecast.searchParams.get("hourly")).toBe("wind_speed_10m,wind_direction_10m");
@@ -299,7 +365,9 @@ describe("sargassum export and copy", () => {
     expect(result.counts.startedInside).toBe(1);
     expect(result.risks.find((risk) => risk.day === 3)?.fraction).toBe(1);
     const csv = particlesCsv(result);
-    expect(csv.startsWith("id,hour,latitude,longitude,status,arrived_hour,east_ms,north_ms\n")).toBe(true);
+    expect(
+      csv.startsWith("id,hour,latitude,longitude,status,arrived_hour,east_ms,north_ms\n"),
+    ).toBe(true);
     expect(csv).toContain("arrived");
   });
 });

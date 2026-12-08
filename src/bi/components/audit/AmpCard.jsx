@@ -16,7 +16,9 @@ export default function AmpCard({ t, rulesPayload }) {
     try {
       const { data } = await api.get("/amp/stats");
       setStats(data);
-    } catch (_) { /* transient */ }
+    } catch (_) {
+      /* transient */
+    }
   };
 
   useEffect(() => {
@@ -32,11 +34,16 @@ export default function AmpCard({ t, rulesPayload }) {
         const { data } = await api.get("/amp/discover-visit-urls/status");
         if (alive) setJob(data);
         if (data && !data.running) load();
-      } catch (_) { /* transient */ }
+      } catch (_) {
+        /* transient */
+      }
     };
     check();
     pollRef.current = setInterval(check, 3000);
-    return () => { alive = false; clearInterval(pollRef.current); };
+    return () => {
+      alive = false;
+      clearInterval(pollRef.current);
+    };
   }, []);
 
   const startDiscover = async () => {
@@ -60,8 +67,11 @@ export default function AmpCard({ t, rulesPayload }) {
   };
 
   const stopDiscover = async () => {
-    try { await api.post("/amp/discover-visit-urls/cancel"); }
-    catch (_) { /* already stopped */ }
+    try {
+      await api.post("/amp/discover-visit-urls/cancel");
+    } catch (_) {
+      /* already stopped */
+    }
   };
 
   const running = Boolean(job?.running);
@@ -70,14 +80,21 @@ export default function AmpCard({ t, rulesPayload }) {
   return (
     <div className="space-y-3" data-testid="amp-launch">
       <LaunchScope
-        t={t} scope={scope} setScope={setScope}
-        onLaunch={startDiscover} onStop={stopDiscover}
-        running={running} busy={starting}
+        t={t}
+        scope={scope}
+        setScope={setScope}
+        onLaunch={startDiscover}
+        onStop={stopDiscover}
+        running={running}
+        busy={starting}
         hint={scope === "test" ? t("launchAmpTestHint") : t("launchAmpFullHint")}
         launchLabel={t("launchRun")}
         launchTestId="amp-resolve-visit-btn"
       />
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-slate-300" data-testid="amp-audit-stats">
+      <dl
+        className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-slate-300"
+        data-testid="amp-audit-stats"
+      >
         <dt className="text-slate-500">{t("ampCached")}</dt>
         <dd className="font-mono">{stats?.total ?? "—"}</dd>
         <dt className="text-slate-500">{t("ampVisitUrl")}</dt>

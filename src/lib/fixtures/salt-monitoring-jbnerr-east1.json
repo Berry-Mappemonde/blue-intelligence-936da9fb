@@ -42,10 +42,7 @@
       },
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -66.242861,
-          17.951022
-        ]
+        "coordinates": [-66.242861, 17.951022]
       }
     }
   ],

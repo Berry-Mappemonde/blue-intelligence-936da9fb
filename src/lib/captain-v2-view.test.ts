@@ -8,7 +8,8 @@ import { speedRatio, waveEnergyFluxKwPerM } from "./sediment-budget";
 
 const app = "https://app.test";
 const read = (name: string) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
-const jsonText = (name: string) => new Response(read(name), { headers: { "content-type": "application/json" } });
+const jsonText = (name: string) =>
+  new Response(read(name), { headers: { "content-type": "application/json" } });
 
 function recordedFetch() {
   return async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -16,26 +17,42 @@ function recordedFetch() {
     expect(init?.redirect).toBe("manual");
     const url = String(input);
     assertSedimentUpstream(url);
-    if (url.startsWith("https://marine-api.open-meteo.com/")) return jsonText("open-meteo-marine-44065.json");
+    if (url.startsWith("https://marine-api.open-meteo.com/"))
+      return jsonText("open-meteo-marine-44065.json");
     if (url.includes("/latest-continuous/")) {
-      return jsonText(url.includes("USGS-50048570") ? "usgs-lascasas-turbidity-latest.json" : "usgs-nyc-turbidity-latest.json");
+      return jsonText(
+        url.includes("USGS-50048570")
+          ? "usgs-lascasas-turbidity-latest.json"
+          : "usgs-nyc-turbidity-latest.json",
+      );
     }
     if (url.includes("/monitoring-locations/")) {
-      const payload = JSON.parse(read(url.includes("50048570") ? "usgs-pr-monitoring-locations.json" : "usgs-turbidity-location-names.json")) as { response?: unknown };
+      const payload = JSON.parse(
+        read(
+          url.includes("50048570")
+            ? "usgs-pr-monitoring-locations.json"
+            : "usgs-turbidity-location-names.json",
+        ),
+      ) as { response?: unknown };
       return Response.json(payload.response ?? payload);
     }
     const station = /realtime2\/(\d{5})\.(txt|spec|adcp|ocean)$/.exec(new URL(url).pathname);
     const id = station?.[1];
     const suffix = station?.[2];
     const file = `ndbc-${id}-${suffix === "txt" ? "realtime2" : suffix}.txt`;
-    if (id && suffix && existsSync(`src/lib/fixtures/${file}`)) return new Response(read(file), { headers: { "content-type": "text/plain" } });
+    if (id && suffix && existsSync(`src/lib/fixtures/${file}`))
+      return new Response(read(file), { headers: { "content-type": "text/plain" } });
     return new Response("not published", { status: 404 });
   };
 }
 
 async function relayBody(lat: number, lon: number, preset: string) {
-  const relay = createSedimentRelay(createMemoryRelayStore(), recordedFetch(), () => Date.parse("2026-12-04T03:00:00Z"));
-  const response = await relay(new Request(`${app}/api/sediment-budget?lat=${lat}&lon=${lon}&preset=${preset}`));
+  const relay = createSedimentRelay(createMemoryRelayStore(), recordedFetch(), () =>
+    Date.parse("2026-12-04T03:00:00Z"),
+  );
+  const response = await relay(
+    new Request(`${app}/api/sediment-budget?lat=${lat}&lon=${lon}&preset=${preset}`),
+  );
   expect(response.status).toBe(200);
   return response.json() as Promise<Record<string, unknown>>;
 }
@@ -63,7 +80,10 @@ describe("captain v2 snapshots from the sediment relay", () => {
     expect(cards.flush.turbidity).not.toBeNull();
     expect(cards.flush.siteId).toMatch(/^USGS-\d+$/);
     if (cards.flush.dischargeM3s != null) {
-      expect(cards.flush.proxy).toBeCloseTo((cards.flush.turbidity ?? 0) * cards.flush.dischargeM3s, 8);
+      expect(cards.flush.proxy).toBeCloseTo(
+        (cards.flush.turbidity ?? 0) * cards.flush.dischargeM3s,
+        8,
+      );
     } else {
       expect(cards.flush.proxy).toBeNull();
       expect(cards.flush.proxyReason).toBeTruthy();
@@ -93,7 +113,7 @@ describe("captain v2 snapshots from the sediment relay", () => {
     expect(cards.flush.proxy).toBeNull();
     expect(cards.flush.proxyReason).toBe("discharge-not-measured");
     expect(cards.flush.turbidity).not.toBe(1.3);
-    expect(JSON.stringify(cards.anchor)).not.toContain("\"depthM\"");
+    expect(JSON.stringify(cards.anchor)).not.toContain('"depthM"');
   });
 
   it("derives wave power only from the named Hs and Te and drops sentinels", () => {
@@ -112,7 +132,12 @@ describe("captain v2 snapshots from the sediment relay", () => {
         },
         swell: null,
         swellReason: "not-published",
-        adcp: { speedMps: 0.14, speedReason: null, directionDeg: { value: 310, reason: null, raw: "310" }, depthM: 2 },
+        adcp: {
+          speedMps: 0.14,
+          speedReason: null,
+          directionDeg: { value: 310, reason: null, raw: "310" },
+          depthM: 2,
+        },
       },
       marine: { ok: false, code: "UPSTREAM_OUTAGE" },
       usgs: { ok: true, gauges: [], limitation: "outside-turbidity-presets" },
@@ -129,7 +154,7 @@ describe("captain v2 snapshots from the sediment relay", () => {
     expect(packed).not.toContain("450");
     expect(packed).not.toContain("12.34");
     expect(packed).not.toContain("-999");
-    expect(packed).not.toContain("\"depthM\"");
+    expect(packed).not.toContain('"depthM"');
   });
 
   it("does not read a tide payload, an outage, or an unranked gauge list as measurements", () => {
@@ -142,9 +167,17 @@ describe("captain v2 snapshots from the sediment relay", () => {
     expect(JSON.stringify(tide)).not.toContain("0.3");
     expect(JSON.stringify(tide)).not.toContain("9755371");
     expect(captainV2FromSediment(null).flush.turbidityReason).toBe("sediment-unavailable");
-    expect(captainV2FromSediment({ error: { code: "UPSTREAM_OUTAGE" } }).anchor.windReason).toBe("UPSTREAM_OUTAGE");
+    expect(captainV2FromSediment({ error: { code: "UPSTREAM_OUTAGE" } }).anchor.windReason).toBe(
+      "UPSTREAM_OUTAGE",
+    );
     const ambiguous = captainV2FromSediment({
-      ndbc: { ok: true, station: null, reason: "no-station-within-range", latest: null, latestReason: "no-station-within-range" },
+      ndbc: {
+        ok: true,
+        station: null,
+        reason: "no-station-within-range",
+        latest: null,
+        latestReason: "no-station-within-range",
+      },
       marine: { ok: true, current: null },
       usgs: {
         ok: true,
@@ -159,12 +192,47 @@ describe("captain v2 snapshots from the sediment relay", () => {
     expect(JSON.stringify(ambiguous.flush)).not.toContain("USGS-00000001");
     const nearer = captainV2FromSediment({
       ndbc: { ok: false, code: "UPSTREAM_OUTAGE" },
-      marine: { ok: true, current: { currentSpeedMps: 0.2, currentSpeedReason: null, currentSpeedRaw: { value: 0.2, reason: null }, currentSpeedUnit: "m/s", currentDirDeg: { value: 10, reason: null } } },
+      marine: {
+        ok: true,
+        current: {
+          currentSpeedMps: 0.2,
+          currentSpeedReason: null,
+          currentSpeedRaw: { value: 0.2, reason: null },
+          currentSpeedUnit: "m/s",
+          currentDirDeg: { value: 10, reason: null },
+        },
+      },
       usgs: {
         ok: true,
         gauges: [
-          { siteId: "USGS-00000009", name: "Far", turbidityValue: 3.4, turbidityReason: null, distanceKm: 4, dischargeM3s: 1, dischargeReason: null, sscMgPerL: null, fluxTPerDay: null, fluxReason: "ssc-not-in-realtime", proxy: 3.4, proxyReason: null },
-          { siteId: "USGS-00000003", name: "Near", turbidityValue: null, turbidityReason: "discontinued", distanceKm: 1, dischargeM3s: null, dischargeReason: "discontinued", sscMgPerL: 8, fluxTPerDay: 1, fluxReason: null, proxy: null, proxyReason: "discontinued" },
+          {
+            siteId: "USGS-00000009",
+            name: "Far",
+            turbidityValue: 3.4,
+            turbidityReason: null,
+            distanceKm: 4,
+            dischargeM3s: 1,
+            dischargeReason: null,
+            sscMgPerL: null,
+            fluxTPerDay: null,
+            fluxReason: "ssc-not-in-realtime",
+            proxy: 3.4,
+            proxyReason: null,
+          },
+          {
+            siteId: "USGS-00000003",
+            name: "Near",
+            turbidityValue: null,
+            turbidityReason: "discontinued",
+            distanceKm: 1,
+            dischargeM3s: null,
+            dischargeReason: "discontinued",
+            sscMgPerL: 8,
+            fluxTPerDay: 1,
+            fluxReason: null,
+            proxy: null,
+            proxyReason: "discontinued",
+          },
         ],
       },
     });
@@ -184,9 +252,11 @@ describe("captain view wiring", () => {
     expect(source).toContain("SwellCard");
     expect(source).toContain("FlushHazardCard");
     expect(source).toContain("AnchorSwingCard");
-    expect(source).toContain('embedded');
+    expect(source).toContain("embedded");
     expect(source).not.toContain("SedimentBudget");
     expect(source).not.toMatch(/etopo2022|etopoDepth/);
-    expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain("<CaptainView place={place} placeProps={placeProps} preset={preset} lang={lang} />");
+    expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain(
+      "<CaptainView place={place} placeProps={placeProps} preset={preset} lang={lang} />",
+    );
   });
 });

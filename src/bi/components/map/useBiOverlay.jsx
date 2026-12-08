@@ -2,7 +2,13 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 
 import { loadGl } from "./useNauticalBasemap";
-import { absoluteOverlayUrl, checkPmtilesArchive, overlayPmtilesHref, overlayStyle, overlayUrlFromEnv } from "./overlaySpec";
+import {
+  absoluteOverlayUrl,
+  checkPmtilesArchive,
+  overlayPmtilesHref,
+  overlayStyle,
+  overlayUrlFromEnv,
+} from "./overlaySpec";
 
 /**
  * Weekly tippecanoe overlay — second GL context on the
@@ -66,6 +72,8 @@ function dropOverlay(map, glRef) {
   if (!glRef.current) return;
   try {
     if (map && map.hasLayer(glRef.current)) map.removeLayer(glRef.current);
-  } catch (_) { /* already destroyed */ }
+  } catch (_) {
+    /* already destroyed */
+  }
   glRef.current = null;
 }

@@ -126,7 +126,9 @@ describe("FAIR bundle", () => {
     expect(Array.isArray(jsonld.license)).toBe(true);
     expect(jsonld.license.length).toBeGreaterThan(0);
     expect(Array.isArray(jsonld.citation)).toBe(true);
-    expect(jsonld.citation.some((item) => item.identifier === "10.13127/tsunami/neamthm18")).toBe(true);
+    expect(jsonld.citation.some((item) => item.identifier === "10.13127/tsunami/neamthm18")).toBe(
+      true,
+    );
     expect(jsonld.citation.some((item) => item.description === FAIR_DOI_NOTE_EN)).toBe(true);
     expect(Array.isArray(jsonld.variableMeasured)).toBe(true);
     const stage = jsonld.variableMeasured.find((item) => item.propertyID === "fact:usgs-stage");
@@ -176,8 +178,12 @@ describe("FAIR bundle", () => {
     const draft = rowById(facts, "captain:draft");
     expect(draft[value]).toBe("1.35");
     expect(draft[licence]).toBe(DEMO_USER_INPUT_EN);
-    expect(rowById(facts, "captain:draft")[column(facts, "licence_reason_en")]).toBe(`${DEMO_USER_INPUT_EN}. User input is not a dataset licence.`);
-    expect(rowById(facts, "captain:draft")[column(facts, "licence_reason_fr")]).toBe(`${DEMO_USER_INPUT_FR}. Une entrée utilisateur n'est pas une licence de jeu de données.`);
+    expect(rowById(facts, "captain:draft")[column(facts, "licence_reason_en")]).toBe(
+      `${DEMO_USER_INPUT_EN}. User input is not a dataset licence.`,
+    );
+    expect(rowById(facts, "captain:draft")[column(facts, "licence_reason_fr")]).toBe(
+      `${DEMO_USER_INPUT_FR}. Une entrée utilisateur n'est pas une licence de jeu de données.`,
+    );
     expect(rowById(facts, "fact:slab-depth")[basis]).toBe("source-catalogue");
     expect(rowById(facts, "m1:gt")[value]).toBe("0.481");
     expect(rowById(facts, "m1:gt")[basis]).toBe("not-stated");
@@ -191,7 +197,9 @@ describe("FAIR bundle", () => {
     expect(textOf(built.files, "data/odbl.csv")).toContain("fact:osm-marinas");
     expect(textOf(built.files, "data/user-input.csv")).toContain(DEMO_USER_INPUT_EN);
     expect(textOf(built.files, "data/user-input.csv")).toContain(DEMO_USER_INPUT_FR);
-    expect(textOf(built.files, "datapackage.json")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
+    expect(textOf(built.files, "datapackage.json")).toContain(
+      `${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`,
+    );
     const captain = readFileSync("src/bi/i18n/ops/captain.js", "utf8");
     expect(captain).toContain(`demoUserInput: "${DEMO_USER_INPUT_EN}"`);
     expect(captain).toContain(`demoUserInput: "${DEMO_USER_INPUT_FR}"`);
@@ -222,22 +230,31 @@ describe("FAIR bundle", () => {
       "data/licence-unstated.csv",
       "data/user-input.csv",
     ];
-    const subsetRows = subsets.reduce((sum, path) => sum + parseCsv(textOf(built.files, path)).length - 1, 0);
+    const subsetRows = subsets.reduce(
+      (sum, path) => sum + parseCsv(textOf(built.files, path)).length - 1,
+      0,
+    );
     expect(subsetRows).toBe(facts.length - 1);
   });
 
   it("ships the existing MATLAB exporters without filling absent inputs", () => {
-    expect(textOf(built.files, "scripts/okada85.m")).toBe(OKADA85_MATLAB.endsWith("\n") ? OKADA85_MATLAB : `${OKADA85_MATLAB}\n`);
-    expect(textOf(built.files, "scripts/compound_flood.m")).toBe(buildCompoundFloodMatlab({
-      placeName: fixture.place.name,
-      generatedAt: fixture.generatedAt,
-      annualMaximaM: [],
-      gtM: 0.481,
-      vUpMmPerYr: null,
-      projections: [],
-    }));
+    expect(textOf(built.files, "scripts/okada85.m")).toBe(
+      OKADA85_MATLAB.endsWith("\n") ? OKADA85_MATLAB : `${OKADA85_MATLAB}\n`,
+    );
+    expect(textOf(built.files, "scripts/compound_flood.m")).toBe(
+      buildCompoundFloodMatlab({
+        placeName: fixture.place.name,
+        generatedAt: fixture.generatedAt,
+        annualMaximaM: [],
+        gtM: 0.481,
+        vUpMmPerYr: null,
+        projections: [],
+      }),
+    );
     const hollandBuilt = buildHollandSurgeMatlab(HOLLAND_BUNDLE_INPUT);
-    expect(textOf(built.files, "scripts/holland_surge.m")).toBe(hollandBuilt.endsWith("\n") ? hollandBuilt : `${hollandBuilt}\n`);
+    expect(textOf(built.files, "scripts/holland_surge.m")).toBe(
+      hollandBuilt.endsWith("\n") ? hollandBuilt : `${hollandBuilt}\n`,
+    );
     expect(HOLLAND_BUNDLE_INPUT.ready).toBe(false);
     expect(HOLLAND_BUNDLE_INPUT.offshoreM).toEqual([]);
     const holland = textOf(built.files, "scripts/holland_surge.m");
@@ -309,7 +326,9 @@ describe("FAIR bundle", () => {
     expect(facts).toHaveLength(1);
     expect(textOf(empty.files, "data/odbl.csv").trim().split("\n")).toHaveLength(1);
     expect(textOf(empty.files, "paper.qmd")).toContain(FAIR_DOI_NOTE_EN);
-    expect(textOf(empty.files, "paper.qmd")).toContain(`No ${DEMO_USER_INPUT_EN} fact was in the ledger.`);
+    expect(textOf(empty.files, "paper.qmd")).toContain(
+      `No ${DEMO_USER_INPUT_EN} fact was in the ledger.`,
+    );
     expect(textOf(empty.files, "paper.qmd")).toContain(DEMO_USER_INPUT_FR);
     expect(textOf(empty.files, "LICENSES.md")).toContain("ODbL");
     expect(textOf(empty.files, "LICENSES.md")).toContain("CC BY 4.0");
@@ -317,12 +336,16 @@ describe("FAIR bundle", () => {
   });
 
   it("rejects a missing timestamp and does not touch relay guards", () => {
-    expect(() => buildFairBundle({ place: fixture.place, facts: [], generatedAt: "yesterday" })).toThrow(/generatedAt/);
+    expect(() =>
+      buildFairBundle({ place: fixture.place, facts: [], generatedAt: "yesterday" }),
+    ).toThrow(/generatedAt/);
     const source = readFileSync("src/lib/fair-bundle.ts", "utf8");
     expect(source).not.toContain("bi-relay-policy");
     expect(source).not.toContain("outbound-allowlist");
     expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain("accordion-m12");
-    expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain("landfall/FairBundle");
+    expect(readFileSync("src/bi/components/PlaceShell.jsx", "utf8")).toContain(
+      "landfall/FairBundle",
+    );
     const modules = orderedScienceModules();
     const ids = modules.map((item) => item.id);
     const orders = modules.map((item) => item.order);
@@ -342,8 +365,14 @@ describe("FAIR bundle", () => {
     expect(copy).toContain("demoUserInput: DEMO_VESSEL_LABEL.fr");
     expect(DEMO_USER_INPUT_EN).toBe("Demo user input — Leopard 46");
     expect(DEMO_USER_INPUT_FR).toBe("Entrée utilisateur de démo — Leopard 46");
-    expect(textOf(built.files, "paper.qmd")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
-    expect(textOf(built.files, "PROVENANCE.md")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
-    expect(textOf(built.files, "LICENSES.md")).toContain(`${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`);
+    expect(textOf(built.files, "paper.qmd")).toContain(
+      `${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`,
+    );
+    expect(textOf(built.files, "PROVENANCE.md")).toContain(
+      `${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`,
+    );
+    expect(textOf(built.files, "LICENSES.md")).toContain(
+      `${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}`,
+    );
   });
 });

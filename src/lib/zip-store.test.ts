@@ -57,9 +57,13 @@ describe("stored ZIP", () => {
   });
 
   it("rejects unsafe paths and duplicate names", () => {
-    expect(() => buildStoredZip([entry("../secret.txt", "x")], modifiedAt)).toThrow(/Unsafe ZIP path/);
+    expect(() => buildStoredZip([entry("../secret.txt", "x")], modifiedAt)).toThrow(
+      /Unsafe ZIP path/,
+    );
     expect(() => buildStoredZip([entry("/tmp/x", "x")], modifiedAt)).toThrow(/Unsafe ZIP path/);
-    expect(() => buildStoredZip([entry("a.txt", "x"), entry("a.txt", "y")], modifiedAt)).toThrow(/Duplicate ZIP path/);
+    expect(() => buildStoredZip([entry("a.txt", "x"), entry("a.txt", "y")], modifiedAt)).toThrow(
+      /Duplicate ZIP path/,
+    );
   });
 
   it("rejects a truncated archive", () => {

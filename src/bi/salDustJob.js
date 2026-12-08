@@ -22,7 +22,9 @@ export function startSalDust(job) {
       return;
     }
     try {
-      const worker = new Worker(new URL("./workers/salDust.worker.ts", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./workers/salDust.worker.ts", import.meta.url), {
+        type: "module",
+      });
       worker.onmessage = (event) => {
         worker.terminate();
         if (event.data?.ok) resolve(event.data.result);

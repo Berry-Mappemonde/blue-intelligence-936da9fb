@@ -60,7 +60,10 @@ export function waveEnergyFluxKwPerM(
 }
 
 /** Mass flux in t/day. Null unless both discharge and a measured SSC exist. */
-export function sedimentFluxTonnesPerDay(dischargeM3s: number | null, sscMgPerL: number | null): number | null {
+export function sedimentFluxTonnesPerDay(
+  dischargeM3s: number | null,
+  sscMgPerL: number | null,
+): number | null {
   if (dischargeM3s == null || sscMgPerL == null) return null;
   if (!Number.isFinite(dischargeM3s) || !Number.isFinite(sscMgPerL)) return null;
   if (dischargeM3s < 0 || sscMgPerL < 0) return null;
@@ -68,7 +71,10 @@ export function sedimentFluxTonnesPerDay(dischargeM3s: number | null, sscMgPerL:
 }
 
 /** Unitless product of the reported turbidity number and discharge in m³/s. Not a mass flux. */
-export function turbidityDischargeProxy(turbidity: number | null, dischargeM3s: number | null): number | null {
+export function turbidityDischargeProxy(
+  turbidity: number | null,
+  dischargeM3s: number | null,
+): number | null {
   if (turbidity == null || dischargeM3s == null) return null;
   if (!Number.isFinite(turbidity) || !Number.isFinite(dischargeM3s)) return null;
   if (turbidity < 0 || dischargeM3s < 0) return null;
@@ -76,7 +82,10 @@ export function turbidityDischargeProxy(turbidity: number | null, dischargeM3s: 
 }
 
 /** Unitless supply-proxy ÷ wave power (kW/m). Not a shoreline-change rate. */
-export function relativeSupplyIndex(proxy: number | null, powerKwPerM: number | null): number | null {
+export function relativeSupplyIndex(
+  proxy: number | null,
+  powerKwPerM: number | null,
+): number | null {
   if (proxy == null || powerKwPerM == null) return null;
   if (!Number.isFinite(proxy) || !Number.isFinite(powerKwPerM) || !(powerKwPerM > 0)) return null;
   return proxy / powerKwPerM;
@@ -108,7 +117,8 @@ export function cercLongshoreM3PerS(input: {
   if (input.breakerAngleDeg == null || !Number.isFinite(input.breakerAngleDeg)) {
     return { qvM3PerS: null, reason: "breaker-angle-user-input-missing", k, parametric: true };
   }
-  if (k == null || !Number.isFinite(k)) return { qvM3PerS: null, reason: "cerc-k-missing", k: null, parametric: true };
+  if (k == null || !Number.isFinite(k))
+    return { qvM3PerS: null, reason: "cerc-k-missing", k: null, parametric: true };
   if (input.powerWPerM == null || !Number.isFinite(input.powerWPerM)) {
     return { qvM3PerS: null, reason: "power-missing", k, parametric: true };
   }
@@ -117,21 +127,30 @@ export function cercLongshoreM3PerS(input: {
   const rho = input.rho ?? SEAWATER_RHO_KG_M3;
   const g = input.g ?? GRAVITY_M_S2;
   const denom = (rhoS - rho) * g * (1 - porosity);
-  if (!(denom > 0)) return { qvM3PerS: null, reason: "cerc-constants-invalid", k, parametric: true };
+  if (!(denom > 0))
+    return { qvM3PerS: null, reason: "cerc-constants-invalid", k, parametric: true };
   const alpha = (input.breakerAngleDeg * Math.PI) / 180;
   const alongshore = input.powerWPerM * Math.sin(alpha) * Math.cos(alpha);
   return { qvM3PerS: (k * alongshore) / denom, reason: null, k, parametric: true };
 }
 
-export function currentSpeedMps(value: number | null, unit: string | null): { value: number | null; reason: string | null } {
-  if (value == null || !Number.isFinite(value)) return { value: null, reason: value == null ? "empty" : "non-finite" };
+export function currentSpeedMps(
+  value: number | null,
+  unit: string | null,
+): { value: number | null; reason: string | null } {
+  if (value == null || !Number.isFinite(value))
+    return { value: null, reason: value == null ? "empty" : "non-finite" };
   if (unit === "km/h") return { value: value / 3.6, reason: null };
   if (unit === "m/s") return { value, reason: null };
   return { value: null, reason: "current-unit-unsupported" };
 }
 
-export function adcpSpeedMps(cmOrM: number | null, unit: string | null): { value: number | null; reason: string | null } {
-  if (cmOrM == null || !Number.isFinite(cmOrM)) return { value: null, reason: cmOrM == null ? "empty" : "non-finite" };
+export function adcpSpeedMps(
+  cmOrM: number | null,
+  unit: string | null,
+): { value: number | null; reason: string | null } {
+  if (cmOrM == null || !Number.isFinite(cmOrM))
+    return { value: null, reason: cmOrM == null ? "empty" : "non-finite" };
   if (unit === "cm/s") return { value: cmOrM / 100, reason: null };
   if (unit === "m/s") return { value: cmOrM, reason: null };
   return { value: null, reason: "current-unit-unsupported" };
@@ -146,7 +165,8 @@ export function angleDeltaDeg(a: number | null, b: number | null): number | null
 
 export function speedRatio(windMps: number | null, currentMps: number | null): number | null {
   if (windMps == null || currentMps == null) return null;
-  if (!Number.isFinite(windMps) || !Number.isFinite(currentMps) || windMps < 0 || currentMps <= 0) return null;
+  if (!Number.isFinite(windMps) || !Number.isFinite(currentMps) || windMps < 0 || currentMps <= 0)
+    return null;
   return windMps / currentMps;
 }
 
@@ -197,10 +217,16 @@ export interface SedimentBalanceResult {
 /** Hourly wave power and the latest supply indexes. Null hours stay null (no interpolation). */
 export function runSedimentBalance(input: SedimentBalanceInput): SedimentBalanceResult {
   const hourlyPowerKwPerM = input.hours.map((hour) => waveEnergyFluxKwPerM(hour.hsM, hour.periodS));
-  const ndbcPowerKwPerM = input.ndbc ? waveEnergyFluxKwPerM(input.ndbc.hsM, input.ndbc.periodS) : null;
-  const marinePowerKwPerM = input.marineCurrent ? waveEnergyFluxKwPerM(input.marineCurrent.hsM, input.marineCurrent.periodS) : null;
+  const ndbcPowerKwPerM = input.ndbc
+    ? waveEnergyFluxKwPerM(input.ndbc.hsM, input.ndbc.periodS)
+    : null;
+  const marinePowerKwPerM = input.marineCurrent
+    ? waveEnergyFluxKwPerM(input.marineCurrent.hsM, input.marineCurrent.periodS)
+    : null;
   const ndbcW = input.ndbc ? waveEnergyFluxWPerM(input.ndbc.hsM, input.ndbc.periodS) : null;
-  const marineW = input.marineCurrent ? waveEnergyFluxWPerM(input.marineCurrent.hsM, input.marineCurrent.periodS) : null;
+  const marineW = input.marineCurrent
+    ? waveEnergyFluxWPerM(input.marineCurrent.hsM, input.marineCurrent.periodS)
+    : null;
   const angle = input.cerc?.breakerAngleDeg ?? null;
   const k = input.cerc?.k ?? null;
   const sites = input.sites.map((site) => ({
@@ -236,9 +262,42 @@ function numCell(value: number | null): string {
 export function sedimentWaveBalanceCsv(): string {
   const watts = waveEnergyFluxWPerM(1, 10);
   const kilowatts = watts == null ? null : watts / 1000;
-  const header = ["case", "hs_m", "te_s", "rho_kg_m3", "g_m_s2", "p_w_per_m", "p_kw_per_m", "ssc_mg_per_l", "qs_t_per_day", "note"];
-  const canonical = ["canonical", "1", "10", "1025", "9.81", numCell(watts), numCell(kilowatts), "", "", "derived deep-water flux; Te is an input to the formula; not a field measurement"];
-  const missing = ["ndbc-mm", "", "", "", "", "", "", "", "", "ndbc-missing sentinel has no numeric value and is not interpolated"];
+  const header = [
+    "case",
+    "hs_m",
+    "te_s",
+    "rho_kg_m3",
+    "g_m_s2",
+    "p_w_per_m",
+    "p_kw_per_m",
+    "ssc_mg_per_l",
+    "qs_t_per_day",
+    "note",
+  ];
+  const canonical = [
+    "canonical",
+    "1",
+    "10",
+    "1025",
+    "9.81",
+    numCell(watts),
+    numCell(kilowatts),
+    "",
+    "",
+    "derived deep-water flux; Te is an input to the formula; not a field measurement",
+  ];
+  const missing = [
+    "ndbc-mm",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "ndbc-missing sentinel has no numeric value and is not interpolated",
+  ];
   return [header, canonical, missing].map((row) => row.map(csvEscape).join(",")).join("\n") + "\n";
 }
 
@@ -262,7 +321,22 @@ export function placeSedimentCsv(input: {
   marinePowerKwPerM: number | null;
   gauges: PlaceCsvGauge[];
 }): string {
-  const header = ["site_id", "turbidity", "turbidity_reason", "discharge_m3_s", "ssc_mg_per_l", "ssc_reason", "proxy_unitless", "proxy_reason", "qs_t_per_day", "qs_reason", "p_ndbc_kw_per_m", "p_marine_kw_per_m", "index_ndbc", "index_marine"];
+  const header = [
+    "site_id",
+    "turbidity",
+    "turbidity_reason",
+    "discharge_m3_s",
+    "ssc_mg_per_l",
+    "ssc_reason",
+    "proxy_unitless",
+    "proxy_reason",
+    "qs_t_per_day",
+    "qs_reason",
+    "p_ndbc_kw_per_m",
+    "p_marine_kw_per_m",
+    "index_ndbc",
+    "index_marine",
+  ];
   const lines = input.gauges.map((gauge) => [
     gauge.siteId,
     numCell(gauge.turbidity),

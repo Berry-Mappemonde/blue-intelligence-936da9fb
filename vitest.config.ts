@@ -9,6 +9,12 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx,js,jsx}"],
+    environmentOptions: {
+      jsdom: {
+        pretendToBeVisual: true,
+        url: "https://example.com",
+      },
+    },
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },

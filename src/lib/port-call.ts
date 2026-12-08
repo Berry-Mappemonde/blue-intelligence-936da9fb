@@ -37,7 +37,8 @@ export function parsePublicNumber(raw: unknown): ParsedNumber {
   if (text === "") return { value: null, reason: "empty" };
   if (text.toUpperCase() === "MM") return { value: null, reason: "missing" };
   if (text.toLowerCase() === "nan") return { value: null, reason: "not_a_number" };
-  if (text === "-999" || text === "-999.0" || text === "-999.00") return { value: null, reason: "sentinel" };
+  if (text === "-999" || text === "-999.0" || text === "-999.00")
+    return { value: null, reason: "sentinel" };
   const parsed = Number(text);
   if (!Number.isFinite(parsed)) return { value: null, reason: "not_a_number" };
   if (parsed === -999) return { value: null, reason: "sentinel" };
@@ -126,7 +127,8 @@ export function interpretOverpass(status: number, text: string): OverpassRead {
     return { available: false, reason: "not_json", elements: null };
   }
   const elements = record(body)?.["elements"];
-  if (!Array.isArray(elements)) return { available: false, reason: "missing_elements", elements: null };
+  if (!Array.isArray(elements))
+    return { available: false, reason: "missing_elements", elements: null };
   const pois: OverpassPoi[] = [];
   for (const item of elements) {
     const poi = parseOverpassElement(item);
@@ -140,7 +142,13 @@ function parseOverpassElement(item: unknown): OverpassPoi | null {
   if (!row) return null;
   const type = row["type"];
   const id = parsePublicNumber(row["id"]);
-  if (typeof type !== "string" || !OSM_TYPES.has(type) || id.value == null || !Number.isInteger(id.value)) return null;
+  if (
+    typeof type !== "string" ||
+    !OSM_TYPES.has(type) ||
+    id.value == null ||
+    !Number.isInteger(id.value)
+  )
+    return null;
   const tags = record(row["tags"]) ?? {};
   const center = record(row["center"]);
   const lat = parsePublicNumber(row["lat"] ?? center?.["lat"]);
@@ -165,7 +173,7 @@ function parseOverpassElement(item: unknown): OverpassPoi | null {
     id: id.value,
     lat: coordsOk ? lat.value : null,
     lon: coordsOk ? lon.value : null,
-    coordinateReason: coordsOk ? null : lat.reason ?? lon.reason ?? "missing_coordinates",
+    coordinateReason: coordsOk ? null : (lat.reason ?? lon.reason ?? "missing_coordinates"),
     name: name.value,
     nameReason: name.reason,
     tag,
@@ -244,7 +252,11 @@ export interface WikiHit {
   distReason: string | null;
 }
 
-export function parseWikipediaGeoSearch(body: unknown): { available: boolean; reason: string | null; hits: WikiHit[] } {
+export function parseWikipediaGeoSearch(body: unknown): {
+  available: boolean;
+  reason: string | null;
+  hits: WikiHit[];
+} {
   const pages = record(record(body)?.["query"])?.["geosearch"];
   if (!Array.isArray(pages)) return { available: false, reason: "missing_geosearch", hits: [] };
   const hits: WikiHit[] = [];
@@ -286,7 +298,8 @@ export function parseWikipediaSummary(body: unknown): WikiSummary | null {
   const extract = parsePublicText(row["extract"]);
   const desktop = record(record(row["content_urls"])?.["desktop"]);
   const pageUrl = httpUrl(desktop?.["page"]);
-  if (!title.value || !extract.value || !pageUrl || !pageUrl.includes("wikipedia.org/wiki/")) return null;
+  if (!title.value || !extract.value || !pageUrl || !pageUrl.includes("wikipedia.org/wiki/"))
+    return null;
   const coordinates = record(row["coordinates"]);
   const lat = parsePublicNumber(coordinates?.["lat"]);
   const lon = parsePublicNumber(coordinates?.["lon"]);
@@ -310,7 +323,10 @@ export interface WikiItem {
 }
 
 /** Drops a geosearch hit that has no coordinates or no summary with a desktop page link. */
-export function mergeWikipedia(hits: readonly WikiHit[], summaries: ReadonlyMap<string, WikiSummary | null>): WikiItem[] {
+export function mergeWikipedia(
+  hits: readonly WikiHit[],
+  summaries: ReadonlyMap<string, WikiSummary | null>,
+): WikiItem[] {
   const items: WikiItem[] = [];
   for (const hit of hits) {
     const summary = summaries.get(hit.title) ?? null;
@@ -349,7 +365,8 @@ export interface ObisChecklistRead {
 
 export function parseObisChecklist(body: unknown, redlist: boolean): ObisChecklistRead {
   const row = record(body);
-  if (!row || !Array.isArray(row["results"])) return { available: false, reason: "missing_results", total: null, results: [] };
+  if (!row || !Array.isArray(row["results"]))
+    return { available: false, reason: "missing_results", total: null, results: [] };
   const total = parsePublicNumber(row["total"]);
   const results: ObisTaxon[] = [];
   for (const item of row["results"]) {
@@ -385,9 +402,15 @@ export interface ObisOccurrence {
   datasetName: string | null;
 }
 
-export function parseObisOccurrences(body: unknown): { available: boolean; reason: string | null; total: number | null; results: ObisOccurrence[] } {
+export function parseObisOccurrences(body: unknown): {
+  available: boolean;
+  reason: string | null;
+  total: number | null;
+  results: ObisOccurrence[];
+} {
   const row = record(body);
-  if (!row || !Array.isArray(row["results"])) return { available: false, reason: "missing_results", total: null, results: [] };
+  if (!row || !Array.isArray(row["results"]))
+    return { available: false, reason: "missing_results", total: null, results: [] };
   const total = parsePublicNumber(row["total"]);
   const results: ObisOccurrence[] = [];
   for (const item of row["results"]) {
@@ -402,7 +425,11 @@ export function parseObisOccurrences(body: unknown): { available: boolean; reaso
     const lat = parsePublicNumber(rec["decimalLatitude"]);
     const lon = parsePublicNumber(rec["decimalLongitude"]);
     const dataset = parsePublicText(rec["datasetName"]);
-    const coordsOk = lat.value != null && lon.value != null && Math.abs(lat.value) <= 90 && Math.abs(lon.value) <= 180;
+    const coordsOk =
+      lat.value != null &&
+      lon.value != null &&
+      Math.abs(lat.value) <= 90 &&
+      Math.abs(lon.value) <= 180;
     results.push({
       id: id.value,
       scientificName: name.value,
@@ -432,9 +459,15 @@ export interface PlantCount {
   photoAttribution: string | null;
 }
 
-export function parseInaturalistSpeciesCounts(body: unknown): { available: boolean; reason: string | null; total: number | null; results: PlantCount[] } {
+export function parseInaturalistSpeciesCounts(body: unknown): {
+  available: boolean;
+  reason: string | null;
+  total: number | null;
+  results: PlantCount[];
+} {
   const row = record(body);
-  if (!row || !Array.isArray(row["results"])) return { available: false, reason: "missing_results", total: null, results: [] };
+  if (!row || !Array.isArray(row["results"]))
+    return { available: false, reason: "missing_results", total: null, results: [] };
   const total = parsePublicNumber(row["total_results"]);
   const results: PlantCount[] = [];
   for (const item of row["results"]) {
@@ -487,11 +520,12 @@ export function mpaRingsFromCollection(body: unknown): MpaRing[] {
     const name = parsePublicText(properties["name"]);
     const type = geometry["type"];
     const coordinates = geometry["coordinates"];
-    const polygons = type === "Polygon"
-      ? [asPolygon(coordinates)]
-      : type === "MultiPolygon" && Array.isArray(coordinates)
-        ? coordinates.map((polygon) => asPolygon(polygon))
-        : [];
+    const polygons =
+      type === "Polygon"
+        ? [asPolygon(coordinates)]
+        : type === "MultiPolygon" && Array.isArray(coordinates)
+          ? coordinates.map((polygon) => asPolygon(polygon))
+          : [];
     const kept = polygons.filter((polygon) => polygon.length > 0);
     if (!kept.length) continue;
     rings.push({ id, name: name.value, polygons: kept });
@@ -509,7 +543,13 @@ function asPolygon(value: unknown): number[][][] {
       if (!Array.isArray(position) || position.length < 2) continue;
       const lon = position[0];
       const lat = position[1];
-      if (typeof lon !== "number" || typeof lat !== "number" || !Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+      if (
+        typeof lon !== "number" ||
+        typeof lat !== "number" ||
+        !Number.isFinite(lon) ||
+        !Number.isFinite(lat)
+      )
+        continue;
       positions.push([lon, lat]);
     }
     if (positions.length >= 3) rings.push(positions);
@@ -527,7 +567,7 @@ function ringContains(lon: number, lat: number, ring: readonly (readonly number[
     const yi = current[1] ?? 0;
     const xj = previous[0] ?? 0;
     const yj = previous[1] ?? 0;
-    const crosses = (yi > lat) !== (yj > lat);
+    const crosses = yi > lat !== yj > lat;
     if (!crosses) continue;
     const x = ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
     if (lon < x) inside = !inside;
@@ -535,7 +575,11 @@ function ringContains(lon: number, lat: number, ring: readonly (readonly number[
   return inside;
 }
 
-export function pointInMpa(lat: number, lon: number, areas: readonly MpaRing[]): { inside: boolean; id: string | null; name: string | null } {
+export function pointInMpa(
+  lat: number,
+  lon: number,
+  areas: readonly MpaRing[],
+): { inside: boolean; id: string | null; name: string | null } {
   for (const area of areas) {
     for (const polygon of area.polygons) {
       const outer = polygon[0];
@@ -577,7 +621,14 @@ function isTpFact(fact: TpFactInput): boolean {
 export function metronomeFromLedger(facts: readonly TpFactInput[]): Metronome {
   const matches = facts.filter(isTpFact);
   if (!matches.length) {
-    return { intervalS: null, reason: "tp_not_in_ledger", factId: null, sourceId: null, sourceUrl: null, openMeteo: false };
+    return {
+      intervalS: null,
+      reason: "tp_not_in_ledger",
+      factId: null,
+      sourceId: null,
+      sourceUrl: null,
+      openMeteo: false,
+    };
   }
   const ranked = [...matches].sort((a, b) => {
     const ai = MEASURED_TP_FACT_IDS.indexOf(a.factId as (typeof MEASURED_TP_FACT_IDS)[number]);
@@ -586,22 +637,57 @@ export function metronomeFromLedger(facts: readonly TpFactInput[]): Metronome {
   });
   const fact = ranked[0];
   if (!fact) {
-    return { intervalS: null, reason: "tp_not_in_ledger", factId: null, sourceId: null, sourceUrl: null, openMeteo: false };
+    return {
+      intervalS: null,
+      reason: "tp_not_in_ledger",
+      factId: null,
+      sourceId: null,
+      sourceUrl: null,
+      openMeteo: false,
+    };
   }
   const sourceId = fact.source?.id ?? null;
   const sourceUrl = fact.source?.url ?? null;
   const openMeteo = /open-?meteo/i.test(`${fact.factId} ${sourceId ?? ""} ${sourceUrl ?? ""}`);
   if (fact.kind !== "measured") {
-    return { intervalS: null, reason: "tp_not_measured", factId: fact.factId, sourceId, sourceUrl, openMeteo };
+    return {
+      intervalS: null,
+      reason: "tp_not_measured",
+      factId: fact.factId,
+      sourceId,
+      sourceUrl,
+      openMeteo,
+    };
   }
   const parsed = parsePublicNumber(fact.value);
   if (parsed.value == null || parsed.value <= 0) {
-    return { intervalS: null, reason: parsed.reason ?? "tp_null", factId: fact.factId, sourceId, sourceUrl, openMeteo };
+    return {
+      intervalS: null,
+      reason: parsed.reason ?? "tp_null",
+      factId: fact.factId,
+      sourceId,
+      sourceUrl,
+      openMeteo,
+    };
   }
   if (fact.unit != null && fact.unit !== "s") {
-    return { intervalS: null, reason: "tp_unit", factId: fact.factId, sourceId, sourceUrl, openMeteo };
+    return {
+      intervalS: null,
+      reason: "tp_unit",
+      factId: fact.factId,
+      sourceId,
+      sourceUrl,
+      openMeteo,
+    };
   }
-  return { intervalS: parsed.value, reason: null, factId: fact.factId, sourceId, sourceUrl, openMeteo };
+  return {
+    intervalS: parsed.value,
+    reason: null,
+    factId: fact.factId,
+    sourceId,
+    sourceUrl,
+    openMeteo,
+  };
 }
 
 export interface DisplayPoi {
@@ -617,7 +703,12 @@ export interface DisplayPoi {
   family: OverpassFamily;
 }
 
-export function displayPois(lat: number, lon: number, family: OverpassFamily, elements: readonly OverpassPoi[] | null): DisplayPoi[] {
+export function displayPois(
+  lat: number,
+  lon: number,
+  family: OverpassFamily,
+  elements: readonly OverpassPoi[] | null,
+): DisplayPoi[] {
   if (!elements) return [];
   const rows: DisplayPoi[] = [];
   for (const element of elements) {
@@ -681,12 +772,11 @@ export function buildSpeciesFacts(input: {
   for (const occurrence of input.occurrences) {
     seenOccurrence.add(occurrence.scientificName);
     const checklist = byName.get(occurrence.scientificName);
-    const point = occurrence.lat != null && occurrence.lon != null
-      ? pointInMpa(occurrence.lat, occurrence.lon, input.areas)
-      : null;
-    const inside = input.mpaUnavailable
-      ? null
-      : Boolean(anchorage?.inside || point?.inside);
+    const point =
+      occurrence.lat != null && occurrence.lon != null
+        ? pointInMpa(occurrence.lat, occurrence.lon, input.areas)
+        : null;
+    const inside = input.mpaUnavailable ? null : Boolean(anchorage?.inside || point?.inside);
     const hit = point?.inside ? point : anchorage?.inside ? anchorage : null;
     facts.push({
       factId: `portcall:obis:${occurrence.taxonId ?? checklist?.taxonId ?? "na"}:${occurrence.id}`,
@@ -696,16 +786,21 @@ export function buildSpeciesFacts(input: {
       records: checklist?.records ?? null,
       license: occurrence.license,
       licenseReason: occurrence.licenseReason,
-      sourceUrl: (occurrence.taxonId ?? checklist?.taxonId) != null
-        ? obisTaxonUrl((occurrence.taxonId ?? checklist?.taxonId) as number)
-        : "https://api.obis.org/v3/occurrence",
+      sourceUrl:
+        (occurrence.taxonId ?? checklist?.taxonId) != null
+          ? obisTaxonUrl((occurrence.taxonId ?? checklist?.taxonId) as number)
+          : "https://api.obis.org/v3/occurrence",
       lat: occurrence.lat,
       lon: occurrence.lon,
       insideMpa: inside,
       mpaId: hit?.id ?? null,
       mpaName: hit?.name ?? null,
       fishingSuggestion: null,
-      fishingReason: input.mpaUnavailable ? "mpa_unchecked" : inside ? "inside_mpa" : "checklist_only",
+      fishingReason: input.mpaUnavailable
+        ? "mpa_unchecked"
+        : inside
+          ? "inside_mpa"
+          : "checklist_only",
     });
   }
   for (const taxon of input.redlist) {
@@ -719,14 +814,19 @@ export function buildSpeciesFacts(input: {
       records: taxon.records,
       license: null,
       licenseReason: "not_in_bounded_occurrence_page",
-      sourceUrl: taxon.taxonId != null ? obisTaxonUrl(taxon.taxonId) : "https://api.obis.org/v3/checklist",
+      sourceUrl:
+        taxon.taxonId != null ? obisTaxonUrl(taxon.taxonId) : "https://api.obis.org/v3/checklist",
       lat: null,
       lon: null,
       insideMpa: inside,
       mpaId: anchorage?.inside ? anchorage.id : null,
       mpaName: anchorage?.inside ? anchorage.name : null,
       fishingSuggestion: null,
-      fishingReason: input.mpaUnavailable ? "mpa_unchecked" : inside ? "inside_mpa" : "checklist_only",
+      fishingReason: input.mpaUnavailable
+        ? "mpa_unchecked"
+        : inside
+          ? "inside_mpa"
+          : "checklist_only",
     });
   }
   return facts;
@@ -743,7 +843,12 @@ export interface SightItem {
   source: "wikipedia" | "openstreetmap";
 }
 
-export function buildSights(lat: number, lon: number, wiki: readonly WikiItem[], pois: readonly DisplayPoi[]): SightItem[] {
+export function buildSights(
+  lat: number,
+  lon: number,
+  wiki: readonly WikiItem[],
+  pois: readonly DisplayPoi[],
+): SightItem[] {
   const items: SightItem[] = [];
   for (const page of wiki) {
     if (!page.extract || !page.pageUrl) continue;
@@ -753,7 +858,8 @@ export function buildSights(lat: number, lon: number, wiki: readonly WikiItem[],
       summary: page.extract,
       lat: page.lat,
       lon: page.lon,
-      distanceKm: page.distM != null ? page.distM / 1000 : haversineKm(lat, lon, page.lat, page.lon),
+      distanceKm:
+        page.distM != null ? page.distM / 1000 : haversineKm(lat, lon, page.lat, page.lon),
       url: page.pageUrl,
       source: "wikipedia",
     });
@@ -797,7 +903,8 @@ export function portCallFactToLedger(fact: PortCallFact): LedgerFact {
     labelFr: fact.labelFr,
     value: fact.value,
     unit: fact.unit,
-    kind: fact.kind === "measured" ? "measured" : fact.kind === "derived" ? "computed" : "unavailable",
+    kind:
+      fact.kind === "measured" ? "measured" : fact.kind === "derived" ? "computed" : "unavailable",
     source: {
       id: "portcall",
       labelEn: "Port call sources",
@@ -878,8 +985,10 @@ export function assemblePortCall(input: PortCallAssembleInput): PortCallModel {
       unit: "km",
       sourceUrl: poi.osmUrl,
       license: null,
-      caveatEn: "Distance is the haversine on a sphere of radius 6371.0088 km from the place to the OpenStreetMap coordinate.",
-      caveatFr: "La distance est l’haversine sur une sphère de rayon 6371,0088 km, du lieu à la coordonnée OpenStreetMap.",
+      caveatEn:
+        "Distance is the haversine on a sphere of radius 6371.0088 km from the place to the OpenStreetMap coordinate.",
+      caveatFr:
+        "La distance est l’haversine sur une sphère de rayon 6371,0088 km, du lieu à la coordonnée OpenStreetMap.",
     });
   }
   for (const unit of input.lithology) {
@@ -947,20 +1056,32 @@ export function assemblePortCall(input: PortCallAssembleInput): PortCallModel {
     unit: "s",
     sourceUrl: metronome.sourceUrl,
     license: null,
-    caveatEn: metronome.intervalS == null
-      ? metronome.reason
-      : "The interval equals the measured wave period Tp. It is not medical advice and it is not a default.",
-    caveatFr: metronome.intervalS == null
-      ? metronome.reason
-      : "L’intervalle est égal à la période de vague mesurée Tp. Ce n’est pas un avis médical et ce n’est pas une valeur par défaut.",
+    caveatEn:
+      metronome.intervalS == null
+        ? metronome.reason
+        : "The interval equals the measured wave period Tp. It is not medical advice and it is not a default.",
+    caveatFr:
+      metronome.intervalS == null
+        ? metronome.reason
+        : "L’intervalle est égal à la période de vague mesurée Tp. Ce n’est pas un avis médical et ce n’est pas une valeur par défaut.",
   });
-  return { food, spaPois, plants: [...input.plants], lithology: [...input.lithology], sights, species, metronome, facts };
+  return {
+    food,
+    spaPois,
+    plants: [...input.plants],
+    lithology: [...input.lithology],
+    sights,
+    species,
+    metronome,
+    facts,
+  };
 }
 
 function csvCell(value: number | string | null): string {
   if (value == null) return "";
   // Neutralise spreadsheet formulas in external text (e.g. OpenStreetMap names); numbers stay numeric.
-  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
+  const text =
+    typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
   if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
 }
@@ -968,15 +1089,17 @@ function csvCell(value: number | string | null): string {
 export function buildPortCallCsv(facts: readonly PortCallFact[]): string {
   const lines = ["fact_id,kind,label_en,value,unit,source_url,licence"];
   for (const fact of facts) {
-    lines.push([
-      csvCell(fact.factId),
-      csvCell(fact.kind),
-      csvCell(fact.labelEn),
-      csvCell(fact.value),
-      csvCell(fact.unit),
-      csvCell(fact.sourceUrl),
-      csvCell(fact.license),
-    ].join(","));
+    lines.push(
+      [
+        csvCell(fact.factId),
+        csvCell(fact.kind),
+        csvCell(fact.labelEn),
+        csvCell(fact.value),
+        csvCell(fact.unit),
+        csvCell(fact.sourceUrl),
+        csvCell(fact.license),
+      ].join(","),
+    );
   }
   return `${lines.join("\n")}\n`;
 }

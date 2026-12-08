@@ -12,7 +12,9 @@ function memStore() {
   const bag = {};
   return {
     getItem: (k) => (k in bag ? bag[k] : null),
-    setItem: (k, v) => { bag[k] = String(v); },
+    setItem: (k, v) => {
+      bag[k] = String(v);
+    },
   };
 }
 
@@ -55,9 +57,10 @@ describe("notForNav", () => {
     const store = memStore();
     const before = notForNavAcceptanceText(makeT);
     writeNotForNavAccepted(store, before.title, before.body);
-    const editedFr = (lang) => (key) => (lang === "fr" && key === "notForNavBody"
-      ? `${DICT.fr.notForNavBody} (révisé)`
-      : makeT(lang)(key));
+    const editedFr = (lang) => (key) =>
+      lang === "fr" && key === "notForNavBody"
+        ? `${DICT.fr.notForNavBody} (révisé)`
+        : makeT(lang)(key);
     const after = notForNavAcceptanceText(editedFr);
     expect(readNotForNavAccepted(store, after.title, after.body)).toBe(false);
   });

@@ -49,7 +49,11 @@ async function readGrid(
   lon: number,
 ): Promise<CoastWatchProduct> {
   const last = parseCoastWatchCsv(
-    await coastWatchCsv(fetcher, coastWatchPointUrl(dataset, variable, lat, lon, { kind: "last" }), signal),
+    await coastWatchCsv(
+      fetcher,
+      coastWatchPointUrl(dataset, variable, lat, lon, { kind: "last" }),
+      signal,
+    ),
     variable,
   );
   const end = last.samples[last.samples.length - 1]?.time ?? null;
@@ -65,7 +69,11 @@ async function readGrid(
     const grid = parseCoastWatchCsv(
       await coastWatchCsv(
         fetcher,
-        coastWatchPointUrl(dataset, variable, lat, lon, { kind: "range", start: coastWatchIso(startMs), end }),
+        coastWatchPointUrl(dataset, variable, lat, lon, {
+          kind: "range",
+          start: coastWatchIso(startMs),
+          end,
+        }),
         signal,
       ),
       variable,
@@ -81,31 +89,52 @@ async function readGrid(
 }
 
 export function createCoastWatchChlRelay(store: RelayStore, fetcher?: Fetcher, now?: () => number) {
-  return createPartnerRelay<CoastWatchQuery>({
-    source: "NOAA CoastWatch ERDDAP",
-    normalize: normalizeCoastWatchRequest,
-    ttlSeconds: () => TTL_SECONDS,
-    timeoutMs: COASTWATCH_RELAY_TIMEOUT_MS,
-    run: async (query, fetchImpl, signal) => {
-      const chlorophyll = await readGrid(fetchImpl, signal, COASTWATCH_CHL_DATASET, COASTWATCH_CHL_VARIABLE, query.lat, query.lon);
-      const kd490 = query.sector
-        ? await readGrid(fetchImpl, signal, query.sector, COASTWATCH_KD_VARIABLE, query.lat, query.lon)
-        : null;
-      return {
-        requested: query.requested,
-        query: { lat: query.lat, lon: query.lon },
-        chlorophyll,
-        kd490,
-        kd490Coverage: query.sector ? "sector" : "outside",
-        sector: query.sector,
-        windowDays: 45,
-        attribution: "NOAA CoastWatch / NESDIS. NOAA-20 VIIRS chlorophyll (OC3) and S-NPP VIIRS Kd490.",
-        sources: [chlorophyll.page, ...(kd490 ? [kd490.page] : [])],
-        indicator: "favourable_conditions_only",
-      };
+  return createPartnerRelay<CoastWatchQuery>(
+    {
+      source: "NOAA CoastWatch ERDDAP",
+      normalize: normalizeCoastWatchRequest,
+      ttlSeconds: () => TTL_SECONDS,
+      timeoutMs: COASTWATCH_RELAY_TIMEOUT_MS,
+      run: async (query, fetchImpl, signal) => {
+        const chlorophyll = await readGrid(
+          fetchImpl,
+          signal,
+          COASTWATCH_CHL_DATASET,
+          COASTWATCH_CHL_VARIABLE,
+          query.lat,
+          query.lon,
+        );
+        const kd490 = query.sector
+          ? await readGrid(
+              fetchImpl,
+              signal,
+              query.sector,
+              COASTWATCH_KD_VARIABLE,
+              query.lat,
+              query.lon,
+            )
+          : null;
+        return {
+          requested: query.requested,
+          query: { lat: query.lat, lon: query.lon },
+          chlorophyll,
+          kd490,
+          kd490Coverage: query.sector ? "sector" : "outside",
+          sector: query.sector,
+          windowDays: 45,
+          attribution:
+            "NOAA CoastWatch / NESDIS. NOAA-20 VIIRS chlorophyll (OC3) and S-NPP VIIRS Kd490.",
+          sources: [chlorophyll.page, ...(kd490 ? [kd490.page] : [])],
+          indicator: "favourable_conditions_only",
+        };
+      },
     },
-  }, store, fetcher, now);
+    store,
+    fetcher,
+    now,
+  );
 }
 
 let relay: ReturnType<typeof createCoastWatchChlRelay> | undefined;
-export const coastWatchChlRelay = (request: Request) => (relay ??= createCoastWatchChlRelay(sharedStore()))(request);
+export const coastWatchChlRelay = (request: Request) =>
+  (relay ??= createCoastWatchChlRelay(sharedStore()))(request);

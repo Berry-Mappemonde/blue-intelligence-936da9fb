@@ -70,7 +70,11 @@ export function metersPerDegree(latDeg: number): { lat: number; lon: number } {
   return { lat, lon };
 }
 
-export function driftDegreesPerSecond(latDeg: number, eastMs: number, northMs: number): Vec2 | null {
+export function driftDegreesPerSecond(
+  latDeg: number,
+  eastMs: number,
+  northMs: number,
+): Vec2 | null {
   if (!Number.isFinite(latDeg) || Math.abs(latDeg) > 89.5) return null;
   const scale = metersPerDegree(latDeg);
   if (!(scale.lon > 0) || !(scale.lat > 0)) return null;
@@ -78,7 +82,12 @@ export function driftDegreesPerSecond(latDeg: number, eastMs: number, northMs: n
 }
 
 /** Midpoint RK2. A velocity that does not depend on time or position integrates exactly. */
-export function rk2Step(pos: Vec2, t: number, dt: number, velocity: (time: number, at: Vec2) => Vec2 | null): Vec2 | null {
+export function rk2Step(
+  pos: Vec2,
+  t: number,
+  dt: number,
+  velocity: (time: number, at: Vec2) => Vec2 | null,
+): Vec2 | null {
   const k1 = velocity(t, pos);
   if (!k1) return null;
   const mid = { x: pos.x + 0.5 * dt * k1.x, y: pos.y + 0.5 * dt * k1.y };
@@ -114,9 +123,9 @@ export function advectConstantMs(input: {
   let lon = input.lon;
   let lat = input.lat;
   for (let step = 0; step < input.steps; step += 1) {
-    const next = rk2Step({ x: lon, y: lat }, step * input.dtSeconds, input.dtSeconds, (_time, at) => (
-      driftDegreesPerSecond(at.y, drift.x, drift.y)
-    ));
+    const next = rk2Step({ x: lon, y: lat }, step * input.dtSeconds, input.dtSeconds, (_time, at) =>
+      driftDegreesPerSecond(at.y, drift.x, drift.y),
+    );
     if (!next) throw new Error("UNRESOLVED");
     lon = next.x;
     lat = next.y;
@@ -124,7 +133,12 @@ export function advectConstantMs(input: {
   return { lat, lon };
 }
 
-export function reachesCoastalCell(lat: number, lon: number, target: { lat: number; lon: number }, cellDeg = SMOC_GRID_DEG): boolean {
+export function reachesCoastalCell(
+  lat: number,
+  lon: number,
+  target: { lat: number; lon: number },
+  cellDeg = SMOC_GRID_DEG,
+): boolean {
   return Math.abs(lat - target.lat) <= cellDeg / 2 && Math.abs(lon - target.lon) <= cellDeg / 2;
 }
 
@@ -133,12 +147,16 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
   const toRad = Math.PI / 180;
   const dLat = (lat2 - lat1) * toRad;
   const dLon = (lon2 - lon1) * toRad;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
   return 2 * radiusKm * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
 function finiteCoord(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 180 ? value : null;
+  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 180
+    ? value
+    : null;
 }
 
 export function coastalTargetsFromFeatures(
@@ -152,17 +170,25 @@ export function coastalTargetsFromFeatures(
   for (const feature of features) {
     if (!feature || typeof feature !== "object") continue;
     const geometry = (feature as { geometry?: { type?: unknown; coordinates?: unknown } }).geometry;
-    const properties = (feature as { properties?: Record<string, unknown> | null }).properties ?? {};
+    const properties =
+      (feature as { properties?: Record<string, unknown> | null }).properties ?? {};
     if (!geometry || geometry.type !== "Point" || !Array.isArray(geometry.coordinates)) continue;
     const lon = finiteCoord(geometry.coordinates[0]);
     const lat = finiteCoord(geometry.coordinates[1]);
     if (lat == null || lon == null || Math.abs(lat) > 90) continue;
     const rawId = properties["id"] ?? (feature as { id?: unknown }).id;
     if (rawId == null) continue;
-    const name = typeof properties["name"] === "string" && properties["name"].trim() ? properties["name"].trim() : String(rawId);
+    const name =
+      typeof properties["name"] === "string" && properties["name"].trim()
+        ? properties["name"].trim()
+        : String(rawId);
     targets.push({ id: `${kind}:${String(rawId)}`, name, kind, lat, lon });
   }
-  targets.sort((a, b) => haversineKm(place.lat, place.lon, a.lat, a.lon) - haversineKm(place.lat, place.lon, b.lat, b.lon) || a.id.localeCompare(b.id));
+  targets.sort(
+    (a, b) =>
+      haversineKm(place.lat, place.lon, a.lat, a.lon) -
+        haversineKm(place.lat, place.lon, b.lat, b.lon) || a.id.localeCompare(b.id),
+  );
   return targets.slice(0, limit);
 }
 
@@ -170,7 +196,7 @@ interface PreparedField {
   timesMs: number[];
   lats: number[];
   lons: number[];
-  grids: ((Vec2 | null)[][])[];
+  grids: (Vec2 | null)[][][];
 }
 
 function prepareField(field: ForcingField): PreparedField {
@@ -181,8 +207,14 @@ function prepareField(field: ForcingField): PreparedField {
   for (const node of field.nodes) {
     const lat = Number(node.lat.toFixed(4));
     const lon = Number(node.lon.toFixed(4));
-    if (!seenLat.has(lat)) { seenLat.add(lat); latKeys.push(lat); }
-    if (!seenLon.has(lon)) { seenLon.add(lon); lonKeys.push(lon); }
+    if (!seenLat.has(lat)) {
+      seenLat.add(lat);
+      latKeys.push(lat);
+    }
+    if (!seenLon.has(lon)) {
+      seenLon.add(lon);
+      lonKeys.push(lon);
+    }
   }
   latKeys.sort((a, b) => a - b);
   lonKeys.sort((a, b) => a - b);
@@ -190,7 +222,7 @@ function prepareField(field: ForcingField): PreparedField {
   const lonIndex = new Map(lonKeys.map((lon, index) => [lon, index]));
   const timesMs = field.times.map((stamp) => Date.parse(stamp));
   if (timesMs.some((stamp) => !Number.isFinite(stamp))) throw new Error("PARSE_FAILURE");
-  const grids: ((Vec2 | null)[][])[] = [];
+  const grids: (Vec2 | null)[][][] = [];
   for (let timeIndex = 0; timeIndex < timesMs.length; timeIndex += 1) {
     const grid: (Vec2 | null)[][] = latKeys.map(() => lonKeys.map(() => null));
     const filled: boolean[][] = latKeys.map(() => lonKeys.map(() => false));
@@ -251,10 +283,18 @@ function gridAtTime(field: PreparedField, timeMs: number): (Vec2 | null)[][] | n
   const upper = field.grids[hi];
   if (t0 == null || t1 == null || !lower || !upper) return null;
   const fraction = t1 === t0 ? 0 : (timeMs - t0) / (t1 - t0);
-  return lower.map((row, rowIndex) => row.map((cell, colIndex) => lerpCell(cell, upper[rowIndex]?.[colIndex] ?? null, fraction)));
+  return lower.map((row, rowIndex) =>
+    row.map((cell, colIndex) => lerpCell(cell, upper[rowIndex]?.[colIndex] ?? null, fraction)),
+  );
 }
 
-function bilinear(grid: readonly (readonly (Vec2 | null)[])[], lats: readonly number[], lons: readonly number[], lat: number, lon: number): Vec2 | null {
+function bilinear(
+  grid: readonly (readonly (Vec2 | null)[])[],
+  lats: readonly number[],
+  lons: readonly number[],
+  lat: number,
+  lon: number,
+): Vec2 | null {
   const rowSpan = bracket(lats, lat);
   const colSpan = bracket(lons, lon);
   if (!rowSpan || !colSpan) return null;
@@ -290,7 +330,13 @@ function bilinear(grid: readonly (readonly (Vec2 | null)[])[], lats: readonly nu
   return { x: east, y: north };
 }
 
-function sampleField(field: PreparedField, cache: Map<number, (Vec2 | null)[][] | null>, timeMs: number, lat: number, lon: number): Vec2 | null {
+function sampleField(
+  field: PreparedField,
+  cache: Map<number, (Vec2 | null)[][] | null>,
+  timeMs: number,
+  lat: number,
+  lon: number,
+): Vec2 | null {
   let grid = cache.get(timeMs);
   if (grid === undefined) {
     grid = gridAtTime(field, timeMs);
@@ -313,7 +359,8 @@ function insideAny(lat: number, lon: number, targets: readonly CoastalTarget[]):
 }
 
 export function runDrift(input: DriftInput): DriftResult {
-  if (!Number.isFinite(input.alpha) || input.alpha < 0 || input.alpha > WINDAGE_MAX) throw new Error("INVALID_WINDAGE");
+  if (!Number.isFinite(input.alpha) || input.alpha < 0 || input.alpha > WINDAGE_MAX)
+    throw new Error("INVALID_WINDAGE");
   if (input.particles.length > 250) throw new Error("TOO_MANY_PARTICLES");
   if (input.alpha > 0 && !input.wind) throw new Error("WIND_REQUIRED");
   const seeded = input.particles.length;
@@ -346,17 +393,20 @@ export function runDrift(input: DriftInput): DriftResult {
       const timeSeconds = step * DRIFT_DT_SECONDS;
       const timeMs = origin + timeSeconds * 1000;
       const currentNow = sampleField(currents, currentCache, timeMs, lat, lon);
-      const windNow = input.alpha === 0 || !wind ? null : sampleField(wind, windCache, timeMs, lat, lon);
+      const windNow =
+        input.alpha === 0 || !wind ? null : sampleField(wind, windCache, timeMs, lat, lon);
       const driftNow = composeDrift(currentNow, windNow, input.alpha);
       const next = rk2Step({ x: lon, y: lat }, timeSeconds, DRIFT_DT_SECONDS, (time, at) => {
         const sampleMs = origin + time * 1000;
         const current = sampleField(currents, currentCache, sampleMs, at.y, at.x);
-        const windVec = input.alpha === 0 || !wind ? null : sampleField(wind, windCache, sampleMs, at.y, at.x);
+        const windVec =
+          input.alpha === 0 || !wind ? null : sampleField(wind, windCache, sampleMs, at.y, at.x);
         const drift = composeDrift(current, windVec, input.alpha);
         if (!drift) return null;
         return driftDegreesPerSecond(at.y, drift.x, drift.y);
       });
-      const unresolved = !next || !Number.isFinite(next.x) || !Number.isFinite(next.y) || Math.abs(next.y) > 90;
+      const unresolved =
+        !next || !Number.isFinite(next.x) || !Number.isFinite(next.y) || Math.abs(next.y) > 90;
       if (!unresolved && next) {
         lon = next.x;
         lat = next.y;
@@ -368,8 +418,11 @@ export function runDrift(input: DriftInput): DriftResult {
   });
   const risks: DriftRisk[] = RISK_DAYS.map((day) => {
     const hour = day * 24;
-    if (noParticles) return { day, hour, arrived: 0, seeded: 0, fraction: null, reason: "no_particles" };
-    const arrived = tracks.filter((track) => track.arrivedHour != null && track.arrivedHour <= hour).length;
+    if (noParticles)
+      return { day, hour, arrived: 0, seeded: 0, fraction: null, reason: "no_particles" };
+    const arrived = tracks.filter(
+      (track) => track.arrivedHour != null && track.arrivedHour <= hour,
+    ).length;
     return { day, hour, arrived, seeded, fraction: arrived / seeded, reason: null };
   });
   const perTarget = input.targets.map((target) => ({
@@ -379,7 +432,11 @@ export function runDrift(input: DriftInput): DriftResult {
     byDay: RISK_DAYS.map((day) => {
       const hour = day * 24;
       if (noParticles) return { day, arrived: 0, fraction: null };
-      const arrived = tracks.filter((track) => track.points.some((point) => point.hour <= hour && reachesCoastalCell(point.lat, point.lon, target))).length;
+      const arrived = tracks.filter((track) =>
+        track.points.some(
+          (point) => point.hour <= hour && reachesCoastalCell(point.lat, point.lon, target),
+        ),
+      ).length;
       return { day, arrived, fraction: arrived / seeded };
     }),
   }));
@@ -407,7 +464,7 @@ export function runDrift(input: DriftInput): DriftResult {
 }
 
 function csvCell(value: string): string {
-  if (/[",\n\r]/u.test(value)) return `"${value.replace(/"/gu, "\"\"")}"`;
+  if (/[",\n\r]/u.test(value)) return `"${value.replace(/"/gu, '""')}"`;
   return value;
 }
 
@@ -415,16 +472,18 @@ export function particlesCsv(result: DriftResult): string {
   const lines = ["id,hour,latitude,longitude,status,arrived_hour,east_ms,north_ms"];
   for (const track of result.tracks) {
     for (const point of track.points) {
-      lines.push([
-        csvCell(track.id),
-        String(point.hour),
-        String(point.lat),
-        String(point.lon),
-        point.status,
-        track.arrivedHour == null ? "" : String(track.arrivedHour),
-        point.eastMs == null ? "" : String(point.eastMs),
-        point.northMs == null ? "" : String(point.northMs),
-      ].join(","));
+      lines.push(
+        [
+          csvCell(track.id),
+          String(point.hour),
+          String(point.lat),
+          String(point.lon),
+          point.status,
+          track.arrivedHour == null ? "" : String(track.arrivedHour),
+          point.eastMs == null ? "" : String(point.eastMs),
+          point.northMs == null ? "" : String(point.northMs),
+        ].join(","),
+      );
     }
   }
   return `${lines.join("\n")}\n`;

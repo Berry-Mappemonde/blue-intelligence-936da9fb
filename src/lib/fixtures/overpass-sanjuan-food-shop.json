@@ -6,49 +6,47 @@
     "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
   },
   "elements": [
-
-{
-  "type": "node",
-  "id": 3074181005,
-  "lat": 18.4504746,
-  "lon": -66.0705366,
-  "tags": {
-    "shop": "greengrocer"
-  }
-},
-{
-  "type": "node",
-  "id": 3098119098,
-  "lat": 18.4506210,
-  "lon": -66.0701349,
-  "tags": {
-    "name": "Frutas y Vegetales Borinquen Inc.",
-    "shop": "greengrocer"
-  }
-},
-{
-  "type": "node",
-  "id": 10573614423,
-  "lat": 18.4681670,
-  "lon": -66.1205593,
-  "tags": {
-    "addr:city": "San Juan",
-    "addr:postcode": "00901",
-    "addr:state": "PR",
-    "addr:street": "Calle de Norzagaray",
-    "check_date:currency:XBT": "2026-03-31",
-    "currency:XBT": "yes",
-    "email": "info@yabisi.farm",
-    "name": "Finca Yabisi at Mercado Agrícola Natural VSJ",
-    "opening_hours": "Sa 08:00-13:00",
-    "payment:cash": "yes",
-    "payment:lightning": "yes",
-    "payment:lightning_contactless": "yes",
-    "payment:onchain": "yes",
-    "shop": "farm",
-    "website": "https://yabisi.farm"
-  }
-}
-
+    {
+      "type": "node",
+      "id": 3074181005,
+      "lat": 18.4504746,
+      "lon": -66.0705366,
+      "tags": {
+        "shop": "greengrocer"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3098119098,
+      "lat": 18.450621,
+      "lon": -66.0701349,
+      "tags": {
+        "name": "Frutas y Vegetales Borinquen Inc.",
+        "shop": "greengrocer"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10573614423,
+      "lat": 18.468167,
+      "lon": -66.1205593,
+      "tags": {
+        "addr:city": "San Juan",
+        "addr:postcode": "00901",
+        "addr:state": "PR",
+        "addr:street": "Calle de Norzagaray",
+        "check_date:currency:XBT": "2026-03-31",
+        "currency:XBT": "yes",
+        "email": "info@yabisi.farm",
+        "name": "Finca Yabisi at Mercado Agrícola Natural VSJ",
+        "opening_hours": "Sa 08:00-13:00",
+        "payment:cash": "yes",
+        "payment:lightning": "yes",
+        "payment:lightning_contactless": "yes",
+        "payment:onchain": "yes",
+        "shop": "farm",
+        "website": "https://yabisi.farm"
+      }
+    }
   ]
 }

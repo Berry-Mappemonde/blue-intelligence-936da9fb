@@ -3,15 +3,18 @@ export const hypoxiaCopy = {
     loading: "Loading coastal hypoxia…",
     retry: "Retry",
     empty: "No USGS instantaneous values or NDBC water temperature in this search box.",
-    stale: "Showing a stored response after the live read failed. The time below is when it was stored.",
+    stale:
+      "Showing a stored response after the live read failed. The time below is when it was stored.",
     fetched: "Fetched",
     measured: "Measured",
     derived: "Derived",
     userInput: "User input",
     unavailable: "Unavailable",
     assumption: "Assumption",
-    limitation: "Most USGS sensors here are in rivers and at the surface. Neither the bed nor stratification is measured, so this panel does not declare a dead zone. It reports hypoxia risk at the sensor only.",
-    window: "USGS instantaneous values use the fixed period P1D inside a ±0.25° box around the search center.",
+    limitation:
+      "Most USGS sensors here are in rivers and at the surface. Neither the bed nor stratification is measured, so this panel does not declare a dead zone. It reports hypoxia risk at the sensor only.",
+    window:
+      "USGS instantaneous values use the fixed period P1D inside a ±0.25° box around the search center.",
     partial: "Additional USGS sites were in the box and were omitted from this response.",
     omitted: "Omitted sites",
     searchCenter: "Search center (0.001°)",
@@ -41,24 +44,30 @@ export const hypoxiaCopy = {
     durationHours: "Hours",
     durationSamples: "Samples in the run",
     durationNone: "No continuous run",
-    gapRule: "A run ends at a missing value, a value that is not strictly below the threshold, or a gap longer than 2 × the median spacing of successive finite samples. Duration is the elapsed time from the first sample of the run to the last. A single sample has duration 0.",
+    gapRule:
+      "A run ends at a missing value, a value that is not strictly below the threshold, or a gap longer than 2 × the median spacing of successive finite samples. Duration is the elapsed time from the first sample of the run to the last. A single sample has duration 0.",
     salinityEnable: "Set a salinity assumption (user input)",
     salinityLabel: "Salinity",
-    salinityHint: "Salinity is not among parameters 00300, 00010, or 00400. It is not measured here.",
+    salinityHint:
+      "Salinity is not among parameters 00300, 00010, or 00400. It is not measured here.",
     pressureAssumption: "Pressure assumption: 1 atm. Not a measured barometer.",
     saturation: "Oxygen saturation",
-    saturationFormula: "Benson & Krause (1984), practical form in USGS OWQ Technical Memorandum 2011.03",
+    saturationFormula:
+      "Benson & Krause (1984), practical form in USGS OWQ Technical Memorandum 2011.03",
     saturationPending: "Saturation is not computed until a salinity assumption is set.",
-    saturationInvalid: "Outside the 0–40 °C, salinity 0–40, or 0.5–1.1 atm range. The polynomial is not extrapolated.",
+    saturationInvalid:
+      "Outside the 0–40 °C, salinity 0–40, or 0.5–1.1 atm range. The polynomial is not extrapolated.",
     postFloodTitle: "Post-flood anomaly (M5)",
     postFloodStatus: "Not available yet",
     ndbcTitle: "NDBC water temperature",
-    ndbcNote: "Distance is derived. WTMP is not a dissolved-oxygen measurement and is not a hypoxia result.",
+    ndbcNote:
+      "Distance is derived. WTMP is not a dissolved-oxygen measurement and is not a hypoxia result.",
     ndbcMissing: "Missing (MM)",
     distance: "Distance",
     exportCsv: "Download DO / T / pH CSV",
     exportMatlab: "Download hypoxia.m",
-    exportHelp: "The CSV contains measured rows only. Empty values keep their null reason. hypoxia.m recomputes saturation and durations. Pass salinity as an argument; it is not defaulted to 0. Pressure defaults to the 1 atm assumption.",
+    exportHelp:
+      "The CSV contains measured rows only. Empty values keep their null reason. hypoxia.m recomputes saturation and durations. Pass salinity as an argument; it is not defaulted to 0. Pressure defaults to the 1 atm assumption.",
     reasonEmpty: "Empty value",
     reasonNdbcMm: "NDBC missing sentinel (MM)",
     reasonNan: "Not a number (NaN)",
@@ -87,16 +96,20 @@ export const hypoxiaCopy = {
   fr: {
     loading: "Chargement de l’hypoxie côtière…",
     retry: "Réessayer",
-    empty: "Aucune valeur instantanée USGS ni température d’eau NDBC dans cette boîte de recherche.",
-    stale: "Réponse conservée affichée après l’échec de la lecture en direct. L’heure ci-dessous est celle de l’enregistrement.",
+    empty:
+      "Aucune valeur instantanée USGS ni température d’eau NDBC dans cette boîte de recherche.",
+    stale:
+      "Réponse conservée affichée après l’échec de la lecture en direct. L’heure ci-dessous est celle de l’enregistrement.",
     fetched: "Récupéré",
     measured: "Mesuré",
     derived: "Dérivé",
     userInput: "Entrée utilisateur",
     unavailable: "Indisponible",
     assumption: "Hypothèse",
-    limitation: "La plupart des capteurs USGS ici sont dans des cours d’eau et en surface. Ni le fond ni la stratification ne sont mesurés, donc ce panneau ne déclare pas de zone morte. Il signale seulement un risque d’hypoxie au capteur.",
-    window: "Les valeurs instantanées USGS utilisent la période fixe P1D dans une boîte de ±0,25° (0.25°) autour du centre de recherche.",
+    limitation:
+      "La plupart des capteurs USGS ici sont dans des cours d’eau et en surface. Ni le fond ni la stratification ne sont mesurés, donc ce panneau ne déclare pas de zone morte. Il signale seulement un risque d’hypoxie au capteur.",
+    window:
+      "Les valeurs instantanées USGS utilisent la période fixe P1D dans une boîte de ±0,25° (0.25°) autour du centre de recherche.",
     partial: "D’autres sites USGS étaient dans la boîte et ont été omis de cette réponse.",
     omitted: "Sites omis",
     searchCenter: "Centre de recherche (0,001°)",
@@ -105,9 +118,11 @@ export const hypoxiaCopy = {
     riskNone: "Aucun franchissement de seuil au capteur",
     riskUnavailable: "Oxygène dissous indisponible au capteur",
     summaryHypoxia: "Au moins un échantillon d’oxygène dissous est sous 2 mg/L.",
-    summaryStress: "Les échantillons restent à 2 mg/L ou au-dessus, et au moins un est sous 3 mg/L.",
+    summaryStress:
+      "Les échantillons restent à 2 mg/L ou au-dessus, et au moins un est sous 3 mg/L.",
     summaryNone: "Aucun échantillon d’oxygène dissous n’est sous 3 mg/L.",
-    summaryUnavailable: "Aucun échantillon d’oxygène dissous en mg/L n’est disponible pour ce capteur.",
+    summaryUnavailable:
+      "Aucun échantillon d’oxygène dissous en mg/L n’est disponible pour ce capteur.",
     parameterDo: "Oxygène dissous (00300)",
     parameterTemperature: "Température (00010)",
     parameterPh: "pH (00400)",
@@ -126,24 +141,31 @@ export const hypoxiaCopy = {
     durationHours: "Heures",
     durationSamples: "Échantillons de la période",
     durationNone: "Aucune période continue",
-    gapRule: "Une période s’arrête sur une valeur manquante, une valeur qui n’est pas strictement sous le seuil, ou un écart plus long que 2 × l’espacement médian des échantillons finis successifs. La durée est le temps écoulé du premier échantillon de la période au dernier. Un seul échantillon a une durée de 0.",
+    gapRule:
+      "Une période s’arrête sur une valeur manquante, une valeur qui n’est pas strictement sous le seuil, ou un écart plus long que 2 × l’espacement médian des échantillons finis successifs. La durée est le temps écoulé du premier échantillon de la période au dernier. Un seul échantillon a une durée de 0.",
     salinityEnable: "Définir une hypothèse de salinité (entrée utilisateur)",
     salinityLabel: "Salinité",
-    salinityHint: "La salinité ne fait pas partie des paramètres 00300, 00010 ou 00400. Elle n’est pas mesurée ici.",
+    salinityHint:
+      "La salinité ne fait pas partie des paramètres 00300, 00010 ou 00400. Elle n’est pas mesurée ici.",
     pressureAssumption: "Hypothèse de pression : 1 atm. Ce n’est pas un baromètre mesuré.",
     saturation: "Saturation en oxygène",
-    saturationFormula: "Benson et Krause (1984), forme pratique du mémorandum technique USGS OWQ 2011.03",
-    saturationPending: "La saturation n’est pas calculée tant qu’une hypothèse de salinité n’est pas définie.",
-    saturationInvalid: "Hors de la plage 0–40 °C, salinité 0–40, ou 0,5–1,1 atm. Le polynôme n’est pas extrapolé.",
+    saturationFormula:
+      "Benson et Krause (1984), forme pratique du mémorandum technique USGS OWQ 2011.03",
+    saturationPending:
+      "La saturation n’est pas calculée tant qu’une hypothèse de salinité n’est pas définie.",
+    saturationInvalid:
+      "Hors de la plage 0–40 °C, salinité 0–40, ou 0,5–1,1 atm. Le polynôme n’est pas extrapolé.",
     postFloodTitle: "Anomalie après crue (M5)",
     postFloodStatus: "Pas encore disponible",
     ndbcTitle: "Température de l’eau NDBC",
-    ndbcNote: "La distance est dérivée. WTMP n’est pas une mesure d’oxygène dissous et n’est pas un résultat d’hypoxie.",
+    ndbcNote:
+      "La distance est dérivée. WTMP n’est pas une mesure d’oxygène dissous et n’est pas un résultat d’hypoxie.",
     ndbcMissing: "Manquant (MM)",
     distance: "Distance",
     exportCsv: "Télécharger le CSV OD / T / pH",
     exportMatlab: "Télécharger hypoxia.m",
-    exportHelp: "Le CSV ne contient que des lignes mesurées. Les valeurs vides gardent leur motif d’absence. hypoxia.m recalcule la saturation et les durées. La salinité se passe en argument ; elle n’est pas mise à 0 par défaut. La pression vaut 1 atm par hypothèse.",
+    exportHelp:
+      "Le CSV ne contient que des lignes mesurées. Les valeurs vides gardent leur motif d’absence. hypoxia.m recalcule la saturation et les durées. La salinité se passe en argument ; elle n’est pas mise à 0 par défaut. La pression vaut 1 atm par hypothèse.",
     reasonEmpty: "Valeur vide",
     reasonNdbcMm: "Sentinelle d’absence NDBC (MM)",
     reasonNan: "Pas un nombre (NaN)",

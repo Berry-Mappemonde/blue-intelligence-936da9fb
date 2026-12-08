@@ -57,7 +57,11 @@ export function shoreFactsByModule(
 /** Visible text for one fact. Unavailable facts name the source already on the fact. */
 export function shoreValueText(fact: LedgerFact, lang: ShoreLang): string {
   const language: ShoreLang = lang === "fr" ? "fr" : "en";
-  if (fact.kind === "unavailable" && fact.factId === "depth:emodnet" && fact.value === DEPTH_ON_LAND_VALUE) {
+  if (
+    fact.kind === "unavailable" &&
+    fact.factId === "depth:emodnet" &&
+    fact.value === DEPTH_ON_LAND_VALUE
+  ) {
     return DEPTH_ON_LAND_CAVEAT[language];
   }
   if (fact.kind === "unavailable" || fact.value === null || fact.value === undefined) {

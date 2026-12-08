@@ -6,432 +6,430 @@
     "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
   },
   "elements": [
-
-{
-  "type": "node",
-  "id": 357274503,
-  "lat": 18.4690500,
-  "lon": -66.1222620,
-  "tags": {
-    "ele": "22",
-    "gnis:feature_id": "2480863",
-    "historic": "monument",
-    "name": "Monumento al Capitán Don Juan de Amézquita y Quijano",
-    "wikidata": "Q49483663"
-  }
-},
-{
-  "type": "node",
-  "id": 2990313569,
-  "lat": 18.4661062,
-  "lon": -66.1120700,
-  "tags": {
-    "addr:city": "San juan",
-    "description": "Aquiles Canessa (Cataluña), 1894. \n\"La pieza fue inaugurada en celebración al cuarto centenario del \"Descubrimiento de Puerto Rico\". Fue impulsada por los periodistas de San Juan y por el Partido Conservador (Incondicional)\". (memoriadecolonial.com)",
-    "historic": "monument",
-    "name": "Monumento a Cristóbal Colón",
-    "website": "https://memoriadecolonial.com/es/mapa"
-  }
-},
-{
-  "type": "node",
-  "id": 4379285510,
-  "lat": 18.4568678,
-  "lon": -66.0799467,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento a Román Baldorioty de Castro"
-  }
-},
-{
-  "type": "node",
-  "id": 4545824515,
-  "lat": 18.4659748,
-  "lon": -66.1072819,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento en Honor al Policía Puertorriqueño"
-  }
-},
-{
-  "type": "node",
-  "id": 5238387911,
-  "lat": 18.4643207,
-  "lon": -66.0878676,
-  "tags": {
-    "historic": "monument",
-    "name": "Estatua de Sixto Escobar"
-  }
-},
-{
-  "type": "node",
-  "id": 7620721742,
-  "lat": 18.4642172,
-  "lon": -66.1141693,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento a Manuel Gregorio Tavárez"
-  }
-},
-{
-  "type": "node",
-  "id": 8516392692,
-  "lat": 18.4635802,
-  "lon": -66.1070079,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento SS El Faro"
-  }
-},
-{
-  "type": "node",
-  "id": 8814792932,
-  "lat": 18.4394983,
-  "lon": -66.1239382,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento al Delfín"
-  }
-},
-{
-  "type": "node",
-  "id": 8821179914,
-  "lat": 18.4410447,
-  "lon": -66.1190377,
-  "tags": {
-    "historic": "monument",
-    "name": "Arco de la Plaza del Recreo"
-  }
-},
-{
-  "type": "node",
-  "id": 9631640800,
-  "lat": 18.4660531,
-  "lon": -66.1063234,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento a la Masacre de Lods"
-  }
-},
-{
-  "type": "node",
-  "id": 9631640801,
-  "lat": 18.4660092,
-  "lon": -66.1068203,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento al Maestro Puertorriqueño"
-  }
-},
-{
-  "type": "node",
-  "id": 9688650678,
-  "lat": 18.4660331,
-  "lon": -66.1047554,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento en Honor al Deporte de los Caballeros"
-  }
-},
-{
-  "type": "node",
-  "id": 9688650679,
-  "lat": 18.4660261,
-  "lon": -66.1050035,
-  "tags": {
-    "historic": "monument"
-  }
-},
-{
-  "type": "node",
-  "id": 9688650680,
-  "lat": 18.4660713,
-  "lon": -66.1037932,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento a los Próceres Puertorriqueños"
-  }
-},
-{
-  "type": "node",
-  "id": 9710021774,
-  "lat": 18.4419593,
-  "lon": -66.1187785,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento a la Herencia Taína"
-  }
-},
-{
-  "type": "node",
-  "id": 9828896741,
-  "lat": 18.4659625,
-  "lon": -66.1029739,
-  "tags": {
-    "historic": "monument",
-    "name": "Monumento al Lamento Borincano"
-  }
-},
-{
-  "type": "node",
-  "id": 12924891285,
-  "lat": 18.4513622,
-  "lon": -66.0809725,
-  "tags": {
-    "historic": "monument",
-    "inscription": "Levantan este monumento a su memoria. Los hijos de la patria que hizo suya. - 1998",
-    "name": "Monumento a Manuel Fernández Juncos"
-  }
-},
-{
-  "type": "node",
-  "id": 14195702030,
-  "lat": 18.4658584,
-  "lon": -66.1176347,
-  "tags": {
-    "access": "private",
-    "colonial": "spanish",
-    "description": "Dentro de la catedral una serie de placas rinden tributo a la identidad católica de Puerto Rico. Bendecida por el primer arzobispo puertorriqueño como el momento fundacional de la identidad puertorriqueña.",
-    "historic": "monument",
-    "name": "Vientre maternal de la nación puertorriqueña en la Capilla de \"toda la nación puertorriqueña\" / Maternal Womb of the Puerto Rican Nation in the Chapel of \"all the Puerto Rican Nation\""
-  }
-},
-{
-  "type": "way",
-  "id": 142863669,
-  "center": {
-    "lat": 18.4673516,
-    "lon": -66.1107281
-  },
-  "tags": {
-    "building": "castle",
-    "castle_type": "fortress",
-    "height": "25.9",
-    "historic": "castle",
-    "name": "Castillo San Cristóbal",
-    "tourism": "attraction",
-    "wheelchair": "limited",
-    "wikidata": "Q3748608",
-    "wikipedia": "es:Castillo San Cristóbal",
-    "wikipedia:en": "Castillo_San_Cristóbal"
-  }
-},
-{
-  "type": "way",
-  "id": 203588975,
-  "center": {
-    "lat": 18.4663572,
-    "lon": -66.1364079
-  },
-  "tags": {
-    "alt_name": "El Cañuelo",
-    "building": "yes",
-    "castle_type": "fortress",
-    "heritage": "1",
-    "heritage:operator": "whc",
-    "historic": "castle",
-    "name": "Fortín San Juan de la Cruz",
-    "source": "bing",
-    "wikidata": "Q5350970",
-    "wikipedia": "es:El Cañuelo"
-  }
-},
-{
-  "type": "way",
-  "id": 203615461,
-  "center": {
-    "lat": 18.4628305,
-    "lon": -66.0843534
-  },
-  "tags": {
-    "building": "yes",
-    "castle_type": "fortress",
-    "height": "4.2",
-    "historic": "castle",
-    "name": "Fortín de San Gerónimo",
-    "source": "bing",
-    "wikidata": "Q5473028",
-    "wikipedia": "en:Fortín de San Gerónimo"
-  }
-},
-{
-  "type": "way",
-  "id": 203648928,
-  "center": {
-    "lat": 18.4674618,
-    "lon": -66.1078823
-  },
-  "tags": {
-    "building": "yes",
-    "castle_type": "fortress",
-    "height": "7.5",
-    "historic": "castle"
-  }
-},
-{
-  "type": "way",
-  "id": 260863192,
-  "center": {
-    "lat": 18.4676096,
-    "lon": -66.1118473
-  },
-  "tags": {
-    "access": "yes",
-    "building": "yes",
-    "description": "Forma parte del \"National Park Service\" de los Estados Unidos. Es una de las cuatro fortificaciones coloniales  más antiguas en territorio estadounidense.",
-    "historic": "fort",
-    "name": "Fuerte San Cristóbal"
-  }
-},
-{
-  "type": "way",
-  "id": 509326337,
-  "center": {
-    "lat": 18.4668100,
-    "lon": -66.1093678
-  },
-  "tags": {
-    "building": "yes",
-    "castle_type": "fortress",
-    "historic": "castle"
-  }
-},
-{
-  "type": "way",
-  "id": 509326338,
-  "center": {
-    "lat": 18.4667460,
-    "lon": -66.1105261
-  },
-  "tags": {
-    "building": "castle",
-    "castle_type": "fortress",
-    "historic": "castle"
-  }
-},
-{
-  "type": "way",
-  "id": 535083115,
-  "center": {
-    "lat": 18.4427445,
-    "lon": -66.1277315
-  },
-  "tags": {
-    "access": "private",
-    "historic": "monument",
-    "name": "Pirámide de Cataño"
-  }
-},
-{
-  "type": "way",
-  "id": 561590374,
-  "center": {
-    "lat": 18.4684023,
-    "lon": -66.1104343
-  },
-  "tags": {
-    "building": "yes",
-    "castle_type": "fortress",
-    "historic": "castle",
-    "name": "La Garita del Diablo",
-    "tourism": "attraction",
-    "wikidata": "Q3748608",
-    "wikipedia": "es:Castillo San Cristóbal",
-    "wikipedia:en": "Castillo San Cristóbal#La Garita del Diablo"
-  }
-},
-{
-  "type": "way",
-  "id": 561634537,
-  "center": {
-    "lat": 18.4708386,
-    "lon": -66.1240617
-  },
-  "tags": {
-    "alt_name": "Fuerte San Felipe del Morro",
-    "alt_name:es": "Fuerte San Felipe del Morro",
-    "building": "yes",
-    "building:levels": "2",
-    "castle_type": "fortress",
-    "historic": "castle",
-    "name": "Castillo San Felipe del Morro",
-    "name:es": "Castillo San Felipe del Morro",
-    "short_name": "El Morro",
-    "tourism": "attraction",
-    "wheelchair": "limited",
-    "wikidata": "Q550502",
-    "wikipedia": "es:Castillo San Felipe del Morro"
-  }
-},
-{
-  "type": "way",
-  "id": 1024680661,
-  "center": {
-    "lat": 18.4692439,
-    "lon": -66.1243153
-  },
-  "tags": {
-    "building": "yes",
-    "defensive_works": "battery",
-    "historic": "fort"
-  }
-},
-{
-  "type": "way",
-  "id": 1024680662,
-  "center": {
-    "lat": 18.4680853,
-    "lon": -66.1235571
-  },
-  "tags": {
-    "building": "yes",
-    "defensive_works": "bastion",
-    "historic": "fort",
-    "name": "Bastión de Santa Elena"
-  }
-},
-{
-  "type": "way",
-  "id": 1024680663,
-  "center": {
-    "lat": 18.4664563,
-    "lon": -66.1218290
-  },
-  "tags": {
-    "building": "yes",
-    "defensive_works": "bastion",
-    "historic": "fort",
-    "name": "Bastión San Agustín"
-  }
-},
-{
-  "type": "way",
-  "id": 1024680666,
-  "center": {
-    "lat": 18.4696930,
-    "lon": -66.1207127
-  },
-  "tags": {
-    "building": "yes",
-    "defensive_works": "bastion",
-    "historic": "fort",
-    "name": "Bastión Santo Domingo"
-  }
-},
-{
-  "type": "way",
-  "id": 1024680667,
-  "center": {
-    "lat": 18.4706142,
-    "lon": -66.1222958
-  },
-  "tags": {
-    "building": "yes",
-    "defensive_works": "bastion",
-    "historic": "fort",
-    "name": "Bastión San Antonio"
-  }
-}
-
+    {
+      "type": "node",
+      "id": 357274503,
+      "lat": 18.46905,
+      "lon": -66.122262,
+      "tags": {
+        "ele": "22",
+        "gnis:feature_id": "2480863",
+        "historic": "monument",
+        "name": "Monumento al Capitán Don Juan de Amézquita y Quijano",
+        "wikidata": "Q49483663"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2990313569,
+      "lat": 18.4661062,
+      "lon": -66.11207,
+      "tags": {
+        "addr:city": "San juan",
+        "description": "Aquiles Canessa (Cataluña), 1894. \n\"La pieza fue inaugurada en celebración al cuarto centenario del \"Descubrimiento de Puerto Rico\". Fue impulsada por los periodistas de San Juan y por el Partido Conservador (Incondicional)\". (memoriadecolonial.com)",
+        "historic": "monument",
+        "name": "Monumento a Cristóbal Colón",
+        "website": "https://memoriadecolonial.com/es/mapa"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4379285510,
+      "lat": 18.4568678,
+      "lon": -66.0799467,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento a Román Baldorioty de Castro"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4545824515,
+      "lat": 18.4659748,
+      "lon": -66.1072819,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento en Honor al Policía Puertorriqueño"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5238387911,
+      "lat": 18.4643207,
+      "lon": -66.0878676,
+      "tags": {
+        "historic": "monument",
+        "name": "Estatua de Sixto Escobar"
+      }
+    },
+    {
+      "type": "node",
+      "id": 7620721742,
+      "lat": 18.4642172,
+      "lon": -66.1141693,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento a Manuel Gregorio Tavárez"
+      }
+    },
+    {
+      "type": "node",
+      "id": 8516392692,
+      "lat": 18.4635802,
+      "lon": -66.1070079,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento SS El Faro"
+      }
+    },
+    {
+      "type": "node",
+      "id": 8814792932,
+      "lat": 18.4394983,
+      "lon": -66.1239382,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento al Delfín"
+      }
+    },
+    {
+      "type": "node",
+      "id": 8821179914,
+      "lat": 18.4410447,
+      "lon": -66.1190377,
+      "tags": {
+        "historic": "monument",
+        "name": "Arco de la Plaza del Recreo"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9631640800,
+      "lat": 18.4660531,
+      "lon": -66.1063234,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento a la Masacre de Lods"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9631640801,
+      "lat": 18.4660092,
+      "lon": -66.1068203,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento al Maestro Puertorriqueño"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9688650678,
+      "lat": 18.4660331,
+      "lon": -66.1047554,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento en Honor al Deporte de los Caballeros"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9688650679,
+      "lat": 18.4660261,
+      "lon": -66.1050035,
+      "tags": {
+        "historic": "monument"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9688650680,
+      "lat": 18.4660713,
+      "lon": -66.1037932,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento a los Próceres Puertorriqueños"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9710021774,
+      "lat": 18.4419593,
+      "lon": -66.1187785,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento a la Herencia Taína"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9828896741,
+      "lat": 18.4659625,
+      "lon": -66.1029739,
+      "tags": {
+        "historic": "monument",
+        "name": "Monumento al Lamento Borincano"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12924891285,
+      "lat": 18.4513622,
+      "lon": -66.0809725,
+      "tags": {
+        "historic": "monument",
+        "inscription": "Levantan este monumento a su memoria. Los hijos de la patria que hizo suya. - 1998",
+        "name": "Monumento a Manuel Fernández Juncos"
+      }
+    },
+    {
+      "type": "node",
+      "id": 14195702030,
+      "lat": 18.4658584,
+      "lon": -66.1176347,
+      "tags": {
+        "access": "private",
+        "colonial": "spanish",
+        "description": "Dentro de la catedral una serie de placas rinden tributo a la identidad católica de Puerto Rico. Bendecida por el primer arzobispo puertorriqueño como el momento fundacional de la identidad puertorriqueña.",
+        "historic": "monument",
+        "name": "Vientre maternal de la nación puertorriqueña en la Capilla de \"toda la nación puertorriqueña\" / Maternal Womb of the Puerto Rican Nation in the Chapel of \"all the Puerto Rican Nation\""
+      }
+    },
+    {
+      "type": "way",
+      "id": 142863669,
+      "center": {
+        "lat": 18.4673516,
+        "lon": -66.1107281
+      },
+      "tags": {
+        "building": "castle",
+        "castle_type": "fortress",
+        "height": "25.9",
+        "historic": "castle",
+        "name": "Castillo San Cristóbal",
+        "tourism": "attraction",
+        "wheelchair": "limited",
+        "wikidata": "Q3748608",
+        "wikipedia": "es:Castillo San Cristóbal",
+        "wikipedia:en": "Castillo_San_Cristóbal"
+      }
+    },
+    {
+      "type": "way",
+      "id": 203588975,
+      "center": {
+        "lat": 18.4663572,
+        "lon": -66.1364079
+      },
+      "tags": {
+        "alt_name": "El Cañuelo",
+        "building": "yes",
+        "castle_type": "fortress",
+        "heritage": "1",
+        "heritage:operator": "whc",
+        "historic": "castle",
+        "name": "Fortín San Juan de la Cruz",
+        "source": "bing",
+        "wikidata": "Q5350970",
+        "wikipedia": "es:El Cañuelo"
+      }
+    },
+    {
+      "type": "way",
+      "id": 203615461,
+      "center": {
+        "lat": 18.4628305,
+        "lon": -66.0843534
+      },
+      "tags": {
+        "building": "yes",
+        "castle_type": "fortress",
+        "height": "4.2",
+        "historic": "castle",
+        "name": "Fortín de San Gerónimo",
+        "source": "bing",
+        "wikidata": "Q5473028",
+        "wikipedia": "en:Fortín de San Gerónimo"
+      }
+    },
+    {
+      "type": "way",
+      "id": 203648928,
+      "center": {
+        "lat": 18.4674618,
+        "lon": -66.1078823
+      },
+      "tags": {
+        "building": "yes",
+        "castle_type": "fortress",
+        "height": "7.5",
+        "historic": "castle"
+      }
+    },
+    {
+      "type": "way",
+      "id": 260863192,
+      "center": {
+        "lat": 18.4676096,
+        "lon": -66.1118473
+      },
+      "tags": {
+        "access": "yes",
+        "building": "yes",
+        "description": "Forma parte del \"National Park Service\" de los Estados Unidos. Es una de las cuatro fortificaciones coloniales  más antiguas en territorio estadounidense.",
+        "historic": "fort",
+        "name": "Fuerte San Cristóbal"
+      }
+    },
+    {
+      "type": "way",
+      "id": 509326337,
+      "center": {
+        "lat": 18.46681,
+        "lon": -66.1093678
+      },
+      "tags": {
+        "building": "yes",
+        "castle_type": "fortress",
+        "historic": "castle"
+      }
+    },
+    {
+      "type": "way",
+      "id": 509326338,
+      "center": {
+        "lat": 18.466746,
+        "lon": -66.1105261
+      },
+      "tags": {
+        "building": "castle",
+        "castle_type": "fortress",
+        "historic": "castle"
+      }
+    },
+    {
+      "type": "way",
+      "id": 535083115,
+      "center": {
+        "lat": 18.4427445,
+        "lon": -66.1277315
+      },
+      "tags": {
+        "access": "private",
+        "historic": "monument",
+        "name": "Pirámide de Cataño"
+      }
+    },
+    {
+      "type": "way",
+      "id": 561590374,
+      "center": {
+        "lat": 18.4684023,
+        "lon": -66.1104343
+      },
+      "tags": {
+        "building": "yes",
+        "castle_type": "fortress",
+        "historic": "castle",
+        "name": "La Garita del Diablo",
+        "tourism": "attraction",
+        "wikidata": "Q3748608",
+        "wikipedia": "es:Castillo San Cristóbal",
+        "wikipedia:en": "Castillo San Cristóbal#La Garita del Diablo"
+      }
+    },
+    {
+      "type": "way",
+      "id": 561634537,
+      "center": {
+        "lat": 18.4708386,
+        "lon": -66.1240617
+      },
+      "tags": {
+        "alt_name": "Fuerte San Felipe del Morro",
+        "alt_name:es": "Fuerte San Felipe del Morro",
+        "building": "yes",
+        "building:levels": "2",
+        "castle_type": "fortress",
+        "historic": "castle",
+        "name": "Castillo San Felipe del Morro",
+        "name:es": "Castillo San Felipe del Morro",
+        "short_name": "El Morro",
+        "tourism": "attraction",
+        "wheelchair": "limited",
+        "wikidata": "Q550502",
+        "wikipedia": "es:Castillo San Felipe del Morro"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1024680661,
+      "center": {
+        "lat": 18.4692439,
+        "lon": -66.1243153
+      },
+      "tags": {
+        "building": "yes",
+        "defensive_works": "battery",
+        "historic": "fort"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1024680662,
+      "center": {
+        "lat": 18.4680853,
+        "lon": -66.1235571
+      },
+      "tags": {
+        "building": "yes",
+        "defensive_works": "bastion",
+        "historic": "fort",
+        "name": "Bastión de Santa Elena"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1024680663,
+      "center": {
+        "lat": 18.4664563,
+        "lon": -66.121829
+      },
+      "tags": {
+        "building": "yes",
+        "defensive_works": "bastion",
+        "historic": "fort",
+        "name": "Bastión San Agustín"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1024680666,
+      "center": {
+        "lat": 18.469693,
+        "lon": -66.1207127
+      },
+      "tags": {
+        "building": "yes",
+        "defensive_works": "bastion",
+        "historic": "fort",
+        "name": "Bastión Santo Domingo"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1024680667,
+      "center": {
+        "lat": 18.4706142,
+        "lon": -66.1222958
+      },
+      "tags": {
+        "building": "yes",
+        "defensive_works": "bastion",
+        "historic": "fort",
+        "name": "Bastión San Antonio"
+      }
+    }
   ]
 }

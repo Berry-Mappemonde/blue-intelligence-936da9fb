@@ -52,7 +52,8 @@ const reasons = {
     "ndbc-missing": "Manquant NDBC (MM)",
     "non-numeric": "Pas numérique",
     "discharge-not-measured": "Le débit n’a pas été mesuré",
-    "discharge-unit-unsupported": "L’unité de débit ne se convertit pas en mètres cubes par seconde",
+    "discharge-unit-unsupported":
+      "L’unité de débit ne se convertit pas en mètres cubes par seconde",
     discontinued: "La série est interrompue",
     "ambiguous-turbidity": "Plusieurs séries de turbidité partagent l’heure la plus récente",
     "ambiguous-discharge": "Plusieurs séries de débit partagent l’heure la plus récente",
@@ -65,7 +66,8 @@ const reasons = {
     "period-missing": "La période n’a pas été mesurée",
     "current-unit-unsupported": "L’unité du courant n’est ni km/h ni m/s",
     "current-zero": "La vitesse du courant est nulle",
-    "breaker-angle-user-input-missing": "L’angle au déferlement est une entrée utilisateur et n’est pas renseigné",
+    "breaker-angle-user-input-missing":
+      "L’angle au déferlement est une entrée utilisateur et n’est pas renseigné",
     "cerc-k-missing": "Le coefficient CERC n’est pas renseigné",
     "cerc-constants-invalid": "Les constantes CERC sont invalides",
     "power-missing": "La puissance des vagues est indisponible",
@@ -101,25 +103,35 @@ export const sedimentStrings = {
     userInput: "User input",
     assumption: "Assumption",
     parametric: "Parametric",
-    formulaCheck: "Derived formula check, not a field measurement. Hs = 1 m, Te = 10 s, density = 1025 kg/m³, g = 9.81 m/s².",
+    formulaCheck:
+      "Derived formula check, not a field measurement. Hs = 1 m, Te = 10 s, density = 1025 kg/m³, g = 9.81 m/s².",
     formulaPower: "Wave energy flux",
     noShoreline: "Shoreline change is not measured.",
-    noConversion: "Turbidity is not converted to suspended sediment concentration. This panel has no published site calibration.",
-    etopo: "ETOPO 2022 is not sampled. This panel does not compute navigable depth or under-keel clearance.",
-    prLake: "Puerto Rico has no coastal turbidity sensor on this relay. The fixed site is a lake, so the panel is demonstrative and is not a shoreline measurement.",
+    noConversion:
+      "Turbidity is not converted to suspended sediment concentration. This panel has no published site calibration.",
+    etopo:
+      "ETOPO 2022 is not sampled. This panel does not compute navigable depth or under-keel clearance.",
+    prLake:
+      "Puerto Rico has no coastal turbidity sensor on this relay. The fixed site is a lake, so the panel is demonstrative and is not a shoreline measurement.",
     nycSurvey: "The NYC query is a fixed gauge bounding box, not a shoreline survey.",
-    outsidePresets: "This place is outside the fixed NYC and Puerto Rico turbidity queries. Wave sources can still be shown.",
-    spatialMismatch: "The relative index compares a gauge with wave power at the selected place. It is not a shoreline-change rate.",
+    outsidePresets:
+      "This place is outside the fixed NYC and Puerto Rico turbidity queries. Wave sources can still be shown.",
+    spatialMismatch:
+      "The relative index compares a gauge with wave power at the selected place. It is not a shoreline-change rate.",
     partial: "The USGS response may be incomplete.",
     namesPartial: "Some site names were not returned.",
-    periodNdbc: "NDBC dominant period (DPD) is placed in the Te slot. It is not an energy period. An older numeric row is not copied over MM.",
-    periodMarine: "Open-Meteo wave_period is placed in the Te slot. It is the period between mean, wind and swell waves, not a separate energy period.",
+    periodNdbc:
+      "NDBC dominant period (DPD) is placed in the Te slot. It is not an energy period. An older numeric row is not copied over MM.",
+    periodMarine:
+      "Open-Meteo wave_period is placed in the Te slot. It is the period between mean, wind and swell waves, not a separate energy period.",
     proxyLabel: "Unitless turbidity × discharge proxy. Not a mass flux.",
     fluxLabel: "Sediment flux uses a measured SSC only.",
-    fnuNote: "The USGS unit token is shown as published. A leading underscore on _FNU is the agency token for FNU. The number is not converted.",
+    fnuNote:
+      "The USGS unit token is shown as published. A leading underscore on _FNU is the agency token for FNU. The number is not converted.",
     station: "Nearest allowlisted buoy",
     distance: "Distance",
-    selectionCap: "Station choice uses a 250 km selection cap. It is a relay limit, not an environmental measurement.",
+    selectionCap:
+      "Station choice uses a 250 km selection cap. It is a relay limit, not an environmental measurement.",
     waveHeight: "Significant wave height",
     dominantPeriod: "Dominant period",
     wind: "Wind",
@@ -138,7 +150,8 @@ export const sedimentStrings = {
     turbidity: "Turbidity",
     relativeIndex: "Relative supply index",
     cerc: "CERC longshore transport",
-    cercNote: "Parametric CERC (K defaults to the SPM significant-wave coefficient 0.39). Breaker angle is your input. This is not a measured transport, and breaker height is not taken from ETOPO.",
+    cercNote:
+      "Parametric CERC (K defaults to the SPM significant-wave coefficient 0.39). Breaker angle is your input. This is not a measured transport, and breaker height is not taken from ETOPO.",
     breakerAngle: "Breaker angle (degrees, user input)",
     cercK: "CERC K (parametric constant)",
     shoreline: "Shoreline change",
@@ -165,25 +178,36 @@ export const sedimentStrings = {
     userInput: "Entrée utilisateur",
     assumption: "Hypothèse",
     parametric: "Paramétrique",
-    formulaCheck: "Contrôle de formule dérivé, pas une mesure de terrain. Hs = 1 m, Te = 10 s, masse volumique = 1025 kg/m³, g = 9,81 m/s².",
+    formulaCheck:
+      "Contrôle de formule dérivé, pas une mesure de terrain. Hs = 1 m, Te = 10 s, masse volumique = 1025 kg/m³, g = 9,81 m/s².",
     formulaPower: "Flux d’énergie des vagues",
     noShoreline: "Le changement du trait de côte n’est pas mesuré.",
-    noConversion: "La turbidité n’est pas convertie en concentration de sédiments en suspension. Ce panneau n’a pas de calibration de site publiée.",
-    etopo: "ETOPO 2022 n’est pas échantillonné. Ce panneau ne calcule ni une profondeur navigable ni un pied de pilote.",
-    prLake: "Porto Rico n’a pas de capteur côtier de turbidité sur ce relais. Le site fixe est un lac : le panneau est démonstratif et n’est pas une mesure de trait de côte.",
-    nycSurvey: "La requête de New York est une emprise fixe de stations, pas un levé du trait de côte.",
-    outsidePresets: "Ce lieu est hors des requêtes fixes de turbidité pour New York et Porto Rico. Les sources de vagues peuvent tout de même s’afficher.",
-    spatialMismatch: "L’indice relatif compare une station à la puissance des vagues au lieu choisi. Ce n’est pas un taux de changement du trait de côte.",
+    noConversion:
+      "La turbidité n’est pas convertie en concentration de sédiments en suspension. Ce panneau n’a pas de calibration de site publiée.",
+    etopo:
+      "ETOPO 2022 n’est pas échantillonné. Ce panneau ne calcule ni une profondeur navigable ni un pied de pilote.",
+    prLake:
+      "Porto Rico n’a pas de capteur côtier de turbidité sur ce relais. Le site fixe est un lac : le panneau est démonstratif et n’est pas une mesure de trait de côte.",
+    nycSurvey:
+      "La requête de New York est une emprise fixe de stations, pas un levé du trait de côte.",
+    outsidePresets:
+      "Ce lieu est hors des requêtes fixes de turbidité pour New York et Porto Rico. Les sources de vagues peuvent tout de même s’afficher.",
+    spatialMismatch:
+      "L’indice relatif compare une station à la puissance des vagues au lieu choisi. Ce n’est pas un taux de changement du trait de côte.",
     partial: "La réponse USGS peut être incomplète.",
     namesPartial: "Certains noms de sites n’ont pas été renvoyés.",
-    periodNdbc: "La période dominante NDBC (DPD) est placée dans l’emplacement Te. Ce n’est pas une période d’énergie. Une ligne numérique plus ancienne n’est pas recopiée à la place de MM.",
-    periodMarine: "wave_period d’Open-Meteo est placé dans l’emplacement Te. C’est la période entre les vagues moyennes, de vent et de houle, pas une période d’énergie distincte.",
+    periodNdbc:
+      "La période dominante NDBC (DPD) est placée dans l’emplacement Te. Ce n’est pas une période d’énergie. Une ligne numérique plus ancienne n’est pas recopiée à la place de MM.",
+    periodMarine:
+      "wave_period d’Open-Meteo est placé dans l’emplacement Te. C’est la période entre les vagues moyennes, de vent et de houle, pas une période d’énergie distincte.",
     proxyLabel: "Proxy sans unité : turbidité × débit. Pas un flux de masse.",
     fluxLabel: "Le flux sédimentaire n’utilise qu’une MES mesurée.",
-    fnuNote: "Le jeton d’unité USGS est affiché tel que publié. Un tiret bas devant _FNU est le jeton de l’agence pour FNU. Le nombre n’est pas converti.",
+    fnuNote:
+      "Le jeton d’unité USGS est affiché tel que publié. Un tiret bas devant _FNU est le jeton de l’agence pour FNU. Le nombre n’est pas converti.",
     station: "Bouée autorisée la plus proche",
     distance: "Distance",
-    selectionCap: "Le choix de station utilise un plafond de sélection de 250 km. C’est une limite du relais, pas une mesure environnementale.",
+    selectionCap:
+      "Le choix de station utilise un plafond de sélection de 250 km. C’est une limite du relais, pas une mesure environnementale.",
     waveHeight: "Hauteur significative",
     dominantPeriod: "Période dominante",
     wind: "Vent",
@@ -202,7 +226,8 @@ export const sedimentStrings = {
     turbidity: "Turbidité",
     relativeIndex: "Indice relatif d’apport",
     cerc: "Transport longitudinal CERC",
-    cercNote: "CERC paramétrique (K vaut par défaut le coefficient de vague significative du SPM, 0,39). L’angle au déferlement est votre entrée. Ce n’est pas un transport mesuré, et la hauteur au déferlement n’est pas tirée d’ETOPO.",
+    cercNote:
+      "CERC paramétrique (K vaut par défaut le coefficient de vague significative du SPM, 0,39). L’angle au déferlement est votre entrée. Ce n’est pas un transport mesuré, et la hauteur au déferlement n’est pas tirée d’ETOPO.",
     breakerAngle: "Angle au déferlement (degrés, entrée utilisateur)",
     cercK: "K CERC (constante paramétrique)",
     shoreline: "Changement du trait de côte",

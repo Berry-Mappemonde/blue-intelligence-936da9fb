@@ -8,7 +8,10 @@ import { SAL_DUST_COPY } from "../../i18n/landfall/sal-dust";
 import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger";
 
 const apiGet = vi.hoisted(() => vi.fn());
-vi.mock("../../api", () => ({ default: { get: (...args) => apiGet(...args) }, verifyZonePoe: vi.fn() }));
+vi.mock("../../api", () => ({
+  default: { get: (...args) => apiGet(...args) },
+  verifyZonePoe: vi.fn(),
+}));
 
 const place = { id: "sju", type: "port", name: "San Juan Harbor", lat: 18.4655, lon: -66.1057 };
 
@@ -30,7 +33,8 @@ function Probe() {
   const iron = ledger.getFact("sal:cams:iron");
   return (
     <span data-testid="ledger-probe">
-      {dust ? `${dust.kind}:${dust.value}` : ""}|{iron ? `${iron.kind}:${iron.value}:${iron.caveatEn}` : ""}
+      {dust ? `${dust.kind}:${dust.value}` : ""}|
+      {iron ? `${iron.kind}:${iron.value}:${iron.caveatEn}` : ""}
     </span>
   );
 }
@@ -71,10 +75,16 @@ describe("SAL dust panel", () => {
   it("shows the recorded low December hour, zero Cape episodes, and a labelled deposition assumption", async () => {
     const calls = [];
     vi.stubGlobal("Worker", undefined);
-    vi.stubGlobal("fetch", vi.fn(async (url) => {
-      calls.push(String(url));
-      return new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), { status: 502, headers: { "content-type": "application/json" } });
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        calls.push(String(url));
+        return new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), {
+          status: 502,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
     const view = render(
       <LandfallLedgerProvider place={place}>
         <SalDust place={place} lang="en" />
@@ -82,24 +92,32 @@ describe("SAL dust panel", () => {
       </LandfallLedgerProvider>,
     );
     expect(view.getByTestId("sal-not-for-navigation").textContent).toBe("Not for navigation");
-    expect(view.getByRole("link", { name: "Weather data by Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+    expect(
+      view.getByRole("link", { name: "Weather data by Open-Meteo.com" }).getAttribute("href"),
+    ).toBe("https://open-meteo.com/");
     expect(view.getByTestId("open-meteo-attribution-sal").textContent).toContain("CC BY 4.0");
     expect(view.getByTestId("sal-dust-value").textContent).toBe("0");
     expect(view.getByTestId("sal-pm25-value").textContent).toBe("7.7");
     expect(view.getByTestId("sal-pm10-value").textContent).toBe("12.9");
     expect(view.getByTestId("sal-aod-value").textContent).toBe("0.1");
-    expect(view.getByTestId("sal-cams-hour-2026-12-04T00:00").textContent).toContain(localExpected("en"));
+    expect(view.getByTestId("sal-cams-hour-2026-12-04T00:00").textContent).toContain(
+      localExpected("en"),
+    );
     expect(localExpected("en")).toContain("20:00");
     expect(view.getByTestId("sal-cape-l20").textContent).toMatch(/not a zero AOD/i);
     expect(view.getByTestId("sal-limits").textContent).toMatch(/association, not a cause/i);
-    await waitFor(() => expect(view.getByTestId("sal-capeL15-episode-count").textContent).toContain("0"));
+    await waitFor(() =>
+      expect(view.getByTestId("sal-capeL15-episode-count").textContent).toContain("0"),
+    );
     fireEvent.click(view.getByText(/Days in the requested window/));
     expect(view.getByTestId("sal-cape-gaps").textContent).toContain("2026-11-19");
     expect(view.getByTestId("sal-retro-day-2020-06-21").textContent).toContain("1.549895");
     expect(view.getByTestId("sal-retro-day-2020-06-21").textContent).toContain("Dust episode");
     expect(view.getByTestId("sal-flux-recorded").textContent).toMatch(/not set/i);
     expect(view.getByTestId("sal-iron-recorded").textContent).toContain("0");
-    await waitFor(() => expect(view.getByTestId("ledger-probe").textContent).toContain("computed:0"));
+    await waitFor(() =>
+      expect(view.getByTestId("ledger-probe").textContent).toContain("computed:0"),
+    );
     expect(view.getByTestId("ledger-probe").textContent).toContain("measured:0");
     expect(view.getByTestId("ledger-probe").textContent).toContain("3.5%");
 
@@ -108,27 +126,54 @@ describe("SAL dust panel", () => {
     expect(view.getByText(/Dust concentration is 0/)).toBeTruthy();
 
     fireEvent.change(view.getByTestId("sal-vd"), { target: { value: "-1" } });
-    await waitFor(() => expect(view.getByTestId("sal-flux-recorded").textContent).toMatch(/not a usable assumption/i));
+    await waitFor(() =>
+      expect(view.getByTestId("sal-flux-recorded").textContent).toMatch(/not a usable assumption/i),
+    );
 
     await waitFor(() => expect(calls.length).toBeGreaterThan(0));
-    expect(calls.every((url) => url.startsWith("/api/aeronet") || url.startsWith("/api/cams-aq"))).toBe(true);
-    expect(calls.some((url) => url.includes("aeronet.gsfc.nasa.gov") || url.includes("open-meteo.com"))).toBe(false);
+    expect(
+      calls.every((url) => url.startsWith("/api/aeronet") || url.startsWith("/api/cams-aq")),
+    ).toBe(true);
+    expect(
+      calls.some((url) => url.includes("aeronet.gsfc.nasa.gov") || url.includes("open-meteo.com")),
+    ).toBe(false);
     expect(calls).toContain("/api/cams-aq?lat=18.4655&lon=-66.1057");
-    await waitFor(() => expect(view.getByTestId("sal-live-error").textContent).toContain("UPSTREAM_OUTAGE"));
+    await waitFor(() =>
+      expect(view.getByTestId("sal-live-error").textContent).toContain("UPSTREAM_OUTAGE"),
+    );
   });
 
   it("renders the French banner and the French iron assumption", async () => {
     vi.stubGlobal("Worker", undefined);
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), { status: 502, headers: { "content-type": "application/json" } })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), {
+            status: 502,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
     const view = render(<SalDust place={place} lang="fr" />);
-    expect(view.getByTestId("sal-not-for-navigation").textContent).toBe("Ne pas utiliser pour la navigation");
-    expect(view.getByRole("link", { name: "Données météo par Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+    expect(view.getByTestId("sal-not-for-navigation").textContent).toBe(
+      "Ne pas utiliser pour la navigation",
+    );
+    expect(
+      view.getByRole("link", { name: "Données météo par Open-Meteo.com" }).getAttribute("href"),
+    ).toBe("https://open-meteo.com/");
     expect(view.getByTestId("open-meteo-attribution-sal").textContent).toContain("CC BY 4.0");
     expect(view.getByTestId("place-section-sal-dust").textContent).toContain("3,5 %");
     expect(view.getByTestId("sal-dust-value").textContent).toBe("0");
     expect(view.getByTestId("sal-aod-value").textContent).toBe("0.1");
-    expect(view.getByTestId("sal-cams-hour-2026-12-04T00:00").textContent).toContain(localExpected("fr"));
-    await waitFor(() => expect(view.getByTestId("sal-retro-day-2020-06-21").textContent).toContain("Épisode de poussière"));
+    expect(view.getByTestId("sal-cams-hour-2026-12-04T00:00").textContent).toContain(
+      localExpected("fr"),
+    );
+    await waitFor(() =>
+      expect(view.getByTestId("sal-retro-day-2020-06-21").textContent).toContain(
+        "Épisode de poussière",
+      ),
+    );
   });
 });
 
@@ -136,24 +181,42 @@ describe("Place card SAL accordion", () => {
   it("keeps the section closed until opened and banners captain and expedition views", async () => {
     apiGet.mockImplementation(async (path) => {
       if (String(path).includes("depth")) return { data: { depth_m: 18.2, on_land: false } };
-      if (String(path).includes("climatology")) return { data: { relay: { sampled: { lat: 18.5, lon: -66 } } } };
+      if (String(path).includes("climatology"))
+        return { data: { relay: { sampled: { lat: 18.5, lon: -66 } } } };
       throw new Error(String(path));
     });
     vi.stubGlobal("Worker", undefined);
-    vi.stubGlobal("fetch", vi.fn(async (url) => {
-      const target = String(url);
-      if (!target.startsWith("/api/") && !target.startsWith("/data/")) throw new Error(`direct ${target}`);
-      if (target.startsWith("/data/")) return new Response(readFileSync(`public${target}`));
-      return new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), { status: 502, headers: { "content-type": "application/json" } });
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        const target = String(url);
+        if (!target.startsWith("/api/") && !target.startsWith("/data/"))
+          throw new Error(`direct ${target}`);
+        if (target.startsWith("/data/")) return new Response(readFileSync(`public${target}`));
+        return new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), {
+          status: 502,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
     const view = render(
-      <PlaceCard place={place} preset="pr-usvi" lang="en" t={makeT("en")} onClose={() => undefined} month={12} onMonth={() => undefined} />,
+      <PlaceCard
+        place={place}
+        preset="pr-usvi"
+        lang="en"
+        t={makeT("en")}
+        onClose={() => undefined}
+        month={12}
+        onMonth={() => undefined}
+      />,
     );
     expect(view.getByTestId("accordion-sal-dust").textContent).toContain("Saharan dust (SAL)");
     expect(view.queryByTestId("place-section-sal-dust")).toBeNull();
     fireEvent.click(view.getByTestId("place-view-captain"));
     // Captain and expedition share NotForNavigationBanner (ops-not-for-navigation).
-    expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain("Not for navigation");
+    expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain(
+      "Not for navigation",
+    );
     fireEvent.click(view.getByTestId("place-view-expedition"));
     await view.findByTestId("expedition-lead");
     expect(view.getAllByTestId("ops-not-for-navigation")).toHaveLength(1);
@@ -167,20 +230,37 @@ describe("Place card SAL accordion", () => {
   it("uses the French navigation banner on the captain view", async () => {
     apiGet.mockImplementation(async (path) => {
       if (String(path).includes("depth")) return { data: { depth_m: 18.2, on_land: false } };
-      if (String(path).includes("climatology")) return { data: { relay: { sampled: { lat: 18.5, lon: -66 } } } };
+      if (String(path).includes("climatology"))
+        return { data: { relay: { sampled: { lat: 18.5, lon: -66 } } } };
       throw new Error(String(path));
     });
     vi.stubGlobal("Worker", undefined);
-    vi.stubGlobal("fetch", vi.fn(async (url) => {
-      const target = String(url);
-      if (target.startsWith("/data/")) return new Response(readFileSync(`public${target}`));
-      return new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), { status: 502, headers: { "content-type": "application/json" } });
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        const target = String(url);
+        if (target.startsWith("/data/")) return new Response(readFileSync(`public${target}`));
+        return new Response(JSON.stringify({ error: { code: "UPSTREAM_OUTAGE" } }), {
+          status: 502,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
     const view = render(
-      <PlaceCard place={place} preset="pr-usvi" lang="fr" t={makeT("fr")} onClose={() => undefined} month={12} onMonth={() => undefined} />,
+      <PlaceCard
+        place={place}
+        preset="pr-usvi"
+        lang="fr"
+        t={makeT("fr")}
+        onClose={() => undefined}
+        month={12}
+        onMonth={() => undefined}
+      />,
     );
     fireEvent.click(view.getByTestId("place-view-captain"));
-    expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain("Ne pas utiliser pour la navigation");
+    expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain(
+      "Ne pas utiliser pour la navigation",
+    );
     expect(view.queryByTestId("accordion-sal-dust")).toBeNull();
   });
 });

@@ -7,7 +7,18 @@
  */
 import { LEAFLET_BUILTIN_PANES, PANES, createPanes } from "../layerOrder";
 import { SCIENCE_WMS_PANES } from "../useScienceWms";
-import { BASEMAPS, BASEMAP_CYCLE, DEFAULT_BASEMAP, FALLBACK_RASTER_BASEMAP, MAP_MAX_ZOOM, OPEN_SEA_MAP, RASTER_TILE_OPTIONS, configureSeaStyle, nextBasemap, stripUnavailableSources } from "../basemaps";
+import {
+  BASEMAPS,
+  BASEMAP_CYCLE,
+  DEFAULT_BASEMAP,
+  FALLBACK_RASTER_BASEMAP,
+  MAP_MAX_ZOOM,
+  OPEN_SEA_MAP,
+  RASTER_TILE_OPTIONS,
+  configureSeaStyle,
+  nextBasemap,
+  stripUnavailableSources,
+} from "../basemaps";
 import { maplibreWorkerUrl } from "../maplibreWorker";
 
 describe("pane order (locked)", () => {
@@ -52,7 +63,9 @@ describe("pane order (locked)", () => {
   test("createPanes applies zIndex values on the map", () => {
     const panes = {};
     const fakeMap = {
-      createPane: (name) => { panes[name] = { style: {} }; },
+      createPane: (name) => {
+        panes[name] = { style: {} };
+      },
       getPane: (name) => panes[name],
     };
     createPanes(fakeMap);
@@ -88,7 +101,10 @@ describe("basemap registry (locked)", () => {
     expect(BASEMAPS[FALLBACK_RASTER_BASEMAP].url).toContain("World_Light_Gray_Base");
     expect(BASEMAPS[FALLBACK_RASTER_BASEMAP].attribution).toContain("Esri");
     expect(RASTER_TILE_OPTIONS).toMatchObject({
-      maxNativeZoom: 16, maxZoom: 19, keepBuffer: 4, updateWhenZooming: false,
+      maxNativeZoom: 16,
+      maxZoom: 19,
+      keepBuffer: 4,
+      updateWhenZooming: false,
     });
     expect(MAP_MAX_ZOOM).toBe(19);
   });
@@ -100,12 +116,14 @@ describe("basemap registry (locked)", () => {
   });
 
   test("caps Open Waters tile requests at 15 without raising lower source limits", () => {
-    const style = { sources: {
-      chart: { type: "vector", url: "pmtiles://chart" },
-      raster: { type: "raster", maxzoom: 19 },
-      lower: { type: "vector", maxzoom: 12 },
-      elevation: { type: "raster-dem" },
-    } };
+    const style = {
+      sources: {
+        chart: { type: "vector", url: "pmtiles://chart" },
+        raster: { type: "raster", maxzoom: 19 },
+        lower: { type: "vector", maxzoom: 12 },
+        elevation: { type: "raster-dem" },
+      },
+    };
     const { sources } = configureSeaStyle(style);
     expect(sources.chart.maxzoom).toBe(15);
     expect(sources.raster.maxzoom).toBe(15);
