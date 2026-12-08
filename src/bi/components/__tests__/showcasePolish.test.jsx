@@ -256,7 +256,12 @@ describe("preset bar", () => {
         onStop={onStop}
       />,
     );
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((button) => button.textContent.trim())
+        .filter(Boolean),
+    ).toEqual([
       "World",
       "Saint-Maur",
       "La Rochelle",
@@ -280,9 +285,26 @@ describe("preset bar", () => {
       "true",
     );
     expect(screen.getByRole("button", { name: "World" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Previous stop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next stop" }));
+    expect(onStop).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Europa" }));
     expect(onStop).toHaveBeenCalledWith("europa");
     expect(screen.queryByTestId(/^snapshot-/)).toBeNull();
+  });
+  it("names World and the arrows in French", () => {
+    render(
+      <PresetBar
+        shell={shell()}
+        lang="fr"
+        t={makeT("fr")}
+        stops={[{ id: "europa", name: "Europa", fullName: "Europa" }]}
+        onStop={() => {}}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Monde" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Escale précédente" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Escale suivante" })).toBeTruthy();
   });
   it("shows no place status or retry on tabs without places", () => {
     render(
