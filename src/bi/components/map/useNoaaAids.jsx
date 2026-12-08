@@ -12,7 +12,9 @@ function parseBbox(map) {
     Math.max(-85, b.getSouth()),
     Math.min(180, b.getEast()),
     Math.min(85, b.getNorth()),
-  ].map((n) => n.toFixed(4)).join(",");
+  ]
+    .map((n) => n.toFixed(4))
+    .join(",");
 }
 
 /**
@@ -51,9 +53,9 @@ export default function useNoaaAids({ mapObj, enabled }) {
           const p = f.properties || {};
           const m = L.circleMarker([lat, lon], circleOpts(COLOR, { zoom, fillOpacity: 0.85 }));
           m.bindPopup(
-            `<strong>${p.name || p.kind || "NOAA"}</strong>`
-            + `<div style="font-size:11px;color:#94a3b8">${p.kind || ""} · ${p.service || ""}</div>`
-            + `<p style="font-size:10px;color:#64748b;margin:6px 0 0">ENC Direct — not for navigation</p>`,
+            `<strong>${p.name || p.kind || "NOAA"}</strong>` +
+              `<div style="font-size:11px;color:#94a3b8">${p.kind || ""} · ${p.service || ""}</div>` +
+              `<p style="font-size:10px;color:#64748b;margin:6px 0 0">ENC Direct — not for navigation</p>`,
           );
           group.addLayer(m);
         }

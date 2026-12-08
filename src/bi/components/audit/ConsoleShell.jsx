@@ -35,8 +35,17 @@ const TABS = [
 ];
 
 export default function ConsoleShell({
-  t, lang, mode, status, refresh, settings, onSettingsSaved, onPoeRefresh,
-  showAnchorages, setShowAnchorages, anchoragesCount,
+  t,
+  lang,
+  mode,
+  status,
+  refresh,
+  settings,
+  onSettingsSaved,
+  onPoeRefresh,
+  showAnchorages,
+  setShowAnchorages,
+  anchoragesCount,
 }) {
   const [tab, setTab] = useState("launch");
   const [catalog, setCatalog] = useState(null);
@@ -59,13 +68,16 @@ export default function ConsoleShell({
     if (matched) setLastProfile(matched);
   };
 
-  const loadCatalog = useCallback(async (profileName, { pure } = {}) => {
-    const params = { mode: mode || "projects" };
-    if (profileName) params.profile = profileName;
-    if (pure) params.from_settings = false;
-    const { data } = await api.get("/run-rules", { params });
-    return data;
-  }, [mode]);
+  const loadCatalog = useCallback(
+    async (profileName, { pure } = {}) => {
+      const params = { mode: mode || "projects" };
+      if (profileName) params.profile = profileName;
+      if (pure) params.from_settings = false;
+      const { data } = await api.get("/run-rules", { params });
+      return data;
+    },
+    [mode],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -78,9 +90,13 @@ export default function ConsoleShell({
       try {
         const data = await loadCatalog("cdc_default", { pure: true });
         if (alive) applyCatalog(data, { profileName: "cdc_default" });
-      } catch (_) { /* transient */ }
+      } catch (_) {
+        /* transient */
+      }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [loadCatalog]);
 
   const onSelectProfile = async (name, opts = {}) => {
@@ -104,12 +120,13 @@ export default function ConsoleShell({
     }
   };
 
-  const rulesPayload = () => buildLaunchPayload(
-    catalog || { rules: [], profiles: {} },
-    lastProfile || "cdc_default",
-    values,
-    settings,
-  );
+  const rulesPayload = () =>
+    buildLaunchPayload(
+      catalog || { rules: [], profiles: {} },
+      lastProfile || "cdc_default",
+      values,
+      settings,
+    );
 
   const reuseRules = ({ profile: p, values: v }) => {
     setValues((prev) => ({ ...prev, ...v }));
@@ -120,13 +137,18 @@ export default function ConsoleShell({
 
   const saveDefaults = async (body) => {
     await api.put("/settings", body);
-    onSettingsSaved && onSettingsSaved();
+    if (onSettingsSaved) onSettingsSaved();
   };
 
-  const launch = (
+  const launch =
     mode === "marinas" ? (
-      <MarinasCard t={t} showAnchorages={showAnchorages} setShowAnchorages={setShowAnchorages}
-        anchoragesCount={anchoragesCount} rulesPayload={rulesPayload} />
+      <MarinasCard
+        t={t}
+        showAnchorages={showAnchorages}
+        setShowAnchorages={setShowAnchorages}
+        anchoragesCount={anchoragesCount}
+        rulesPayload={rulesPayload}
+      />
     ) : mode === "capitaineries" ? (
       <CapitaineriesCard t={t} rulesPayload={rulesPayload} />
     ) : mode === "formalities" ? (
@@ -139,13 +161,15 @@ export default function ConsoleShell({
       <ClimatologyCard t={t} />
     ) : (
       <ProjectsCard t={t} status={status} refresh={refresh} rulesPayload={rulesPayload} />
-    )
-  );
+    );
 
   return (
     <div data-testid="audit-batch-hub" data-mode-card={mode || "projects"}>
       <CardShell borderCls={BORDER[mode] || BORDER.projects}>
-        <div className="flex border border-line rounded-sm overflow-hidden" data-testid="console-tabs">
+        <div
+          className="flex border border-line rounded-sm overflow-hidden"
+          data-testid="console-tabs"
+        >
           {TABS.map((tabDef, i) => (
             <button
               key={tabDef.id}
@@ -164,15 +188,23 @@ export default function ConsoleShell({
         <div className={tab === "launch" ? "" : "hidden"}>{launch}</div>
         <div className={tab === "rules" ? "" : "hidden"}>
           {!catalog && (
-            <p className="font-mono text-[10px] text-slate-500" data-testid="rules-loading">…</p>
+            <p className="font-mono text-[10px] text-slate-500" data-testid="rules-loading">
+              …
+            </p>
           )}
           {catalog && (
             <RulesPanel
-              t={t} lang={lang} mode={mode} catalog={catalog}
-              values={values} setValues={setValues}
-              profile={profile} lastProfile={lastProfile}
+              t={t}
+              lang={lang}
+              mode={mode}
+              catalog={catalog}
+              values={values}
+              setValues={setValues}
+              profile={profile}
+              lastProfile={lastProfile}
               onSelectProfile={onSelectProfile}
-              errors={errors} setErrors={setErrors}
+              errors={errors}
+              setErrors={setErrors}
               onSaveDefaults={saveDefaults}
             />
           )}

@@ -25,10 +25,12 @@ const NAUTICAL_NATIVE_ZOOM = 15;
 export const OPEN_SEA_MAP = {
   url: "https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png",
   options: {
-    attribution: '&copy; <a href="https://www.openseamap.org/">OpenSeaMap</a> &copy; OpenStreetMap contributors',
+    attribution:
+      '&copy; <a href="https://www.openseamap.org/">OpenSeaMap</a> &copy; OpenStreetMap contributors',
     maxNativeZoom: NAUTICAL_NATIVE_ZOOM,
     maxZoom: MAP_MAX_ZOOM,
-    errorTileUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    errorTileUrl:
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
   },
 };
 
@@ -47,8 +49,8 @@ export const BASEMAPS = {
     kind: "gl",
     styleUrl: SEAMAP_STYLE_URL,
     attribution:
-      '© <a href="https://openwaters.io/charts/seamap" target="_blank" rel="noreferrer">Open Waters: Seamap</a> (CC-BY 4.0) '
-      + "· © OpenStreetMap contributors · © Mapterhorn · Seascape",
+      '© <a href="https://openwaters.io/charts/seamap" target="_blank" rel="noreferrer">Open Waters: Seamap</a> (CC-BY 4.0) ' +
+      "· © OpenStreetMap contributors · © Mapterhorn · Seascape",
     notForNavigation: true,
   },
 };
@@ -73,7 +75,9 @@ export function stripUnavailableSources(style, drop = SEAMAP_OPTIONAL_SOURCES) {
   const next = { ...style };
   if (style.sources) {
     next.sources = { ...style.sources };
-    skip.forEach((id) => { delete next.sources[id]; });
+    skip.forEach((id) => {
+      delete next.sources[id];
+    });
   }
   if (Array.isArray(style.layers)) {
     next.layers = style.layers.filter((l) => !skip.has(l.source));
@@ -87,7 +91,10 @@ export function configureSeaStyle(style) {
   for (const [id, source] of Object.entries(result.sources)) {
     // MapLibre overzooms tiled sources above maxzoom and leaves missing tiles unpainted.
     if (source.type === "vector" || source.type === "raster") {
-      result.sources[id] = { ...source, maxzoom: Math.min(source.maxzoom ?? NAUTICAL_NATIVE_ZOOM, NAUTICAL_NATIVE_ZOOM) };
+      result.sources[id] = {
+        ...source,
+        maxzoom: Math.min(source.maxzoom ?? NAUTICAL_NATIVE_ZOOM, NAUTICAL_NATIVE_ZOOM),
+      };
     }
   }
   return result;

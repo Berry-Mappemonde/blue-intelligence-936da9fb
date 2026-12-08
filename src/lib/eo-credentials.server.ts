@@ -14,8 +14,7 @@ export const EO_SECRET_ENV_NAMES = [
 
 export const CDSE_TOKEN_URL =
   "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token";
-export const EARTHDATA_URS_TOKENS_URL =
-  "https://urs.earthdata.nasa.gov/api/users/tokens";
+export const EARTHDATA_URS_TOKENS_URL = "https://urs.earthdata.nasa.gov/api/users/tokens";
 
 interface CachedToken {
   accessToken: string;
@@ -44,7 +43,7 @@ export function getEoCredentialCapabilities() {
     cmems: Boolean(readEnv("CMEMS_USERNAME") && readEnv("CMEMS_PASSWORD")),
     earthdata: Boolean(
       readEnv("EARTHDATA_TOKEN") ||
-        (readEnv("EARTHDATA_USERNAME") && readEnv("EARTHDATA_PASSWORD")),
+      (readEnv("EARTHDATA_USERNAME") && readEnv("EARTHDATA_PASSWORD")),
     ),
     nasaApiKey: Boolean(readEnv("NASA_API_KEY")),
     firmsKey: Boolean(readEnv("FIRMS_MAP_KEY")),

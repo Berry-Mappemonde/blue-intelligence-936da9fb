@@ -5,7 +5,12 @@
  * A ?climo= link or the visitor's saved choice still wins.
  */
 export const CLIMO_STORAGE_KEY = "bi.climoFilters.v2";
-export const DEFAULT_CLIMO_FILTERS = Object.freeze({ wind: true, wave: false, current: false, cyclones: false });
+export const DEFAULT_CLIMO_FILTERS = Object.freeze({
+  wind: true,
+  wave: false,
+  current: false,
+  cyclones: false,
+});
 
 export function readInitialClimoFilters(search, storage) {
   try {
@@ -21,6 +26,8 @@ export function readInitialClimoFilters(search, storage) {
     }
     const raw = storage?.getItem(CLIMO_STORAGE_KEY);
     if (raw) return { ...DEFAULT_CLIMO_FILTERS, ...JSON.parse(raw) };
-  } catch (_) { /* ignore */ }
+  } catch (_) {
+    /* ignore */
+  }
   return { ...DEFAULT_CLIMO_FILTERS };
 }

@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { SAL_DUST_TIMEOUT_MS, buildAeronetDailyUrl, buildCamsAirQualityUrl } from "./bi-relay-policy";
+import {
+  SAL_DUST_TIMEOUT_MS,
+  buildAeronetDailyUrl,
+  buildCamsAirQualityUrl,
+} from "./bi-relay-policy";
 import { createMemoryRelayStore } from "./relay-store";
 import { createAeronetRelay, createCamsAqRelay } from "./sal-dust-relay.server";
 
@@ -12,11 +16,15 @@ describe("AERONET and CAMS relays", () => {
     const fetcher = vi.fn<typeof fetch>();
     const relay = createAeronetRelay(createMemoryRelayStore(), fetcher);
     for (const method of ["POST", "HEAD", "PUT"] as const) {
-      const response = await relay(new Request(`${app}/api/aeronet?site=Cape_San_Juan`, { method }));
+      const response = await relay(
+        new Request(`${app}/api/aeronet?site=Cape_San_Juan`, { method }),
+      );
       expect(response.status).toBe(405);
       expect((await response.json()).error.code).toBe("METHOD_NOT_ALLOWED");
     }
-    const injected = await relay(new Request(`${app}/api/aeronet?site=Cape_San_Juan&url=https://evil.example/secret`));
+    const injected = await relay(
+      new Request(`${app}/api/aeronet?site=Cape_San_Juan&url=https://evil.example/secret`),
+    );
     expect(injected.status).toBe(400);
     const unknown = await relay(new Request(`${app}/api/aeronet?site=https://evil.example`));
     expect(unknown.status).toBe(403);
@@ -37,7 +45,9 @@ describe("AERONET and CAMS relays", () => {
       return new Response(text, { status: 200 });
     });
     const relay = createAeronetRelay(createMemoryRelayStore(), fetcher);
-    const first = await relay(new Request(`${app}/api/aeronet?site=Cape_San_Juan&level=1.5&season=2026-nd`));
+    const first = await relay(
+      new Request(`${app}/api/aeronet?site=Cape_San_Juan&level=1.5&season=2026-nd`),
+    );
     const body = await first.json();
     expect(first.status).toBe(200);
     expect(body.status).toBe("ok");
@@ -54,29 +64,43 @@ describe("AERONET and CAMS relays", () => {
     const fetcher = vi.fn<typeof fetch>(async () => new Response(empty, { status: 200 }));
     const stored = createMemoryRelayStore();
     const relay = createAeronetRelay(stored, fetcher);
-    const body = await (await relay(new Request(`${app}/api/aeronet?site=Cape_San_Juan&level=2.0&season=2026-nd`))).json();
+    const body = await (
+      await relay(new Request(`${app}/api/aeronet?site=Cape_San_Juan&level=2.0&season=2026-nd`))
+    ).json();
     expect(body.status).toBe("no-data");
     expect(body.reason).toBe("no_table");
     expect(body.rows).toEqual([]);
     expect(body.levelNote).toMatch(/not a zero AOD/);
 
-    const redirectFetcher = vi.fn<typeof fetch>(async () => new Response("", { status: 302, headers: { Location: "https://evil.example/next" } }));
+    const redirectFetcher = vi.fn<typeof fetch>(
+      async () =>
+        new Response("", { status: 302, headers: { Location: "https://evil.example/next" } }),
+    );
     const store = createMemoryRelayStore();
     const set = vi.spyOn(store, "set");
-    const redirected = await createAeronetRelay(store, redirectFetcher)(new Request(`${app}/api/aeronet?site=La_Parguera&level=1.5&season=2026-nd`));
+    const redirected = await createAeronetRelay(
+      store,
+      redirectFetcher,
+    )(new Request(`${app}/api/aeronet?site=La_Parguera&level=1.5&season=2026-nd`));
     expect(redirected.status).toBe(502);
     expect((await redirected.json()).error.code).toBe("UPSTREAM_REDIRECT");
     expect(set).not.toHaveBeenCalled();
-    expect(String(redirectFetcher.mock.calls[0]?.[0])).toBe(buildAeronetDailyUrl("La_Parguera", "1.5", "2026-nd"));
+    expect(String(redirectFetcher.mock.calls[0]?.[0])).toBe(
+      buildAeronetDailyUrl("La_Parguera", "1.5", "2026-nd"),
+    );
   });
 
   it("aborts the upstream read at 8 seconds", async () => {
     vi.useFakeTimers();
     try {
-      const fetcher: typeof fetch = (_url, init) => new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
-      });
-      const pending = createAeronetRelay(createMemoryRelayStore(), fetcher)(new Request(`${app}/api/aeronet?site=Ragged_Point&level=2.0&season=2020-06`));
+      const fetcher: typeof fetch = (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        });
+      const pending = createAeronetRelay(
+        createMemoryRelayStore(),
+        fetcher,
+      )(new Request(`${app}/api/aeronet?site=Ragged_Point&level=2.0&season=2020-06`));
       await vi.advanceTimersByTimeAsync(8_001);
       expect((await (await pending).json()).error.code).toBe("TIMEOUT");
     } finally {
@@ -96,7 +120,9 @@ describe("AERONET and CAMS relays", () => {
     const now = () => Date.parse("2026-12-04T02:47:15.000Z");
     const relay = createCamsAqRelay(createMemoryRelayStore(), fetcher, now);
     const blocked = createCamsAqRelay(createMemoryRelayStore(), fetcher, now);
-    const extra = await blocked(new Request(`${app}/api/cams-aq?lat=18.4655&lon=-66.1057&apikey=secret`));
+    const extra = await blocked(
+      new Request(`${app}/api/cams-aq?lat=18.4655&lon=-66.1057&apikey=secret`),
+    );
     expect(extra.status).toBe(400);
     const missing = await blocked(new Request(`${app}/api/cams-aq?lat=18.4655`));
     expect(missing.status).toBe(400);
@@ -106,7 +132,13 @@ describe("AERONET and CAMS relays", () => {
     const body = await response.json();
     const hour = body.hours.find((row: { rawTime: string }) => row.rawTime === "2026-12-04T00:00");
     expect(response.status).toBe(200);
-    expect(hour).toMatchObject({ dustUgM3: 0, pm2_5UgM3: 7.7, pm10UgM3: 12.9, aod550: 0.1, role: "at_or_before_fetch" });
+    expect(hour).toMatchObject({
+      dustUgM3: 0,
+      pm2_5UgM3: 7.7,
+      pm10UgM3: 12.9,
+      aod550: 0.1,
+      role: "at_or_before_fetch",
+    });
     expect(body.cell).toMatchObject({ latitude: 18.5, longitude: -66.1, elevationM: 8 });
     expect(body.queried).toEqual({ lat: "18.4655", lon: "-66.1057" });
     expect(body.requested).toEqual({ lat: 18.4655, lon: -66.1057 });

@@ -6,8 +6,17 @@ import { circleOpts, POPUP_OPTS } from "./points";
  * Projects layer: filtered canvas dots, no cap and no clustering.
  */
 export default function useProjectsLayer({
-  mapObj, clusterRef, zoomingRef, pendingRef, markersById,
-  projects, funderFilter, categoryFilter, searchQuery, colorOf, tRef,
+  mapObj,
+  clusterRef,
+  zoomingRef,
+  pendingRef,
+  markersById,
+  projects,
+  funderFilter,
+  categoryFilter,
+  searchQuery,
+  colorOf,
+  tRef,
 }) {
   const sigRef = useRef("");
 
@@ -16,11 +25,15 @@ export default function useProjectsLayer({
     const map = mapObj.current;
     if (!cluster || !map) return;
     const q = (searchQuery || "").toLowerCase();
-    const features = (projects.features || []).filter((f) => (
-      (funderFilter === "All" || (f.properties.funder || "").includes(funderFilter))
-      && (categoryFilter === "All" || f.properties.category_group === categoryFilter)
-      && (!q || `${f.properties.title} ${f.properties.description} ${f.properties.funder} ${f.properties.location || ""}`.toLowerCase().includes(q))
-    ));
+    const features = (projects.features || []).filter(
+      (f) =>
+        (funderFilter === "All" || (f.properties.funder || "").includes(funderFilter)) &&
+        (categoryFilter === "All" || f.properties.category_group === categoryFilter) &&
+        (!q ||
+          `${f.properties.title} ${f.properties.description} ${f.properties.funder} ${f.properties.location || ""}`
+            .toLowerCase()
+            .includes(q)),
+    );
     const sig = `${features.length}|${funderFilter}|${categoryFilter}|${q}|${features.map((f) => f.properties.id).join(",")}`;
     if (sig === sigRef.current) return;
     sigRef.current = sig;
@@ -39,11 +52,17 @@ export default function useProjectsLayer({
           ...circleOpts(col, { zoom, renderer, weight: 0.75, fillOpacity: 0.95 }),
           color: "#24364a",
         });
-        const img = p.image ? `<img src="${p.image}" referrerpolicy="no-referrer" style="width:100%;height:110px;object-fit:cover;border-radius:3px;margin-bottom:8px;" onerror="this.remove()" />` : "";
+        const img = p.image
+          ? `<img src="${p.image}" referrerpolicy="no-referrer" style="width:100%;height:110px;object-fit:cover;border-radius:3px;margin-bottom:8px;" onerror="this.remove()" />`
+          : "";
         marker.bindPopup(() => {
           const t = tRef.current;
-          const snapped = p.snapped ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#fbbf24;border:1px solid #fbbf2455;padding:1px 5px;border-radius:2px;margin-left:6px;">${t("snappedBadge")}</span>` : "";
-          const cat = p.category_group ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:${col};border:1px solid ${col}55;padding:1px 5px;border-radius:2px;">${t("cat_" + p.category_group)}</span>` : "";
+          const snapped = p.snapped
+            ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#fbbf24;border:1px solid #fbbf2455;padding:1px 5px;border-radius:2px;margin-left:6px;">${t("snappedBadge")}</span>`
+            : "";
+          const cat = p.category_group
+            ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:${col};border:1px solid ${col}55;padding:1px 5px;border-radius:2px;">${t("cat_" + p.category_group)}</span>`
+            : "";
           return `
           <div style="min-width:220px;max-width:270px;">
             ${img}

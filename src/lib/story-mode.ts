@@ -34,28 +34,67 @@ export function renderStory(facts: StoryFact[], lang: Lang): StorySentence[] {
   const depth = byId.get("fact:etopo-depth");
   const trench = byId.get("fact:pr-trench-distance");
   const discharge = byId.get("fact:discharge") ?? byId.get("fact:discharge-raw");
-  const quake = byId.has("fact:quake-latest") ? byId.get("fact:quake-latest") : byId.get("fact:quake-magnitude");
+  const quake = byId.has("fact:quake-latest")
+    ? byId.get("fact:quake-latest")
+    : byId.get("fact:quake-magnitude");
   const dhw = byId.get("fact:m3-dhw");
   const heatwave = byId.get("fact:m3-mhw-category");
-  if (depth) sentences.push(measurement(depth, lang, "ETOPO depth is", "La profondeur ETOPO est de"));
-  if (trench) sentences.push(measurement(trench, lang, "Distance to the Puerto Rico Trench is", "La distance à la fosse de Porto Rico est de"));
+  if (depth)
+    sentences.push(measurement(depth, lang, "ETOPO depth is", "La profondeur ETOPO est de"));
+  if (trench)
+    sentences.push(
+      measurement(
+        trench,
+        lang,
+        "Distance to the Puerto Rico Trench is",
+        "La distance à la fosse de Porto Rico est de",
+      ),
+    );
   if (discharge) sentences.push(dischargeSentence(discharge, lang));
-  if (quake) sentences.push(measurement(quake, lang, "The latest earthquake magnitude is", "La magnitude du dernier séisme est de"));
-  if (dhw) sentences.push(measurement(dhw, lang, "Coral Reef Watch degree heating weeks are", "Les Degree Heating Weeks de Coral Reef Watch sont de"));
+  if (quake)
+    sentences.push(
+      measurement(
+        quake,
+        lang,
+        "The latest earthquake magnitude is",
+        "La magnitude du dernier séisme est de",
+      ),
+    );
+  if (dhw)
+    sentences.push(
+      measurement(
+        dhw,
+        lang,
+        "Coral Reef Watch degree heating weeks are",
+        "Les Degree Heating Weeks de Coral Reef Watch sont de",
+      ),
+    );
   if (heatwave) sentences.push(heatwaveSentence(heatwave, lang));
   return sentences;
 }
 
 function measurement(fact: StoryFact, lang: Lang, enLead: string, frLead: string): StorySentence {
-  if (!hasValue(fact)) return cite(lang === "fr" ? `${unavailableFrench(frLead)}.` : `${enLead} unavailable.`, fact.factId);
+  if (!hasValue(fact))
+    return cite(
+      lang === "fr" ? `${unavailableFrench(frLead)}.` : `${enLead} unavailable.`,
+      fact.factId,
+    );
   const unit = fact.unit ? ` ${fact.unit}` : "";
   const exact = formatExact(fact.value);
-  return cite(lang === "fr" ? `${frLead} ${exact}${unit}.` : `${enLead} ${exact}${unit}.`, fact.factId);
+  return cite(
+    lang === "fr" ? `${frLead} ${exact}${unit}.` : `${enLead} ${exact}${unit}.`,
+    fact.factId,
+  );
 }
 
 function dischargeSentence(fact: StoryFact, lang: Lang): StorySentence {
   if (!hasValue(fact) || typeof fact.value !== "number") {
-    return cite(lang === "fr" ? "Le débit fluvial USGS est indisponible." : "USGS river discharge is unavailable.", fact.factId);
+    return cite(
+      lang === "fr"
+        ? "Le débit fluvial USGS est indisponible."
+        : "USGS river discharge is unavailable.",
+      fact.factId,
+    );
   }
   const exact = formatExact(fact.value);
   const unit = fact.unit ? ` ${fact.unit}` : "";
@@ -78,13 +117,20 @@ function dischargeSentence(fact: StoryFact, lang: Lang): StorySentence {
 
 function heatwaveSentence(fact: StoryFact, lang: Lang): StorySentence {
   if (!hasValue(fact)) {
-    return cite(lang === "fr" ? "L’état de canicule marine est indisponible." : "Marine heatwave status is unavailable.", fact.factId);
+    return cite(
+      lang === "fr"
+        ? "L’état de canicule marine est indisponible."
+        : "Marine heatwave status is unavailable.",
+      fact.factId,
+    );
   }
   const exact = formatExact(fact.value);
   const named = typeof fact.value === "number" ? CATEGORY[fact.value] : undefined;
   if (!named) {
     return cite(
-      lang === "fr" ? `L’état de canicule marine est ${exact}.` : `Marine heatwave status is ${exact}.`,
+      lang === "fr"
+        ? `L’état de canicule marine est ${exact}.`
+        : `Marine heatwave status is ${exact}.`,
       fact.factId,
     );
   }

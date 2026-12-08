@@ -1,1 +1,79 @@
-{"batchcomplete":"","query":{"geosearch":[{"pageid":14080891,"ns":0,"title":"Isleta de San Juan","lat":18.466786111111,"lon":-66.107352777778,"dist":225.5,"primary":""},{"pageid":15965152,"ns":0,"title":"San Juan Antiguo","lat":18.4661066,"lon":-66.1088397,"dist":337.9,"primary":""},{"pageid":13260962,"ns":0,"title":"Fort San Crist\u00f3bal","lat":18.467222,"lon":-66.111111,"dist":602,"primary":""},{"pageid":13260833,"ns":0,"title":"Antiguo Casino de Puerto Rico","lat":18.466146,"lon":-66.111422,"dist":607.8,"primary":""},{"pageid":17589864,"ns":0,"title":"Puerta de Tierra","lat":18.46361111,"lon":-66.09666944,"dist":975.3,"primary":""},{"pageid":13260861,"ns":0,"title":"Jose V. Toledo Federal Building and United States Courthouse","lat":18.463056,"lon":-66.115278,"dist":1046.1,"primary":""},{"pageid":4043021,"ns":0,"title":"Site historique national de San Juan","lat":18.46667,"lon":-66.11667,"dist":1164.3,"primary":""},{"pageid":2056142,"ns":0,"title":"La Fortaleza","lat":18.46667,"lon":-66.11667,"dist":1164.3,"primary":""}]}}
+{
+  "batchcomplete": "",
+  "query": {
+    "geosearch": [
+      {
+        "pageid": 14080891,
+        "ns": 0,
+        "title": "Isleta de San Juan",
+        "lat": 18.466786111111,
+        "lon": -66.107352777778,
+        "dist": 225.5,
+        "primary": ""
+      },
+      {
+        "pageid": 15965152,
+        "ns": 0,
+        "title": "San Juan Antiguo",
+        "lat": 18.4661066,
+        "lon": -66.1088397,
+        "dist": 337.9,
+        "primary": ""
+      },
+      {
+        "pageid": 13260962,
+        "ns": 0,
+        "title": "Fort San Crist\u00f3bal",
+        "lat": 18.467222,
+        "lon": -66.111111,
+        "dist": 602,
+        "primary": ""
+      },
+      {
+        "pageid": 13260833,
+        "ns": 0,
+        "title": "Antiguo Casino de Puerto Rico",
+        "lat": 18.466146,
+        "lon": -66.111422,
+        "dist": 607.8,
+        "primary": ""
+      },
+      {
+        "pageid": 17589864,
+        "ns": 0,
+        "title": "Puerta de Tierra",
+        "lat": 18.46361111,
+        "lon": -66.09666944,
+        "dist": 975.3,
+        "primary": ""
+      },
+      {
+        "pageid": 13260861,
+        "ns": 0,
+        "title": "Jose V. Toledo Federal Building and United States Courthouse",
+        "lat": 18.463056,
+        "lon": -66.115278,
+        "dist": 1046.1,
+        "primary": ""
+      },
+      {
+        "pageid": 4043021,
+        "ns": 0,
+        "title": "Site historique national de San Juan",
+        "lat": 18.46667,
+        "lon": -66.11667,
+        "dist": 1164.3,
+        "primary": ""
+      },
+      {
+        "pageid": 2056142,
+        "ns": 0,
+        "title": "La Fortaleza",
+        "lat": 18.46667,
+        "lon": -66.11667,
+        "dist": 1164.3,
+        "primary": ""
+      }
+    ]
+  }
+}

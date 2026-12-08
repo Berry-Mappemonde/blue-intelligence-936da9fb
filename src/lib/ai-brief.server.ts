@@ -26,7 +26,8 @@ const PUBLIC = {
   INVALID_LEDGER: "The place ledger was rejected. No brief was returned.",
   TOO_LARGE: "The place ledger is too large. No brief was returned.",
   GATEWAY_UNAVAILABLE: "The AI brief is unavailable. Place data on the card is unchanged.",
-  VALIDATION_REJECTED: "The draft brief was rejected because it did not match the sourced facts. No brief was returned.",
+  VALIDATION_REJECTED:
+    "The draft brief was rejected because it did not match the sourced facts. No brief was returned.",
 } as const;
 
 const MODEL_TOKEN = /^[A-Za-z0-9._:@/-]{1,160}$/;
@@ -49,18 +50,28 @@ function json(status: number, body: Record<string, unknown>, allow?: string) {
   if (allow) headers.set("Allow", allow);
   return new Response(JSON.stringify(body), { status, headers });
 }
-function failed(status: number, code: keyof typeof PUBLIC, lang: "en" | "fr" = "en", allow?: string, reason?: RejectionCode) {
-  return json(status, {
-    brief: null,
-    provider: null,
-    model: null,
-    modelId: AI_BRIEF_MODEL_ID,
-    fallback_used: false,
-    factIds: [],
-    limitations: limitationsFor(lang),
-    cache: { hit: false, stored: false, ttlSeconds: AI_BRIEF_CACHE_SECONDS },
-    error: { code, message: PUBLIC[code], ...(reason ? { reason } : {}) },
-  }, allow);
+function failed(
+  status: number,
+  code: keyof typeof PUBLIC,
+  lang: "en" | "fr" = "en",
+  allow?: string,
+  reason?: RejectionCode,
+) {
+  return json(
+    status,
+    {
+      brief: null,
+      provider: null,
+      model: null,
+      modelId: AI_BRIEF_MODEL_ID,
+      fallback_used: false,
+      factIds: [],
+      limitations: limitationsFor(lang),
+      cache: { hit: false, stored: false, ttlSeconds: AI_BRIEF_CACHE_SECONDS },
+      error: { code, message: PUBLIC[code], ...(reason ? { reason } : {}) },
+    },
+    allow,
+  );
 }
 function succeeded(
   brief: string,
@@ -95,10 +106,19 @@ function messageText(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;
   const choices = (payload as { choices?: unknown }).choices;
   const first = Array.isArray(choices) ? choices[0] : null;
-  const content = first && typeof first === "object" ? (first as { message?: { content?: unknown } }).message?.content : null;
+  const content =
+    first && typeof first === "object"
+      ? (first as { message?: { content?: unknown } }).message?.content
+      : null;
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return null;
-  const text = content.map((part) => part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string" ? (part as { text: string }).text : "").join("");
+  const text = content
+    .map((part) =>
+      part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string"
+        ? (part as { text: string }).text
+        : "",
+    )
+    .join("");
   return text.trim() ? text : null;
 }
 function containsKey(value: string, key: string): boolean {
@@ -114,13 +134,19 @@ function nimModel(env: NodeJS.ProcessEnv, secret: string): string {
   const raw = env["NVIDIA_NIM_MODEL"];
   if (typeof raw !== "string") return NVIDIA_NIM_MODEL_ID;
   const model = raw.trim();
-  if (!MODEL_TOKEN.test(model) || /latest/i.test(model) || containsKey(model, secret)) return NVIDIA_NIM_MODEL_ID;
+  if (!MODEL_TOKEN.test(model) || /latest/i.test(model) || containsKey(model, secret))
+    return NVIDIA_NIM_MODEL_ID;
   return model;
 }
 function pinnedChatUrl(url: string, origin: string): string | null {
   try {
     const endpoint = new URL(url);
-    if (endpoint.protocol !== "https:" || endpoint.origin !== origin || endpoint.pathname !== "/v1/chat/completions") return null;
+    if (
+      endpoint.protocol !== "https:" ||
+      endpoint.origin !== origin ||
+      endpoint.pathname !== "/v1/chat/completions"
+    )
+      return null;
     if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return null;
     return endpoint.toString();
   } catch {
@@ -134,12 +160,14 @@ function discard(response: Response) {
 let sharedStore: RelayStore | undefined;
 const cloudStore = () => (sharedStore ??= createCloudRelayStore());
 
-export function createAiBriefHandler(options: {
-  env?: NodeJS.ProcessEnv;
-  fetcher?: typeof fetch;
-  store?: RelayStore;
-  now?: () => number;
-} = {}) {
+export function createAiBriefHandler(
+  options: {
+    env?: NodeJS.ProcessEnv;
+    fetcher?: typeof fetch;
+    store?: RelayStore;
+    now?: () => number;
+  } = {},
+) {
   const env = options.env ?? process.env;
   const fetcher = options.fetcher ?? fetch;
   const store = options.store ?? cloudStore();
@@ -149,30 +177,61 @@ export function createAiBriefHandler(options: {
     const declared = Number(request.headers.get("content-length") ?? "0");
     if (Number.isFinite(declared) && declared > 100_000) return failed(413, "TOO_LARGE");
     let text = "";
-    try { text = await request.text(); } catch { return failed(400, "INVALID_LEDGER"); }
+    try {
+      text = await request.text();
+    } catch {
+      return failed(400, "INVALID_LEDGER");
+    }
     if (text.length > 100_000) return failed(413, "TOO_LARGE");
     let body: unknown;
-    try { body = JSON.parse(text); } catch { return failed(400, "INVALID_LEDGER"); }
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return failed(400, "INVALID_LEDGER");
+    }
     const parsed = parseBriefRequest(body);
     if (!parsed.ok) return failed(400, "INVALID_LEDGER");
     const { lang, ledger } = parsed.request;
     const lovableKey = readKey(env, "LOVABLE_API_KEY");
     const nvidiaKey = readKey(env, "NVIDIA_API_KEY");
     if (!lovableKey && !nvidiaKey) return failed(503, "GATEWAY_UNAVAILABLE", lang);
-    const lovableUrl = lovableKey ? pinnedChatUrl(AI_GATEWAY_URL, "https://ai.gateway.lovable.dev") : null;
-    const nvidiaUrl = nvidiaKey ? pinnedChatUrl(NVIDIA_NIM_URL, "https://integrate.api.nvidia.com") : null;
-    if ((lovableKey && !lovableUrl) || (nvidiaKey && !nvidiaUrl)) return failed(503, "GATEWAY_UNAVAILABLE", lang);
-    const lovable: ChatProvider | null = lovableKey && lovableUrl
-      ? { provider: AI_PROVIDER_LOVABLE, model: AI_BRIEF_MODEL_ID, url: lovableUrl, secret: lovableKey }
+    const lovableUrl = lovableKey
+      ? pinnedChatUrl(AI_GATEWAY_URL, "https://ai.gateway.lovable.dev")
       : null;
-    const nvidia: ChatProvider | null = nvidiaKey && nvidiaUrl
-      ? { provider: AI_PROVIDER_NVIDIA, model: nimModel(env, nvidiaKey), url: nvidiaUrl, secret: nvidiaKey }
+    const nvidiaUrl = nvidiaKey
+      ? pinnedChatUrl(NVIDIA_NIM_URL, "https://integrate.api.nvidia.com")
       : null;
-    const secrets = [lovable?.secret, nvidia?.secret].filter((item): item is string => Boolean(item));
+    if ((lovableKey && !lovableUrl) || (nvidiaKey && !nvidiaUrl))
+      return failed(503, "GATEWAY_UNAVAILABLE", lang);
+    const lovable: ChatProvider | null =
+      lovableKey && lovableUrl
+        ? {
+            provider: AI_PROVIDER_LOVABLE,
+            model: AI_BRIEF_MODEL_ID,
+            url: lovableUrl,
+            secret: lovableKey,
+          }
+        : null;
+    const nvidia: ChatProvider | null =
+      nvidiaKey && nvidiaUrl
+        ? {
+            provider: AI_PROVIDER_NVIDIA,
+            model: nimModel(env, nvidiaKey),
+            url: nvidiaUrl,
+            secret: nvidiaKey,
+          }
+        : null;
+    const secrets = [lovable?.secret, nvidia?.secret].filter((item): item is string =>
+      Boolean(item),
+    );
     const leaks = (value: string) => secrets.some((secret) => containsKey(value, secret));
-    const cacheKeyFor = (provider: ChatProvider) => `ai-brief:v1:${provider.provider}:${provider.model}:${digest(canonical(ledger))}`;
+    const cacheKeyFor = (provider: ChatProvider) =>
+      `ai-brief:v1:${provider.provider}:${provider.model}:${digest(canonical(ledger))}`;
 
-    const ask = async (provider: ChatProvider, messages: { role: "system" | "user"; content: string }[]): Promise<{ ok: true; content: string } | { ok: false; failure: ProviderFailure }> => {
+    const ask = async (
+      provider: ChatProvider,
+      messages: { role: "system" | "user"; content: string }[],
+    ): Promise<{ ok: true; content: string } | { ok: false; failure: ProviderFailure }> => {
       let response: Response;
       try {
         response = await fetcher(provider.url, {
@@ -209,7 +268,11 @@ export function createAiBriefHandler(options: {
         return { ok: false, failure: "terminal" };
       }
       let payload: unknown;
-      try { payload = await response.json(); } catch { return { ok: false, failure: "fallback" }; }
+      try {
+        payload = await response.json();
+      } catch {
+        return { ok: false, failure: "fallback" };
+      }
       const content = messageText(payload);
       if (!content || leaks(content)) return { ok: false, failure: "rejected" };
       return { ok: true, content };
@@ -217,7 +280,12 @@ export function createAiBriefHandler(options: {
 
     const failureResult = (failure: ProviderFailure): Draft => {
       if (failure === "fallback") return { ok: false, failure };
-      if (failure === "rejected") return { ok: false, failure, response: failed(422, "VALIDATION_REJECTED", lang, undefined, "INVALID_OUTPUT") };
+      if (failure === "rejected")
+        return {
+          ok: false,
+          failure,
+          response: failed(422, "VALIDATION_REJECTED", lang, undefined, "INVALID_OUTPUT"),
+        };
       return { ok: false, failure, response: failed(503, "GATEWAY_UNAVAILABLE", lang) };
     };
 
@@ -233,36 +301,66 @@ export function createAiBriefHandler(options: {
       if (!verdict.ok && (verdict.code === "INVALID_OUTPUT" || verdict.code === "WARNING_PHRASE")) {
         const factIds = ledger.facts.map((fact) => fact.id);
         const fallback = renderAcceptedBrief(ledger, factIds, lang, "sourced-fallback");
-        if (fallback.ok && !leaks(fallback.brief)) return { ok: true, brief: fallback.brief, factIds, source: "sourced-fallback" };
+        if (fallback.ok && !leaks(fallback.brief))
+          return { ok: true, brief: fallback.brief, factIds, source: "sourced-fallback" };
       }
-      if (!verdict.ok) return { ok: false, failure: "rejected", response: failed(422, "VALIDATION_REJECTED", lang, undefined, verdict.code) };
+      if (!verdict.ok)
+        return {
+          ok: false,
+          failure: "rejected",
+          response: failed(422, "VALIDATION_REJECTED", lang, undefined, verdict.code),
+        };
       const rendered = renderAcceptedBrief(ledger, verdict.factIds, lang);
       if (!rendered.ok || leaks(rendered.brief)) {
-        return { ok: false, failure: "rejected", response: failed(422, "VALIDATION_REJECTED", lang, undefined, rendered.ok ? "INVALID_OUTPUT" : rendered.code) };
+        return {
+          ok: false,
+          failure: "rejected",
+          response: failed(
+            422,
+            "VALIDATION_REJECTED",
+            lang,
+            undefined,
+            rendered.ok ? "INVALID_OUTPUT" : rendered.code,
+          ),
+        };
       }
       return { ok: true, brief: rendered.brief, factIds: verdict.factIds };
     };
 
-    const readCached = async (provider: ChatProvider, fallbackUsed: boolean): Promise<Response | null> => {
+    const readCached = async (
+      provider: ChatProvider,
+      fallbackUsed: boolean,
+    ): Promise<Response | null> => {
       try {
         const entry = await store.get(cacheKeyFor(provider));
         if (!entry || entry.expires <= now()) return null;
         const saved = JSON.parse(entry.text) as { factIds?: unknown; source?: unknown };
-        if (!Array.isArray(saved.factIds) || !saved.factIds.every((id) => typeof id === "string")) return null;
+        if (!Array.isArray(saved.factIds) || !saved.factIds.every((id) => typeof id === "string"))
+          return null;
         const kind = saved.source === "sourced-fallback" ? "sourced-fallback" : "model";
         const rendered = renderAcceptedBrief(ledger, saved.factIds, lang, kind);
         if (!rendered.ok || leaks(rendered.brief)) return null;
-        return succeeded(rendered.brief, saved.factIds, lang, { hit: true, stored: true }, {
-          provider: provider.provider,
-          model: provider.model,
-          fallback_used: fallbackUsed,
-        });
+        return succeeded(
+          rendered.brief,
+          saved.factIds,
+          lang,
+          { hit: true, stored: true },
+          {
+            provider: provider.provider,
+            model: provider.model,
+            fallback_used: fallbackUsed,
+          },
+        );
       } catch {
         return null;
       }
     };
 
-    const storeFacts = async (provider: ChatProvider, factIds: string[], source?: "sourced-fallback") => {
+    const storeFacts = async (
+      provider: ChatProvider,
+      factIds: string[],
+      source?: "sourced-fallback",
+    ) => {
       let stored = false;
       try {
         const entry: RelayEntry = {
@@ -273,21 +371,32 @@ export function createAiBriefHandler(options: {
         };
         await store.set(cacheKeyFor(provider), entry);
         stored = true;
-      } catch { stored = false; }
+      } catch {
+        stored = false;
+      }
       return stored;
     };
 
-    const serve = async (provider: ChatProvider, fallbackUsed: boolean): Promise<Response | "fallback"> => {
+    const serve = async (
+      provider: ChatProvider,
+      fallbackUsed: boolean,
+    ): Promise<Response | "fallback"> => {
       const cached = await readCached(provider, fallbackUsed);
       if (cached) return cached;
       const draft = await draftFrom(provider);
       if (draft.ok) {
         const stored = await storeFacts(provider, draft.factIds, draft.source);
-        return succeeded(draft.brief, draft.factIds, lang, { hit: false, stored }, {
-          provider: provider.provider,
-          model: provider.model,
-          fallback_used: fallbackUsed,
-        });
+        return succeeded(
+          draft.brief,
+          draft.factIds,
+          lang,
+          { hit: false, stored },
+          {
+            provider: provider.provider,
+            model: provider.model,
+            fallback_used: fallbackUsed,
+          },
+        );
       }
       if (draft.failure === "fallback") return "fallback";
       return draft.response;

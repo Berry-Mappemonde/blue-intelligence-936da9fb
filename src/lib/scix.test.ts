@@ -43,7 +43,9 @@ describe("SciX parsing", () => {
       ...Array.from({ length: 21 }, (_, index) =>
         paper(
           bibcode(index),
-          index === 20 ? { citation_count: undefined, doi: undefined, title: "Overflow paper" } : {},
+          index === 20
+            ? { citation_count: undefined, doi: undefined, title: "Overflow paper" }
+            : {},
         ),
       ),
     ];
@@ -105,7 +107,12 @@ describe("SciX place queries", () => {
     expect(buildScixAdsPlan({ keyword: "Brest", lat: 48.39, lon: -4.49 })).toHaveLength(1);
   });
   it("keeps exact, coastal, theme and cited sorts inside earthscience", () => {
-    const exact = buildScixAdsPlan({ keyword: "Pier 25 Marina", lat: 40.72, lon: -74.01, scope: "exact" });
+    const exact = buildScixAdsPlan({
+      keyword: "Pier 25 Marina",
+      lat: 40.72,
+      lon: -74.01,
+      scope: "exact",
+    });
     expect(exact).toHaveLength(1);
     expectMarineQuery(exact[0]!, "Pier 25 Marina");
     expect(exact[0]).not.toContain("New York Harbor");
@@ -191,7 +198,9 @@ describe("SciX relay", () => {
     expect(limited.status).toBe(429);
     const limitedBody = await limited.json();
     expect(limitedBody.error.code).toBe("RATE_LIMIT");
-    expect(limitedBody.searchUrl).toBe(scixSearchUrl(buildScixAdsPlan({ keyword: "Puerto Rico" })[0]!));
+    expect(limitedBody.searchUrl).toBe(
+      scixSearchUrl(buildScixAdsPlan({ keyword: "Puerto Rico" })[0]!),
+    );
     const empty = await relay(request("/api/scix?preset=world&q=Brest&lat=48.39&lon=-4.49"));
     const emptyBody = await empty.json();
     expect(empty.status).toBe(200);
@@ -199,7 +208,9 @@ describe("SciX relay", () => {
     expect(emptyBody.papers).toEqual([]);
     expect(emptyBody.numFound).toBe(0);
     expect(emptyBody.cache.ttlSeconds).toBe(SCIX_TTL_SECONDS);
-    expect(emptyBody.searchUrl).toBe(scixSearchUrl(buildScixAdsPlan({ keyword: "Brest", lat: 48.39, lon: -4.49 })[0]!));
+    expect(emptyBody.searchUrl).toBe(
+      scixSearchUrl(buildScixAdsPlan({ keyword: "Brest", lat: 48.39, lon: -4.49 })[0]!),
+    );
     await relay(request("/api/scix?preset=world&q=Brest&lat=48.39&lon=-4.49"));
     expect(fetcher).toHaveBeenCalledTimes(4);
   });
@@ -254,9 +265,10 @@ describe("SciX relay", () => {
       expect(q).toContain("New York");
       return Response.json(ads([paper("2020NatGe..13..123A")], 1));
     });
-    const response = await createSciXRelay(createMemoryRelayStore(), fetcher as unknown as typeof fetch)(
-      request("/api/scix?preset=world&q=Pier%2025%20Marina&lat=40.72&lon=-74.01"),
-    );
+    const response = await createSciXRelay(
+      createMemoryRelayStore(),
+      fetcher as unknown as typeof fetch,
+    )(request("/api/scix?preset=world&q=Pier%2025%20Marina&lat=40.72&lon=-74.01"));
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.outcome).toBe("ok");
@@ -273,7 +285,11 @@ describe("SciX relay", () => {
       return Response.json(ads([], 0));
     });
     const relay = createSciXRelay(createMemoryRelayStore(), fetcher as unknown as typeof fetch);
-    const cited = await relay(request("/api/scix?preset=world&q=Pier%2025%20Marina&lat=40.72&lon=-74.01&scope=exact&sort=cited&theme=sediments&keyword=microplastic"));
+    const cited = await relay(
+      request(
+        "/api/scix?preset=world&q=Pier%2025%20Marina&lat=40.72&lon=-74.01&scope=exact&sort=cited&theme=sediments&keyword=microplastic",
+      ),
+    );
     expect(cited.status).toBe(200);
     expect(urls).toHaveLength(1);
     const params = new URL(urls[0]!).searchParams;
@@ -287,7 +303,11 @@ describe("SciX relay", () => {
     expect(q).toMatch(/marine|coastal|ocean/);
     expect(q).not.toMatch(/database:(?:astronomy|physics|general)/);
     expect(q).not.toContain("New York Harbor");
-    const newest = await relay(request("/api/scix?preset=world&q=La%20Rochelle&lat=46.16&lon=-1.15&scope=region&sort=newest"));
+    const newest = await relay(
+      request(
+        "/api/scix?preset=world&q=La%20Rochelle&lat=46.16&lon=-1.15&scope=region&sort=newest",
+      ),
+    );
     expect(newest.status).toBe(200);
     const coast = new URL(urls[1]!).searchParams;
     expect(coast.get("sort")).toBe("date desc");
@@ -297,8 +317,12 @@ describe("SciX relay", () => {
     expect((await relay(request("/api/scix?preset=nyc&keyword=a"))).status).toBe(400);
     expect((await relay(request("/api/scix?preset=nyc&sort=title"))).status).toBe(400);
     expect((await relay(request("/api/scix?preset=nyc&keyword=%22astronomy%22"))).status).toBe(400);
-    expect(normalizeSciXRequest(request("/api/scix?preset=nyc&keyword=tidal")).userKeyword).toBe("tidal");
-    expect(normalizeSciXRequest(request("/api/scix?preset=nyc&keyword=tidal")).keyword).toBe("New York");
+    expect(normalizeSciXRequest(request("/api/scix?preset=nyc&keyword=tidal")).userKeyword).toBe(
+      "tidal",
+    );
+    expect(normalizeSciXRequest(request("/api/scix?preset=nyc&keyword=tidal")).keyword).toBe(
+      "New York",
+    );
   });
   it("does not follow redirects", async () => {
     vi.stubEnv("ADS_API_TOKEN", TOKEN);
@@ -332,7 +356,8 @@ describe("SciX relay", () => {
     const leaked = client.filter((path) => {
       const text = readFileSync(path, "utf8");
       if (/api\.adsabs\.harvard\.edu|api\.scixplorer\.org/.test(text)) return true;
-      if (path === "src/lib/site-pages.ts") return /ADS_API_TOKEN\s*[:=]\s*["'][^"']+["']/.test(text);
+      if (path === "src/lib/site-pages.ts")
+        return /ADS_API_TOKEN\s*[:=]\s*["'][^"']+["']/.test(text);
       return text.includes("ADS_API_TOKEN");
     });
     expect(leaked).toEqual([]);
@@ -343,24 +368,49 @@ describe("SciX relay", () => {
 
 describe("SciX panel helpers", () => {
   const papers = [
-    { bibcode: "2020NatGe..13..123A", title: "Zebra tides", authors: ["Rivera, A."], year: 2020, doi: "10.1038/s41561-020-1234-5", citation_count: 4, url: "https://scixplorer.org/abs/2020NatGe..13..123A" },
-    { bibcode: "2021JGRC..126..456B", title: "Alpha harbor", authors: ["Chen, B."], year: 2019, doi: null, citation_count: null, url: "https://scixplorer.org/abs/2021JGRC..126..456B" },
+    {
+      bibcode: "2020NatGe..13..123A",
+      title: "Zebra tides",
+      authors: ["Rivera, A."],
+      year: 2020,
+      doi: "10.1038/s41561-020-1234-5",
+      citation_count: 4,
+      url: "https://scixplorer.org/abs/2020NatGe..13..123A",
+    },
+    {
+      bibcode: "2021JGRC..126..456B",
+      title: "Alpha harbor",
+      authors: ["Chen, B."],
+      year: 2019,
+      doi: null,
+      citation_count: null,
+      url: "https://scixplorer.org/abs/2021JGRC..126..456B",
+    },
   ];
   it("filters loaded titles, authors, bibcodes and years on the client", () => {
     expect(filterSciXPapers(papers, "  ")).toHaveLength(2);
-    expect(filterSciXPapers(papers, "zebra").map((item) => item.bibcode)).toEqual(["2020NatGe..13..123A"]);
+    expect(filterSciXPapers(papers, "zebra").map((item) => item.bibcode)).toEqual([
+      "2020NatGe..13..123A",
+    ]);
     expect(filterSciXPapers(papers, "chen").map((item) => item.title)).toEqual(["Alpha harbor"]);
     expect(filterSciXPapers(papers, "2021JGRC").map((item) => item.year)).toEqual([2019]);
     expect(filterSciXPapers(papers, "2019").map((item) => item.title)).toEqual(["Alpha harbor"]);
     expect(filterSciXPapers(papers, "nope")).toEqual([]);
   });
   it("sorts titles alphabetically without a server request", () => {
-    expect(sortSciXPapersByTitle(papers).map((item) => item.title)).toEqual(["Alpha harbor", "Zebra tides"]);
+    expect(sortSciXPapersByTitle(papers).map((item) => item.title)).toEqual([
+      "Alpha harbor",
+      "Zebra tides",
+    ]);
     expect(papers.map((item) => item.title)).toEqual(["Zebra tides", "Alpha harbor"]);
   });
   it("formats a copyable citation from authors, year, title and DOI or bibcode", () => {
-    expect(formatSciXCitation(papers[0]!)).toBe("Rivera, A. (2020). Zebra tides. https://doi.org/10.1038/s41561-020-1234-5");
-    expect(formatSciXCitation(papers[1]!)).toBe("Chen, B. (2019). Alpha harbor. 2021JGRC..126..456B");
+    expect(formatSciXCitation(papers[0]!)).toBe(
+      "Rivera, A. (2020). Zebra tides. https://doi.org/10.1038/s41561-020-1234-5",
+    );
+    expect(formatSciXCitation(papers[1]!)).toBe(
+      "Chen, B. (2019). Alpha harbor. 2021JGRC..126..456B",
+    );
   });
   it("builds a same-origin query that keeps the place in q", () => {
     const path = scixBrowserPath({

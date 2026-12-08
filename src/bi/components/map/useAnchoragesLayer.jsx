@@ -21,14 +21,24 @@ export default function useAnchoragesLayer({ mapObj, anchorClusterRef, anchorage
     const renderer = anchorCluster._biRenderer;
     const zoom = map.getZoom();
 
-    const TYPE_KEY = { bay: "anchoragesTypeBay", anchorage: "anchoragesTypeAnchorage", anchor_berth: "anchoragesTypeBerth" };
+    const TYPE_KEY = {
+      bay: "anchoragesTypeBay",
+      anchorage: "anchoragesTypeAnchorage",
+      anchor_berth: "anchoragesTypeBerth",
+    };
     const markers = feats.map((f) => {
       const [lon, lat] = f.geometry?.coordinates || [0, 0];
       const p = f.properties || {};
       const bump = p.priority === 1 ? 0.35 : 0;
-      const m = L.circleMarker([lat, lon], circleOpts("#2dd4bf", {
-        zoom, bump, fillOpacity: p.priority === 1 ? 0.85 : 0.55, renderer,
-      }));
+      const m = L.circleMarker(
+        [lat, lon],
+        circleOpts("#2dd4bf", {
+          zoom,
+          bump,
+          fillOpacity: p.priority === 1 ? 0.85 : 0.55,
+          renderer,
+        }),
+      );
       m._biBump = bump;
       const tags = p.tags || {};
       const wp = p.nearest_waypoint || {};
@@ -49,10 +59,14 @@ export default function useAnchoragesLayer({ mapObj, anchorClusterRef, anchorage
               <span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#2dd4bf;border:1px solid #2dd4bf55;padding:2px 6px;border-radius:2px;">${typeLabel}</span>
               <span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#94a3b8;border:1px solid #33415555;padding:2px 6px;border-radius:2px;">P${p.priority} · OSM</span>
             </div>
-            ${wp.name ? `<div style="font-size:11px;color:#c084fc;margin:3px 0 6px;">
+            ${
+              wp.name
+                ? `<div style="font-size:11px;color:#c084fc;margin:3px 0 6px;">
               <span style="font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;">${t("marinasNearest")}</span>
               ${wp.name} · ${(wp.distance_nm ?? 0).toFixed(1)} ${t("marinasDistanceNM")}
-            </div>` : ""}
+            </div>`
+                : ""
+            }
             ${row(t("anchoragesCategory"), tags.anchorage_category_label)}
             ${row(t("marinasDepth"), depth)}
             ${depthRowHtml(lat, lon, t)}

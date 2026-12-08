@@ -35,7 +35,9 @@ export default function RunSelector({ mode, mapRun, onSelect, t, enabled = true 
   const boxRef = useRef(null);
   const btnRef = useRef(null);
 
-  useEffect(() => { setOpen(false); }, [mode]);
+  useEffect(() => {
+    setOpen(false);
+  }, [mode]);
 
   const toggle = () => {
     if (!open && btnRef.current) {
@@ -49,11 +51,21 @@ export default function RunSelector({ mode, mapRun, onSelect, t, enabled = true 
     if (!open || !enabled) return undefined;
     let alive = true;
     setLoading(true);
-    fetchRunsOnce(mode, () => api.get(RUNS_ENDPOINT[mode] || RUNS_ENDPOINT.projects).then(({ data }) => data?.items || []))
-      .then((items) => { if (alive) setRuns(items || []); })
-      .catch(() => { if (alive) setRuns([]); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
+    fetchRunsOnce(mode, () =>
+      api.get(RUNS_ENDPOINT[mode] || RUNS_ENDPOINT.projects).then(({ data }) => data?.items || []),
+    )
+      .then((items) => {
+        if (alive) setRuns(items || []);
+      })
+      .catch(() => {
+        if (alive) setRuns([]);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, [open, mode, enabled]);
 
   useEffect(() => {
@@ -94,10 +106,7 @@ export default function RunSelector({ mode, mapRun, onSelect, t, enabled = true 
       >
         {/* Visible label (the chevron alone was easy to miss) */}
         {!mapRun && <span>{t("runSelectorLabel")}</span>}
-        <ChevronRight
-          size={13}
-          className={`transition-transform ${open ? "rotate-90" : ""}`}
-        />
+        <ChevronRight size={13} className={`transition-transform ${open ? "rotate-90" : ""}`} />
         {mapRun && (
           <span
             data-testid="run-selector-current"
@@ -146,14 +155,18 @@ export default function RunSelector({ mode, mapRun, onSelect, t, enabled = true 
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-xs font-semibold truncate ${selected ? "text-accent" : "text-slate-200"}`}>
+                    <span
+                      className={`text-xs font-semibold truncate ${selected ? "text-accent" : "text-slate-200"}`}
+                    >
                       {r.label || r.id}
                     </span>
                     {selected && <Check size={13} className="text-accent shrink-0" />}
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 font-mono text-[10px] text-slate-500">
                     <span className="truncate">{r.id}</span>
-                    {r.state && <span className={r.state === "done" ? "text-bio" : ""}>{r.state}</span>}
+                    {r.state && (
+                      <span className={r.state === "done" ? "text-bio" : ""}>{r.state}</span>
+                    )}
                     {count != null && <span>{count} pts</span>}
                     <span>{fmtDate(r.created_at)}</span>
                   </div>

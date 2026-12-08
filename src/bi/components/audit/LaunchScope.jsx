@@ -4,7 +4,17 @@ import { Play, Square } from "lucide-react";
  * Shared Test | Full | Launch (+ Stop) chrome for every Console card.
  */
 export default function LaunchScope({
-  t, scope, setScope, onLaunch, onStop, running, busy, hint, launchLabel, launchTestId, children,
+  t,
+  scope,
+  setScope,
+  onLaunch,
+  onStop,
+  running,
+  busy,
+  hint,
+  launchLabel,
+  launchTestId,
+  children,
 }) {
   return (
     <div className="space-y-3">
@@ -26,9 +36,7 @@ export default function LaunchScope({
           {t("modeFull")}
         </button>
       </div>
-      {hint && (
-        <p className="font-mono text-[9px] text-slate-500 leading-relaxed">{hint}</p>
-      )}
+      {hint && <p className="font-mono text-[9px] text-slate-500 leading-relaxed">{hint}</p>}
       {children}
       <div className="flex gap-2">
         <button

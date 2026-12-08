@@ -35,14 +35,18 @@ describe("Leopard 46 demo label guard", () => {
     for (const f of files) {
       // Tests may name forbidden strings only inside negative assertions.
       const text = isTest(f.path)
-        ? f.text.split("\n").filter((l) => !l.includes("not.toContain")).join("\n")
+        ? f.text
+            .split("\n")
+            .filter((l) => !l.includes("not.toContain"))
+            .join("\n")
         : f.text;
       for (const bad of FORBIDDEN) if (text.includes(bad)) hits.push(`${f.path}: ${bad}`);
       const re = /demo user input/gi;
       let m: RegExpExecArray | null;
       while ((m = re.exec(text))) {
         const window = text.slice(m.index, m.index + DEMO_VESSEL_LABEL.en.length);
-        if (window !== DEMO_VESSEL_LABEL.en) hits.push(`${f.path}@${m.index}: ${JSON.stringify(window)}`);
+        if (window !== DEMO_VESSEL_LABEL.en)
+          hits.push(`${f.path}@${m.index}: ${JSON.stringify(window)}`);
       }
     }
     expect(hits).toEqual([]);

@@ -33,7 +33,9 @@ export function startSedimentBalance(input) {
       return;
     }
     try {
-      const worker = new Worker(new URL("./workers/sedimentBalance.worker.ts", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./workers/sedimentBalance.worker.ts", import.meta.url), {
+        type: "module",
+      });
       worker.onmessage = (event) => {
         worker.terminate();
         if (event.data?.ok) finish(event.data.result);

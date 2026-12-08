@@ -48,10 +48,16 @@ const ALLOWED_STATIONS = new Set<string>(NDBC_SEDIMENT_STATION_IDS);
 
 export function sedimentStations(): StationRecord[] {
   const rows = (stationFile as { stations?: StationRecord[] }).stations ?? [];
-  return rows.filter((row) => ALLOWED_STATIONS.has(row.id) && Number.isFinite(row.lat) && Number.isFinite(row.lon));
+  return rows.filter(
+    (row) => ALLOWED_STATIONS.has(row.id) && Number.isFinite(row.lat) && Number.isFinite(row.lon),
+  );
 }
 
-export function selectSedimentStation(lat: number, lon: number, maxKm = NDBC_SEDIMENT_MAX_KM): NdccStation | null {
+export function selectSedimentStation(
+  lat: number,
+  lon: number,
+  maxKm = NDBC_SEDIMENT_MAX_KM,
+): NdccStation | null {
   const ranked = sedimentStations()
     .map((station) => ({ ...station, distanceKm: haversineKm(lat, lon, station.lat, station.lon) }))
     .sort((a, b) => a.distanceKm - b.distanceKm || a.id.localeCompare(b.id));
@@ -84,13 +90,17 @@ function ndbcTime(tokens: string[]): string | null {
   const h = Number(hr);
   const minute = Number(mn);
   if (![y, m, d, h, minute].every(Number.isFinite)) return null;
-  if (m < 1 || m > 12 || d < 1 || d > 31 || h < 0 || h > 23 || minute < 0 || minute > 59) return null;
+  if (m < 1 || m > 12 || d < 1 || d > 31 || h < 0 || h > 23 || minute < 0 || minute > 59)
+    return null;
   return new Date(Date.UTC(y, m - 1, d, h, minute, 0)).toISOString();
 }
 
 /** Latest data row only. A shorter row is not replaced by an older one. Extra trailing tokens are ignored. */
 export function parseNdccLatest(text: string): NdccLatest {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0);
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
   const headerIndex = lines.findIndex((line) => line.startsWith("#YY"));
   const headerLine = headerIndex >= 0 ? lines[headerIndex] : undefined;
   if (!headerLine) throw new SedimentParseError("Invalid NDBC realtime file");
@@ -104,9 +114,16 @@ export function parseNdccLatest(text: string): NdccLatest {
     break;
   }
   if (!first) return { columns, units, time: null, cells: [], reason: "not-published" };
-  if (first.length < columns.length) return { columns, units, time: null, cells: [], reason: "column-count" };
+  if (first.length < columns.length)
+    return { columns, units, time: null, cells: [], reason: "column-count" };
   const used = first.slice(0, columns.length);
-  return { columns, units, time: ndbcTime(used), cells: used.map((token) => parseMeasuredNumber(token)), reason: null };
+  return {
+    columns,
+    units,
+    time: ndbcTime(used),
+    cells: used.map((token) => parseMeasuredNumber(token)),
+    reason: null,
+  };
 }
 
 export function ndccCell(table: NdccLatest, name: string): Measured {
@@ -168,7 +185,8 @@ function safeLatest(text: string): NdccLatest {
   try {
     return parseNdccLatest(text);
   } catch (error) {
-    if (error instanceof SedimentParseError) return { columns: [], units: [], time: null, cells: [], reason: "parse-failure" };
+    if (error instanceof SedimentParseError)
+      return { columns: [], units: [], time: null, cells: [], reason: "parse-failure" };
     throw error;
   }
 }
@@ -215,7 +233,12 @@ export function readNdccFiles(files: {
         time: table.time,
         heightM: speedInUnit(ndccCell(table, "SwH"), ndccUnit(table, "SwH"), "m"),
         periodS: speedInUnit(ndccCell(table, "SwP"), ndccUnit(table, "SwP"), "sec"),
-        directionDeg: directionUnit === "degT" || directionUnit === "deg" ? direction : direction.value == null ? direction : { value: null, reason: "direction-unit-unsupported", raw: direction.raw },
+        directionDeg:
+          directionUnit === "degT" || directionUnit === "deg"
+            ? direction
+            : direction.value == null
+              ? direction
+              : { value: null, reason: "direction-unit-unsupported", raw: direction.raw },
         windWaveHeightM: speedInUnit(ndccCell(table, "WWH"), ndccUnit(table, "WWH"), "m"),
         steepness: ndccCell(table, "STEEPNESS"),
         significantHeightM: speedInUnit(ndccCell(table, "WVHT"), ndccUnit(table, "WVHT"), "m"),
@@ -228,7 +251,10 @@ export function readNdccFiles(files: {
     else {
       const speed = ndccCell(table, "SPD01");
       const unit = ndccUnit(table, "SPD01");
-      const converted = speed.value == null ? { value: null, reason: speed.reason } : adcpSpeedMps(speed.value, unit);
+      const converted =
+        speed.value == null
+          ? { value: null, reason: speed.reason }
+          : adcpSpeedMps(speed.value, unit);
       report.adcp = {
         time: table.time,
         depthM: speedInUnit(ndccCell(table, "DEP01"), ndccUnit(table, "DEP01"), "m"),
@@ -242,8 +268,14 @@ export function readNdccFiles(files: {
   }
   if (files.ocean) {
     const table = safeLatest(files.ocean);
-    if (table.reason || !table.cells.length) report.buoyTurbidityReason = table.reason ?? "not-published";
-    else report.buoyTurbidity = { time: table.time, turbidity: ndccCell(table, "TURB"), unit: ndccUnit(table, "TURB") };
+    if (table.reason || !table.cells.length)
+      report.buoyTurbidityReason = table.reason ?? "not-published";
+    else
+      report.buoyTurbidity = {
+        time: table.time,
+        turbidity: ndccCell(table, "TURB"),
+        unit: ndccUnit(table, "TURB"),
+      };
   }
   return report;
 }
@@ -271,7 +303,8 @@ export interface MarineParse {
 }
 
 function asRecord(value: unknown, message: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new SedimentParseError(message);
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new SedimentParseError(message);
   return value as Record<string, unknown>;
 }
 
@@ -285,7 +318,8 @@ function utcStamp(raw: unknown, offsetSeconds: number): { time: string | null; a
 }
 
 function numberSeries(value: unknown, length: number, label: string): (number | null)[] {
-  if (!Array.isArray(value) || value.length !== length) throw new SedimentParseError(`Open-Meteo ${label} series does not match time`);
+  if (!Array.isArray(value) || value.length !== length)
+    throw new SedimentParseError(`Open-Meteo ${label} series does not match time`);
   return value.map((item) => parseMeasuredNumber(item).value);
 }
 
@@ -295,13 +329,20 @@ export function parseOpenMeteoMarine(payload: unknown): MarineParse {
   const lat = root["latitude"];
   const lon = root["longitude"];
   const offset = root["utc_offset_seconds"];
-  if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+  if (
+    typeof lat !== "number" ||
+    typeof lon !== "number" ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon)
+  ) {
     throw new SedimentParseError("Open-Meteo marine sample coordinates are missing");
   }
-  if (typeof offset !== "number" || !Number.isFinite(offset)) throw new SedimentParseError("Open-Meteo marine offset is missing");
+  if (typeof offset !== "number" || !Number.isFinite(offset))
+    throw new SedimentParseError("Open-Meteo marine offset is missing");
   const hourly = asRecord(root["hourly"], "Open-Meteo marine hourly block is missing");
   const times = hourly["time"];
-  if (!Array.isArray(times) || times.some((item) => typeof item !== "string")) throw new SedimentParseError("Open-Meteo marine times are missing");
+  if (!Array.isArray(times) || times.some((item) => typeof item !== "string"))
+    throw new SedimentParseError("Open-Meteo marine times are missing");
   const time = (times as string[]).map((item) => utcStamp(item, offset).time ?? item);
   const currentRaw = root["current"];
   let current: MarineCurrent | null = null;
@@ -309,7 +350,8 @@ export function parseOpenMeteoMarine(payload: unknown): MarineParse {
     const block = asRecord(currentRaw, "Invalid Open-Meteo current block");
     const units = asRecord(root["current_units"], "Open-Meteo current units are missing");
     const speed = parseMeasuredNumber(block["ocean_current_velocity"]);
-    const speedUnit = typeof units["ocean_current_velocity"] === "string" ? units["ocean_current_velocity"] : null;
+    const speedUnit =
+      typeof units["ocean_current_velocity"] === "string" ? units["ocean_current_velocity"] : null;
     const converted = currentSpeedMps(speed.value, speedUnit);
     const stamped = utcStamp(block["time"], offset);
     current = {
@@ -357,22 +399,34 @@ function qualifierList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
 }
 
-export function parseUsgsContinuous(payload: unknown): { observations: UsgsObs[]; partial: boolean } {
+export function parseUsgsContinuous(payload: unknown): {
+  observations: UsgsObs[];
+  partial: boolean;
+} {
   const root = asRecord(payload, "Invalid USGS collection");
-  if (root["type"] !== "FeatureCollection" || !Array.isArray(root["features"])) throw new SedimentParseError("Invalid USGS collection");
+  if (root["type"] !== "FeatureCollection" || !Array.isArray(root["features"]))
+    throw new SedimentParseError("Invalid USGS collection");
   const observations: UsgsObs[] = [];
   for (const feature of root["features"]) {
     const row = asRecord(feature, "Invalid USGS feature");
     const properties = asRecord(row["properties"], "Invalid USGS feature");
-    const siteId = typeof properties["monitoring_location_id"] === "string" ? properties["monitoring_location_id"] : "";
-    const parameter = typeof properties["parameter_code"] === "string" ? properties["parameter_code"] : "";
+    const siteId =
+      typeof properties["monitoring_location_id"] === "string"
+        ? properties["monitoring_location_id"]
+        : "";
+    const parameter =
+      typeof properties["parameter_code"] === "string" ? properties["parameter_code"] : "";
     if (!/^USGS-\d{1,20}$/.test(siteId) || !/^\d{5}$/.test(parameter)) continue;
     const geometry = row["geometry"];
     let lat: number | null = null;
     let lon: number | null = null;
     if (geometry && typeof geometry === "object" && !Array.isArray(geometry)) {
       const coordinates = (geometry as { coordinates?: unknown }).coordinates;
-      if (Array.isArray(coordinates) && typeof coordinates[0] === "number" && typeof coordinates[1] === "number") {
+      if (
+        Array.isArray(coordinates) &&
+        typeof coordinates[0] === "number" &&
+        typeof coordinates[1] === "number"
+      ) {
         lon = coordinates[0];
         lat = coordinates[1];
       }
@@ -381,21 +435,30 @@ export function parseUsgsContinuous(payload: unknown): { observations: UsgsObs[]
     observations.push({
       siteId,
       parameter,
-      timeSeriesId: typeof properties["time_series_id"] === "string" ? properties["time_series_id"] : `${siteId}:${parameter}`,
+      timeSeriesId:
+        typeof properties["time_series_id"] === "string"
+          ? properties["time_series_id"]
+          : `${siteId}:${parameter}`,
       time,
       measured: parseMeasuredNumber(properties["value"]),
-      rawUnit: typeof properties["unit_of_measure"] === "string" ? properties["unit_of_measure"] : "unknown",
-      approval: typeof properties["approval_status"] === "string" ? properties["approval_status"] : null,
+      rawUnit:
+        typeof properties["unit_of_measure"] === "string"
+          ? properties["unit_of_measure"]
+          : "unknown",
+      approval:
+        typeof properties["approval_status"] === "string" ? properties["approval_status"] : null,
       qualifiers: qualifierList(properties["qualifier"]),
       lat,
       lon,
     });
   }
   const links = Array.isArray(root["links"]) ? root["links"] : [];
-  const partial = links.some((link) => {
-    if (!link || typeof link !== "object") return false;
-    return (link as { rel?: unknown }).rel === "next";
-  }) || (typeof root["numberReturned"] === "number" && root["numberReturned"] >= 100);
+  const partial =
+    links.some((link) => {
+      if (!link || typeof link !== "object") return false;
+      return (link as { rel?: unknown }).rel === "next";
+    }) ||
+    (typeof root["numberReturned"] === "number" && root["numberReturned"] >= 100);
   return { observations, partial };
 }
 
@@ -409,30 +472,49 @@ export interface LocationName {
 
 export function parseLocationNames(payload: unknown): LocationName[] {
   const root = asRecord(payload, "Invalid USGS location collection");
-  if (!Array.isArray(root["features"])) throw new SedimentParseError("Invalid USGS location collection");
+  if (!Array.isArray(root["features"]))
+    throw new SedimentParseError("Invalid USGS location collection");
   const names: LocationName[] = [];
   for (const feature of root["features"]) {
     if (!feature || typeof feature !== "object") continue;
     const row = feature as Record<string, unknown>;
-    const properties = row["properties"] && typeof row["properties"] === "object" ? row["properties"] as Record<string, unknown> : row;
-    const id = typeof properties["id"] === "string" ? properties["id"] : typeof properties["monitoring_location_id"] === "string" ? properties["monitoring_location_id"] : "";
+    const properties =
+      row["properties"] && typeof row["properties"] === "object"
+        ? (row["properties"] as Record<string, unknown>)
+        : row;
+    const id =
+      typeof properties["id"] === "string"
+        ? properties["id"]
+        : typeof properties["monitoring_location_id"] === "string"
+          ? properties["monitoring_location_id"]
+          : "";
     if (!/^USGS-\d{1,20}$/.test(id)) continue;
     const geometry = row["geometry"];
     let lat = typeof properties["lat"] === "number" ? properties["lat"] : null;
     let lon = typeof properties["lon"] === "number" ? properties["lon"] : null;
     if (geometry && typeof geometry === "object" && !Array.isArray(geometry)) {
       const coordinates = (geometry as { coordinates?: unknown }).coordinates;
-      if (Array.isArray(coordinates) && typeof coordinates[0] === "number" && typeof coordinates[1] === "number") {
+      if (
+        Array.isArray(coordinates) &&
+        typeof coordinates[0] === "number" &&
+        typeof coordinates[1] === "number"
+      ) {
         lon = coordinates[0];
         lat = coordinates[1];
       }
     }
-    const name = typeof properties["monitoring_location_name"] === "string"
-      ? properties["monitoring_location_name"]
-      : typeof properties["name"] === "string" ? properties["name"] : null;
-    const siteType = typeof properties["site_type_code"] === "string"
-      ? properties["site_type_code"]
-      : typeof properties["siteType"] === "string" ? properties["siteType"] : null;
+    const name =
+      typeof properties["monitoring_location_name"] === "string"
+        ? properties["monitoring_location_name"]
+        : typeof properties["name"] === "string"
+          ? properties["name"]
+          : null;
+    const siteType =
+      typeof properties["site_type_code"] === "string"
+        ? properties["site_type_code"]
+        : typeof properties["siteType"] === "string"
+          ? properties["siteType"]
+          : null;
     names.push({ id, name, siteType, lat, lon });
   }
   return names;
@@ -459,7 +541,9 @@ function chooseSeries(rows: UsgsObs[]): { row: UsgsObs | null; reason: string } 
     if (rows.some(discontinued)) return { row: null, reason: "discontinued" };
     return { row: null, reason: rows[0]?.measured.reason ?? "missing" };
   }
-  const stamps = usable.map((row) => (row.time ? Date.parse(row.time) : Number.NaN)).filter(Number.isFinite);
+  const stamps = usable
+    .map((row) => (row.time ? Date.parse(row.time) : Number.NaN))
+    .filter(Number.isFinite);
   if (!stamps.length) return { row: null, reason: "ambiguous" };
   const newest = Math.max(...stamps);
   const latest = usable.filter((row) => row.time != null && Date.parse(row.time) === newest);
@@ -467,11 +551,18 @@ function chooseSeries(rows: UsgsObs[]): { row: UsgsObs | null; reason: string } 
   return { row: latest[0] ?? null, reason: "ok" };
 }
 
-export function dischargeCubicMetresPerSecond(obs: UsgsObs): { value: number | null; unit: string | null; reason: string | null } {
-  if (obs.measured.value == null) return { value: null, unit: null, reason: obs.measured.reason ?? "missing" };
+export function dischargeCubicMetresPerSecond(obs: UsgsObs): {
+  value: number | null;
+  unit: string | null;
+  reason: string | null;
+} {
+  if (obs.measured.value == null)
+    return { value: null, unit: null, reason: obs.measured.reason ?? "missing" };
   const converted = convertWaterValue("00060", obs.measured.value, obs.rawUnit);
-  if (converted.value == null) return { value: null, unit: obs.rawUnit, reason: "discharge-unit-unsupported" };
-  if (converted.unit !== "m³/s") return { value: null, unit: obs.rawUnit, reason: "discharge-unit-unsupported" };
+  if (converted.value == null)
+    return { value: null, unit: obs.rawUnit, reason: "discharge-unit-unsupported" };
+  if (converted.unit !== "m³/s")
+    return { value: null, unit: obs.rawUnit, reason: "discharge-unit-unsupported" };
   return { value: converted.value, unit: converted.unit, reason: null };
 }
 
@@ -516,7 +607,10 @@ export interface GaugePair {
   turbidityReason: string | null;
 }
 
-function viewSeries(obs: UsgsObs, converted: { value: number | null; unit: string | null } | null): GaugeSeriesView {
+function viewSeries(
+  obs: UsgsObs,
+  converted: { value: number | null; unit: string | null } | null,
+): GaugeSeriesView {
   return {
     timeSeriesId: obs.timeSeriesId,
     time: obs.time,
@@ -531,7 +625,12 @@ function viewSeries(obs: UsgsObs, converted: { value: number | null; unit: strin
   };
 }
 
-function pairSite(siteId: string, rows: UsgsObs[], name: LocationName | null, place: { lat: number; lon: number }): GaugePair {
+function pairSite(
+  siteId: string,
+  rows: UsgsObs[],
+  name: LocationName | null,
+  place: { lat: number; lon: number },
+): GaugePair {
   const turbidity = rows.filter((row) => row.parameter === "63680");
   const discharge = rows.filter((row) => row.parameter === "00060");
   const ssc = rows.filter((row) => row.parameter === "80154");
@@ -539,26 +638,29 @@ function pairSite(siteId: string, rows: UsgsObs[], name: LocationName | null, pl
   const dischargeChoice = chooseSeries(discharge);
   const sscChoice = chooseSeries(ssc);
   let dischargeM3s: number | null = null;
-  let dischargeReason = dischargeChoice.reason === "ok"
-    ? null
-    : dischargeChoice.reason === "missing" || dischargeChoice.reason === "empty"
-      ? "discharge-not-measured"
-      : dischargeChoice.reason === "ambiguous"
-        ? "ambiguous-discharge"
-        : dischargeChoice.reason;
+  let dischargeReason =
+    dischargeChoice.reason === "ok"
+      ? null
+      : dischargeChoice.reason === "missing" || dischargeChoice.reason === "empty"
+        ? "discharge-not-measured"
+        : dischargeChoice.reason === "ambiguous"
+          ? "ambiguous-discharge"
+          : dischargeChoice.reason;
   if (dischargeChoice.row && dischargeChoice.reason === "ok") {
     const converted = dischargeCubicMetresPerSecond(dischargeChoice.row);
     dischargeM3s = converted.value;
     if (converted.value == null) dischargeReason = converted.reason ?? "discharge-unit-unsupported";
   }
-  const turbidityReason = turbidityChoice.reason === "ok"
-    ? null
-    : turbidityChoice.reason === "missing" || turbidityChoice.reason === "empty"
-      ? "turbidity-missing"
-      : turbidityChoice.reason === "ambiguous"
-        ? "ambiguous-turbidity"
-        : turbidityChoice.reason;
-  const turbidityValue = turbidityChoice.reason === "ok" ? turbidityChoice.row?.measured.value ?? null : null;
+  const turbidityReason =
+    turbidityChoice.reason === "ok"
+      ? null
+      : turbidityChoice.reason === "missing" || turbidityChoice.reason === "empty"
+        ? "turbidity-missing"
+        : turbidityChoice.reason === "ambiguous"
+          ? "ambiguous-turbidity"
+          : turbidityChoice.reason;
+  const turbidityValue =
+    turbidityChoice.reason === "ok" ? (turbidityChoice.row?.measured.value ?? null) : null;
   let proxy: number | null = null;
   let proxyReason: string | null = null;
   if (turbidityReason) proxyReason = turbidityReason;
@@ -592,7 +694,10 @@ function pairSite(siteId: string, rows: UsgsObs[], name: LocationName | null, pl
     coastal: coastalFromSiteType(siteType),
     lat,
     lon,
-    distanceKm: lat == null || lon == null ? null : Math.round(haversineKm(place.lat, place.lon, lat, lon) * 10) / 10,
+    distanceKm:
+      lat == null || lon == null
+        ? null
+        : Math.round(haversineKm(place.lat, place.lon, lat, lon) * 10) / 10,
     turbidity: turbidity.map((row) => viewSeries(row, null)),
     discharge: discharge.map((row) => {
       const converted = dischargeCubicMetresPerSecond(row);
@@ -601,8 +706,8 @@ function pairSite(siteId: string, rows: UsgsObs[], name: LocationName | null, pl
     ssc: ssc.map((row) => viewSeries(row, null)),
     proxy,
     proxyReason,
-    proxyTurbiditySeriesId: proxy != null ? turbidityChoice.row?.timeSeriesId ?? null : null,
-    proxyDischargeSeriesId: proxy != null ? dischargeChoice.row?.timeSeriesId ?? null : null,
+    proxyTurbiditySeriesId: proxy != null ? (turbidityChoice.row?.timeSeriesId ?? null) : null,
+    proxyDischargeSeriesId: proxy != null ? (dischargeChoice.row?.timeSeriesId ?? null) : null,
     fluxTPerDay: flux,
     fluxReason,
     sscMgPerL,
@@ -613,10 +718,15 @@ function pairSite(siteId: string, rows: UsgsObs[], name: LocationName | null, pl
   };
 }
 
-export function buildGauges(observations: UsgsObs[], names: LocationName[], place: { lat: number; lon: number }): GaugePair[] {
+export function buildGauges(
+  observations: UsgsObs[],
+  names: LocationName[],
+  place: { lat: number; lon: number },
+): GaugePair[] {
   const bySite = new Map<string, UsgsObs[]>();
   for (const obs of observations) {
-    if (obs.parameter !== "63680" && obs.parameter !== "00060" && obs.parameter !== "80154") continue;
+    if (obs.parameter !== "63680" && obs.parameter !== "00060" && obs.parameter !== "80154")
+      continue;
     const list = bySite.get(obs.siteId) ?? [];
     list.push(obs);
     bySite.set(obs.siteId, list);
@@ -625,7 +735,9 @@ export function buildGauges(observations: UsgsObs[], names: LocationName[], plac
   return [...bySite.keys()]
     .filter((siteId) => (bySite.get(siteId) ?? []).some((row) => row.parameter === "63680"))
     .sort()
-    .map((siteId) => pairSite(siteId, bySite.get(siteId) ?? [], nameById.get(siteId) ?? null, place));
+    .map((siteId) =>
+      pairSite(siteId, bySite.get(siteId) ?? [], nameById.get(siteId) ?? null, place),
+    );
 }
 
 export function presetId(value: string | null): PresetId {

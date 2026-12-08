@@ -1,4 +1,7 @@
-import { buildCopernicusCdseNotebookJson, buildNasaEarthaccessNotebookJson } from "./eo-repro-notebooks";
+import {
+  buildCopernicusCdseNotebookJson,
+  buildNasaEarthaccessNotebookJson,
+} from "./eo-repro-notebooks";
 // Client-side FAIR / ESSD-style bundle. No network, no new numbers.
 // Every exported value is a Landfall Ledger fact, a selected-place coordinate
 // labelled as operator context, a row count, or a constant already printed by
@@ -263,7 +266,8 @@ export const HOLLAND_BUNDLE_INPUT = {
 
 export function assertFairGeneratedAt(value: string): void {
   if (!GENERATED_AT.test(value)) throw new Error("generatedAt must be a UTC ISO-8601 timestamp");
-  if (!Number.isFinite(new Date(value).getTime())) throw new Error("generatedAt is not a real timestamp");
+  if (!Number.isFinite(new Date(value).getTime()))
+    throw new Error("generatedAt is not a real timestamp");
 }
 
 export function fairBundleFilename(placeName: string, generatedAt: string): string {
@@ -304,13 +308,24 @@ export function buildFairBundle(input: FairBundleInput): FairBundleBuilt {
     if (entry.method !== 0 || entry.compressedSize !== entry.uncompressedSize) {
       throw new Error(`ZIP entry is not stored: ${entry.path}`);
     }
-    if (new TextDecoder().decode(entry.data) !== file.text) throw new Error(`ZIP bytes mismatch for ${file.path}`);
+    if (new TextDecoder().decode(entry.data) !== file.text)
+      throw new Error(`ZIP bytes mismatch for ${file.path}`);
   }
   return { filename, generatedAt: input.generatedAt, zip, files };
 }
 
-function bundleFiles(place: FairPlace, generatedAt: string, filename: string, facts: NormFact[]): FairTextFile[] {
-  const notebook = { placeName: place.name, lat: place.lat, lon: place.lon, generatedAtUtc: generatedAt };
+function bundleFiles(
+  place: FairPlace,
+  generatedAt: string,
+  filename: string,
+  facts: NormFact[],
+): FairTextFile[] {
+  const notebook = {
+    placeName: place.name,
+    lat: place.lat,
+    lon: place.lon,
+    generatedAtUtc: generatedAt,
+  };
   const byFile = (file: LicenceFile) => facts.filter((fact) => fact.licenceFile === file);
   const texts = new Map<string, string>([
     ["metadata.jsonld", stableJson(buildJsonLd(place, generatedAt, filename, facts))],
@@ -329,7 +344,10 @@ function bundleFiles(place: FairPlace, generatedAt: string, filename: string, fa
     ["data/licence-unstated.csv", factsCsv(byFile("licence-unstated"))],
     ["data/user-input.csv", factsCsv(byFile("user-input"))],
     ["scripts/ledger_facts.m", ledgerScript(place, generatedAt, facts)],
-    ["scripts/compound_flood.m", ensureNewline(buildCompoundFloodMatlab(compoundInput(place, generatedAt, facts)))],
+    [
+      "scripts/compound_flood.m",
+      ensureNewline(buildCompoundFloodMatlab(compoundInput(place, generatedAt, facts))),
+    ],
     ["scripts/holland_surge.m", ensureNewline(buildHollandSurgeMatlab(HOLLAND_BUNDLE_INPUT))],
     ["scripts/okada85.m", ensureNewline(OKADA85_MATLAB)],
   ]);
@@ -345,14 +363,22 @@ function compoundInput(place: FairPlace, generatedAt: string, facts: NormFact[])
     .filter((fact) => fact.factId.startsWith("m1:annual-max:") && typeof fact.value === "number")
     .map((fact) => fact.value as number);
   const gt = facts.find((fact) => fact.factId === "m1:gt" && typeof fact.value === "number");
-  const vUp = facts.find((fact) => fact.factId === "m1:gnss-v-up" && typeof fact.value === "number");
+  const vUp = facts.find(
+    (fact) => fact.factId === "m1:gnss-v-up" && typeof fact.value === "number",
+  );
   return {
     placeName: place.name,
     generatedAt,
     annualMaximaM,
     gtM: typeof gt?.value === "number" ? gt.value : null,
     vUpMmPerYr: typeof vUp?.value === "number" ? vUp.value : null,
-    projections: [] as { scenario: string; year: number; medianM: number; p17M: number; p83M: number }[],
+    projections: [] as {
+      scenario: string;
+      year: number;
+      medianM: number;
+      p17M: number;
+      p83M: number;
+    }[],
   };
 }
 
@@ -370,12 +396,15 @@ function normalizeFacts(facts: readonly FairFact[]): NormFact[] {
 }
 
 function normalizeFact(fact: FairFact): NormFact {
-  if (!fact || typeof fact.factId !== "string" || !fact.factId) throw new Error("Fact id is missing");
-  if (typeof fact.moduleId !== "string" || !fact.moduleId) throw new Error(`Fact ${fact.factId} is missing moduleId`);
+  if (!fact || typeof fact.factId !== "string" || !fact.factId)
+    throw new Error("Fact id is missing");
+  if (typeof fact.moduleId !== "string" || !fact.moduleId)
+    throw new Error(`Fact ${fact.factId} is missing moduleId`);
   if (typeof fact.labelEn !== "string" || typeof fact.labelFr !== "string") {
     throw new Error(`Fact ${fact.factId} is missing a label`);
   }
-  if (!fact.source || typeof fact.source.id !== "string") throw new Error(`Fact ${fact.factId} is missing a source`);
+  if (!fact.source || typeof fact.source.id !== "string")
+    throw new Error(`Fact ${fact.factId} is missing a source`);
   if (fact.value === undefined) throw new Error(`Fact ${fact.factId} is missing value`);
   if (fact.value !== null && typeof fact.value !== "number" && typeof fact.value !== "string") {
     throw new Error(`Fact ${fact.factId} has a value that is not a number, string, or null`);
@@ -444,7 +473,10 @@ function normalizeFact(fact: FairFact): NormFact {
   };
 }
 
-function resolveLicence(fact: FairFact, demoUserInput: boolean): {
+function resolveLicence(
+  fact: FairFact,
+  demoUserInput: boolean,
+): {
   name: string;
   text: string;
   url: string;
@@ -522,8 +554,10 @@ function resolveLicence(fact: FairFact, demoUserInput: boolean): {
     text: "",
     url: "",
     basis: "not-stated",
-    reasonEn: "The fact does not state a licence, and this source is not in the Blue Intelligence licence list used by this bundle.",
-    reasonFr: "Le fait n'indique pas de licence, et cette source n'est pas dans la liste de licences Blue Intelligence utilisée par ce paquet.",
+    reasonEn:
+      "The fact does not state a licence, and this source is not in the Blue Intelligence licence list used by this bundle.",
+    reasonFr:
+      "Le fait n'indique pas de licence, et cette source n'est pas dans la liste de licences Blue Intelligence utilisée par ce paquet.",
     file: "licence-unstated",
   };
 }
@@ -539,7 +573,11 @@ function matchClass(value: string): LicenceClass | null {
   if (/CC\s*BY\s*-(?:NC|ND|SA)/i.test(value)) return null;
   if (/CC\s*BY\s*4\.0/i.test(value)) return LICENCE_CC_BY;
   if (/\bODbL\b/i.test(value)) return LICENCE_ODBL;
-  if (/public domain|domaine public/i.test(value) && /United States|U\.S\.|USGS|NOAA|États-Unis/i.test(value) && !/not\s+public\s+domain|n'est pas.{0,40}domaine public/i.test(value)) {
+  if (
+    /public domain|domaine public/i.test(value) &&
+    /United States|U\.S\.|USGS|NOAA|États-Unis/i.test(value) &&
+    !/not\s+public\s+domain|n'est pas.{0,40}domaine public/i.test(value)
+  ) {
     return LICENCE_US_PD;
   }
   return null;
@@ -555,36 +593,87 @@ function isDemoVessel(fact: FairFact): boolean {
     text(fact.caveatEn),
     text(fact.caveatFr),
   ].join("\n");
-  return /leopard\s*46/i.test(blob) || fact.source.labelEn === DEMO_VESSEL_LABEL.en || fact.source.labelFr === DEMO_VESSEL_LABEL.fr;
+  return (
+    /leopard\s*46/i.test(blob) ||
+    fact.source.labelEn === DEMO_VESSEL_LABEL.en ||
+    fact.source.labelFr === DEMO_VESSEL_LABEL.fr
+  );
 }
 
-function scrubValue(value: number | string | null): { value: number | string | null; sentinel: Sentinel; en: string; fr: string } {
+function scrubValue(value: number | string | null): {
+  value: number | string | null;
+  sentinel: Sentinel;
+  en: string;
+  fr: string;
+} {
   if (value === null) return { value: null, sentinel: "", en: "", fr: "" };
   if (typeof value === "number") {
     if (Number.isNaN(value)) {
-      return { value: null, sentinel: "NaN", en: "Sentinel NaN; not interpolated.", fr: "Sentinelle NaN ; non interpolée." };
+      return {
+        value: null,
+        sentinel: "NaN",
+        en: "Sentinel NaN; not interpolated.",
+        fr: "Sentinelle NaN ; non interpolée.",
+      };
     }
     if (!Number.isFinite(value)) {
-      return { value: null, sentinel: "nonfinite", en: "Non-finite value; not interpolated.", fr: "Valeur non finie ; non interpolée." };
+      return {
+        value: null,
+        sentinel: "nonfinite",
+        en: "Non-finite value; not interpolated.",
+        fr: "Valeur non finie ; non interpolée.",
+      };
     }
     if (value === -999) {
-      return { value: null, sentinel: "-999", en: "Sentinel -999; not interpolated.", fr: "Sentinelle -999 ; non interpolée." };
+      return {
+        value: null,
+        sentinel: "-999",
+        en: "Sentinel -999; not interpolated.",
+        fr: "Sentinelle -999 ; non interpolée.",
+      };
     }
     return { value, sentinel: "", en: "", fr: "" };
   }
   const trimmed = value.trim();
-  if (trimmed === "") return { value: null, sentinel: "empty", en: "Empty sentinel; not interpolated.", fr: "Sentinelle vide ; non interpolée." };
-  if (trimmed === "MM") return { value: null, sentinel: "MM", en: "Sentinel MM; not interpolated.", fr: "Sentinelle MM ; non interpolée." };
+  if (trimmed === "")
+    return {
+      value: null,
+      sentinel: "empty",
+      en: "Empty sentinel; not interpolated.",
+      fr: "Sentinelle vide ; non interpolée.",
+    };
+  if (trimmed === "MM")
+    return {
+      value: null,
+      sentinel: "MM",
+      en: "Sentinel MM; not interpolated.",
+      fr: "Sentinelle MM ; non interpolée.",
+    };
   if (trimmed === "NaN" || trimmed === "nan" || trimmed === "NAN") {
-    return { value: null, sentinel: "NaN", en: "Sentinel NaN; not interpolated.", fr: "Sentinelle NaN ; non interpolée." };
+    return {
+      value: null,
+      sentinel: "NaN",
+      en: "Sentinel NaN; not interpolated.",
+      fr: "Sentinelle NaN ; non interpolée.",
+    };
   }
   if (/^-999(?:\.0+)?$/.test(trimmed)) {
-    return { value: null, sentinel: "-999", en: "Sentinel -999; not interpolated.", fr: "Sentinelle -999 ; non interpolée." };
+    return {
+      value: null,
+      sentinel: "-999",
+      en: "Sentinel -999; not interpolated.",
+      fr: "Sentinelle -999 ; non interpolée.",
+    };
   }
   return { value, sentinel: "", en: "", fr: "" };
 }
 
-function scrubUncertainty(value: number | null | undefined): { uncertainty: number | null; state: UncertaintyState; en: string; fr: string } {
+function scrubUncertainty(value: number | null | undefined): {
+  uncertainty: number | null;
+  state: UncertaintyState;
+  en: string;
+  fr: string;
+} {
   if (value === null || value === undefined) {
     return {
       uncertainty: null,
@@ -706,7 +795,12 @@ function ledgerScript(place: FairPlace, generatedAt: string, facts: NormFact[]):
   ];
   facts.forEach((fact, index) => {
     const slot = String(index + 1);
-    const value = fact.value === null ? "NaN" : typeof fact.value === "number" ? formatNumber(fact.value) : matlabString(fact.value);
+    const value =
+      fact.value === null
+        ? "NaN"
+        : typeof fact.value === "number"
+          ? formatNumber(fact.value)
+          : matlabString(fact.value);
     lines.push(
       `facts(${slot}).fact_id = ${matlabString(fact.factId)};`,
       `facts(${slot}).value = ${value};`,
@@ -722,13 +816,22 @@ function ledgerScript(place: FairPlace, generatedAt: string, facts: NormFact[]):
   return lines.join("\n");
 }
 
-function buildJsonLd(place: FairPlace, generatedAt: string, filename: string, facts: NormFact[]): Record<string, unknown> {
+function buildJsonLd(
+  place: FairPlace,
+  generatedAt: string,
+  filename: string,
+  facts: NormFact[],
+): Record<string, unknown> {
   const variableMeasured = facts.map((fact) => {
     const entry: Record<string, unknown> = {
       "@type": "PropertyValue",
       name: fact.labelEn,
       propertyID: fact.factId,
-      description: fact.demoUserInput ? DEMO_USER_INPUT_EN : fact.absent ? fact.reasonEn : fact.kind,
+      description: fact.demoUserInput
+        ? DEMO_USER_INPUT_EN
+        : fact.absent
+          ? fact.reasonEn
+          : fact.kind,
     };
     if (fact.unit) entry["unitText"] = fact.unit;
     if (fact.value !== null) entry["value"] = fact.value;
@@ -776,22 +879,29 @@ function buildJsonLd(place: FairPlace, generatedAt: string, filename: string, fa
 }
 
 function jsonLicences(facts: NormFact[]): Record<string, unknown>[] {
-  const list: Record<string, unknown>[] = [LICENCE_ODBL, LICENCE_CC_BY, LICENCE_US_PD].map((licence) => ({
-    "@type": "CreativeWork",
-    name: licence.text,
-    url: licence.url,
-  }));
+  const list: Record<string, unknown>[] = [LICENCE_ODBL, LICENCE_CC_BY, LICENCE_US_PD].map(
+    (licence) => ({
+      "@type": "CreativeWork",
+      name: licence.text,
+      url: licence.url,
+    }),
+  );
   list.push({ "@type": "CreativeWork", name: "MIT", url: MIT_URL });
   const seen = new Set<string>();
   for (const fact of facts) {
-    if (fact.licenceFile !== "stated-licence" || !fact.licenceText || seen.has(fact.licenceText)) continue;
+    if (fact.licenceFile !== "stated-licence" || !fact.licenceText || seen.has(fact.licenceText))
+      continue;
     seen.add(fact.licenceText);
     list.push({ "@type": "CreativeWork", name: fact.licenceText });
   }
   return list;
 }
 
-function buildDataPackage(place: FairPlace, generatedAt: string, facts: NormFact[]): Record<string, unknown> {
+function buildDataPackage(
+  place: FairPlace,
+  generatedAt: string,
+  facts: NormFact[],
+): Record<string, unknown> {
   const resources = FAIR_BUNDLE_PATHS.map((path) => resourceFor(path, facts));
   return {
     profile: "data-package",
@@ -807,7 +917,10 @@ function buildDataPackage(place: FairPlace, generatedAt: string, facts: NormFact
 function resourceFor(path: string, facts: NormFact[]): Record<string, unknown> {
   const format = path.split(".").pop() ?? "txt";
   const resource: Record<string, unknown> = {
-    name: path.replace(/[/.]/g, "-").replace(/[^a-z0-9_-]/gi, "").toLowerCase(),
+    name: path
+      .replace(/[/.]/g, "-")
+      .replace(/[^a-z0-9_-]/gi, "")
+      .toLowerCase(),
     path,
     encoding: "utf-8",
     format,
@@ -830,20 +943,41 @@ function resourceLicences(path: string, facts: NormFact[]): Record<string, unkno
   if (path === "data/cc-by-4.0.csv") return [packLicence(LICENCE_CC_BY)];
   if (path === "data/us-public-domain.csv") return [packLicence(LICENCE_US_PD)];
   if (path === "data/user-input.csv") {
-    return [packNamed("user-input", `${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}. Not a dataset licence.`, "")];
+    return [
+      packNamed(
+        "user-input",
+        `${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR}. Not a dataset licence.`,
+        "",
+      ),
+    ];
   }
   if (path === "data/stated-licence.csv") {
     const stated = packageLicences(facts).filter((licence) => licence.name === "stated");
-    return stated.length > 0 ? stated : [packNamed("stated", "No fact stated an extra licence at export time.", "")];
+    return stated.length > 0
+      ? stated
+      : [packNamed("stated", "No fact stated an extra licence at export time.", "")];
   }
   if (path === "data/licence-unstated.csv") {
     return [packNamed("not-stated", "No licence was stated on these facts.", "")];
   }
-  if (path.endsWith(".csv")) return [packNamed("heterogeneous", "Per-row licence column. See LICENSES.md.", "")];
+  if (path.endsWith(".csv"))
+    return [packNamed("heterogeneous", "Per-row licence column. See LICENSES.md.", "")];
   if (path === "scripts/okada85.m") {
-    return [packNamed("MIT", "MIT licence for the Blue Intelligence transcription. The file cites Okada (1985). A bundle is not a DOI mint.", MIT_URL)];
+    return [
+      packNamed(
+        "MIT",
+        "MIT licence for the Blue Intelligence transcription. The file cites Okada (1985). A bundle is not a DOI mint.",
+        MIT_URL,
+      ),
+    ];
   }
-  return [packNamed("MIT", "MIT licence for Blue Intelligence text. Data rows keep their own licences. A bundle is not a DOI mint.", MIT_URL)];
+  return [
+    packNamed(
+      "MIT",
+      "MIT licence for Blue Intelligence text. Data rows keep their own licences. A bundle is not a DOI mint.",
+      MIT_URL,
+    ),
+  ];
 }
 
 function packageLicences(facts: NormFact[]): { name: string; title: string; path?: string }[] {
@@ -851,11 +985,16 @@ function packageLicences(facts: NormFact[]): { name: string; title: string; path
     packLicence(LICENCE_ODBL),
     packLicence(LICENCE_CC_BY),
     packLicence(LICENCE_US_PD),
-    packNamed("MIT", "MIT licence for Blue Intelligence text. A bundle is not a DOI mint.", MIT_URL),
+    packNamed(
+      "MIT",
+      "MIT licence for Blue Intelligence text. A bundle is not a DOI mint.",
+      MIT_URL,
+    ),
   ];
   const seen = new Set<string>();
   for (const fact of facts) {
-    if (fact.licenceFile !== "stated-licence" || !fact.licenceText || seen.has(fact.licenceText)) continue;
+    if (fact.licenceFile !== "stated-licence" || !fact.licenceText || seen.has(fact.licenceText))
+      continue;
     seen.add(fact.licenceText);
     list.push(packNamed("stated", fact.licenceText, ""));
   }
@@ -866,32 +1005,50 @@ function packLicence(licence: LicenceClass): { name: string; title: string; path
   return { name: licence.name, title: licence.text, path: licence.url };
 }
 
-function packNamed(name: string, title: string, url: string): { name: string; title: string; path?: string } {
+function packNamed(
+  name: string,
+  title: string,
+  url: string,
+): { name: string; title: string; path?: string } {
   const packed: { name: string; title: string; path?: string } = { name, title };
   if (url) packed.path = url;
   return packed;
 }
 
-function buildPaper(place: FairPlace, generatedAt: string, filename: string, facts: NormFact[]): string {
+function buildPaper(
+  place: FairPlace,
+  generatedAt: string,
+  filename: string,
+  facts: NormFact[],
+): string {
   const absent = facts.filter((fact) => fact.absent);
   const demos = facts.filter((fact) => fact.demoUserInput);
   const title = `Blue Intelligence Landfall Ledger FAIR bundle — ${oneLine(place.name)}`;
   const factTable = [
     "| fact_id | value | unit | absent | reason_en | reason_fr | licence |",
     "| --- | --- | --- | --- | --- | --- | --- |",
-    ...facts.map((fact) =>
-      `| ${md(fact.factId)} | ${md(formatCell(fact.value))} | ${md(fact.unit ?? "")} | ${fact.absent ? "yes" : "no"} | ${md(fact.reasonEn)} | ${md(fact.reasonFr)} | ${md(fact.licenceText)} |`,
+    ...facts.map(
+      (fact) =>
+        `| ${md(fact.factId)} | ${md(formatCell(fact.value))} | ${md(fact.unit ?? "")} | ${fact.absent ? "yes" : "no"} | ${md(fact.reasonEn)} | ${md(fact.reasonFr)} | ${md(fact.licenceText)} |`,
     ),
   ].join("\n");
   const absentList = absent.length
-    ? absent.map((fact) => `- ${fact.factId}: ${oneLine(fact.reasonEn)} / ${oneLine(fact.reasonFr)}`).join("\n")
+    ? absent
+        .map((fact) => `- ${fact.factId}: ${oneLine(fact.reasonEn)} / ${oneLine(fact.reasonFr)}`)
+        .join("\n")
     : "- None. No absent value was filled.";
   const demoList = demos.length
-    ? demos.map((fact) => `- ${fact.factId}: ${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR} — ${formatCell(fact.value) || "absent"} ${fact.unit ?? ""}`.trim()).join("\n")
+    ? demos
+        .map((fact) =>
+          `- ${fact.factId}: ${DEMO_USER_INPUT_EN} / ${DEMO_USER_INPUT_FR} — ${formatCell(fact.value) || "absent"} ${fact.unit ?? ""}`.trim(),
+        )
+        .join("\n")
     : `- No ${DEMO_USER_INPUT_EN} fact was in the ledger. / Aucun fait « ${DEMO_USER_INPUT_FR} » n'est dans le registre.`;
   const dois = [...new Set(facts.map((fact) => fact.doi).filter((doi) => doi.length > 0))];
   const references = dois.length
-    ? dois.map((doi) => `- ${doi} (copied from a ledger fact; this bundle does not mint a DOI)`).join("\n")
+    ? dois
+        .map((doi) => `- ${doi} (copied from a ledger fact; this bundle does not mint a DOI)`)
+        .join("\n")
     : "- No DOI is recorded on the ledger facts. This bundle does not mint one.";
   return `---
 title: ${JSON.stringify(title)}
@@ -930,10 +1087,7 @@ ${factTable}
 
 # 3 Data records
 
-${bilingual(
-  `Files in ${filename}:`,
-  `Fichiers dans ${filename} :`,
-)}
+${bilingual(`Files in ${filename}:`, `Fichiers dans ${filename} :`)}
 
 ${FAIR_BUNDLE_PATHS.map((path) => `- ${path}`).join("\n")}
 
@@ -991,7 +1145,12 @@ ${references}
 `;
 }
 
-function buildProvenance(place: FairPlace, generatedAt: string, filename: string, facts: NormFact[]): string {
+function buildProvenance(
+  place: FairPlace,
+  generatedAt: string,
+  filename: string,
+  facts: NormFact[],
+): string {
   const absent = facts.filter((fact) => fact.absent);
   const sentinels = facts.filter((fact) => fact.sentinel);
   return `# Provenance
@@ -1079,7 +1238,13 @@ The about page states: "The source is released under the MIT open-source licence
 }
 
 function sourceList(facts: readonly NormFact[], lang: "en" | "fr"): string {
-  const labels = [...new Set(facts.map((fact) => (lang === "fr" ? fact.sourceLabelFr : fact.sourceLabelEn)).filter((label) => label.length > 0))];
+  const labels = [
+    ...new Set(
+      facts
+        .map((fact) => (lang === "fr" ? fact.sourceLabelFr : fact.sourceLabelEn))
+        .filter((label) => label.length > 0),
+    ),
+  ];
   return labels.length > 0 ? labels.join("; ") : lang === "fr" ? "aucune" : "none";
 }
 
@@ -1157,10 +1322,14 @@ function ensureNewline(value: string): string {
 }
 
 function assertPlace(place: FairPlace): void {
-  if (!place || typeof place.name !== "string" || !place.name.trim()) throw new Error("Place name is empty");
-  if (typeof place.id !== "string" || typeof place.type !== "string") throw new Error("Place id and type are required");
-  if (!Number.isFinite(place.lat) || place.lat < -90 || place.lat > 90) throw new Error("Invalid place latitude");
-  if (!Number.isFinite(place.lon) || place.lon < -180 || place.lon > 180) throw new Error("Invalid place longitude");
+  if (!place || typeof place.name !== "string" || !place.name.trim())
+    throw new Error("Place name is empty");
+  if (typeof place.id !== "string" || typeof place.type !== "string")
+    throw new Error("Place id and type are required");
+  if (!Number.isFinite(place.lat) || place.lat < -90 || place.lat > 90)
+    throw new Error("Invalid place latitude");
+  if (!Number.isFinite(place.lon) || place.lon < -180 || place.lon > 180)
+    throw new Error("Invalid place longitude");
 }
 
 function placeSlug(value: string): string {

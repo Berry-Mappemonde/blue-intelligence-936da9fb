@@ -6,7 +6,9 @@ export function NotForNavigation({ lang }) {
   return (
     <div className="space-y-1">
       <NotForNavigationBanner lang={lang} testId="not-for-navigation" />
-      <p data-testid="demo-vessel-label" className="text-xs text-m-fg2">{copy.demoUserInput}</p>
+      <p data-testid="demo-vessel-label" className="text-xs text-m-fg2">
+        {copy.demoUserInput}
+      </p>
     </div>
   );
 }

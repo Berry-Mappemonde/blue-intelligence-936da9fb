@@ -9,11 +9,21 @@ export interface TsunamiPanelState {
   /** Inside Slab2 + ETOPO 2022 regional coverage (null while sidecars load). */
   covered: boolean | null;
   hRefM: number;
-  scenario: { mode: "hindcast" | "what-if"; result: ScenarioResult; benchmarkId: number | null } | null;
+  scenario: {
+    mode: "hindcast" | "what-if";
+    result: ScenarioResult;
+    benchmarkId: number | null;
+  } | null;
   curve: ScreeningPoint[] | null;
   matlab: MatlabTsunamiInput | null;
 }
 const states = new Map<string, TsunamiPanelState>();
-export function setTsunamiPanelState(state: TsunamiPanelState): void { states.set(state.placeId, state); }
-export function getTsunamiPanelState(placeId: string): TsunamiPanelState | null { return states.get(placeId) ?? null; }
-export function clearTsunamiPanelState(placeId: string): void { states.delete(placeId); }
+export function setTsunamiPanelState(state: TsunamiPanelState): void {
+  states.set(state.placeId, state);
+}
+export function getTsunamiPanelState(placeId: string): TsunamiPanelState | null {
+  return states.get(placeId) ?? null;
+}
+export function clearTsunamiPanelState(placeId: string): void {
+  states.delete(placeId);
+}

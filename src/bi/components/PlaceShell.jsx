@@ -1,5 +1,15 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Globe2, MapPin, RefreshCw, X, Anchor, Shield, Waves, AlertTriangle, Search } from "lucide-react";
+import {
+  Globe2,
+  MapPin,
+  RefreshCw,
+  X,
+  Anchor,
+  Shield,
+  Waves,
+  AlertTriangle,
+  Search,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
 import api from "../api";
@@ -50,30 +60,135 @@ const LandSafetyWatch = lazy(() => import("./ops/LandSafetyWatch"));
 const PortCallView = lazy(() => import("./ops/PortCallView.jsx"));
 
 export const PLACE_STRINGS = {
-  en: { port: "Port of entry", marina: "Marina", mpa: "Marine protected area", exact: "Exact location", sampled: "Climatology sample · nearest 0.25°", snapshot: "Snapshot", bundledSnapshot: "Bundled snapshot", locale: "en-GB", subset: "partial", partialHint: "Zoom in or search to see more.", shownOf: "Showing {shown} of {total}", placesCount: "{total} places", placeCount: "1 place", savedCopy: "Offline copy ({date})", offlineHint: "The live list is still loading or unavailable. This is the copy shipped with the app.", loading: "Loading…", ok: "Available", "no-data": "No data", error: "Unavailable", retry: "Retry", close: "Close place", water: "USGS water", seismic: "Seismic & GNSS", tsunami: "Tsunami hazard screening", floods: "Floods (FloodNet)", datasets: "Datasets", papers: "Papers", context: "Climatology", local: "Temporary draft storage", unavailable: "Place unavailable in this preset", search: "Search places", month: "Month", placeView: "Place view", ports: "Ports of entry", portsCount: "{n} ports", exports: "Exports & brief", unnamed: { port: "Unnamed port", marina: "Unnamed marina", mpa: "Unnamed protected area" } },
-  fr: { port: "Port d’entrée", marina: "Marina", mpa: "Aire marine protégée", exact: "Position exacte", sampled: "Échantillon climatologique · 0,25° le plus proche", snapshot: "Instantané", bundledSnapshot: "Instantané intégré", locale: "fr-FR", subset: "partiel", partialHint: "Zoomez ou cherchez pour en voir plus.", shownOf: "{shown} sur {total} affichés", placesCount: "{total} lieux", placeCount: "1 lieu", savedCopy: "Copie hors ligne ({date})", offlineHint: "La liste en direct est en cours de chargement ou indisponible. Voici la copie fournie avec l’application.", loading: "Chargement…", ok: "Disponible", "no-data": "Aucune donnée", error: "Indisponible", retry: "Réessayer", close: "Fermer le lieu", water: "Eau USGS", seismic: "Sismicité et GNSS", tsunami: "Criblage de l’aléa tsunami", floods: "Inondations (FloodNet)", datasets: "Jeux de données", papers: "Publications", context: "Climatologie", local: "Stockage temporaire du brouillon", unavailable: "Lieu indisponible dans cette région", search: "Rechercher un lieu", month: "Mois", placeView: "Vue du lieu", ports: "Ports d’entrée", portsCount: "{n} ports", exports: "Exports et résumé", unnamed: { port: "Port sans nom", marina: "Marina sans nom", mpa: "Aire protégée sans nom" } },
+  en: {
+    port: "Port of entry",
+    marina: "Marina",
+    mpa: "Marine protected area",
+    exact: "Exact location",
+    sampled: "Climatology sample · nearest 0.25°",
+    snapshot: "Snapshot",
+    bundledSnapshot: "Bundled snapshot",
+    locale: "en-GB",
+    subset: "partial",
+    partialHint: "Zoom in or search to see more.",
+    shownOf: "Showing {shown} of {total}",
+    placesCount: "{total} places",
+    placeCount: "1 place",
+    savedCopy: "Offline copy ({date})",
+    offlineHint:
+      "The live list is still loading or unavailable. This is the copy shipped with the app.",
+    loading: "Loading…",
+    ok: "Available",
+    "no-data": "No data",
+    error: "Unavailable",
+    retry: "Retry",
+    close: "Close place",
+    water: "USGS water",
+    seismic: "Seismic & GNSS",
+    tsunami: "Tsunami hazard screening",
+    floods: "Floods (FloodNet)",
+    datasets: "Datasets",
+    papers: "Papers",
+    context: "Climatology",
+    local: "Temporary draft storage",
+    unavailable: "Place unavailable in this preset",
+    search: "Search places",
+    month: "Month",
+    placeView: "Place view",
+    ports: "Ports of entry",
+    portsCount: "{n} ports",
+    exports: "Exports & brief",
+    unnamed: { port: "Unnamed port", marina: "Unnamed marina", mpa: "Unnamed protected area" },
+  },
+  fr: {
+    port: "Port d’entrée",
+    marina: "Marina",
+    mpa: "Aire marine protégée",
+    exact: "Position exacte",
+    sampled: "Échantillon climatologique · 0,25° le plus proche",
+    snapshot: "Instantané",
+    bundledSnapshot: "Instantané intégré",
+    locale: "fr-FR",
+    subset: "partiel",
+    partialHint: "Zoomez ou cherchez pour en voir plus.",
+    shownOf: "{shown} sur {total} affichés",
+    placesCount: "{total} lieux",
+    placeCount: "1 lieu",
+    savedCopy: "Copie hors ligne ({date})",
+    offlineHint:
+      "La liste en direct est en cours de chargement ou indisponible. Voici la copie fournie avec l’application.",
+    loading: "Chargement…",
+    ok: "Disponible",
+    "no-data": "Aucune donnée",
+    error: "Indisponible",
+    retry: "Réessayer",
+    close: "Fermer le lieu",
+    water: "Eau USGS",
+    seismic: "Sismicité et GNSS",
+    tsunami: "Criblage de l’aléa tsunami",
+    floods: "Inondations (FloodNet)",
+    datasets: "Jeux de données",
+    papers: "Publications",
+    context: "Climatologie",
+    local: "Stockage temporaire du brouillon",
+    unavailable: "Lieu indisponible dans cette région",
+    search: "Rechercher un lieu",
+    month: "Mois",
+    placeView: "Vue du lieu",
+    ports: "Ports d’entrée",
+    portsCount: "{n} ports",
+    exports: "Exports et résumé",
+    unnamed: { port: "Port sans nom", marina: "Marina sans nom", mpa: "Aire protégée sans nom" },
+  },
 };
 const icons = { port: Anchor, marina: MapPin, mpa: Shield };
 export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
   const s = PLACE_STRINGS[lang];
-  const chip = (active) => `bi-chip shrink-0 h-7 whitespace-nowrap px-2 text-xs ${active ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`;
+  const chip = (active) =>
+    `bi-chip shrink-0 h-7 whitespace-nowrap px-2 text-xs ${active ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`;
   const worldActive = shell.preset === "world" && !shell.stopId;
   return (
-    <div className="bi-preset-bar flex shrink-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b border-m-line bg-m-shell px-4 py-1 font-ui"
-      role="group" aria-label={t?.("routeLayer")}>
-      <Button variant="ghost" aria-pressed={worldActive} onClick={onWorld ?? (() => shell.choosePreset("world"))} className={chip(worldActive)}>
+    <div
+      className="bi-preset-bar flex shrink-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b border-m-line bg-m-shell px-4 py-1 font-ui"
+      role="group"
+      aria-label={t?.("routeLayer")}
+    >
+      <Button
+        variant="ghost"
+        aria-pressed={worldActive}
+        onClick={onWorld ?? (() => shell.choosePreset("world"))}
+        className={chip(worldActive)}
+      >
         <Globe2 className="size-4" aria-hidden="true" />
         {PRESETS.world[lang]}
       </Button>
       {stops.map((stop) => {
         const active = shell.stopId === stop.id;
-        return <Button key={stop.id} variant="ghost" aria-pressed={active} onClick={() => onStop(stop.id)}
-          className={chip(active)} title={stop.fullName}>{stop.name}</Button>;
+        return (
+          <Button
+            key={stop.id}
+            variant="ghost"
+            aria-pressed={active}
+            onClick={() => onStop(stop.id)}
+            className={chip(active)}
+            title={stop.fullName}
+          >
+            {stop.name}
+          </Button>
+        );
       })}
       {shell.placeError && (
         <span role="alert" className="inline-flex items-center gap-1.5 text-xs text-m-danger-fg">
           {s.unavailable}
-          <Button variant="ghost" size="icon" onClick={shell.retry} aria-label={s.retry} title={s.retry}><RefreshCw /></Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={shell.retry}
+            aria-label={s.retry}
+            title={s.retry}
+          >
+            <RefreshCw />
+          </Button>
         </span>
       )}
     </div>
@@ -82,9 +197,12 @@ export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
 /** Visitor-facing count; the pipeline details stay available as a tooltip. */
 export function snapshotSummary(snapshot, s) {
   const n = (value) => Number(value).toLocaleString(s.locale);
-  const count = (template) => template.replace("{shown}", n(snapshot.returned)).replace("{total}", n(snapshot.total));
+  const count = (template) =>
+    template.replace("{shown}", n(snapshot.returned)).replace("{total}", n(snapshot.total));
   // "Showing X of Y" already says the list is cut; the how-to sits in the tooltip.
-  const size = snapshot.truncated ? count(s.shownOf) : count(snapshot.total === 1 ? s.placeCount : s.placesCount);
+  const size = snapshot.truncated
+    ? count(s.shownOf)
+    : count(snapshot.total === 1 ? s.placeCount : s.placesCount);
   // A bundled file is the fallback when the live relay failed: say so visibly, with its date.
   if (snapshot.storageScope !== "bundled") return size;
   const day = new Date(snapshot.generatedAt);
@@ -99,7 +217,9 @@ export function snapshotTooltip(snapshot, s) {
     snapshot.storageScope === "bundled" ? s.offlineHint : null,
     snapshot.truncated ? s.partialHint : null,
     snapshotDetails(snapshot, s),
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 export function snapshotDetails(snapshot, s) {
   return `${snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${snapshot.generatedAt.slice(0, 10)} · ${snapshot.version} · ${snapshot.returned}/${snapshot.total}`;
@@ -111,29 +231,97 @@ export function PlaceSnapshotNotice({ snapshot, lang, onRetry }) {
     <div className="mb-2 flex items-center gap-2 text-xs text-m-fg3">
       <span title={snapshotTooltip(snapshot, s)}>{snapshotSummary(snapshot, s)}</span>
       {snapshot.storageScope === "bundled" && !snapshot.liveLoading && onRetry && (
-        <Button variant="ghost" size="icon" className="size-7 shrink-0" onClick={onRetry} aria-label={s.retry} title={s.retry}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-7 shrink-0"
+          onClick={onRetry}
+          aria-label={s.retry}
+          title={s.retry}
+        >
           <RefreshCw />
         </Button>
       )}
     </div>
   );
 }
-const byName = (lang) => (a, b) => String(a.properties.name ?? "").localeCompare(String(b.properties.name ?? ""), lang, { sensitivity: "base" });
+const byName = (lang) => (a, b) =>
+  String(a.properties.name ?? "").localeCompare(String(b.properties.name ?? ""), lang, {
+    sensitivity: "base",
+  });
 export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedId = null }) {
   const [query, setQuery] = useState("");
   const s = PLACE_STRINGS[lang];
   const ports = useMemo(() => [...data.features].sort(byName(lang)), [data.features, lang]);
-  return <aside className="w-[360px] max-w-full flex flex-col min-h-0 border-r border-m-line bg-m-shell text-m-fg font-ui">
-    <div className="px-4 pt-4 pb-3 border-b border-m-line">
-      <div className="flex items-baseline justify-between gap-3 mb-3"><h2 className="text-[15px] leading-5 font-medium">{s.ports}</h2>{status === "ok" && <span className="text-[12px] leading-4 text-m-fg3 tabular-nums" data-testid="ports-count">{s.portsCount.replace("{n}", ports.length.toLocaleString(lang === "fr" ? "fr-FR" : "en-GB"))}</span>}</div>
-      <PlaceSnapshotNotice snapshot={data.snapshot} lang={lang} onRetry={onRetry} />
-      <div className="relative"><Search size={14} strokeWidth={1.75} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none" aria-hidden="true" /><input className="m-field !pl-8" value={query} onChange={e => setQuery(e.target.value)} aria-label={s.search} placeholder={s.search} /></div>
-    </div>
-    <div className="flex-1 min-h-0 overflow-auto">
-      {status !== "ok" && <div className="p-4 text-sm text-m-fg2">{s[status]}{status === "error" && <Button variant="ghost" onClick={onRetry} className="text-m-fg">{s.retry}</Button>}</div>}
-      {ports.filter(f => String(f.properties.name).toLowerCase().includes(query.toLowerCase())).map(f => <Button variant="ghost" key={f.properties.id} onClick={() => onSelect(f)} aria-current={String(selectedId) === String(f.properties.id) ? "true" : undefined} className={`w-full h-auto min-h-11 justify-start gap-3 rounded-none border-b border-m-line-soft whitespace-normal text-left px-4 py-3 text-[13px] font-medium hover:bg-m-raised hover:text-m-fg focus-visible:bg-m-raised ${String(selectedId) === String(f.properties.id) ? "bg-m-selected text-m-fg shadow-[inset_2px_0_0_rgb(var(--m-accent))]" : "text-m-fg"}`}><Anchor className="text-amberx size-4" aria-hidden="true" /><span className="min-w-0"><span className="block">{f.properties.name}</span>{(f.properties.city || f.properties.zone_name) && <span className="block text-[12px] font-normal text-m-fg3">{[f.properties.city, f.properties.zone_name].filter(Boolean).join(", ")}</span>}</span></Button>)}
-    </div>
-  </aside>;
+  return (
+    <aside className="w-[360px] max-w-full flex flex-col min-h-0 border-r border-m-line bg-m-shell text-m-fg font-ui">
+      <div className="px-4 pt-4 pb-3 border-b border-m-line">
+        <div className="flex items-baseline justify-between gap-3 mb-3">
+          <h2 className="text-[15px] leading-5 font-medium">{s.ports}</h2>
+          {status === "ok" && (
+            <span
+              className="text-[12px] leading-4 text-m-fg3 tabular-nums"
+              data-testid="ports-count"
+            >
+              {s.portsCount.replace(
+                "{n}",
+                ports.length.toLocaleString(lang === "fr" ? "fr-FR" : "en-GB"),
+              )}
+            </span>
+          )}
+        </div>
+        <PlaceSnapshotNotice snapshot={data.snapshot} lang={lang} onRetry={onRetry} />
+        <div className="relative">
+          <Search
+            size={14}
+            strokeWidth={1.75}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            className="m-field !pl-8"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label={s.search}
+            placeholder={s.search}
+          />
+        </div>
+      </div>
+      <div className="flex-1 min-h-0 overflow-auto">
+        {status !== "ok" && (
+          <div className="p-4 text-sm text-m-fg2">
+            {s[status]}
+            {status === "error" && (
+              <Button variant="ghost" onClick={onRetry} className="text-m-fg">
+                {s.retry}
+              </Button>
+            )}
+          </div>
+        )}
+        {ports
+          .filter((f) => String(f.properties.name).toLowerCase().includes(query.toLowerCase()))
+          .map((f) => (
+            <Button
+              variant="ghost"
+              key={f.properties.id}
+              onClick={() => onSelect(f)}
+              aria-current={String(selectedId) === String(f.properties.id) ? "true" : undefined}
+              className={`w-full h-auto min-h-11 justify-start gap-3 rounded-none border-b border-m-line-soft whitespace-normal text-left px-4 py-3 text-[13px] font-medium hover:bg-m-raised hover:text-m-fg focus-visible:bg-m-raised ${String(selectedId) === String(f.properties.id) ? "bg-m-selected text-m-fg shadow-[inset_2px_0_0_rgb(var(--m-accent))]" : "text-m-fg"}`}
+            >
+              <Anchor className="text-amberx size-4" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block">{f.properties.name}</span>
+                {(f.properties.city || f.properties.zone_name) && (
+                  <span className="block text-[12px] font-normal text-m-fg3">
+                    {[f.properties.city, f.properties.zone_name].filter(Boolean).join(", ")}
+                  </span>
+                )}
+              </span>
+            </Button>
+          ))}
+      </div>
+    </aside>
+  );
 }
 function useContextRow(endpoint, place, month, revision, enabled = true) {
   const [state, setState] = useState({ status: "loading", data: null });
@@ -142,54 +330,95 @@ function useContextRow(endpoint, place, month, revision, enabled = true) {
     if (!enabled) return;
     const controller = new AbortController();
     setState({ status: "loading", data: null });
-    api.get(endpoint, { params: { lat: place.lat, lon: place.lon, ...(endpoint.includes("climatology") ? { month } : {}) }, signal: controller.signal })
-      .then(({ data }) => { if (!controller.signal.aborted) setState({ status: "ok", data, pointKey }); })
-      .catch(() => { if (!controller.signal.aborted) setState({ status: "error", data: null }); });
+    api
+      .get(endpoint, {
+        params: {
+          lat: place.lat,
+          lon: place.lon,
+          ...(endpoint.includes("climatology") ? { month } : {}),
+        },
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setState({ status: "ok", data, pointKey });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ status: "error", data: null });
+      });
     return () => controller.abort();
   }, [endpoint, place.lat, place.lon, pointKey, month, revision, enabled]);
-  return state.status === "ok" && state.pointKey !== pointKey ? { status: "loading", data: null } : state;
+  return state.status === "ok" && state.pointKey !== pointKey
+    ? { status: "loading", data: null }
+    : state;
 }
 /** The source had no name, so the place's name fell back to its OpenStreetMap id ("way/525035692"). */
-export const isUnnamed = (place) => place.name === place.id && /^(node|way|relation)\//.test(place.id);
+export const isUnnamed = (place) =>
+  place.name === place.id && /^(node|way|relation)\//.test(place.id);
 export function OpsViewShell({ viewId, lang }) {
   const def = OPS_VIEWS.find((v) => v.id === viewId) ?? OPS_VIEWS[0];
   const copy = sargassumCopy(lang);
   const operational = viewId === "captain" || viewId === "expedition";
-  return <div className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2" data-testid={`ops-view-${viewId}`}>
-    {operational && <NotForNavigationBanner lang={lang} emphasis />}
-    <h3 className="text-sm font-medium">{lang === "fr" ? def.shellTitleFr : def.shellTitleEn}</h3>
-    {operational && <p data-testid={`ops-demo-vessel-${viewId}`} className="text-xs text-m-fg2">{copy.vesselPresetCaption} {lang === "fr" ? DEMO_VESSEL_LABEL.fr : DEMO_VESSEL_LABEL.en}</p>}
-    <p className="text-xs text-m-fg2 leading-5">{lang === "fr" ? def.shellBodyFr : def.shellBodyEn}</p>
-  </div>;
+  return (
+    <div
+      className="rounded-md border border-m-line bg-m-raised/30 p-4 space-y-2"
+      data-testid={`ops-view-${viewId}`}
+    >
+      {operational && <NotForNavigationBanner lang={lang} emphasis />}
+      <h3 className="text-sm font-medium">{lang === "fr" ? def.shellTitleFr : def.shellTitleEn}</h3>
+      {operational && (
+        <p data-testid={`ops-demo-vessel-${viewId}`} className="text-xs text-m-fg2">
+          {copy.vesselPresetCaption} {lang === "fr" ? DEMO_VESSEL_LABEL.fr : DEMO_VESSEL_LABEL.en}
+        </p>
+      )}
+      <p className="text-xs text-m-fg2 leading-5">
+        {lang === "fr" ? def.shellBodyFr : def.shellBodyEn}
+      </p>
+    </div>
+  );
 }
 
 function PlaceViewToggle({ lang, view, onView }) {
   const s = PLACE_STRINGS[lang];
-  return <div className="min-w-0 px-4 py-2 border-b border-m-line bg-m-shell" data-testid="place-view-toggle">
-    <div className="flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label={s.placeView}>
-      {VISIBLE_OPS_VIEWS.map((v) => (
-        <button
-          key={v.id}
-          type="button"
-          role="tab"
-          aria-selected={view === v.id}
-          data-testid={`place-view-${v.id}`}
-          className={`flex-none h-8 max-md:h-11 px-2.5 text-[12px] font-medium rounded-md whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent ${view === v.id ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:bg-m-raised hover:text-m-fg"}`}
-          onClick={() => onView(v.id)}
-        >
-          {lang === "fr" ? v.labelFr : v.labelEn}
-        </button>
-      ))}
+  return (
+    <div
+      className="min-w-0 px-4 py-2 border-b border-m-line bg-m-shell"
+      data-testid="place-view-toggle"
+    >
+      <div
+        className="flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none]"
+        role="tablist"
+        aria-label={s.placeView}
+      >
+        {VISIBLE_OPS_VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={view === v.id}
+            data-testid={`place-view-${v.id}`}
+            className={`flex-none h-8 max-md:h-11 px-2.5 text-[12px] font-medium rounded-md whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent ${view === v.id ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:bg-m-raised hover:text-m-fg"}`}
+            onClick={() => onView(v.id)}
+          >
+            {lang === "fr" ? v.labelFr : v.labelEn}
+          </button>
+        ))}
+      </div>
     </div>
-  </div>;
+  );
 }
 
 const EO_REASONS = {
   credentials_not_configured: ["Server credentials are missing.", "Identifiants serveur absents."],
-  upstream_auth_failed: ["Provider authentication failed.", "Échec de l’authentification auprès du fournisseur."],
+  upstream_auth_failed: [
+    "Provider authentication failed.",
+    "Échec de l’authentification auprès du fournisseur.",
+  ],
   upstream_error: ["Provider data unavailable.", "Données du fournisseur indisponibles."],
   no_scene: ["No recent Sentinel-2 scene.", "Aucune scène Sentinel-2 récente."],
-  cloud_cover: ["Less than 20% clear-water pixels. Optical statistics withheld.", "Moins de 20 % de pixels d’eau claire. Statistiques optiques masquées."],
+  cloud_cover: [
+    "Less than 20% clear-water pixels. Optical statistics withheld.",
+    "Moins de 20 % de pixels d’eau claire. Statistiques optiques masquées.",
+  ],
 };
 
 function SatelliteProvenance({ cdse, nasa, lang }) {
@@ -205,29 +434,70 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
     if (!state.data || state.data.status === "unavailable") return PLACE_STRINGS[lang].unavailable;
     return fr ? "Données en direct" : "Live data";
   };
-  const indices = [["NDTI P50", optical?.ndtiP50], ["NDCI P50", optical?.ndciP50], ["FAI P90", optical?.faiP90]]
-    .filter(([, value]) => Number.isFinite(value));
-  return <AccordionSection
-    id="science-satellite-eo"
-    title={fr ? "Satellites et observation de la Terre (Copernicus + NASA)" : "Satellite & Multi-Agency EO (Copernicus + NASA)"}
-    lang={lang}
-    sourceBadge="CDSE / EOSDIS"
-  >
-    <div className="text-xs text-m-fg2 space-y-2 pt-2">
-      <p><strong>Copernicus CDSE</strong> · {providerStatus(cdse)}</p>
-      {optical?.sceneId && <p className="break-words">Sentinel-2 · {optical.sceneId} · {optical.observedAtUtc}</p>}
-      {Number.isFinite(optical?.validWaterFraction) && <p>{fr ? "Pixels d’eau claire" : "Clear-water pixels"} · {format.format(optical.validWaterFraction * 100)} %</p>}
-      {indices.length > 0 && <p>{indices.map(([label, value]) => `${label} ${format.format(value)}`).join(" · ")}</p>}
-      {sar?.sceneId && <p className="break-words">Sentinel-1 · {[sar.sceneId, sar.observedAtUtc, sar.polarization].filter(Boolean).join(" · ")}</p>}
-      <p><strong>NASA EOSDIS</strong> · {providerStatus(nasa)}</p>
-      {nasa.data && nasa.data.status !== "unavailable" && <p>{Number.isFinite(imerg?.precip24hMm)
-        ? `GPM IMERG · ${format.format(imerg.precip24hMm)} mm / 24 h · ${imerg.observedDateUtc}`
-        : (fr ? "Précipitations IMERG indisponibles" : "IMERG precipitation unavailable")}</p>}
-      {nasa.data?.cmrGranules?.length > 0 && <ul className="list-disc pl-4">
-        {nasa.data.cmrGranules.map((granule, index) => <li className="break-words" key={`${granule.granuleId}-${index}`}>{granule.family} · {granule.daac} · {granule.timeStartUtc}</li>)}
-      </ul>}
-    </div>
-  </AccordionSection>;
+  const indices = [
+    ["NDTI P50", optical?.ndtiP50],
+    ["NDCI P50", optical?.ndciP50],
+    ["FAI P90", optical?.faiP90],
+  ].filter(([, value]) => Number.isFinite(value));
+  return (
+    <AccordionSection
+      id="science-satellite-eo"
+      title={
+        fr
+          ? "Satellites et observation de la Terre (Copernicus + NASA)"
+          : "Satellite & Multi-Agency EO (Copernicus + NASA)"
+      }
+      lang={lang}
+      sourceBadge="CDSE / EOSDIS"
+    >
+      <div className="text-xs text-m-fg2 space-y-2 pt-2">
+        <p>
+          <strong>Copernicus CDSE</strong> · {providerStatus(cdse)}
+        </p>
+        {optical?.sceneId && (
+          <p className="break-words">
+            Sentinel-2 · {optical.sceneId} · {optical.observedAtUtc}
+          </p>
+        )}
+        {Number.isFinite(optical?.validWaterFraction) && (
+          <p>
+            {fr ? "Pixels d’eau claire" : "Clear-water pixels"} ·{" "}
+            {format.format(optical.validWaterFraction * 100)} %
+          </p>
+        )}
+        {indices.length > 0 && (
+          <p>{indices.map(([label, value]) => `${label} ${format.format(value)}`).join(" · ")}</p>
+        )}
+        {sar?.sceneId && (
+          <p className="break-words">
+            Sentinel-1 ·{" "}
+            {[sar.sceneId, sar.observedAtUtc, sar.polarization].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        <p>
+          <strong>NASA EOSDIS</strong> · {providerStatus(nasa)}
+        </p>
+        {nasa.data && nasa.data.status !== "unavailable" && (
+          <p>
+            {Number.isFinite(imerg?.precip24hMm)
+              ? `GPM IMERG · ${format.format(imerg.precip24hMm)} mm / 24 h · ${imerg.observedDateUtc}`
+              : fr
+                ? "Précipitations IMERG indisponibles"
+                : "IMERG precipitation unavailable"}
+          </p>
+        )}
+        {nasa.data?.cmrGranules?.length > 0 && (
+          <ul className="list-disc pl-4">
+            {nasa.data.cmrGranules.map((granule, index) => (
+              <li className="break-words" key={`${granule.granuleId}-${index}`}>
+                {granule.family} · {granule.daac} · {granule.timeStartUtc}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </AccordionSection>
+  );
 }
 
 function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, month, onMonth }) {
@@ -235,13 +505,22 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
   const [opsView, setOpsView] = useState(DEFAULT_OPS_VIEW);
   const [revisions, setRevisions] = useState({ depth: 0, climate: 0 });
   const depth = useContextRow("/depth", place, month, revisions.depth);
-  const depthUnavailableHere = depth.status === "ok" && (depth.data?.reason === "outside_europe_coverage" || depth.data?.reason === "no_emodnet_data");
+  const depthUnavailableHere =
+    depth.status === "ok" &&
+    (depth.data?.reason === "outside_europe_coverage" || depth.data?.reason === "no_emodnet_data");
   const depthOnLand = depth.status === "ok" && depth.data?.on_land === true;
   const outsideEurope = depthUnavailableHere;
-  const cmems = useContextRow("/cmems-point", place, null, revisions.depth, outsideEurope && opsView === "science");
-  const sdb = cmems.data?.status === "ok" && cmems.data.lat === place.lat && cmems.data.lon === place.lon
-    ? cmems.data.sdb100m
-    : null;
+  const cmems = useContextRow(
+    "/cmems-point",
+    place,
+    null,
+    revisions.depth,
+    outsideEurope && opsView === "science",
+  );
+  const sdb =
+    cmems.data?.status === "ok" && cmems.data.lat === place.lat && cmems.data.lon === place.lon
+      ? cmems.data.sdb100m
+      : null;
   const climate = useContextRow("/climatology/point", place, month, revisions.climate);
   const cdse = useContextRow("/cdse-summary", place, null, 0);
   const nasa = useContextRow("/nasa-summary", place, null, 0);
@@ -249,8 +528,15 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
   useEffect(() => {
     const data = nasa.data;
     const rain = data?.powerAndPrecip;
-    if (data?.provenanceMode !== "live" || rain?.kind !== "measured" || rain.precipSource !== "GPM_IMERG_DAILY" ||
-      !Number.isFinite(rain.precip24hMm) || rain.precip24hMm < 0 || !rain.observedDateUtc) return;
+    if (
+      data?.provenanceMode !== "live" ||
+      rain?.kind !== "measured" ||
+      rain.precipSource !== "GPM_IMERG_DAILY" ||
+      !Number.isFinite(rain.precip24hMm) ||
+      rain.precip24hMm < 0 ||
+      !rain.observedDateUtc
+    )
+      return;
     upsertFact({
       moduleId: NASA_IMERG_MODULE_ID,
       factId: NASA_IMERG_FACT_ID,
@@ -260,10 +546,16 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
       unit: "mm",
       kind: "measured",
       timestampUtc: `${rain.observedDateUtc}T00:00:00Z`,
-      source: { id: "nasa-imerg", labelEn: "NASA GES DISC GPM IMERG Early Daily", labelFr: "NASA GES DISC GPM IMERG Early Daily", url: "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDE_07/summary" },
+      source: {
+        id: "nasa-imerg",
+        labelEn: "NASA GES DISC GPM IMERG Early Daily",
+        labelFr: "NASA GES DISC GPM IMERG Early Daily",
+        url: "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDE_07/summary",
+      },
       licence: "US-PD",
       caveatEn: "Satellite-derived gridded precipitation estimate at 0.1°, over a UTC day.",
-      caveatFr: "Estimation de précipitations par satellite sur une maille de 0,1° et sur une journée UTC.",
+      caveatFr:
+        "Estimation de précipitations par satellite sur une maille de 0,1° et sur une journée UTC.",
     });
     return () => removeFact(NASA_IMERG_FACT_ID);
   }, [nasa.data, removeFact, upsertFact]);
@@ -271,279 +563,547 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
   const scienceModules = orderedScienceModules();
   const moduleOpen = (id) => scienceModules.find((m) => m.id === id)?.defaultOpen !== false;
 
-  return <aside className="bi-place-card bg-m-shell text-m-fg border-l border-m-line font-ui" aria-label={place.name} data-testid="place-card">
-    <DepthLedgerSync
-      depthStatus={depth.status}
-      depth={depth.data}
-      placeLat={place.lat}
-      placeLon={place.lon}
-      cmemsRequested={outsideEurope}
-      cmemsStatus={outsideEurope ? cmems.status : "idle"}
-      cmems={cmems.data}
-    />
-    <ClimatologyLedgerSync status={climate.status} point={climate.data} />
-    {place.type === "port" && opsView !== "science" ? <ClearanceLedgerSync props={placeProps} /> : null}
-    <div className="bi-sheet-handle" aria-hidden="true" />
-    <header className="p-4 border-b border-m-line flex items-start gap-3">
-      <Icon className="size-5 text-m-accent-fg mt-1 shrink-0" aria-hidden="true" />
-      <div className="min-w-0 flex-1"><p className="text-[12px] leading-4 text-m-fg3 mb-1">{s[place.type]} · {PRESETS[preset][lang]}</p><h2 className="text-[18px] leading-6 font-semibold tracking-[-0.01em] break-words">{isUnnamed(place) ? s.unnamed[place.type] : place.name}</h2>{isUnnamed(place) && <p className="text-[11px] text-m-fg3 font-mono mt-0.5" data-testid="place-source-id">{place.name}</p>}</div>
-      <Button variant="ghost" size="icon" onClick={onClose} aria-label={s.close} title={s.close} className="text-m-fg shrink-0"><X /></Button>
-    </header>
-    <PlaceViewToggle lang={lang} view={opsView} onView={setOpsView} />
-    <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
-      {opsView === "science" ? <>
-        {place.type === "port" && <ClearanceSection props={placeProps} lang={lang} />}
-        {place.bridgeKind === "capitainerie"
-          ? <OfficeDetails properties={placeProps} lang={lang} showContact />
-          : place.type === "marina" && <MarinaDetails properties={placeProps} lang={lang} />}
-        <AccordionSection
-          id="science-coords"
-          title={scienceModules.find((m) => m.id === "coords")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("coords")}
-          testId="accordion-coords"
+  return (
+    <aside
+      className="bi-place-card bg-m-shell text-m-fg border-l border-m-line font-ui"
+      aria-label={place.name}
+      data-testid="place-card"
+    >
+      <DepthLedgerSync
+        depthStatus={depth.status}
+        depth={depth.data}
+        placeLat={place.lat}
+        placeLon={place.lon}
+        cmemsRequested={outsideEurope}
+        cmemsStatus={outsideEurope ? cmems.status : "idle"}
+        cmems={cmems.data}
+      />
+      <ClimatologyLedgerSync status={climate.status} point={climate.data} />
+      {place.type === "port" && opsView !== "science" ? (
+        <ClearanceLedgerSync props={placeProps} />
+      ) : null}
+      <div className="bi-sheet-handle" aria-hidden="true" />
+      <header className="p-4 border-b border-m-line flex items-start gap-3">
+        <Icon className="size-5 text-m-accent-fg mt-1 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] leading-4 text-m-fg3 mb-1">
+            {s[place.type]} · {PRESETS[preset][lang]}
+          </p>
+          <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.01em] break-words">
+            {isUnnamed(place) ? s.unnamed[place.type] : place.name}
+          </h2>
+          {isUnnamed(place) && (
+            <p className="text-[11px] text-m-fg3 font-mono mt-0.5" data-testid="place-source-id">
+              {place.name}
+            </p>
+          )}
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          aria-label={s.close}
+          title={s.close}
+          className="text-m-fg shrink-0"
         >
-          <div className="text-xs space-y-2 text-m-fg2 pt-2">
-            <p>{s.exact}<br /><span className="tabular-nums text-m-fg" data-testid="place-exact">{formatDegrees(place.lat)}°, {formatDegrees(place.lon)}°</span></p>
-            {climate.data?.relay && <p>{s.sampled}<br /><span className="tabular-nums text-m-fg" data-testid="place-sampled">{formatDegrees(climate.data.relay.sampled.lat)}°, {formatDegrees(climate.data.relay.sampled.lon)}°</span></p>}
-          </div>
-        </AccordionSection>
-        {(depth.status !== "ok" || depth.data?.on_land === false || depthUnavailableHere || depthOnLand) && (
-          <AccordionSection
-            id="science-depth"
-            title={scienceModules.find((m) => m.id === "depth")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-            lang={lang}
-            defaultOpen={moduleOpen("depth")}
-            sourceBadge="EMODnet"
-            testId="accordion-depth"
-          >
-            <section className="text-xs space-y-1 pt-2" data-testid="place-depth">
-              {depth.data?.reason === "outside_europe_coverage" ? <p className="text-m-fg" data-testid="place-depth-outside">{t("marinasDepthOutside")}</p> : depth.data?.reason === "no_emodnet_data" ? <p className="text-m-fg" data-testid="place-depth-nodata">{t("marinasDepthNoData")}</p> : depthOnLand ? <p className="text-m-fg" data-testid="place-depth-onland">{t("marinasDepthOnLand")}</p> : <p className="font-medium flex justify-between gap-2">{t("marinasApproachDepth")} · EMODnet <span className="font-mono">{depth.status === "ok" ? depth.data.depth_m != null && Number.isFinite(Number(depth.data.depth_m)) ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m` : s["no-data"] : s[depth.status]}</span></p>}
-              <p className="text-m-fg2">{t("marinasDepthCaveat")}</p>
-              {outsideEurope && sdb?.notForNavigation && Number.isFinite(sdb.depthMslMeters) && (
-                <div className="space-y-1 border-t border-m-line pt-2" data-testid="place-depth-sdb">
-                  <p className="font-medium">
-                    {lang === "fr" ? "Profondeur indicative (niveau moyen de la mer)" : "Indicative depth (mean sea level)"}
-                    {" · "}<span className="font-mono">{sdb.depthMslMeters.toFixed(2)} m
-                      {Number.isFinite(sdb.uncertaintyMeters) && ` ± ${sdb.uncertaintyMeters.toFixed(2)} m`}
+          <X />
+        </Button>
+      </header>
+      <PlaceViewToggle lang={lang} view={opsView} onView={setOpsView} />
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
+        {opsView === "science" ? (
+          <>
+            {place.type === "port" && <ClearanceSection props={placeProps} lang={lang} />}
+            {place.bridgeKind === "capitainerie" ? (
+              <OfficeDetails properties={placeProps} lang={lang} showContact />
+            ) : (
+              place.type === "marina" && <MarinaDetails properties={placeProps} lang={lang} />
+            )}
+            <AccordionSection
+              id="science-coords"
+              title={
+                scienceModules.find((m) => m.id === "coords")?.[
+                  lang === "fr" ? "titleFr" : "titleEn"
+                ]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("coords")}
+              testId="accordion-coords"
+            >
+              <div className="text-xs space-y-2 text-m-fg2 pt-2">
+                <p>
+                  {s.exact}
+                  <br />
+                  <span className="tabular-nums text-m-fg" data-testid="place-exact">
+                    {formatDegrees(place.lat)}°, {formatDegrees(place.lon)}°
+                  </span>
+                </p>
+                {climate.data?.relay && (
+                  <p>
+                    {s.sampled}
+                    <br />
+                    <span className="tabular-nums text-m-fg" data-testid="place-sampled">
+                      {formatDegrees(climate.data.relay.sampled.lat)}°,{" "}
+                      {formatDegrees(climate.data.relay.sampled.lon)}°
                     </span>
                   </p>
-                  {sdb.inversionMethod && <p>{sdb.inversionMethod}</p>}
-                  <p className="font-medium">{lang === "fr"
-                    ? "Bathymétrie côtière dérivée de données satellitaires (100 m) — Ne pas utiliser pour la navigation"
-                    : "Satellite-derived coastal bathymetry (100 m) — Not for navigation"}</p>
+                )}
+              </div>
+            </AccordionSection>
+            {(depth.status !== "ok" ||
+              depth.data?.on_land === false ||
+              depthUnavailableHere ||
+              depthOnLand) && (
+              <AccordionSection
+                id="science-depth"
+                title={
+                  scienceModules.find((m) => m.id === "depth")?.[
+                    lang === "fr" ? "titleFr" : "titleEn"
+                  ]
+                }
+                lang={lang}
+                defaultOpen={moduleOpen("depth")}
+                sourceBadge="EMODnet"
+                testId="accordion-depth"
+              >
+                <section className="text-xs space-y-1 pt-2" data-testid="place-depth">
+                  {depth.data?.reason === "outside_europe_coverage" ? (
+                    <p className="text-m-fg" data-testid="place-depth-outside">
+                      {t("marinasDepthOutside")}
+                    </p>
+                  ) : depth.data?.reason === "no_emodnet_data" ? (
+                    <p className="text-m-fg" data-testid="place-depth-nodata">
+                      {t("marinasDepthNoData")}
+                    </p>
+                  ) : depthOnLand ? (
+                    <p className="text-m-fg" data-testid="place-depth-onland">
+                      {t("marinasDepthOnLand")}
+                    </p>
+                  ) : (
+                    <p className="font-medium flex justify-between gap-2">
+                      {t("marinasApproachDepth")} · EMODnet{" "}
+                      <span className="font-mono">
+                        {depth.status === "ok"
+                          ? depth.data.depth_m != null &&
+                            Number.isFinite(Number(depth.data.depth_m))
+                            ? `≈ ${Number(depth.data.depth_m).toFixed(1)} m`
+                            : s["no-data"]
+                          : s[depth.status]}
+                      </span>
+                    </p>
+                  )}
+                  <p className="text-m-fg2">{t("marinasDepthCaveat")}</p>
+                  {outsideEurope &&
+                    sdb?.notForNavigation &&
+                    Number.isFinite(sdb.depthMslMeters) && (
+                      <div
+                        className="space-y-1 border-t border-m-line pt-2"
+                        data-testid="place-depth-sdb"
+                      >
+                        <p className="font-medium">
+                          {lang === "fr"
+                            ? "Profondeur indicative (niveau moyen de la mer)"
+                            : "Indicative depth (mean sea level)"}
+                          {" · "}
+                          <span className="font-mono">
+                            {sdb.depthMslMeters.toFixed(2)} m
+                            {Number.isFinite(sdb.uncertaintyMeters) &&
+                              ` ± ${sdb.uncertaintyMeters.toFixed(2)} m`}
+                          </span>
+                        </p>
+                        {sdb.inversionMethod && <p>{sdb.inversionMethod}</p>}
+                        <p className="font-medium">
+                          {lang === "fr"
+                            ? "Bathymétrie côtière dérivée de données satellitaires (100 m) — Ne pas utiliser pour la navigation"
+                            : "Satellite-derived coastal bathymetry (100 m) — Not for navigation"}
+                        </p>
+                      </div>
+                    )}
+                  {depth.status === "error" && (
+                    <Button
+                      variant="ghost"
+                      onClick={() => setRevisions((p) => ({ ...p, depth: p.depth + 1 }))}
+                      className="text-m-fg text-xs"
+                    >
+                      <RefreshCw />
+                      {s.retry}
+                    </Button>
+                  )}
+                </section>
+              </AccordionSection>
+            )}
+            <AccordionSection
+              id="science-climatology"
+              title={
+                scienceModules.find((m) => m.id === "climatology")?.[
+                  lang === "fr" ? "titleFr" : "titleEn"
+                ]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("climatology")}
+              sourceBadge="Copernicus Marine"
+              testId="accordion-climatology"
+            >
+              <section className="pt-2" data-testid="place-climatology">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h4 className="text-sm font-medium flex gap-2 items-center">
+                    <Waves className="size-4 text-m-accent-fg" />
+                    {s.context}
+                  </h4>
+                  <label className="flex items-center gap-2 text-xs text-m-fg2">
+                    {s.month}
+                    <select
+                      value={month}
+                      onChange={(e) => onMonth(Number(e.target.value))}
+                      className="bg-m-raised text-m-fg border border-m-line rounded px-1 min-h-8"
+                      aria-label={s.month}
+                    >
+                      {Array.from({ length: 12 }, (_, i) => (
+                        <option key={i} value={i + 1}>
+                          {new Intl.DateTimeFormat(lang, {
+                            month: "short",
+                            timeZone: "UTC",
+                          }).format(new Date(Date.UTC(2026, i, 1)))}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
-              )}
-              {depth.status === "error" && <Button variant="ghost" onClick={() => setRevisions((p) => ({ ...p, depth: p.depth + 1 }))} className="text-m-fg text-xs"><RefreshCw />{s.retry}</Button>}
-            </section>
-          </AccordionSection>
+                {climate.status === "ok" ? (
+                  <PointCard t={t} point={climate.data} showCoordinates={false} />
+                ) : (
+                  <p className="text-xs text-m-fg2">
+                    {s[climate.status]}
+                    {climate.status === "error" && (
+                      <Button
+                        variant="ghost"
+                        onClick={() => setRevisions((p) => ({ ...p, climate: p.climate + 1 }))}
+                        className="text-m-fg text-xs"
+                      >
+                        <RefreshCw />
+                        {s.retry}
+                      </Button>
+                    )}
+                  </p>
+                )}
+                <p className="text-xs text-m-fg2 mt-3">{t("climoDisclaimer")}</p>
+              </section>
+            </AccordionSection>
+            <AccordionSection
+              id="science-mhw"
+              methodAnchor="m3"
+              title={
+                scienceModules.find((m) => m.id === "mhw")?.[lang === "fr" ? "titleFr" : "titleEn"]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("mhw")}
+              sourceBadge="NOAA CRW"
+              testId="accordion-mhw"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <MarineHeatwave place={place} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-water"
+              title={s.water}
+              lang={lang}
+              defaultOpen
+              sourceBadge="USGS"
+              testId="accordion-water"
+            >
+              <UsgsWater place={place} lang={lang} inAccordion />
+            </AccordionSection>
+            <AccordionSection
+              id="science-salt"
+              methodAnchor="m7"
+              title={
+                scienceModules.find((m) => m.id === "salt")?.[lang === "fr" ? "titleFr" : "titleEn"]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("salt")}
+              sourceBadge="USGS / CO-OPS"
+              testId="accordion-salt"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <SaltIntrusion place={place} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-hypoxia"
+              methodAnchor="m9"
+              title={
+                scienceModules.find((m) => m.id === "hypoxia")?.[
+                  lang === "fr" ? "titleFr" : "titleEn"
+                ]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("hypoxia")}
+              sourceBadge="USGS / NDBC"
+              testId="accordion-hypoxia"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <CoastalHypoxia place={place} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-sediment"
+              methodAnchor="m8"
+              title={
+                scienceModules.find((m) => m.id === "sediment")?.[
+                  lang === "fr" ? "titleFr" : "titleEn"
+                ]
+              }
+              lang={lang}
+              defaultOpen={false}
+              sourceBadge="USGS / NDBC / Open-Meteo"
+              testId="place-section-sediment"
+            >
+              <Suspense fallback={null}>
+                <SedimentBudget place={place} preset={preset} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-seismic"
+              title={s.seismic}
+              lang={lang}
+              defaultOpen
+              sourceBadge="EarthScope / USGS"
+              testId="accordion-seismic"
+            >
+              <SeismicGeodesy place={place} lang={lang} title={s.seismic} inAccordion />
+            </AccordionSection>
+            <AccordionSection
+              id="science-tsunami"
+              methodAnchor="tsunami"
+              title={s.tsunami}
+              lang={lang}
+              defaultOpen
+              sourceBadge="Slab2 / NCEI"
+              testId="accordion-tsunami"
+            >
+              <TsunamiScreening place={place} lang={lang} title={s.tsunami} inAccordion />
+            </AccordionSection>
+            <AccordionSection
+              id="science-m1"
+              methodAnchor="m1"
+              title={
+                scienceModules.find((m) => m.id === "m1")?.[lang === "fr" ? "titleFr" : "titleEn"]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("m1")}
+              sourceBadge="NOAA CO-OPS"
+              testId="accordion-m1"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <CompoundFlood place={place} preset={preset} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-storm-surge"
+              methodAnchor="m2"
+              title={
+                scienceModules.find((m) => m.id === "storm-surge")?.[
+                  lang === "fr" ? "titleFr" : "titleEn"
+                ]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("storm-surge")}
+              sourceBadge="NHC · ETOPO"
+              testId="accordion-storm-surge"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <StormSurge place={place} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-sargassum"
+              methodAnchor="m4"
+              title={
+                scienceModules.find((m) => m.id === "sargassum")?.[
+                  lang === "fr" ? "titleFr" : "titleEn"
+                ]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("sargassum")}
+              sourceBadge="AOML AFAI"
+              testId="accordion-sargassum"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <SargassumDrift place={place} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-sal-dust"
+              methodAnchor="m10"
+              title={
+                scienceModules.find((m) => m.id === "sal-dust")?.[
+                  lang === "fr" ? "titleFr" : "titleEn"
+                ]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("sal-dust")}
+              sourceBadge="AERONET / CAMS"
+              testId="accordion-sal-dust"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <SalDust place={place} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-m11"
+              methodAnchor="m11"
+              title={
+                scienceModules.find((m) => m.id === "m11")?.[lang === "fr" ? "titleFr" : "titleEn"]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("m11")}
+              sourceBadge="CO-OPS · AR6"
+              testId="accordion-m11"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <PortResilience place={place} preset={preset} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-m6"
+              methodAnchor="m6"
+              title={
+                scienceModules.find((m) => m.id === "m6")?.[lang === "fr" ? "titleFr" : "titleEn"]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("m6")}
+              sourceBadge="Landfall Ledger"
+              testId="accordion-m6"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <MultiHazard lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-floods"
+              title={s.floods}
+              lang={lang}
+              defaultOpen
+              sourceBadge="FloodNet"
+              testId="accordion-floods"
+            >
+              <FloodNet place={place} preset={preset} lang={lang} title={s.floods} inAccordion />
+            </AccordionSection>
+            <AccordionSection
+              id="science-plumes"
+              methodAnchor="m5"
+              title={
+                scienceModules.find((m) => m.id === "plumes")?.[
+                  lang === "fr" ? "titleFr" : "titleEn"
+                ]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("plumes")}
+              sourceBadge="CoastWatch / USGS"
+              testId="accordion-plumes"
+            >
+              <Suspense
+                fallback={<p className="text-xs text-m-fg2 pt-2">{plumeStrings(lang).loading}</p>}
+              >
+                <RiverPlumes place={place} preset={preset} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <AccordionSection
+              id="science-datasets"
+              title={s.datasets}
+              lang={lang}
+              defaultOpen
+              sourceBadge="HydroShare"
+              testId="accordion-datasets"
+            >
+              <HydroShare place={place} preset={preset} lang={lang} inAccordion />
+            </AccordionSection>
+            <AccordionSection
+              id="science-papers"
+              title={s.papers}
+              lang={lang}
+              defaultOpen
+              sourceBadge="SciX"
+              testId="accordion-papers"
+            >
+              <SciX place={place} preset={preset} lang={lang} title={s.papers} inAccordion />
+            </AccordionSection>
+            <AccordionSection
+              id="science-m12"
+              methodAnchor="m12"
+              title={
+                scienceModules.find((m) => m.id === "m12")?.[lang === "fr" ? "titleFr" : "titleEn"]
+              }
+              lang={lang}
+              defaultOpen={moduleOpen("m12")}
+              sourceBadge="FAIR"
+              testId="accordion-m12"
+            >
+              <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+                <FairBundle place={place} lang={lang} />
+              </Suspense>
+            </AccordionSection>
+            <SatelliteProvenance cdse={cdse} nasa={nasa} lang={lang} />
+            <AccordionSection
+              id="science-exports"
+              title={s.exports}
+              lang={lang}
+              testId="accordion-exports"
+            >
+              <div className="pt-2">
+                <PlaceExports
+                  place={place}
+                  placeProps={place.type === "port" ? placeProps : null}
+                  preset={preset}
+                  lang={lang}
+                  month={month}
+                />
+              </div>
+            </AccordionSection>
+          </>
+        ) : opsView === "story" ? (
+          <StoryModeView lang={lang} />
+        ) : opsView === "expedition" ? (
+          <Suspense key="expedition" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}>
+            <ExpeditionLeadView place={place} preset={preset} lang={lang} />
+          </Suspense>
+        ) : opsView === "captain" ? (
+          <Suspense key="captain" fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
+            <CaptainView place={place} placeProps={placeProps} preset={preset} lang={lang} />
+          </Suspense>
+        ) : opsView === "land-watch" ? (
+          <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}>
+            <LandSafetyWatch lang={lang} nasa={nasa} />
+          </Suspense>
+        ) : opsView === "portcall" ? (
+          <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}>
+            <PortCallView place={place} placeProps={placeProps} lang={lang} />
+          </Suspense>
+        ) : opsView === "shore" ? (
+          <ShoreWatchroom
+            lang={lang}
+            place={place}
+            depthStatus={depth.status}
+            climateStatus={climate.status}
+          />
+        ) : (
+          <OpsViewShell viewId={opsView} lang={lang} />
         )}
-        <AccordionSection
-          id="science-climatology"
-          title={scienceModules.find((m) => m.id === "climatology")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("climatology")}
-          sourceBadge="Copernicus Marine"
-          testId="accordion-climatology"
-        >
-          <section className="pt-2" data-testid="place-climatology">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <h4 className="text-sm font-medium flex gap-2 items-center"><Waves className="size-4 text-m-accent-fg" />{s.context}</h4>
-              <label className="flex items-center gap-2 text-xs text-m-fg2">{s.month}<select value={month} onChange={(e) => onMonth(Number(e.target.value))} className="bg-m-raised text-m-fg border border-m-line rounded px-1 min-h-8" aria-label={s.month}>{Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{new Intl.DateTimeFormat(lang, { month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, i, 1)))}</option>)}</select></label>
-            </div>
-            {climate.status === "ok" ? <PointCard t={t} point={climate.data} showCoordinates={false} /> : <p className="text-xs text-m-fg2">{s[climate.status]}{climate.status === "error" && <Button variant="ghost" onClick={() => setRevisions((p) => ({ ...p, climate: p.climate + 1 }))} className="text-m-fg text-xs"><RefreshCw />{s.retry}</Button>}</p>}
-            <p className="text-xs text-m-fg2 mt-3">{t("climoDisclaimer")}</p>
-          </section>
-        </AccordionSection>
-        <AccordionSection
-          id="science-mhw"
-          methodAnchor="m3"
-          title={scienceModules.find((m) => m.id === "mhw")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("mhw")}
-          sourceBadge="NOAA CRW"
-          testId="accordion-mhw"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <MarineHeatwave place={place} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection id="science-water" title={s.water} lang={lang} defaultOpen sourceBadge="USGS" testId="accordion-water">
-          <UsgsWater place={place} lang={lang} inAccordion />
-        </AccordionSection>
-        <AccordionSection
-          id="science-salt"
-          methodAnchor="m7"
-          title={scienceModules.find((m) => m.id === "salt")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("salt")}
-          sourceBadge="USGS / CO-OPS"
-          testId="accordion-salt"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <SaltIntrusion place={place} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection
-          id="science-hypoxia"
-          methodAnchor="m9"
-          title={scienceModules.find((m) => m.id === "hypoxia")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("hypoxia")}
-          sourceBadge="USGS / NDBC"
-          testId="accordion-hypoxia"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <CoastalHypoxia place={place} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection
-          id="science-sediment"
-          methodAnchor="m8"
-          title={scienceModules.find((m) => m.id === "sediment")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={false}
-          sourceBadge="USGS / NDBC / Open-Meteo"
-          testId="place-section-sediment"
-        >
-          <Suspense fallback={null}>
-            <SedimentBudget place={place} preset={preset} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection id="science-seismic" title={s.seismic} lang={lang} defaultOpen sourceBadge="EarthScope / USGS" testId="accordion-seismic">
-          <SeismicGeodesy place={place} lang={lang} title={s.seismic} inAccordion />
-        </AccordionSection>
-        <AccordionSection id="science-tsunami" methodAnchor="tsunami" title={s.tsunami} lang={lang} defaultOpen sourceBadge="Slab2 / NCEI" testId="accordion-tsunami">
-          <TsunamiScreening place={place} lang={lang} title={s.tsunami} inAccordion />
-        </AccordionSection>
-        <AccordionSection
-          id="science-m1"
-          methodAnchor="m1"
-          title={scienceModules.find((m) => m.id === "m1")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("m1")}
-          sourceBadge="NOAA CO-OPS"
-          testId="accordion-m1"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <CompoundFlood place={place} preset={preset} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection
-          id="science-storm-surge"
-          methodAnchor="m2"
-          title={scienceModules.find((m) => m.id === "storm-surge")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("storm-surge")}
-          sourceBadge="NHC · ETOPO"
-          testId="accordion-storm-surge"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <StormSurge place={place} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection
-          id="science-sargassum"
-          methodAnchor="m4"
-          title={scienceModules.find((m) => m.id === "sargassum")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("sargassum")}
-          sourceBadge="AOML AFAI"
-          testId="accordion-sargassum"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <SargassumDrift place={place} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection
-          id="science-sal-dust"
-          methodAnchor="m10"
-          title={scienceModules.find((m) => m.id === "sal-dust")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("sal-dust")}
-          sourceBadge="AERONET / CAMS"
-          testId="accordion-sal-dust"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <SalDust place={place} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection
-          id="science-m11"
-          methodAnchor="m11"
-          title={scienceModules.find((m) => m.id === "m11")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("m11")}
-          sourceBadge="CO-OPS · AR6"
-          testId="accordion-m11"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <PortResilience place={place} preset={preset} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection
-          id="science-m6"
-          methodAnchor="m6"
-          title={scienceModules.find((m) => m.id === "m6")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("m6")}
-          sourceBadge="Landfall Ledger"
-          testId="accordion-m6"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <MultiHazard lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection id="science-floods" title={s.floods} lang={lang} defaultOpen sourceBadge="FloodNet" testId="accordion-floods">
-          <FloodNet place={place} preset={preset} lang={lang} title={s.floods} inAccordion />
-        </AccordionSection>
-        <AccordionSection
-          id="science-plumes"
-          methodAnchor="m5"
-          title={scienceModules.find((m) => m.id === "plumes")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("plumes")}
-          sourceBadge="CoastWatch / USGS"
-          testId="accordion-plumes"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{plumeStrings(lang).loading}</p>}>
-            <RiverPlumes place={place} preset={preset} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <AccordionSection id="science-datasets" title={s.datasets} lang={lang} defaultOpen sourceBadge="HydroShare" testId="accordion-datasets">
-          <HydroShare place={place} preset={preset} lang={lang} inAccordion />
-        </AccordionSection>
-        <AccordionSection id="science-papers" title={s.papers} lang={lang} defaultOpen sourceBadge="SciX" testId="accordion-papers">
-          <SciX place={place} preset={preset} lang={lang} title={s.papers} inAccordion />
-        </AccordionSection>
-        <AccordionSection
-          id="science-m12"
-          methodAnchor="m12"
-          title={scienceModules.find((m) => m.id === "m12")?.[lang === "fr" ? "titleFr" : "titleEn"]}
-          lang={lang}
-          defaultOpen={moduleOpen("m12")}
-          sourceBadge="FAIR"
-          testId="accordion-m12"
-        >
-          <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-            <FairBundle place={place} lang={lang} />
-          </Suspense>
-        </AccordionSection>
-        <SatelliteProvenance cdse={cdse} nasa={nasa} lang={lang} />
-        <AccordionSection id="science-exports" title={s.exports} lang={lang} testId="accordion-exports">
-          <div className="pt-2"><PlaceExports place={place} placeProps={place.type === "port" ? placeProps : null} preset={preset} lang={lang} month={month} /></div>
-        </AccordionSection>
-      </> : opsView === "story" ? <StoryModeView lang={lang} /> : opsView === "expedition" ? <Suspense key="expedition" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><ExpeditionLeadView place={place} preset={preset} lang={lang} /></Suspense> : opsView === "captain" ? <Suspense key="captain" fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-        <CaptainView place={place} placeProps={placeProps} preset={preset} lang={lang} />
-      </Suspense> : opsView === "land-watch" ? <Suspense key="land-watch" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><LandSafetyWatch lang={lang} nasa={nasa} /></Suspense> : opsView === "portcall" ? <Suspense key="portcall" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}><PortCallView place={place} placeProps={placeProps} lang={lang} /></Suspense> : opsView === "shore" ? <ShoreWatchroom lang={lang} place={place} depthStatus={depth.status} climateStatus={climate.status} /> : <OpsViewShell viewId={opsView} lang={lang} />}
-    </div>
-    <footer className="px-4 py-2.5 border-t border-m-line text-[12px] flex items-center gap-2 text-m-fg2"><AlertTriangle className="size-4 shrink-0 text-amberx" aria-hidden="true" />{t("notForNavTitle")}</footer>
-  </aside>;
+      </div>
+      <footer className="px-4 py-2.5 border-t border-m-line text-[12px] flex items-center gap-2 text-m-fg2">
+        <AlertTriangle className="size-4 shrink-0 text-amberx" aria-hidden="true" />
+        {t("notForNavTitle")}
+      </footer>
+    </aside>
+  );
 }
 
 export default function PlaceCard(props) {
   const { place } = props;
-  return <LandfallLedgerProvider place={place}>
-    <PlaceCardBody {...props} />
-  </LandfallLedgerProvider>;
+  return (
+    <LandfallLedgerProvider place={place}>
+      <PlaceCardBody {...props} />
+    </LandfallLedgerProvider>
+  );
 }

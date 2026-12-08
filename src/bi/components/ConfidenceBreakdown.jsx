@@ -19,20 +19,19 @@ const PARTS = [
 ];
 
 export function breakdownModel(parts, reasons, reasonsEn, lang) {
-  const entries = PARTS
-    .map((p) => ({ ...p, value: Math.max(0, Number(parts?.[p.key]) || 0) }))
-    .filter((p) => p.value > 0);
+  const entries = PARTS.map((p) => ({
+    ...p,
+    value: Math.max(0, Number(parts?.[p.key]) || 0),
+  })).filter((p) => p.value > 0);
   return {
     entries,
     total: entries.reduce((sum, p) => sum + p.value, 0),
     // Les raisons sont produites en français ; l'API en fournit la traduction.
-    list: lang === "en" ? (reasonsEn || []) : (reasons || []),
+    list: lang === "en" ? reasonsEn || [] : reasons || [],
   };
 }
 
-export default function ConfidenceBreakdown({
-  parts, reasons, reasonsEn, lang, t,
-}) {
+export default function ConfidenceBreakdown({ parts, reasons, reasonsEn, lang, t }) {
   const { entries, total, list } = breakdownModel(parts, reasons, reasonsEn, lang);
 
   return (
@@ -56,7 +55,10 @@ export default function ConfidenceBreakdown({
       {entries.length ? (
         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
           {entries.map((p) => (
-            <span key={p.key} className="inline-flex items-center gap-1.5 text-[12px] leading-4 text-m-fg3 m-num">
+            <span
+              key={p.key}
+              className="inline-flex items-center gap-1.5 text-[12px] leading-4 text-m-fg3 m-num"
+            >
               <span
                 className="inline-block h-2 w-2 rounded-sm"
                 style={{ backgroundColor: p.color }}
@@ -69,7 +71,10 @@ export default function ConfidenceBreakdown({
       ) : null}
 
       {list.length ? (
-        <ul className="mt-1.5 space-y-0.5 pl-3 list-disc marker:text-m-fg4" data-testid="poe-confidence-reasons">
+        <ul
+          className="mt-1.5 space-y-0.5 pl-3 list-disc marker:text-m-fg4"
+          data-testid="poe-confidence-reasons"
+        >
           {list.map((reason, i) => (
             <li key={`${i}-${reason}`} className="text-[12px] leading-4 text-m-fg3">
               {reason}
@@ -77,7 +82,10 @@ export default function ConfidenceBreakdown({
           ))}
         </ul>
       ) : (
-        <p className="mt-1.5 text-[12px] leading-4 text-m-fg3" data-testid="poe-confidence-no-reasons">
+        <p
+          className="mt-1.5 text-[12px] leading-4 text-m-fg3"
+          data-testid="poe-confidence-no-reasons"
+        >
           {t("poeNoReasons")}
         </p>
       )}

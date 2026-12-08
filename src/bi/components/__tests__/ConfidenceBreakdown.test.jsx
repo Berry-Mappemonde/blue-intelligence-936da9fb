@@ -16,7 +16,12 @@ describe("breakdownModel — ordre et total", () => {
   });
 
   it("écarte les postes à zéro, jamais de segment vide", () => {
-    const { entries } = breakdownModel({ source: 30, reading: 0, map: 0, external: 4 }, [], [], "fr");
+    const { entries } = breakdownModel(
+      { source: 30, reading: 0, map: 0, external: 4 },
+      [],
+      [],
+      "fr",
+    );
     expect(entries.map((e) => e.key)).toEqual(["source", "external"]);
   });
 
@@ -28,7 +33,12 @@ describe("breakdownModel — ordre et total", () => {
   });
 
   it("n'invente rien pour une valeur absente ou non numérique", () => {
-    const { entries, total } = breakdownModel({ source: null, map: "x", reading: 10 }, [], [], "fr");
+    const { entries, total } = breakdownModel(
+      { source: null, map: "x", reading: 10 },
+      [],
+      [],
+      "fr",
+    );
     expect(entries.map((e) => e.key)).toEqual(["reading"]);
     expect(total).toBe(10);
   });

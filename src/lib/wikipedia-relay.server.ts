@@ -9,7 +9,12 @@ import {
   wikipediaSummaryUrl,
   type WikiLang,
 } from "./bi-relay-policy";
-import { mergeWikipedia, parseWikipediaGeoSearch, parseWikipediaSummary, type WikiSummary } from "./port-call";
+import {
+  mergeWikipedia,
+  parseWikipediaGeoSearch,
+  parseWikipediaSummary,
+  type WikiSummary,
+} from "./port-call";
 import { createMemoryRelayStore, type RelayStore } from "./relay-store";
 import { sharedStore, type Fetcher } from "./partner-relay.server";
 import { createPortCallRelay, portCallGet, readPortCallPoint } from "./port-call-http.server";
@@ -26,49 +31,83 @@ interface WikiQuery {
 function normalize(request: Request): WikiQuery {
   const point = readPortCallPoint(request, "/api/wikipedia", ["lat", "lon", "lang"]);
   const lang = new URL(request.url).searchParams.get("lang") ?? "en";
-  if (lang !== "en" && lang !== "fr") throw new PartnerError("INVALID_INPUT", 400, "Invalid language");
+  if (lang !== "en" && lang !== "fr")
+    throw new PartnerError("INVALID_INPUT", 400, "Invalid language");
   return { ...point, lang, key: `wikipedia:v1:${lang}:${point.sampled.lat}:${point.sampled.lon}` };
 }
 
-async function run(query: WikiQuery, fetcher: Fetcher, signal: AbortSignal): Promise<Record<string, unknown>> {
+async function run(
+  query: WikiQuery,
+  fetcher: Fetcher,
+  signal: AbortSignal,
+): Promise<Record<string, unknown>> {
   const geoUrl = wikipediaGeoSearchUrl(query.lang, query.sampled.lat, query.sampled.lon);
   const geo = await portCallGet(fetcher, geoUrl, signal, MAX_BYTES);
   if (geo.status !== 200) {
-    return { available: false, reason: `http_${geo.status}`, lang: query.lang, requested: query.requested, sampled: query.sampled, radiusM: 5000, items: [], dropped: 0 };
+    return {
+      available: false,
+      reason: `http_${geo.status}`,
+      lang: query.lang,
+      requested: query.requested,
+      sampled: query.sampled,
+      radiusM: 5000,
+      items: [],
+      dropped: 0,
+    };
   }
   let geoBody: unknown;
   try {
     geoBody = JSON.parse(geo.text);
   } catch {
-    return { available: false, reason: "not_json", lang: query.lang, requested: query.requested, sampled: query.sampled, radiusM: 5000, items: [], dropped: 0 };
+    return {
+      available: false,
+      reason: "not_json",
+      lang: query.lang,
+      requested: query.requested,
+      sampled: query.sampled,
+      radiusM: 5000,
+      items: [],
+      dropped: 0,
+    };
   }
   const hits = parseWikipediaGeoSearch(geoBody);
   if (!hits.available) {
-    return { available: false, reason: hits.reason, lang: query.lang, requested: query.requested, sampled: query.sampled, radiusM: 5000, items: [], dropped: 0 };
+    return {
+      available: false,
+      reason: hits.reason,
+      lang: query.lang,
+      requested: query.requested,
+      sampled: query.sampled,
+      radiusM: 5000,
+      items: [],
+      dropped: 0,
+    };
   }
   const summaries = new Map<string, WikiSummary | null>();
-  await Promise.all(hits.hits.map(async (hit) => {
-    let summaryUrl: string;
-    try {
-      summaryUrl = wikipediaSummaryUrl(query.lang, hit.title);
-    } catch (error) {
-      if (error instanceof RelayError) {
-        summaries.set(hit.title, null);
-        return;
+  await Promise.all(
+    hits.hits.map(async (hit) => {
+      let summaryUrl: string;
+      try {
+        summaryUrl = wikipediaSummaryUrl(query.lang, hit.title);
+      } catch (error) {
+        if (error instanceof RelayError) {
+          summaries.set(hit.title, null);
+          return;
+        }
+        throw error;
       }
-      throw error;
-    }
-    try {
-      const summary = await portCallGet(fetcher, summaryUrl, signal, MAX_BYTES);
-      if (summary.status !== 200) {
+      try {
+        const summary = await portCallGet(fetcher, summaryUrl, signal, MAX_BYTES);
+        if (summary.status !== 200) {
+          summaries.set(hit.title, null);
+          return;
+        }
+        summaries.set(hit.title, parseWikipediaSummary(JSON.parse(summary.text)));
+      } catch {
         summaries.set(hit.title, null);
-        return;
       }
-      summaries.set(hit.title, parseWikipediaSummary(JSON.parse(summary.text)));
-    } catch {
-      summaries.set(hit.title, null);
-    }
-  }));
+    }),
+  );
   const items = mergeWikipedia(hits.hits, summaries);
   return {
     available: true,
@@ -103,4 +142,5 @@ export function createWikipediaRelay(
 }
 
 let shared: ReturnType<typeof createWikipediaRelay> | undefined;
-export const wikipediaRelay = (request: Request) => (shared ??= createWikipediaRelay(sharedStore()))(request);
+export const wikipediaRelay = (request: Request) =>
+  (shared ??= createWikipediaRelay(sharedStore()))(request);

@@ -18,7 +18,8 @@ import { PORT_ALIAS_GROUPS } from "../src/lib/port-dedup.ts";
 import type { PlaceSnapshot } from "../src/lib/place-snapshots.ts";
 
 const PUBLISHED_PORTS_URL = "https://blueintelligence.online/api/poe/ports";
-const USER_AGENT = "Blue-Intelligence/1.0 (read-only scientific relay; lovable.blueintelligence.online)";
+const USER_AGENT =
+  "Blue-Intelligence/1.0 (read-only scientific relay; lovable.blueintelligence.online)";
 
 async function readSource(): Promise<unknown> {
   const file = process.argv[2];
@@ -45,8 +46,12 @@ for (const id of Object.keys(PORT_COORDINATE_FIXES)) {
 for (const group of PORT_ALIAS_GROUPS) {
   for (const id of group.ids) allowed.add(`${id}.name`);
 }
-const previousById = new Map(previous.features.map((feature) => [String(feature.properties["id"]), feature]));
-const nextById = new Map(built.snapshot.features.map((feature) => [String(feature.properties["id"]), feature]));
+const previousById = new Map(
+  previous.features.map((feature) => [String(feature.properties["id"]), feature]),
+);
+const nextById = new Map(
+  built.snapshot.features.map((feature) => [String(feature.properties["id"]), feature]),
+);
 const changes = publishedPortChanges(previous, built.snapshot).filter((change) => {
   if (allowed.has(change)) return false;
   if (!change.endsWith(".source_urls")) return true;
@@ -57,7 +62,8 @@ const changes = publishedPortChanges(previous, built.snapshot).filter((change) =
   const kept = new Set(after.filter((url): url is string => typeof url === "string"));
   return !before.every((url) => typeof url === "string" && kept.has(url));
 });
-if (changes.length > 0) throw new Error(`published port fields changed: ${changes.slice(0, 8).join(", ")}`);
+if (changes.length > 0)
+  throw new Error(`published port fields changed: ${changes.slice(0, 8).join(", ")}`);
 assertBundledWorldPort(built.snapshot, new TextEncoder().encode(built.text).length);
 assertBundledSnapshotWritable(BUNDLED_WORLD_PORT_RELATIVE);
 const target = resolve(BUNDLED_WORLD_PORT_RELATIVE);
@@ -66,11 +72,13 @@ if (!target.endsWith("/public/data/places-v1/world/port.json") || target.include
 }
 writeFileSync(target, built.text);
 const snapshot: BundledWorldPortSnapshot["snapshot"] = built.snapshot.snapshot;
-console.log(JSON.stringify({
-  bytes: snapshot.bytes,
-  total: snapshot.total,
-  returned: snapshot.returned,
-  truncated: snapshot.truncated,
-  generatedAt: snapshot.generatedAt,
-  cbpHead: built.snapshot.features.slice(0, 29).length,
-}));
+console.log(
+  JSON.stringify({
+    bytes: snapshot.bytes,
+    total: snapshot.total,
+    returned: snapshot.returned,
+    truncated: snapshot.truncated,
+    generatedAt: snapshot.generatedAt,
+    cbpHead: built.snapshot.features.slice(0, 29).length,
+  }),
+);

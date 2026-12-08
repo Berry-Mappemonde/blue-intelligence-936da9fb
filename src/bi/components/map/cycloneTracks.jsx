@@ -1,7 +1,12 @@
 /** IBTrACS traces: unwrap into one polyline, then copy ±360°. Never cut at 180°. */
 
 function isLonLat(c) {
-  return Array.isArray(c) && c.length >= 2 && Number.isFinite(Number(c[0])) && Number.isFinite(Number(c[1]));
+  return (
+    Array.isArray(c) &&
+    c.length >= 2 &&
+    Number.isFinite(Number(c[0])) &&
+    Number.isFinite(Number(c[1]))
+  );
 }
 
 function unwrapLon(prevLon, lon) {

@@ -187,7 +187,10 @@ function finiteNumber(value: unknown): { value: number | null; blocked: string |
   return { value, blocked: null };
 }
 
-function readMeasured(node: unknown, fallback: string): { value: number | null; reason: string | null; raw: string | null } {
+function readMeasured(
+  node: unknown,
+  fallback: string,
+): { value: number | null; reason: string | null; raw: string | null } {
   const row = shape<MeasuredNode>(node);
   if (!row) return { value: null, reason: fallback, raw: null };
   const raw = text(row.raw);
@@ -274,7 +277,9 @@ function mapSwell(ndbcRaw: unknown, fallback: string): SwellCardSnapshot {
   const wave = readMeasured(latest?.waveHeightM, latestReason);
   const period = readMeasured(latest?.dominantPeriodS, latestReason);
   const swellBlock = shape<SwellNode>(ndbc.swell);
-  const swellReason = swellBlock ? "not-published" : text(ndbc.swellReason) ?? stationReason ?? "not-published";
+  const swellReason = swellBlock
+    ? "not-published"
+    : (text(ndbc.swellReason) ?? stationReason ?? "not-published");
   const height = readMeasured(swellBlock?.heightM, swellReason);
   const swellPeriod = readMeasured(swellBlock?.periodS, swellReason);
   const steep = readMeasured(swellBlock?.steepness, swellReason);
@@ -323,8 +328,10 @@ function selectGauge(gauges: GaugeNode[]): GaugeNode | null {
     distance: distanceOf(gauge),
     id: text(gauge.siteId) ?? "",
   }));
-  const located = ranked.filter((row): row is { gauge: GaugeNode; distance: number; id: string } => row.distance != null);
-  if (!located.length) return ranked.length === 1 ? ranked[0]?.gauge ?? null : null;
+  const located = ranked.filter(
+    (row): row is { gauge: GaugeNode; distance: number; id: string } => row.distance != null,
+  );
+  if (!located.length) return ranked.length === 1 ? (ranked[0]?.gauge ?? null) : null;
   located.sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
   return located[0]?.gauge ?? null;
 }
@@ -335,7 +342,10 @@ function turbidityUnit(gauge: GaugeNode, value: number | null): string | null {
     const row = shape<SeriesNode>(item);
     return row ? [row] : [];
   });
-  const match = value == null ? null : rows.find((row) => finiteNumber(row.value).value === value && text(row.rawUnit));
+  const match =
+    value == null
+      ? null
+      : rows.find((row) => finiteNumber(row.value).value === value && text(row.rawUnit));
   const unit = text((match ?? rows.find((row) => text(row.rawUnit)))?.rawUnit);
   return unit;
 }
@@ -362,8 +372,11 @@ function mapFlush(usgsRaw: unknown, fallback: string): FlushCardSnapshot {
   const proxy = finiteNumber(gauge.proxy);
   const flux = finiteNumber(gauge.fluxTPerDay);
   const siteId = text(gauge.siteId);
-  const turbidityReason = turbidity.blocked
-    ?? (turbidity.value == null ? text(gauge.turbidityReason) ?? text(gauge.proxyReason) ?? "not-measured" : null);
+  const turbidityReason =
+    turbidity.blocked ??
+    (turbidity.value == null
+      ? (text(gauge.turbidityReason) ?? text(gauge.proxyReason) ?? "not-measured")
+      : null);
   return {
     siteId: siteId && /^USGS-\d{1,20}$/.test(siteId) ? siteId : null,
     siteName: text(gauge.name),
@@ -375,19 +388,44 @@ function mapFlush(usgsRaw: unknown, fallback: string): FlushCardSnapshot {
     dischargeReason: discharge.blocked
       ? discharge.blocked
       : discharge.value == null
-        ? text(gauge.dischargeReason) ?? "discharge-not-measured"
+        ? (text(gauge.dischargeReason) ?? "discharge-not-measured")
         : null,
     sscMgPerL: ssc.blocked ? null : ssc.value,
-    sscReason: ssc.blocked ? ssc.blocked : ssc.value == null ? text(gauge.fluxReason) ?? "ssc-not-in-realtime" : null,
+    sscReason: ssc.blocked
+      ? ssc.blocked
+      : ssc.value == null
+        ? (text(gauge.fluxReason) ?? "ssc-not-in-realtime")
+        : null,
     proxy: proxy.blocked ? null : proxy.value,
-    proxyReason: proxy.blocked ? proxy.blocked : proxy.value == null ? text(gauge.proxyReason) ?? "not-measured" : null,
+    proxyReason: proxy.blocked
+      ? proxy.blocked
+      : proxy.value == null
+        ? (text(gauge.proxyReason) ?? "not-measured")
+        : null,
     fluxTPerDay: flux.blocked ? null : flux.value,
-    fluxReason: flux.blocked ? flux.blocked : flux.value == null ? text(gauge.fluxReason) ?? "ssc-not-in-realtime" : null,
+    fluxReason: flux.blocked
+      ? flux.blocked
+      : flux.value == null
+        ? (text(gauge.fluxReason) ?? "ssc-not-in-realtime")
+        : null,
   };
 }
 
-function mapMarine(marineRaw: unknown, fallback: string): Pick<AnchorCardSnapshot, "marineMps" | "marineReason" | "marineDirDeg" | "marineDirReason" | "marineRaw" | "marineUnit"> {
-  const empty = { marineMps: null, marineReason: fallback, marineDirDeg: null, marineDirReason: fallback, marineRaw: null, marineUnit: null };
+function mapMarine(
+  marineRaw: unknown,
+  fallback: string,
+): Pick<
+  AnchorCardSnapshot,
+  "marineMps" | "marineReason" | "marineDirDeg" | "marineDirReason" | "marineRaw" | "marineUnit"
+> {
+  const empty = {
+    marineMps: null,
+    marineReason: fallback,
+    marineDirDeg: null,
+    marineDirReason: fallback,
+    marineRaw: null,
+    marineUnit: null,
+  };
   const marine = shape<MarineNode>(marineRaw);
   if (!marine) return empty;
   if (marine.ok === false) {
@@ -395,13 +433,16 @@ function mapMarine(marineRaw: unknown, fallback: string): Pick<AnchorCardSnapsho
     return { ...empty, marineReason: reason, marineDirReason: reason };
   }
   const current = shape<CurrentNode>(marine.current);
-  if (!current) return { ...empty, marineReason: "current-missing", marineDirReason: "not-measured" };
+  if (!current)
+    return { ...empty, marineReason: "current-missing", marineDirReason: "not-measured" };
   const speed = finiteNumber(current.currentSpeedMps);
   const direction = readMeasured(current.currentDirDeg, "not-measured");
   const raw = readMeasured(current.currentSpeedRaw, "empty");
   return {
     marineMps: speed.value,
-    marineReason: speed.blocked ?? (speed.value == null ? text(current.currentSpeedReason) ?? "current-missing" : null),
+    marineReason:
+      speed.blocked ??
+      (speed.value == null ? (text(current.currentSpeedReason) ?? "current-missing") : null),
     marineDirDeg: direction.value,
     marineDirReason: direction.reason,
     marineRaw: raw.value,
@@ -422,7 +463,9 @@ function mapAnchor(ndbcRaw: unknown, marineRaw: unknown, fallback: string): Anch
   const wind = readMeasured(latest?.windSpeedMps, latestReason);
   const windDir = readMeasured(latest?.windDirDeg, latestReason);
   const adcp = shape<AdcpNode>(ndbc.adcp);
-  const adcpFallback = adcp ? "not-published" : text(ndbc.adcpReason) ?? stationReason ?? "not-published";
+  const adcpFallback = adcp
+    ? "not-published"
+    : (text(ndbc.adcpReason) ?? stationReason ?? "not-published");
   const speed = adcp ? finiteNumber(adcp.speedMps) : { value: null, blocked: null };
   const adcpDir = readMeasured(adcp?.directionDeg, adcpFallback);
   return {
@@ -431,7 +474,8 @@ function mapAnchor(ndbcRaw: unknown, marineRaw: unknown, fallback: string): Anch
     windDirDeg: windDir.value,
     windDirReason: windDir.reason,
     adcpMps: speed.value,
-    adcpReason: speed.blocked ?? (speed.value == null ? text(adcp?.speedReason) ?? adcpFallback : null),
+    adcpReason:
+      speed.blocked ?? (speed.value == null ? (text(adcp?.speedReason) ?? adcpFallback) : null),
     adcpDirDeg: adcpDir.value,
     adcpDirReason: adcpDir.reason,
     ...marinePart,
@@ -448,7 +492,8 @@ export function captainV2FromSediment(body: unknown): CaptainV2Snapshots {
   if (!relay) return failed("sediment-unavailable");
   const error = shape<Coded>(relay.error);
   if (error) return failed(text(error.code) ?? "sediment-unavailable");
-  if (relay.ndbc === undefined && relay.marine === undefined && relay.usgs === undefined) return failed("sediment-unavailable");
+  if (relay.ndbc === undefined && relay.marine === undefined && relay.usgs === undefined)
+    return failed("sediment-unavailable");
   return {
     swell: mapSwell(relay.ndbc, "sediment-unavailable"),
     flush: mapFlush(relay.usgs, "sediment-unavailable"),

@@ -5,7 +5,8 @@ import { getSiteOrigin } from "@/lib/site-origin.functions";
 
 export const Route = createFileRoute("/methods")({
   loader: () => getSiteOrigin(),
-  head: ({ loaderData }) => loaderData?.origin ? infoHead("methods", loaderData.origin) : infoHead("methods"),
+  head: ({ loaderData }) =>
+    loaderData?.origin ? infoHead("methods", loaderData.origin) : infoHead("methods"),
   component: function MethodsPage() {
     return <InfoPage pageId="methods" />;
   },

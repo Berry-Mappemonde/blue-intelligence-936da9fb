@@ -7,22 +7,41 @@ import { selectMarinas } from "@/lib/marina-snapshot";
 import { SiteFooter } from "@/components/SiteMenu";
 
 const t = makeT("en");
-const marina = (id, name, osm) => ({ type: "Feature", geometry: { type: "Point", coordinates: [-64.62, 18.42] }, properties: { id, name, osm_id: osm } });
-const memStore = (bag = {}) => ({ getItem: (k) => (k in bag ? bag[k] : null), setItem: (k, v) => { bag[k] = String(v); } });
+const marina = (id, name, osm) => ({
+  type: "Feature",
+  geometry: { type: "Point", coordinates: [-64.62, 18.42] },
+  properties: { id, name, osm_id: osm },
+});
+const memStore = (bag = {}) => ({
+  getItem: (k) => (k in bag ? bag[k] : null),
+  setItem: (k, v) => {
+    bag[k] = String(v);
+  },
+});
 
 describe("Marinas list", () => {
   it("puts named marinas first, A to Z, and unnamed entries after them", () => {
-    const list = [marina("a", "", "node/1"), marina("b", "Soper's Hole", "node/2"), marina("c", null, "node/3"), marina("d", "Nanny Cay", "node/4")];
+    const list = [
+      marina("a", "", "node/1"),
+      marina("b", "Soper's Hole", "node/2"),
+      marina("c", null, "node/3"),
+      marina("d", "Nanny Cay", "node/4"),
+    ];
     expect([...list].sort(byNamedFirst).map((f) => f.properties.id)).toEqual(["d", "b", "a", "c"]);
   });
 
   it("shows coordinates, and the OpenStreetMap id only when there is no name", () => {
-    const marinas = { type: "FeatureCollection", features: [marina("m1", "Nanny Cay", "node/1"), marina("m2", "", "node/10800768611")] };
+    const marinas = {
+      type: "FeatureCollection",
+      features: [marina("m1", "Nanny Cay", "node/1"), marina("m2", "", "node/10800768611")],
+    };
     render(<MarinasPanel t={t} marinas={marinas} />);
     const named = screen.getByTestId("marina-row-m1");
     expect(named.textContent).toContain("18.420, -64.620");
     expect(named.textContent).not.toContain("node/1");
-    expect(screen.getByTestId("marina-row-m2").textContent).toContain("18.420, -64.620 · node/10800768611");
+    expect(screen.getByTestId("marina-row-m2").textContent).toContain(
+      "18.420, -64.620 · node/10800768611",
+    );
   });
 
   it("the server slice leads with named marinas before the 250 cap", () => {
@@ -37,18 +56,37 @@ describe("Marinas list", () => {
 
 describe("Climatology layers on first open", () => {
   it("start with wind only", () => {
-    expect(readInitialClimoFilters("", memStore())).toEqual({ wind: true, wave: false, current: false, cyclones: false });
+    expect(readInitialClimoFilters("", memStore())).toEqual({
+      wind: true,
+      wave: false,
+      current: false,
+      cyclones: false,
+    });
     expect(DEFAULT_CLIMO_FILTERS.cyclones).toBe(false);
   });
   it("keep a visitor's saved choice", () => {
     const store = memStore({ "bi.climoFilters.v2": JSON.stringify({ cyclones: true }) });
-    expect(readInitialClimoFilters("", store)).toEqual({ wind: true, wave: false, current: false, cyclones: true });
+    expect(readInitialClimoFilters("", store)).toEqual({
+      wind: true,
+      wave: false,
+      current: false,
+      cyclones: true,
+    });
   });
   it("follow a ?climo= link exactly", () => {
-    expect(readInitialClimoFilters("?climo=wave,cyclones", memStore())).toEqual({ wind: false, wave: true, current: false, cyclones: true });
+    expect(readInitialClimoFilters("?climo=wave,cyclones", memStore())).toEqual({
+      wind: false,
+      wave: true,
+      current: false,
+      cyclones: true,
+    });
   });
   it("survive storage that throws", () => {
-    const broken = { getItem: () => { throw new Error("denied"); } };
+    const broken = {
+      getItem: () => {
+        throw new Error("denied");
+      },
+    };
     expect(readInitialClimoFilters("", broken)).toEqual({ ...DEFAULT_CLIMO_FILTERS });
   });
 });
@@ -56,7 +94,9 @@ describe("Climatology layers on first open", () => {
 describe("French copy", () => {
   it("translates the footer line", () => {
     const { rerender } = render(<SiteFooter lang="fr" />);
-    expect(screen.getByTestId("site-footer").textContent).toContain("Ne pas utiliser pour la navigation.");
+    expect(screen.getByTestId("site-footer").textContent).toContain(
+      "Ne pas utiliser pour la navigation.",
+    );
     rerender(<SiteFooter lang="en" />);
     expect(screen.getByTestId("site-footer").textContent).toContain("Not for navigation.");
   });

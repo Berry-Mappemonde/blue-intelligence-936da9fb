@@ -22,7 +22,12 @@ import {
   type M1Scenario,
 } from "./compound-flood";
 import { DEMO_VESSEL_PRESET_ID, type DemoVesselInput } from "./demo-vessel";
-import { ICESAT2_FORBIDDEN, mentionsIcesat2, mentionsSatelliteDerivedBathymetry, SDB_FORBIDDEN } from "./bathymetry-source";
+import {
+  ICESAT2_FORBIDDEN,
+  mentionsIcesat2,
+  mentionsSatelliteDerivedBathymetry,
+  SDB_FORBIDDEN,
+} from "./bathymetry-source";
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
 
 export const M11_MODULE_ID = "m11" as const;
@@ -130,7 +135,11 @@ export interface QuayResolution {
 
 export interface ChannelDepthResult {
   ok: false;
-  code: typeof ETOPO_FORBIDDEN_FOR_PORT_ACCESS | typeof SDB_FORBIDDEN | typeof ICESAT2_FORBIDDEN | "NOT_A_CHANNEL_DEPTH";
+  code:
+    | typeof ETOPO_FORBIDDEN_FOR_PORT_ACCESS
+    | typeof SDB_FORBIDDEN
+    | typeof ICESAT2_FORBIDDEN
+    | "NOT_A_CHANNEL_DEPTH";
   depthM: null;
   berthDepthM: null;
   safePassM: null;
@@ -234,9 +243,19 @@ const POLICY_SOURCE: M11Source = {
 
 const VESSEL_FIELDS = [
   ["draftM", "m11:vessel-draft", "Vessel draft", "Tirant d’eau du navire"],
-  ["safetyMarginM", "m11:vessel-safety-margin", "Vessel safety margin", "Marge de sécurité du navire"],
+  [
+    "safetyMarginM",
+    "m11:vessel-safety-margin",
+    "Vessel safety margin",
+    "Marge de sécurité du navire",
+  ],
   ["chartSoundingM", "m11:vessel-chart-sounding", "Vessel chart sounding", "Sonde carte du navire"],
-  ["dockHeightAboveMllwM", "m11:vessel-dock-height", "Vessel dock height above MLLW", "Hauteur de quai du navire au-dessus de MLLW"],
+  [
+    "dockHeightAboveMllwM",
+    "m11:vessel-dock-height",
+    "Vessel dock height above MLLW",
+    "Hauteur de quai du navire au-dessus de MLLW",
+  ],
 ] as const;
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -271,7 +290,9 @@ export function parseUserMetres(raw: unknown): { valueM: number | null; reason: 
   return { valueM: parsed, reason: null };
 }
 
-function metersFactor(units: string | null): { factor: number; reason: string | null } | { factor: null; reason: string } {
+function metersFactor(
+  units: string | null,
+): { factor: number; reason: string | null } | { factor: null; reason: string } {
   const name = (units ?? "").trim().toLowerCase();
   if (name === "meters" || name === "meter" || name === "m" || name === "metric") {
     return { factor: 1, reason: null };
@@ -290,7 +311,14 @@ function textField(value: unknown): string | null {
 export function parseHatDatums(body: unknown): ParsedHatDatums {
   const root = record(body);
   if (!root || !Array.isArray(root["datums"])) {
-    return { units: null, epoch: null, hatDate: null, hatM: null, hatReason: "unreadable_datums", planes: [] };
+    return {
+      units: null,
+      epoch: null,
+      hatDate: null,
+      hatM: null,
+      hatReason: "unreadable_datums",
+      planes: [],
+    };
   }
   const units = textField(root["units"]);
   const scale = metersFactor(units);
@@ -321,7 +349,8 @@ export function parseHatDatums(body: unknown): ParsedHatDatums {
       if (parsed.valueM == null) continue;
       planes.push({
         name,
-        description: dateKey === "HATdate" ? "Highest Astronomical Tide" : "Lowest Astronomical Tide",
+        description:
+          dateKey === "HATdate" ? "Highest Astronomical Tide" : "Lowest Astronomical Tide",
         metersAboveStation: parsed.valueM * scale.factor,
       });
     }
@@ -351,18 +380,30 @@ export function sanJuanRecordedDatums(): ParsedHatDatums {
  */
 export function hatForCoopsStation(stationId: string | null, relayReached: boolean): HatForStation {
   if (!relayReached) {
-    return { hatM: null, hatAbsentReason: "relay_unavailable", planes: [], epoch: null, hatDate: null };
+    return {
+      hatM: null,
+      hatAbsentReason: "relay_unavailable",
+      planes: [],
+      epoch: null,
+      hatDate: null,
+    };
   }
   if (stationId == null) {
     return { hatM: null, hatAbsentReason: "no_station", planes: [], epoch: null, hatDate: null };
   }
   if (stationId !== SAN_JUAN_COOPS_STATION_ID) {
-    return { hatM: null, hatAbsentReason: "station_not_san_juan", planes: [], epoch: null, hatDate: null };
+    return {
+      hatM: null,
+      hatAbsentReason: "station_not_san_juan",
+      planes: [],
+      epoch: null,
+      hatDate: null,
+    };
   }
   const parsed = sanJuanRecordedDatums();
   return {
     hatM: parsed.hatM,
-    hatAbsentReason: parsed.hatM == null ? parsed.hatReason ?? "unreadable_datums" : null,
+    hatAbsentReason: parsed.hatM == null ? (parsed.hatReason ?? "unreadable_datums") : null,
     planes: parsed.planes,
     epoch: parsed.epoch,
     hatDate: parsed.hatDate,
@@ -403,7 +444,10 @@ export function resolveQuayInput(
     canonicalDatum,
     datumReason,
     datumOffsetM,
-    zOnStationM: zOk && datumOk && parsed.valueM != null && datumOffsetM != null ? parsed.valueM + datumOffsetM : null,
+    zOnStationM:
+      zOk && datumOk && parsed.valueM != null && datumOffsetM != null
+        ? parsed.valueM + datumOffsetM
+        : null,
     accepted: zOk && datumOk,
   };
 }
@@ -418,7 +462,15 @@ export function quayFreeboardM(input: {
   baselineYear?: number;
 }): number | null {
   const baseline = input.baselineYear ?? AR6_BASELINE_CENTER_YEAR;
-  const terms = [input.zQuayOnStationM, input.hatM, input.etaTM, input.dslrM, input.vUpMmPerYr, input.year, baseline];
+  const terms = [
+    input.zQuayOnStationM,
+    input.hatM,
+    input.etaTM,
+    input.dslrM,
+    input.vUpMmPerYr,
+    input.year,
+    baseline,
+  ];
   if (terms.some((value) => typeof value !== "number" || !Number.isFinite(value))) return null;
   const dt = input.year - baseline;
   const vUpMPerYr = input.vUpMmPerYr / 1000;
@@ -450,7 +502,9 @@ function serviceItems(value: unknown): string[] {
 }
 
 /** Keep only berth, supply, tech and shore when svc[q] is a non-empty list. */
-export function presentServices(properties: Record<string, unknown> | null | undefined): ServiceItem[] {
+export function presentServices(
+  properties: Record<string, unknown> | null | undefined,
+): ServiceItem[] {
   const svc = record(properties?.["svc"]);
   if (!svc) return [];
   const found: ServiceItem[] = [];
@@ -480,7 +534,10 @@ export function servicesForPlace(
   for (const feature of list) {
     const properties = record(record(feature)?.["properties"]);
     if (!properties) continue;
-    const matched = sameId(properties["id"], place.id) || sameId(properties["osm_id"], place.id) || sameId(properties["site_id"], place.id);
+    const matched =
+      sameId(properties["id"], place.id) ||
+      sameId(properties["osm_id"], place.id) ||
+      sameId(properties["site_id"], place.id);
     if (!matched) continue;
     const name = textField(properties["name"]);
     return { matched: true, name, services: presentServices(properties), placeKind };
@@ -506,8 +563,10 @@ export function assessChannelDepth(input: object | null): ChannelDepthResult {
       depthM: null,
       berthDepthM: null,
       safePassM: null,
-      reasonEn: "ETOPO is rejected as channel depth, berth depth, and safe pass. No navigable depth is computed.",
-      reasonFr: "ETOPO est rejeté comme profondeur de chenal, profondeur de poste et passage sûr. Aucune profondeur navigable n’est calculée.",
+      reasonEn:
+        "ETOPO is rejected as channel depth, berth depth, and safe pass. No navigable depth is computed.",
+      reasonFr:
+        "ETOPO est rejeté comme profondeur de chenal, profondeur de poste et passage sûr. Aucune profondeur navigable n’est calculée.",
     };
   }
   if (mentionsIcesat2(input)) {
@@ -518,7 +577,8 @@ export function assessChannelDepth(input: object | null): ChannelDepthResult {
       berthDepthM: null,
       safePassM: null,
       reasonEn: "ICESat-2 ATL24 is forbidden for channel depth, berth depth, and safe pass.",
-      reasonFr: "ICESat-2 ATL24 est interdit pour la profondeur de chenal, la profondeur de poste et le passage sûr.",
+      reasonFr:
+        "ICESat-2 ATL24 est interdit pour la profondeur de chenal, la profondeur de poste et le passage sûr.",
     };
   }
   if (mentionsSatelliteDerivedBathymetry(input)) {
@@ -528,8 +588,10 @@ export function assessChannelDepth(input: object | null): ChannelDepthResult {
       depthM: null,
       berthDepthM: null,
       safePassM: null,
-      reasonEn: "Satellite-derived bathymetry is forbidden for channel depth, berth depth, and safe pass.",
-      reasonFr: "La bathymétrie dérivée de données satellitaires est interdite pour la profondeur de chenal, la profondeur de poste et le passage sûr.",
+      reasonEn:
+        "Satellite-derived bathymetry is forbidden for channel depth, berth depth, and safe pass.",
+      reasonFr:
+        "La bathymétrie dérivée de données satellitaires est interdite pour la profondeur de chenal, la profondeur de poste et le passage sûr.",
     };
   }
   return {
@@ -538,8 +600,10 @@ export function assessChannelDepth(input: object | null): ChannelDepthResult {
     depthM: null,
     berthDepthM: null,
     safePassM: null,
-    reasonEn: "No channel depth, berth depth, or safe pass is computed. A port record is not a hydrographic survey, and ETOPO is forbidden.",
-    reasonFr: "Aucune profondeur de chenal, profondeur de poste ou passage sûr n’est calculée. Une fiche de port n’est pas un levé hydrographique, et ETOPO est interdit.",
+    reasonEn:
+      "No channel depth, berth depth, or safe pass is computed. A port record is not a hydrographic survey, and ETOPO is forbidden.",
+    reasonFr:
+      "Aucune profondeur de chenal, profondeur de poste ou passage sûr n’est calculée. Une fiche de port n’est pas un levé hydrographique, et ETOPO est interdit.",
   };
 }
 
@@ -605,7 +669,11 @@ function datumCopy(reason: DatumReason): { en: string; fr: string } {
 }
 
 function numberCopy(reason: string | null): { en: string; fr: string } {
-  if (reason === SDB_FORBIDDEN || reason === ICESAT2_FORBIDDEN || reason === ETOPO_FORBIDDEN_FOR_PORT_ACCESS) {
+  if (
+    reason === SDB_FORBIDDEN ||
+    reason === ICESAT2_FORBIDDEN ||
+    reason === ETOPO_FORBIDDEN_FOR_PORT_ACCESS
+  ) {
     return {
       en: `${reason}. Quay elevation must be an explicit user input.`,
       fr: `${reason}. L’altitude du quai doit être fournie par l’utilisateur.`,
@@ -641,7 +709,12 @@ function numberCopy(reason: string | null): { en: string; fr: string } {
   };
 }
 
-function hatCopy(reason: string | null, epoch: string | null, hatDate: string | null, hatM: number | null): { en: string; fr: string } {
+function hatCopy(
+  reason: string | null,
+  epoch: string | null,
+  hatDate: string | null,
+  hatM: number | null,
+): { en: string; fr: string } {
   if (hatM != null) {
     const epochText = epoch ?? "epoch not stated";
     const dateText = hatDate ?? "date not stated";
@@ -676,10 +749,12 @@ function hatCopy(reason: string | null, epoch: string | null, hatDate: string | 
       fr: "Le document de références enregistré est illisible. La HAT est absente.",
     },
   };
-  return sentences[reason ?? ""] ?? {
-    en: `HAT is absent (${reason ?? "unknown"}). No substitute datum is used.`,
-    fr: `La HAT est absente (${reason ?? "inconnu"}). Aucune autre référence n’est substituée.`,
-  };
+  return (
+    sentences[reason ?? ""] ?? {
+      en: `HAT is absent (${reason ?? "unknown"}). No substitute datum is used.`,
+      fr: `La HAT est absente (${reason ?? "inconnu"}). Aucune autre référence n’est substituée.`,
+    }
+  );
 }
 
 function usableVelocity(value: number | null): number | null {
@@ -730,171 +805,210 @@ export function buildM11Facts(input: BuildM11Input): M11Fact[] {
   const datumText = datumCopy(quay.datumReason);
 
   if (quay.accepted && quay.zQuayM != null) {
-    facts.push(makeFact({
-      moduleId: M11_MODULE_ID,
-      factId: "m11:z-quay",
-      labelEn: "Quay elevation",
-      labelFr: "Altitude du quai",
-      value: quay.zQuayM,
-      unit: "m",
-      tag: "user_input",
-      provenanceEn: `${zNumber.en} Datum ${quay.canonicalDatum}.`,
-      provenanceFr: `${zNumber.fr} Référence ${quay.canonicalDatum}.`,
-      uncertainty: null,
-      source: QUAY_USER_SOURCE,
-    }));
+    facts.push(
+      makeFact({
+        moduleId: M11_MODULE_ID,
+        factId: "m11:z-quay",
+        labelEn: "Quay elevation",
+        labelFr: "Altitude du quai",
+        value: quay.zQuayM,
+        unit: "m",
+        tag: "user_input",
+        provenanceEn: `${zNumber.en} Datum ${quay.canonicalDatum}.`,
+        provenanceFr: `${zNumber.fr} Référence ${quay.canonicalDatum}.`,
+        uncertainty: null,
+        source: QUAY_USER_SOURCE,
+      }),
+    );
   } else {
-    const why = quay.zQuayReason != null && quay.datumReason !== "OK"
-      ? `${zNumber.en} ${datumText.en}`
-      : quay.zQuayReason != null
-        ? zNumber.en
-        : datumText.en;
-    const whyFr = quay.zQuayReason != null && quay.datumReason !== "OK"
-      ? `${zNumber.fr} ${datumText.fr}`
-      : quay.zQuayReason != null
-        ? zNumber.fr
-        : datumText.fr;
-    facts.push(makeFact({
-      moduleId: M11_MODULE_ID,
-      factId: "m11:z-quay",
-      labelEn: "Quay elevation",
-      labelFr: "Altitude du quai",
-      value: null,
-      unit: "m",
-      tag: "absent",
-      provenanceEn: why,
-      provenanceFr: whyFr,
-      uncertainty: null,
-      source: QUAY_USER_SOURCE,
-    }));
+    const why =
+      quay.zQuayReason != null && quay.datumReason !== "OK"
+        ? `${zNumber.en} ${datumText.en}`
+        : quay.zQuayReason != null
+          ? zNumber.en
+          : datumText.en;
+    const whyFr =
+      quay.zQuayReason != null && quay.datumReason !== "OK"
+        ? `${zNumber.fr} ${datumText.fr}`
+        : quay.zQuayReason != null
+          ? zNumber.fr
+          : datumText.fr;
+    facts.push(
+      makeFact({
+        moduleId: M11_MODULE_ID,
+        factId: "m11:z-quay",
+        labelEn: "Quay elevation",
+        labelFr: "Altitude du quai",
+        value: null,
+        unit: "m",
+        tag: "absent",
+        provenanceEn: why,
+        provenanceFr: whyFr,
+        uncertainty: null,
+        source: QUAY_USER_SOURCE,
+      }),
+    );
   }
 
   if (quay.datumReason === "OK" && quay.canonicalDatum != null) {
-    facts.push(makeFact({
-      moduleId: M11_MODULE_ID,
-      factId: "m11:datum",
-      labelEn: "Quay datum",
-      labelFr: "Référence du quai",
-      value: quay.canonicalDatum,
-      unit: null,
-      tag: "user_input",
-      provenanceEn: `${datumText.en} Offset ${quay.datumOffsetM == null ? "absent" : show(quay.datumOffsetM)} m above STND.`,
-      provenanceFr: `${datumText.fr} Décalage ${quay.datumOffsetM == null ? "absent" : show(quay.datumOffsetM)} m au-dessus de STND.`,
-      uncertainty: null,
-      source: QUAY_USER_SOURCE,
-    }));
+    facts.push(
+      makeFact({
+        moduleId: M11_MODULE_ID,
+        factId: "m11:datum",
+        labelEn: "Quay datum",
+        labelFr: "Référence du quai",
+        value: quay.canonicalDatum,
+        unit: null,
+        tag: "user_input",
+        provenanceEn: `${datumText.en} Offset ${quay.datumOffsetM == null ? "absent" : show(quay.datumOffsetM)} m above STND.`,
+        provenanceFr: `${datumText.fr} Décalage ${quay.datumOffsetM == null ? "absent" : show(quay.datumOffsetM)} m au-dessus de STND.`,
+        uncertainty: null,
+        source: QUAY_USER_SOURCE,
+      }),
+    );
   } else {
-    facts.push(makeFact({
-      moduleId: M11_MODULE_ID,
-      factId: "m11:datum",
-      labelEn: "Quay datum",
-      labelFr: "Référence du quai",
-      value: null,
-      unit: null,
-      tag: "absent",
-      provenanceEn: datumText.en,
-      provenanceFr: datumText.fr,
-      uncertainty: null,
-      source: QUAY_USER_SOURCE,
-    }));
+    facts.push(
+      makeFact({
+        moduleId: M11_MODULE_ID,
+        factId: "m11:datum",
+        labelEn: "Quay datum",
+        labelFr: "Référence du quai",
+        value: null,
+        unit: null,
+        tag: "absent",
+        provenanceEn: datumText.en,
+        provenanceFr: datumText.fr,
+        uncertainty: null,
+        source: QUAY_USER_SOURCE,
+      }),
+    );
   }
 
-  if (quay.zOnStationM != null && quay.canonicalDatum != null && quay.datumOffsetM != null && quay.zQuayM != null) {
-    facts.push(makeFact({
-      moduleId: M11_MODULE_ID,
-      factId: "m11:z-quay-station",
-      labelEn: "Quay elevation on station datum",
-      labelFr: "Altitude du quai sur le zéro de la station",
-      value: quay.zOnStationM,
-      unit: "m",
-      tag: "derived",
-      provenanceEn: `Z_STND = Z_quay + plane(${quay.canonicalDatum}). ${show(quay.zQuayM)} + ${show(quay.datumOffsetM)} m. One datum: STND.`,
-      provenanceFr: `Z_STND = Z_quai + plan(${quay.canonicalDatum}). ${show(quay.zQuayM)} + ${show(quay.datumOffsetM)} m. Une seule référence : STND.`,
-      uncertainty: null,
-      source: COOPS_SOURCE,
-    }));
+  if (
+    quay.zOnStationM != null &&
+    quay.canonicalDatum != null &&
+    quay.datumOffsetM != null &&
+    quay.zQuayM != null
+  ) {
+    facts.push(
+      makeFact({
+        moduleId: M11_MODULE_ID,
+        factId: "m11:z-quay-station",
+        labelEn: "Quay elevation on station datum",
+        labelFr: "Altitude du quai sur le zéro de la station",
+        value: quay.zOnStationM,
+        unit: "m",
+        tag: "derived",
+        provenanceEn: `Z_STND = Z_quay + plane(${quay.canonicalDatum}). ${show(quay.zQuayM)} + ${show(quay.datumOffsetM)} m. One datum: STND.`,
+        provenanceFr: `Z_STND = Z_quai + plan(${quay.canonicalDatum}). ${show(quay.zQuayM)} + ${show(quay.datumOffsetM)} m. Une seule référence : STND.`,
+        uncertainty: null,
+        source: COOPS_SOURCE,
+      }),
+    );
   } else {
-    facts.push(makeFact({
-      moduleId: M11_MODULE_ID,
-      factId: "m11:z-quay-station",
-      labelEn: "Quay elevation on station datum",
-      labelFr: "Altitude du quai sur le zéro de la station",
-      value: null,
-      unit: "m",
-      tag: "absent",
-      provenanceEn: "Station-datum quay elevation is absent until both a finite Z_quay and a published datum plane exist.",
-      provenanceFr: "L’altitude du quai sur le zéro de station est absente tant qu’un Z_quai fini et un plan publié n’existent pas tous les deux.",
-      uncertainty: null,
-      source: COOPS_SOURCE,
-    }));
+    facts.push(
+      makeFact({
+        moduleId: M11_MODULE_ID,
+        factId: "m11:z-quay-station",
+        labelEn: "Quay elevation on station datum",
+        labelFr: "Altitude du quai sur le zéro de la station",
+        value: null,
+        unit: "m",
+        tag: "absent",
+        provenanceEn:
+          "Station-datum quay elevation is absent until both a finite Z_quay and a published datum plane exist.",
+        provenanceFr:
+          "L’altitude du quai sur le zéro de station est absente tant qu’un Z_quai fini et un plan publié n’existent pas tous les deux.",
+        uncertainty: null,
+        source: COOPS_SOURCE,
+      }),
+    );
   }
 
   const hatText = hatCopy(input.hatAbsentReason, input.hatEpoch, input.hatDate, input.hatM);
   const hatM = usableVelocity(input.hatM);
-  facts.push(makeFact({
-    moduleId: M11_MODULE_ID,
-    factId: "m11:hat",
-    labelEn: "Highest astronomical tide",
-    labelFr: "Plus haute mer astronomique",
-    value: hatM,
-    unit: "m",
-    tag: hatM == null ? "absent" : "measured",
-    provenanceEn: hatText.en,
-    provenanceFr: hatText.fr,
-    uncertainty: null,
-    source: COOPS_SOURCE,
-  }));
+  facts.push(
+    makeFact({
+      moduleId: M11_MODULE_ID,
+      factId: "m11:hat",
+      labelEn: "Highest astronomical tide",
+      labelFr: "Plus haute mer astronomique",
+      value: hatM,
+      unit: "m",
+      tag: hatM == null ? "absent" : "measured",
+      provenanceEn: hatText.en,
+      provenanceFr: hatText.fr,
+      uncertainty: null,
+      source: COOPS_SOURCE,
+    }),
+  );
 
   const etaM = usableVelocity(input.etaM);
   if (etaM != null && input.etaFactId) {
-    facts.push(makeFact({
-      moduleId: M11_MODULE_ID,
-      factId: "m11:eta-t",
-      labelEn: "Water-level anomaly eta_T",
-      labelFr: "Anomalie de niveau η_T",
-      value: etaM,
-      unit: "m",
-      tag: "derived",
-      provenanceEn: `eta_T is ledger fact ${input.etaFactId}. It is added to HAT and is not a tide-inclusive water level.`,
-      provenanceFr: `η_T est le fait ${input.etaFactId} du registre. Il s’ajoute à la HAT et n’est pas un niveau d’eau qui contient déjà la marée.`,
-      uncertainty: null,
-      source: input.etaFactId.startsWith("m1:") ? { id: "m1", labelEn: "M1 compound flooding", labelFr: "Submersion composée M1" } : { id: "m2", labelEn: "M2 storm-surge screening", labelFr: "Criblage de surcote M2" },
-    }));
+    facts.push(
+      makeFact({
+        moduleId: M11_MODULE_ID,
+        factId: "m11:eta-t",
+        labelEn: "Water-level anomaly eta_T",
+        labelFr: "Anomalie de niveau η_T",
+        value: etaM,
+        unit: "m",
+        tag: "derived",
+        provenanceEn: `eta_T is ledger fact ${input.etaFactId}. It is added to HAT and is not a tide-inclusive water level.`,
+        provenanceFr: `η_T est le fait ${input.etaFactId} du registre. Il s’ajoute à la HAT et n’est pas un niveau d’eau qui contient déjà la marée.`,
+        uncertainty: null,
+        source: input.etaFactId.startsWith("m1:")
+          ? { id: "m1", labelEn: "M1 compound flooding", labelFr: "Submersion composée M1" }
+          : { id: "m2", labelEn: "M2 storm-surge screening", labelFr: "Criblage de surcote M2" },
+      }),
+    );
   } else {
-    facts.push(makeFact({
-      moduleId: M11_MODULE_ID,
-      factId: "m11:eta-t",
-      labelEn: "Water-level anomaly eta_T",
-      labelFr: "Anomalie de niveau η_T",
-      value: null,
-      unit: "m",
-      tag: "absent",
-      provenanceEn: "eta_T is absent. M1 water level and GEV return levels include the tide and are not added to HAT. M2 supplies eta_T only as m2:eta-total-m.",
-      provenanceFr: "η_T est absent. Le niveau d’eau M1 et les niveaux de retour GEV contiennent la marée et ne sont pas ajoutés à la HAT. M2 ne fournit η_T que via m2:eta-total-m.",
-      uncertainty: null,
-      source: { id: "m2", labelEn: "M2 storm-surge screening", labelFr: "Criblage de surcote M2" },
-    }));
+    facts.push(
+      makeFact({
+        moduleId: M11_MODULE_ID,
+        factId: "m11:eta-t",
+        labelEn: "Water-level anomaly eta_T",
+        labelFr: "Anomalie de niveau η_T",
+        value: null,
+        unit: "m",
+        tag: "absent",
+        provenanceEn:
+          "eta_T is absent. M1 water level and GEV return levels include the tide and are not added to HAT. M2 supplies eta_T only as m2:eta-total-m.",
+        provenanceFr:
+          "η_T est absent. Le niveau d’eau M1 et les niveaux de retour GEV contiennent la marée et ne sont pas ajoutés à la HAT. M2 ne fournit η_T que via m2:eta-total-m.",
+        uncertainty: null,
+        source: {
+          id: "m2",
+          labelEn: "M2 storm-surge screening",
+          labelFr: "Criblage de surcote M2",
+        },
+      }),
+    );
   }
 
   const vUp = usableVelocity(input.vUpMmPerYr);
   const sigma = usableVelocity(input.vUpSigmaMmPerYr);
-  facts.push(makeFact({
-    moduleId: M11_MODULE_ID,
-    factId: "m11:v-up",
-    labelEn: "GNSS vertical land motion",
-    labelFr: "Mouvement vertical GNSS",
-    value: vUp,
-    unit: "mm/yr",
-    tag: vUp == null ? "absent" : "measured",
-    provenanceEn: vUp == null
-      ? "No GNSS vertical velocity is available. Zero is not assumed. Positive is upward."
-      : "EarthScope GNSS Up component from the existing relay. Positive is upward. Formal sigma is white-noise only when present. Divided by 1000 when used in metres.",
-    provenanceFr: vUp == null
-      ? "Aucune vitesse verticale GNSS n’est disponible. Zéro n’est pas supposé. Positif vers le haut."
-      : "Composante Up GNSS EarthScope du relais existant. Positif vers le haut. Le sigma formel est un bruit blanc seulement lorsqu’il est présent. Divisé par 1000 dans la formule en mètres.",
-    uncertainty: vUp == null ? null : sigma,
-    source: GNSS_SOURCE,
-  }));
+  facts.push(
+    makeFact({
+      moduleId: M11_MODULE_ID,
+      factId: "m11:v-up",
+      labelEn: "GNSS vertical land motion",
+      labelFr: "Mouvement vertical GNSS",
+      value: vUp,
+      unit: "mm/yr",
+      tag: vUp == null ? "absent" : "measured",
+      provenanceEn:
+        vUp == null
+          ? "No GNSS vertical velocity is available. Zero is not assumed. Positive is upward."
+          : "EarthScope GNSS Up component from the existing relay. Positive is upward. Formal sigma is white-noise only when present. Divided by 1000 when used in metres.",
+      provenanceFr:
+        vUp == null
+          ? "Aucune vitesse verticale GNSS n’est disponible. Zéro n’est pas supposé. Positif vers le haut."
+          : "Composante Up GNSS EarthScope du relais existant. Positif vers le haut. Le sigma formel est un bruit blanc seulement lorsqu’il est présent. Divisé par 1000 dans la formule en mètres.",
+      uncertainty: vUp == null ? null : sigma,
+      source: GNSS_SOURCE,
+    }),
+  );
 
   for (const scenario of M1_SCENARIOS) {
     for (const year of M11_YEARS) {
@@ -908,19 +1022,21 @@ export function buildM11Facts(input: BuildM11Input): M11Fact[] {
         const whyFr = input.stationId
           ? `La table AR6 embarquée n’a pas de projection ${year} pour cette station. Le trou n’est pas interpolé.`
           : "Pas d’identifiant de station CO-OPS, donc aucune ligne AR6. Aucune projection n’est interpolée.";
-        facts.push(makeFact({
-          moduleId: M11_MODULE_ID,
-          factId: dslrId,
-          labelEn: `AR6 ${scenario} ${year} median`,
-          labelFr: `Médiane AR6 ${scenario} ${year}`,
-          value: null,
-          unit: "m",
-          tag: "absent",
-          provenanceEn: whyEn,
-          provenanceFr: whyFr,
-          uncertainty: null,
-          source: AR6_SOURCE,
-        }));
+        facts.push(
+          makeFact({
+            moduleId: M11_MODULE_ID,
+            factId: dslrId,
+            labelEn: `AR6 ${scenario} ${year} median`,
+            labelFr: `Médiane AR6 ${scenario} ${year}`,
+            value: null,
+            unit: "m",
+            tag: "absent",
+            provenanceEn: whyEn,
+            provenanceFr: whyFr,
+            uncertainty: null,
+            source: AR6_SOURCE,
+          }),
+        );
         const missing = gapText(
           [
             ...(quay.zOnStationM == null ? ["Z_quay on STND"] : []),
@@ -937,19 +1053,21 @@ export function buildM11Facts(input: BuildM11Input): M11Fact[] {
             ...(vUp == null ? ["v_up"] : []),
           ].flat(),
         );
-        facts.push(makeFact({
-          moduleId: M11_MODULE_ID,
-          factId: freeId,
-          labelEn: `Quay freeboard ${scenario} ${year}`,
-          labelFr: `Franc-bord du quai ${scenario} ${year}`,
-          value: null,
-          unit: "m",
-          tag: "absent",
-          provenanceEn: `${missing.en} ${whyEn}`,
-          provenanceFr: `${missing.fr} ${whyFr}`,
-          uncertainty: null,
-          source: AR6_SOURCE,
-        }));
+        facts.push(
+          makeFact({
+            moduleId: M11_MODULE_ID,
+            factId: freeId,
+            labelEn: `Quay freeboard ${scenario} ${year}`,
+            labelFr: `Franc-bord du quai ${scenario} ${year}`,
+            value: null,
+            unit: "m",
+            tag: "absent",
+            provenanceEn: `${missing.en} ${whyEn}`,
+            provenanceFr: `${missing.fr} ${whyFr}`,
+            uncertainty: null,
+            source: AR6_SOURCE,
+          }),
+        );
         continue;
       }
       const percentiles = [
@@ -959,19 +1077,23 @@ export function buildM11Facts(input: BuildM11Input): M11Fact[] {
       ] as const;
       for (const [suffix, value, en, fr] of percentiles) {
         const id = suffix === "median" ? dslrId : `${dslrId}:${suffix}`;
-        facts.push(makeFact({
-          moduleId: M11_MODULE_ID,
-          factId: id,
-          labelEn: `AR6 ${scenario} ${year} ${en}`,
-          labelFr: `AR6 ${scenario} ${year}, ${fr}`,
-          value,
-          unit: "m",
-          tag: "derived",
-          provenanceEn: "IPCC AR6 relative sea-level change versus 1995–2014, metres. Not interpolated from another year.",
-          provenanceFr: "Variation relative du niveau de la mer GIEC AR6 par rapport à 1995–2014, en mètres. Pas une interpolation depuis une autre année.",
-          uncertainty: null,
-          source: AR6_SOURCE,
-        }));
+        facts.push(
+          makeFact({
+            moduleId: M11_MODULE_ID,
+            factId: id,
+            labelEn: `AR6 ${scenario} ${year} ${en}`,
+            labelFr: `AR6 ${scenario} ${year}, ${fr}`,
+            value,
+            unit: "m",
+            tag: "derived",
+            provenanceEn:
+              "IPCC AR6 relative sea-level change versus 1995–2014, metres. Not interpolated from another year.",
+            provenanceFr:
+              "Variation relative du niveau de la mer GIEC AR6 par rapport à 1995–2014, en mètres. Pas une interpolation depuis une autre année.",
+            uncertainty: null,
+            source: AR6_SOURCE,
+          }),
+        );
       }
       const dt = year - AR6_BASELINE_CENTER_YEAR;
       const missingEn = [
@@ -986,21 +1108,29 @@ export function buildM11Facts(input: BuildM11Input): M11Fact[] {
         ...(etaM == null ? ["η_T"] : []),
         ...(vUp == null ? ["v_up"] : []),
       ];
-      if (missingEn.length > 0 || quay.zOnStationM == null || hatM == null || etaM == null || vUp == null) {
+      if (
+        missingEn.length > 0 ||
+        quay.zOnStationM == null ||
+        hatM == null ||
+        etaM == null ||
+        vUp == null
+      ) {
         const missing = gapText(missingEn, missingFr);
-        facts.push(makeFact({
-          moduleId: M11_MODULE_ID,
-          factId: freeId,
-          labelEn: `Quay freeboard ${scenario} ${year}`,
-          labelFr: `Franc-bord du quai ${scenario} ${year}`,
-          value: null,
-          unit: "m",
-          tag: "absent",
-          provenanceEn: missing.en,
-          provenanceFr: missing.fr,
-          uncertainty: null,
-          source: AR6_SOURCE,
-        }));
+        facts.push(
+          makeFact({
+            moduleId: M11_MODULE_ID,
+            factId: freeId,
+            labelEn: `Quay freeboard ${scenario} ${year}`,
+            labelFr: `Franc-bord du quai ${scenario} ${year}`,
+            value: null,
+            unit: "m",
+            tag: "absent",
+            provenanceEn: missing.en,
+            provenanceFr: missing.fr,
+            uncertainty: null,
+            source: AR6_SOURCE,
+          }),
+        );
         continue;
       }
       for (const [suffix, dslr, en, fr] of percentiles) {
@@ -1013,70 +1143,80 @@ export function buildM11Facts(input: BuildM11Input): M11Fact[] {
           year,
         });
         const id = suffix === "median" ? freeId : `${freeId}:${suffix}`;
-        facts.push(makeFact({
-          moduleId: M11_MODULE_ID,
-          factId: id,
-          labelEn: `Quay freeboard ${scenario} ${year} ${en}`,
-          labelFr: `Franc-bord du quai ${scenario} ${year}, ${fr}`,
-          value: freeboard,
-          unit: "m",
-          tag: freeboard == null ? "absent" : "derived",
-          provenanceEn: `${FREEBOARD_FORMULA}. One datum: STND. Z_quay ${show(quay.zOnStationM)} m, HAT ${show(hatM)} m, eta_T ${show(etaM)} m, dSLR ${show(dslr)} m (${en}), v_up ${show(vUp)} mm/yr, dt ${dt} yr from ${AR6_BASELINE_CENTER_YEAR}. v_up is divided by 1000. GNSS sigma is not folded into this number.`,
-          provenanceFr: `${FREEBOARD_FORMULA}. Une seule référence : STND. Z_quai ${show(quay.zOnStationM)} m, HAT ${show(hatM)} m, η_T ${show(etaM)} m, dSLR ${show(dslr)} m (${fr}), v_up ${show(vUp)} mm/an, dt ${dt} ans depuis ${AR6_BASELINE_CENTER_YEAR}. v_up est divisé par 1000. Le sigma GNSS n’est pas combiné à ce nombre.`,
-          uncertainty: null,
-          source: AR6_SOURCE,
-        }));
+        facts.push(
+          makeFact({
+            moduleId: M11_MODULE_ID,
+            factId: id,
+            labelEn: `Quay freeboard ${scenario} ${year} ${en}`,
+            labelFr: `Franc-bord du quai ${scenario} ${year}, ${fr}`,
+            value: freeboard,
+            unit: "m",
+            tag: freeboard == null ? "absent" : "derived",
+            provenanceEn: `${FREEBOARD_FORMULA}. One datum: STND. Z_quay ${show(quay.zOnStationM)} m, HAT ${show(hatM)} m, eta_T ${show(etaM)} m, dSLR ${show(dslr)} m (${en}), v_up ${show(vUp)} mm/yr, dt ${dt} yr from ${AR6_BASELINE_CENTER_YEAR}. v_up is divided by 1000. GNSS sigma is not folded into this number.`,
+            provenanceFr: `${FREEBOARD_FORMULA}. Une seule référence : STND. Z_quai ${show(quay.zOnStationM)} m, HAT ${show(hatM)} m, η_T ${show(etaM)} m, dSLR ${show(dslr)} m (${fr}), v_up ${show(vUp)} mm/an, dt ${dt} ans depuis ${AR6_BASELINE_CENTER_YEAR}. v_up est divisé par 1000. Le sigma GNSS n’est pas combiné à ce nombre.`,
+            uncertainty: null,
+            source: AR6_SOURCE,
+          }),
+        );
       }
     }
   }
 
   if (input.services.length > 0 && input.placeMatched && input.collectionState === "ok") {
     for (const service of input.services) {
-      facts.push(makeFact({
-        moduleId: M11_MODULE_ID,
-        factId: `m11:service:${service.key}`,
-        labelEn: `Listed service ${service.key}`,
-        labelFr: `Service publié ${service.key}`,
-        value: service.items.join("; "),
-        unit: null,
-        tag: "measured",
-        provenanceEn: "Non-empty svc list on the published port or marina record. Items are shown verbatim.",
-        provenanceFr: "Liste svc non vide sur la fiche publiée du port ou de la marina. Les éléments sont recopiés tels quels.",
-        uncertainty: null,
-        source: serviceSource(input.placeKind),
-      }));
+      facts.push(
+        makeFact({
+          moduleId: M11_MODULE_ID,
+          factId: `m11:service:${service.key}`,
+          labelEn: `Listed service ${service.key}`,
+          labelFr: `Service publié ${service.key}`,
+          value: service.items.join("; "),
+          unit: null,
+          tag: "measured",
+          provenanceEn:
+            "Non-empty svc list on the published port or marina record. Items are shown verbatim.",
+          provenanceFr:
+            "Liste svc non vide sur la fiche publiée du port ou de la marina. Les éléments sont recopiés tels quels.",
+          uncertainty: null,
+          source: serviceSource(input.placeKind),
+        }),
+      );
     }
   } else {
     const why = servicesAbsentCopy(input);
-    facts.push(makeFact({
-      moduleId: M11_MODULE_ID,
-      factId: "m11:services",
-      labelEn: "Listed services",
-      labelFr: "Services publiés",
-      value: null,
-      unit: null,
-      tag: "absent",
-      provenanceEn: why.en,
-      provenanceFr: why.fr,
-      uncertainty: null,
-      source: serviceSource(input.placeKind),
-    }));
+    facts.push(
+      makeFact({
+        moduleId: M11_MODULE_ID,
+        factId: "m11:services",
+        labelEn: "Listed services",
+        labelFr: "Services publiés",
+        value: null,
+        unit: null,
+        tag: "absent",
+        provenanceEn: why.en,
+        provenanceFr: why.fr,
+        uncertainty: null,
+        source: serviceSource(input.placeKind),
+      }),
+    );
   }
 
   const channel = assessChannelDepth(input.channelProbe);
-  facts.push(makeFact({
-    moduleId: M11_MODULE_ID,
-    factId: "m11:channel-depth",
-    labelEn: "Channel depth",
-    labelFr: "Profondeur de chenal",
-    value: null,
-    unit: "m",
-    tag: "absent",
-    provenanceEn: channel.reasonEn,
-    provenanceFr: channel.reasonFr,
-    uncertainty: null,
-    source: POLICY_SOURCE,
-  }));
+  facts.push(
+    makeFact({
+      moduleId: M11_MODULE_ID,
+      factId: "m11:channel-depth",
+      labelEn: "Channel depth",
+      labelFr: "Profondeur de chenal",
+      value: null,
+      unit: "m",
+      tag: "absent",
+      provenanceEn: channel.reasonEn,
+      provenanceFr: channel.reasonFr,
+      uncertainty: null,
+      source: POLICY_SOURCE,
+    }),
+  );
 
   const vesselNoteEn = `${M11_DEMO_LABEL.en} Not used for quay freeboard, channel depth, berth depth, or a safe pass.`;
   const vesselNoteFr = `${M11_DEMO_LABEL.fr} Non utilisé pour le franc-bord du quai, la profondeur de chenal, la profondeur de poste ou un passage sûr.`;
@@ -1084,26 +1224,31 @@ export function buildM11Facts(input: BuildM11Input): M11Fact[] {
     for (const [field, factId, labelEn, labelFr] of VESSEL_FIELDS) {
       const value = input.vessel[field];
       const ok = typeof value === "number" && Number.isFinite(value) && value !== -999;
-      facts.push(makeFact({
-        moduleId: M11_MODULE_ID,
-        factId,
-        labelEn,
-        labelFr,
-        value: ok ? value : null,
-        unit: "m",
-        tag: ok ? "user_input" : "absent",
-        provenanceEn: ok ? vesselNoteEn : `${vesselNoteEn} The entered value is not finite.`,
-        provenanceFr: ok ? vesselNoteFr : `${vesselNoteFr} La valeur saisie n’est pas finie.`,
-        uncertainty: null,
-        source: VESSEL_SOURCE,
-      }));
+      facts.push(
+        makeFact({
+          moduleId: M11_MODULE_ID,
+          factId,
+          labelEn,
+          labelFr,
+          value: ok ? value : null,
+          unit: "m",
+          tag: ok ? "user_input" : "absent",
+          provenanceEn: ok ? vesselNoteEn : `${vesselNoteEn} The entered value is not finite.`,
+          provenanceFr: ok ? vesselNoteFr : `${vesselNoteFr} La valeur saisie n’est pas finie.`,
+          uncertainty: null,
+          source: VESSEL_SOURCE,
+        }),
+      );
     }
   }
 
   return facts;
 }
 
-export function portAccessCard(facts: readonly M11Fact[], scenario: M1Scenario = M11_CARD_SCENARIO): PortAccessCard {
+export function portAccessCard(
+  facts: readonly M11Fact[],
+  scenario: M1Scenario = M11_CARD_SCENARIO,
+): PortAccessCard {
   const years: PortAccessYearCard[] = M11_YEARS.map((year) => {
     const fact = facts.find((entry) => entry.factId === `m11:freeboard:${scenario}:${year}`);
     const freeboardM = typeof fact?.value === "number" ? fact.value : null;
@@ -1117,7 +1262,12 @@ export function portAccessCard(facts: readonly M11Fact[], scenario: M1Scenario =
     };
   });
   const services = facts.flatMap((entry) => {
-    if (!entry.factId.startsWith("m11:service:") || entry.tag === "absent" || typeof entry.value !== "string") return [];
+    if (
+      !entry.factId.startsWith("m11:service:") ||
+      entry.tag === "absent" ||
+      typeof entry.value !== "string"
+    )
+      return [];
     return [{ key: entry.factId.slice("m11:service:".length), value: entry.value }];
   });
   const summary = facts.find((entry) => entry.factId === "m11:services");
@@ -1242,7 +1392,8 @@ export function buildPortAccessUserInputJson(input: {
 }): string {
   const quay = resolveQuayInput(input.zQuayRaw, input.datum, input.planes);
   const vessel = input.vessel;
-  const finiteOrNull = (value: number | undefined) => (typeof value === "number" && Number.isFinite(value) && value !== -999 ? value : null);
+  const finiteOrNull = (value: number | undefined) =>
+    typeof value === "number" && Number.isFinite(value) && value !== -999 ? value : null;
   const body = {
     schema: "blue-intelligence-m11-user-input-v1",
     tag: "user_input",
@@ -1276,7 +1427,15 @@ function csvCell(value: string): string {
 }
 
 export function buildPortAccessCsv(entries: readonly M11Fact[]): string {
-  const header = ["fact_id", "tag", "value", "unit", "uncertainty", "provenance_en", "provenance_fr"];
+  const header = [
+    "fact_id",
+    "tag",
+    "value",
+    "unit",
+    "uncertainty",
+    "provenance_en",
+    "provenance_fr",
+  ];
   const lines = [header.join(",")];
   for (const entry of entries) {
     lines.push(
@@ -1288,7 +1447,9 @@ export function buildPortAccessCsv(entries: readonly M11Fact[]): string {
         entry.uncertainty == null ? "" : String(entry.uncertainty),
         entry.provenanceEn,
         entry.provenanceFr,
-      ].map(csvCell).join(","),
+      ]
+        .map(csvCell)
+        .join(","),
     );
   }
   return `${lines.join("\n")}\n`;

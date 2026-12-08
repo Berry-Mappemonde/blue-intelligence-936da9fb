@@ -66,7 +66,8 @@ const reasons = {
     "ambiguous-discharge": "Plusieurs séries de débit partagent l’heure la plus récente",
     "power-missing": "La puissance des vagues est indisponible",
     "no-station-within-range": "Aucune bouée autorisée dans le plafond de sélection de 250 km",
-    "discharge-unit-unsupported": "L’unité de débit ne se convertit pas en mètres cubes par seconde",
+    "discharge-unit-unsupported":
+      "L’unité de débit ne se convertit pas en mètres cubes par seconde",
     "ambiguous-ssc": "Plusieurs séries de MES partagent l’heure la plus récente",
     "turbidity-missing": "La turbidité n’a pas été mesurée",
     "ssc-unit-unsupported": "L’unité de MES n’est pas mg/L",
@@ -105,11 +106,13 @@ export const captainV2Strings = {
     steepness: "Source steepness token",
     specWaveHeight: "Spectrum-file significant wave height",
     derivedPower: "Derived wave power",
-    periodNote: "The period in the Te slot is the source period named above. It is not replaced when the latest row is MM.",
+    periodNote:
+      "The period in the Te slot is the source period named above. It is not replaced when the latest row is MM.",
     station: "Buoy",
     distance: "Distance",
     gauge: "Gauge",
-    nearestGaugeNote: "Selected gauge: nearest site in this relay snapshot with a turbidity series. A site that published a numeric turbidity is preferred.",
+    nearestGaugeNote:
+      "Selected gauge: nearest site in this relay snapshot with a turbidity series. A site that published a numeric turbidity is preferred.",
     proxy: "Unitless turbidity × discharge proxy",
     flux: "Sediment flux from measured SSC",
     ssc: "Measured SSC",
@@ -153,11 +156,13 @@ export const captainV2Strings = {
     steepness: "Jeton de cambrure publié",
     specWaveHeight: "Hauteur significative du fichier de spectre",
     derivedPower: "Puissance des vagues dérivée",
-    periodNote: "La période dans l’emplacement Te est la période source nommée ci-dessus. Elle n’est pas remplacée quand la dernière ligne vaut MM.",
+    periodNote:
+      "La période dans l’emplacement Te est la période source nommée ci-dessus. Elle n’est pas remplacée quand la dernière ligne vaut MM.",
     station: "Bouée",
     distance: "Distance",
     gauge: "Jauge",
-    nearestGaugeNote: "Jauge retenue : le site le plus proche de cet instantané qui a une série de turbidité. Un site qui a publié une turbidité numérique est préféré.",
+    nearestGaugeNote:
+      "Jauge retenue : le site le plus proche de cet instantané qui a une série de turbidité. Un site qui a publié une turbidité numérique est préféré.",
     proxy: "Proxy sans unité : turbidité × débit",
     flux: "Flux sédimentaire à partir d’une MES mesurée",
     ssc: "MES mesurée",
@@ -180,7 +185,8 @@ export const captainV2Strings = {
     ratioShowsBoth: "Les deux courants sont affichés. Ils ne sont pas mélangés.",
     angleDelta: "Plus petit angle entre le vent et le courant utilisé pour le rapport",
     rode: "Longueur de ligne de mouillage",
-    rodeHint: "Entrée utilisateur. Le rayon d’évitage affiché ici est cette longueur. Il n’est pas divisé par la profondeur.",
+    rodeHint:
+      "Entrée utilisateur. Le rayon d’évitage affiché ici est cette longueur. Il n’est pas divisé par la profondeur.",
     swingRadius: "Rayon d’évitage",
     notDepth: "Ni une profondeur, ni un pied de pilote.",
     etopoNotUsed: "ETOPO n’est pas utilisé.",

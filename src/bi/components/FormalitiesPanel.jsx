@@ -12,10 +12,10 @@ import { zoneDisplayName, zoneSearchHaystack, zoneSubtitle } from "./map/zoneLab
 // and opens its popup on the map.
 
 const STATUS_LABEL_KEY = {
-  non_generee:    "poeStatusNonGeneree",
-  ia:             "poeStatusIa",
+  non_generee: "poeStatusNonGeneree",
+  ia: "poeStatusIa",
   ia_sans_source: "poeStatusIaSansSource",
-  erreur:         "poeStatusErreur",
+  erreur: "poeStatusErreur",
 };
 
 // Mirrors zoneStyle() in map/constants.js: neutral hairlines, amber only when selected.
@@ -34,7 +34,19 @@ function TierGlyph({ tier }) {
   return <span className="tier-glyph" dangerouslySetInnerHTML={{ __html: tierGlyphSvg(tier) }} />;
 }
 
-export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selectedZone, onSelectZone, fiche, ficheLoading, onFlyToPort, onVerify, verifyState }) {
+export default function FormalitiesPanel({
+  t,
+  lang,
+  zones,
+  zonesLoading,
+  selectedZone,
+  onSelectZone,
+  fiche,
+  ficheLoading,
+  onFlyToPort,
+  onVerify,
+  verifyState,
+}) {
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   // "All zones" hands focus back to the row of the zone that was open.
@@ -45,7 +57,11 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
     returnToRowRef.current = null;
     const row = id ? document.querySelector(`[data-testid="${id}"]`) : null;
     if (row) {
-      try { row.scrollIntoView({ block: "nearest" }); } catch (_) { /* noop */ }
+      try {
+        row.scrollIntoView({ block: "nearest" });
+      } catch (_) {
+        /* noop */
+      }
       restoreFocus(row);
     }
   }, [selectedZone]);
@@ -71,7 +87,9 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
     if (s === "ia") return null;
     const danger = s === "erreur";
     return (
-      <span className={`text-[12px] leading-4 shrink-0 ${danger ? "text-m-danger-fg" : "text-m-fg3"}`}>
+      <span
+        className={`text-[12px] leading-4 shrink-0 ${danger ? "text-m-danger-fg" : "text-m-fg3"}`}
+      >
         {t(STATUS_LABEL_KEY[s] || "poeStatusNonGeneree")}
       </span>
     );
@@ -98,12 +116,22 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
           data-testid="formalities-disclaimer"
           className="mt-2 flex items-start gap-2 text-[12px] leading-4 text-m-fg2"
         >
-          <Info size={14} strokeWidth={1.75} className="mt-px shrink-0 text-m-fg3" aria-hidden="true" />
+          <Info
+            size={14}
+            strokeWidth={1.75}
+            className="mt-px shrink-0 text-m-fg3"
+            aria-hidden="true"
+          />
           <span>{t("formalitiesDisclaimer")}</span>
         </p>
 
         <div className="relative mt-3">
-          <Search size={14} strokeWidth={1.75} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none" aria-hidden="true" />
+          <Search
+            size={14}
+            strokeWidth={1.75}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none"
+            aria-hidden="true"
+          />
           <input
             data-testid="poe-search-input"
             type="search"
@@ -117,7 +145,9 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
         </div>
 
         {/* Filter by status */}
-        <label className="sr-only" htmlFor="poe-status-filter">{t("poeAllStatuses")}</label>
+        <label className="sr-only" htmlFor="poe-status-filter">
+          {t("poeAllStatuses")}
+        </label>
         <select
           id="poe-status-filter"
           data-testid="poe-status-filter"
@@ -135,36 +165,58 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
         {/* Legend: marker, port tiers (status pattern), EEZ status */}
         <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="poe-legend">
           <div className="m-details-body">
-          <div className="mt-1.5 flex items-center gap-2 text-m-fg2">
-            <span className="legend-dot" aria-hidden="true" />
-            <span>{t("legendPoePort")}</span>
-          </div>
-          <p className="mt-2 text-m-fg3">{t("poeLegendTiers")}</p>
-          <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-m-fg2">
-            {TIER_ORDER.map((tier) => (
-              <div key={tier} className="flex items-center gap-2 min-w-0" title={t(`poeTier_${tier}`)}>
-                <TierGlyph tier={tier} />
-                <span className="truncate">{t(`poeTierShort_${tier}`)}</span>
-              </div>
-            ))}
-            <div className="flex items-center gap-2 min-w-0 text-m-fg3">
-              <TierGlyph tier="none" />
-              <span className="truncate">{t("poeTierNone")}</span>
+            <div className="mt-1.5 flex items-center gap-2 text-m-fg2">
+              <span className="legend-dot" aria-hidden="true" />
+              <span>{t("legendPoePort")}</span>
             </div>
-          </div>
-          <p className="mt-2 text-m-fg3">{t("poeLegendZones")}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-m-fg2">
-            <span className="flex items-center gap-2"><span className="legend-swatch" style={ZONE_SWATCH.ia} aria-hidden="true" />{t("poeLegendGenerated")}</span>
-            <span className="flex items-center gap-2"><span className="legend-swatch" style={ZONE_SWATCH.non_generee} aria-hidden="true" />{t("poeStatusNonGeneree")}</span>
-            <span className="flex items-center gap-2"><span className="legend-swatch" style={ZONE_SWATCH.erreur} aria-hidden="true" />{t("poeStatusErreur")}</span>
-            <span className="flex items-center gap-2"><span className="legend-swatch" style={ZONE_SWATCH.selected} aria-hidden="true" />{t("poeLegendSelected")}</span>
-          </div>
+            <p className="mt-2 text-m-fg3">{t("poeLegendTiers")}</p>
+            <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-m-fg2">
+              {TIER_ORDER.map((tier) => (
+                <div
+                  key={tier}
+                  className="flex items-center gap-2 min-w-0"
+                  title={t(`poeTier_${tier}`)}
+                >
+                  <TierGlyph tier={tier} />
+                  <span className="truncate">{t(`poeTierShort_${tier}`)}</span>
+                </div>
+              ))}
+              <div className="flex items-center gap-2 min-w-0 text-m-fg3">
+                <TierGlyph tier="none" />
+                <span className="truncate">{t("poeTierNone")}</span>
+              </div>
+            </div>
+            <p className="mt-2 text-m-fg3">{t("poeLegendZones")}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-m-fg2">
+              <span className="flex items-center gap-2">
+                <span className="legend-swatch" style={ZONE_SWATCH.ia} aria-hidden="true" />
+                {t("poeLegendGenerated")}
+              </span>
+              <span className="flex items-center gap-2">
+                <span
+                  className="legend-swatch"
+                  style={ZONE_SWATCH.non_generee}
+                  aria-hidden="true"
+                />
+                {t("poeStatusNonGeneree")}
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="legend-swatch" style={ZONE_SWATCH.erreur} aria-hidden="true" />
+                {t("poeStatusErreur")}
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="legend-swatch" style={ZONE_SWATCH.selected} aria-hidden="true" />
+                {t("poeLegendSelected")}
+              </span>
+            </div>
           </div>
         </Legend>
 
         {items.length > 0 && (
           <p className="mt-3 text-[12px] leading-4 text-m-fg3 m-num" data-testid="poe-summary">
-            {fmtInt(generatedCount, lang)} {t("poeOf")} {fmtInt(items.length, lang)} {t("poeSummary")}, {fmtInt(totalPorts, lang)} {t(totalPorts === 1 ? "poeSummaryPortOne" : "poeSummaryPorts")}
+            {fmtInt(generatedCount, lang)} {t("poeOf")} {fmtInt(items.length, lang)}{" "}
+            {t("poeSummary")}, {fmtInt(totalPorts, lang)}{" "}
+            {t(totalPorts === 1 ? "poeSummaryPortOne" : "poeSummaryPorts")}
           </p>
         )}
       </div>
@@ -176,22 +228,37 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
           <div className="shrink-0 px-4 py-2 border-b border-m-line-soft">
             <button
               type="button"
-              onClick={() => { returnToRowRef.current = selectedZone; if (onSelectZone) onSelectZone(null); }}
+              onClick={() => {
+                returnToRowRef.current = selectedZone;
+                if (onSelectZone) onSelectZone(null);
+              }}
               className="inline-flex items-center gap-1.5 text-[12px] leading-4 text-m-fg2 hover:text-m-fg rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
               data-testid="poe-back-to-list"
             >
               <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
-              {t("poeBackToList")} <span className="m-num text-m-fg3">{fmtInt(items.length, lang)}</span>
+              {t("poeBackToList")}{" "}
+              <span className="m-num text-m-fg3">{fmtInt(items.length, lang)}</span>
             </button>
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto">
-            <ZoneFiche t={t} lang={lang} fiche={fiche} loading={ficheLoading && !fiche} onFlyToPort={onFlyToPort} onVerify={onVerify} verifyState={verifyState} />
+            <ZoneFiche
+              t={t}
+              lang={lang}
+              fiche={fiche}
+              loading={ficheLoading && !fiche}
+              onFlyToPort={onFlyToPort}
+              onVerify={onVerify}
+              verifyState={verifyState}
+            />
           </div>
         </div>
       )}
 
       {/* EEZ list */}
-      <div className={`flex-1 overflow-y-auto ${(selectedZone || ficheLoading) ? "hidden" : ""}`} data-testid="poe-zones-list">
+      <div
+        className={`flex-1 overflow-y-auto ${selectedZone || ficheLoading ? "hidden" : ""}`}
+        data-testid="poe-zones-list"
+      >
         {items.length === 0 && (
           <div className="p-6 text-center text-[13px] text-m-fg3 leading-[18px]">
             {zonesLoading ? t("poeZonesLoading") : t("poeZonesEmpty")}
@@ -204,13 +271,16 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
           const name = zoneDisplayName(z, t);
           // The second line only earns its place when it adds to the name and the ISO column.
           const rawSubtitle = zoneSubtitle(z);
-          const subtitle = rawSubtitle !== name && rawSubtitle.toUpperCase() !== iso ? rawSubtitle : "";
+          const subtitle =
+            rawSubtitle !== name && rawSubtitle.toUpperCase() !== iso ? rawSubtitle : "";
           return (
             <button
               key={z.mrgid}
               type="button"
               data-testid={`poe-zone-row-${z.mrgid}`}
-              onClick={() => onSelectZone && onSelectZone(z.mrgid, zoneDisplayName(z, t), z.bbox, z.anchor)}
+              onClick={() =>
+                onSelectZone && onSelectZone(z.mrgid, zoneDisplayName(z, t), z.bbox, z.anchor)
+              }
               title={z.status === "erreur" && z.last_error ? z.last_error : zoneDisplayName(z, t)}
               aria-current={isSelected ? "true" : undefined}
               className={`w-full text-left px-4 py-2.5 border-b border-m-line-soft transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent ${
@@ -218,7 +288,10 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
               }`}
             >
               <div className="flex items-start gap-3">
-                <span className="m-code w-6 shrink-0 mt-px text-[11px] leading-4 text-m-fg3" aria-hidden="true">
+                <span
+                  className="m-code w-6 shrink-0 mt-px text-[11px] leading-4 text-m-fg3"
+                  aria-hidden="true"
+                >
                   {iso || "—"}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -240,7 +313,10 @@ export default function FormalitiesPanel({ t, lang, zones, zonesLoading, selecte
                     <span className="flex items-center gap-2 shrink-0">
                       {statusNote(status)}
                       {z.stale && (
-                        <span className="text-[12px] leading-4 text-m-fg3" title={t("poeStaleTooltip")}>
+                        <span
+                          className="text-[12px] leading-4 text-m-fg3"
+                          title={t("poeStaleTooltip")}
+                        >
                           {t("poeStale")}
                         </span>
                       )}

@@ -222,12 +222,20 @@ export function coralTempLatestUrl(stationId: CrwStationId): string {
 
 export function assertCrwUpstreamUrl(url: string): void {
   const parsed = new URL(url);
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password || !isCrwUpstreamHost(parsed.hostname)) {
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.username ||
+    parsed.password ||
+    !isCrwUpstreamHost(parsed.hostname)
+  ) {
     throw new PartnerError("PATH_NOT_ALLOWED", 500, "Upstream origin not allowlisted");
   }
 }
 
-export function selectCrwStation(lat: number, lon: number): { stationId: CrwStationId | null; distanceKm: number } {
+export function selectCrwStation(
+  lat: number,
+  lon: number,
+): { stationId: CrwStationId | null; distanceKm: number } {
   let bestId: CrwStationId = "puerto_rico";
   let best = Number.POSITIVE_INFINITY;
   for (const id of CRW_STATION_IDS) {
@@ -256,15 +264,33 @@ export function normalizeCrwRequest(request: Request): CrwQuery {
   const stationRaw = url.searchParams.get("station");
   const latRaw = url.searchParams.get("lat");
   const lonRaw = url.searchParams.get("lon");
-  if ((latRaw == null) !== (lonRaw == null)) throw new PartnerError("INVALID_INPUT", 400, "lat and lon are required together");
+  if ((latRaw == null) !== (lonRaw == null))
+    throw new PartnerError("INVALID_INPUT", 400, "lat and lon are required together");
   let stationId: CrwStationId | null = null;
   if (stationRaw != null) {
-    if (!isCrwStationId(stationRaw)) throw new PartnerError("STATION_NOT_ALLOWED", 403, "CRW station is not on the server allowlist");
+    if (!isCrwStationId(stationRaw))
+      throw new PartnerError(
+        "STATION_NOT_ALLOWED",
+        403,
+        "CRW station is not on the server allowlist",
+      );
     stationId = stationRaw;
   }
   if (latRaw == null || lonRaw == null) {
-    if (!stationId) throw new PartnerError("INVALID_INPUT", 400, "lat, lon or an allowlisted station is required");
-    return { key: `crw:v1:${stationId}`, stationId, lat: null, lon: null, distanceKm: null, reason: "ok" };
+    if (!stationId)
+      throw new PartnerError(
+        "INVALID_INPUT",
+        400,
+        "lat, lon or an allowlisted station is required",
+      );
+    return {
+      key: `crw:v1:${stationId}`,
+      stationId,
+      lat: null,
+      lon: null,
+      distanceKm: null,
+      reason: "ok",
+    };
   }
   const lat = coordinate(latRaw, -90, 90);
   const lon = coordinate(lonRaw, -180, 180);
@@ -280,42 +306,62 @@ export function normalizeCrwRequest(request: Request): CrwQuery {
     };
   }
   if (stationId && stationId !== selected.stationId) {
-    throw new PartnerError("STATION_NOT_ALLOWED", 403, "Station does not match the server-selected virtual station");
+    throw new PartnerError(
+      "STATION_NOT_ALLOWED",
+      403,
+      "Station does not match the server-selected virtual station",
+    );
   }
-  return { key: `crw:v1:${selected.stationId}`, stationId: selected.stationId, lat, lon, distanceKm: selected.distanceKm, reason: "ok" };
+  return {
+    key: `crw:v1:${selected.stationId}`,
+    stationId: selected.stationId,
+    lat,
+    lon,
+    distanceKm: selected.distanceKm,
+    reason: "ok",
+  };
 }
 
 function coordinate(raw: string, min: number, max: number): number {
-  if (!/^-?\d+(?:\.\d+)?$/.test(raw.trim())) throw new PartnerError("INVALID_INPUT", 400, "Invalid coordinate");
+  if (!/^-?\d+(?:\.\d+)?$/.test(raw.trim()))
+    throw new PartnerError("INVALID_INPUT", 400, "Invalid coordinate");
   const value = Number(raw);
-  if (!Number.isFinite(value) || value < min || value > max) throw new PartnerError("INVALID_INPUT", 400, "Invalid coordinate");
+  if (!Number.isFinite(value) || value < min || value > max)
+    throw new PartnerError("INVALID_INPUT", 400, "Invalid coordinate");
   return value;
 }
 
 export type CrwNumericField = "sst" | "anomaly" | "hotspot" | "dhw" | "count";
 
 /** Map NOAA sentinels to null plus a reason. Does not substitute a value. */
-export function parseCrwNumber(raw: string, field: CrwNumericField = "anomaly"): { value: number | null; reason: string | null } {
+export function parseCrwNumber(
+  raw: string,
+  field: CrwNumericField = "anomaly",
+): { value: number | null; reason: string | null } {
   const text = raw.trim();
   if (text === "") return { value: null, reason: "empty" };
   const token = text.toLowerCase();
   if (token === "mm") return { value: null, reason: "MM" };
   if (token === "nan") return { value: null, reason: "NaN" };
-  if (token === "na" || token === "null" || token === "none") return { value: null, reason: "empty" };
-  if (token === "-999" || token === "-999.0" || token === "-999.00" || token === "-999.000") return { value: null, reason: "-999" };
+  if (token === "na" || token === "null" || token === "none")
+    return { value: null, reason: "empty" };
+  if (token === "-999" || token === "-999.0" || token === "-999.00" || token === "-999.000")
+    return { value: null, reason: "-999" };
   const value = Number(text);
   if (!Number.isFinite(value)) return { value: null, reason: "NaN" };
   if (value === CORALTEMP_FILL_VALUE) return { value: null, reason: "fill-value" };
   if (value <= -900) return { value: null, reason: "-999" };
   if (field === "sst" && (value < -2 || value > 50)) return { value: null, reason: "out-of-range" };
-  if ((field === "hotspot" || field === "dhw" || field === "count") && value < 0) return { value: null, reason: "out-of-range" };
+  if ((field === "hotspot" || field === "dhw" || field === "count") && value < 0)
+    return { value: null, reason: "out-of-range" };
   return { value, reason: null };
 }
 
 export function parseCrwText(text: string): ParsedCrw {
   const lines = text.split(/\r?\n/);
   const headerEnd = lines.findIndex((line) => line.startsWith("YYYY MM DD"));
-  if (headerEnd < 0) throw new PartnerError("PARSE_FAILURE", 502, "Invalid CRW virtual station file");
+  if (headerEnd < 0)
+    throw new PartnerError("PARSE_FAILURE", 502, "Invalid CRW virtual station file");
   const metadata = parseCrwHeader(lines.slice(0, headerEnd));
   const rows: CrwRow[] = [];
   for (const line of lines.slice(headerEnd + 1)) {
@@ -363,7 +409,11 @@ function parseCrwDataLine(line: string): CrwRow | null {
   const day = Number(parts[2]);
   const date = isoDate(year, month, day);
   if (!date) return null;
-  const fields: { key: keyof Omit<CrwRow, "date" | "nulls">; field: CrwNumericField; token: string }[] = [
+  const fields: {
+    key: keyof Omit<CrwRow, "date" | "nulls">;
+    field: CrwNumericField;
+    token: string;
+  }[] = [
     { key: "sstMin", field: "sst", token: parts[3] ?? "" },
     { key: "sstMax", field: "sst", token: parts[4] ?? "" },
     { key: "sst90", field: "sst", token: parts[5] ?? "" },
@@ -372,7 +422,17 @@ function parseCrwDataLine(line: string): CrwRow | null {
     { key: "dhw", field: "dhw", token: parts[8] ?? "" },
     { key: "baa", field: "count", token: parts[9] ?? "" },
   ];
-  const row: CrwRow = { date, sstMin: null, sstMax: null, sst90: null, ssta90: null, hotspot: null, dhw: null, baa: null, nulls: [] };
+  const row: CrwRow = {
+    date,
+    sstMin: null,
+    sstMax: null,
+    sst90: null,
+    ssta90: null,
+    hotspot: null,
+    dhw: null,
+    baa: null,
+    nulls: [],
+  };
   for (const field of fields) {
     const parsed = parseCrwNumber(field.token, field.field);
     row[field.key] = parsed.value;
@@ -385,12 +445,20 @@ function isoDate(year: number, month: number, day: number): string | null {
   if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null;
   const time = Date.UTC(year, month - 1, day);
   const date = new Date(time);
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  )
+    return null;
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 export function parseCoralTempCsv(text: string): CoralTempPoint {
-  const rows = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0);
+  const rows = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
   const data = rows.filter((line) => /^\d{4}-\d{2}-\d{2}T/.test(line));
   const last = data[data.length - 1];
   if (!last) return { time: null, lat: null, lon: null, sst: null, reason: "empty" };
@@ -476,9 +544,15 @@ export function doyDistance(left: number, right: number): number {
   return Math.min(raw, 366 - raw);
 }
 
-export function detectMarineHeatwaves(samples: SstSample[], requestedYears = HOBDAY_CLIMATOLOGY_YEARS): HobdayResult {
+export function detectMarineHeatwaves(
+  samples: SstSample[],
+  requestedYears = HOBDAY_CLIMATOLOGY_YEARS,
+): HobdayResult {
   const finite = samples
-    .filter((sample): sample is { date: string; sst: number } => sample.sst !== null && Number.isFinite(sample.sst) && Number.isFinite(utcDay(sample.date)))
+    .filter(
+      (sample): sample is { date: string; sst: number } =>
+        sample.sst !== null && Number.isFinite(sample.sst) && Number.isFinite(utcDay(sample.date)),
+    )
     .sort((a, b) => utcDay(a.date) - utcDay(b.date));
   const years: number[] = [];
   for (const sample of finite) {
@@ -498,11 +572,14 @@ export function detectMarineHeatwaves(samples: SstSample[], requestedYears = HOB
     const doy = doy366(sample.date);
     if (doy !== null) byDoy[doy]?.push(sample.sst);
   }
-  const climByDoy: { mean: number; p90: number }[] = Array.from({ length: 367 }, () => ({ mean: Number.NaN, p90: Number.NaN }));
+  const climByDoy: { mean: number; p90: number }[] = Array.from({ length: 367 }, () => ({
+    mean: Number.NaN,
+    p90: Number.NaN,
+  }));
   for (let doy = 1; doy <= 366; doy += 1) {
     const pool: number[] = [];
     for (let offset = -5; offset <= 5; offset += 1) {
-      const neighbor = ((doy - 1 + offset) % 366 + 366) % 366 + 1;
+      const neighbor = ((((doy - 1 + offset) % 366) + 366) % 366) + 1;
       pool.push(...(byDoy[neighbor] ?? []));
     }
     if (pool.length === 0) continue;
@@ -515,14 +592,29 @@ export function detectMarineHeatwaves(samples: SstSample[], requestedYears = HOB
     const clim = doy === null ? undefined : climByDoy[doy];
     if (!clim || !Number.isFinite(clim.mean) || !Number.isFinite(clim.p90)) return [];
     const category = hobdayCategory(sample.sst, clim.mean, clim.p90);
-    return [{ date: sample.date, time: utcDay(sample.date), sst: sample.sst, clim: clim.mean, p90: clim.p90, hot: sample.sst > clim.p90, category }];
+    return [
+      {
+        date: sample.date,
+        time: utcDay(sample.date),
+        sst: sample.sst,
+        clim: clim.mean,
+        p90: clim.p90,
+        hot: sample.sst > clim.p90,
+        category,
+      },
+    ];
   });
   const runs: { start: number; end: number }[] = [];
   for (let index = 0; index < days.length; index += 1) {
     const day = days[index];
     if (!day?.hot) continue;
     let end = index;
-    while (end + 1 < days.length && days[end + 1]?.hot && (days[end + 1]?.time ?? 0) - (days[end]?.time ?? 0) === DAY_MS) end += 1;
+    while (
+      end + 1 < days.length &&
+      days[end + 1]?.hot &&
+      (days[end + 1]?.time ?? 0) - (days[end]?.time ?? 0) === DAY_MS
+    )
+      end += 1;
     runs.push({ start: index, end });
     index = end;
   }
@@ -534,7 +626,11 @@ export function detectMarineHeatwaves(samples: SstSample[], requestedYears = HOB
       continue;
     }
     const gapDays = ((days[run.start]?.time ?? 0) - (days[previous.end]?.time ?? 0)) / DAY_MS - 1;
-    if (gapDays >= 1 && gapDays <= HOBDAY_MAX_GAP_DAYS && gapIsComplete(days, previous.end, run.start, gapDays)) {
+    if (
+      gapDays >= 1 &&
+      gapDays <= HOBDAY_MAX_GAP_DAYS &&
+      gapIsComplete(days, previous.end, run.start, gapDays)
+    ) {
       previous.end = run.end;
     } else {
       merged.push({ ...run });
@@ -562,7 +658,8 @@ export function detectMarineHeatwaves(samples: SstSample[], requestedYears = HOB
         maxIntensity = intensity;
         peak = day.date;
       }
-      if (day.category !== null && (category === null || day.category > category)) category = day.category;
+      if (day.category !== null && (category === null || day.category > category))
+        category = day.category;
     }
     events.push({
       start: first.date,
@@ -575,10 +672,21 @@ export function detectMarineHeatwaves(samples: SstSample[], requestedYears = HOB
       cumulativeIntensityC: sumIntensity,
     });
   }
-  return { climatologyStartYear: startYear, climatologyEndYear: endYear, climatologyYearCount: yearCount, requestedYears, events };
+  return {
+    climatologyStartYear: startYear,
+    climatologyEndYear: endYear,
+    climatologyYearCount: yearCount,
+    requestedYears,
+    events,
+  };
 }
 
-function gapIsComplete(days: { time: number; hot: boolean }[], left: number, right: number, gapDays: number): boolean {
+function gapIsComplete(
+  days: { time: number; hot: boolean }[],
+  left: number,
+  right: number,
+  gapDays: number,
+): boolean {
   if (right - left - 1 !== gapDays) return false;
   for (let index = left + 1; index < right; index += 1) {
     const day = days[index];
@@ -620,21 +728,111 @@ export function buildM3Analysis(input: M3BuildInput): M3Analysis {
     input.stationId ? coralTempLatestUrl(input.stationId) : undefined,
   );
   const facts: M3Fact[] = [
-    numericFact(M3_FACT_IDS.mmm, "measured", "Regional maximum monthly mean", "Moyenne mensuelle maximale régionale", input.mmm, "°C", observedAt, crw, null, MEASURED_NOTE.en, MEASURED_NOTE.fr, input.mmm === null ? "no-data" : null),
-    numericFact(M3_FACT_IDS.sst, "measured", "SST at the 90th-percentile HotSpot", "SST au HotSpot du 90e centile", latest?.sst90 ?? null, "°C", observedAt, crw, null, MEASURED_NOTE.en, MEASURED_NOTE.fr, latest?.sst90 == null ? nullReason(latest, "sst90") : null),
-    numericFact(M3_FACT_IDS.hotspot, "measured", "90th-percentile HotSpot", "HotSpot du 90e centile", hotspot, "°C", observedAt, crw, null, MEASURED_NOTE.en, MEASURED_NOTE.fr, hotspot == null ? nullReason(latest, "hotspot") : null),
-    numericFact(M3_FACT_IDS.dhw, "measured", "CRW degree heating weeks", "Degree Heating Weeks CRW", published, "°C-weeks", observedAt, crw, null, MEASURED_NOTE.en, MEASURED_NOTE.fr, published == null ? nullReason(latest, "dhw") : null),
-    numericFact(M3_FACT_IDS.dhwRecomputed, recomputed === null ? "absent" : "derived", "Recomputed degree heating weeks", "Degree Heating Weeks recalculés", recomputed, "°C-weeks", observedAt, crw, null, DHW_NOTE.en, DHW_NOTE.fr, recomputed === null ? "insufficient-window" : null),
-    stringFact(M3_FACT_IDS.alert, alert === null ? "absent" : "derived", "Bleaching alert class", "Classe d’alerte de blanchissement", alert, observedAt, crw, null, alertNote(recomputed, published), alert === null ? "no-data" : null),
-    numericFact(M3_FACT_IDS.coralTemp, input.coralTemp?.sst == null ? "absent" : "measured", "CoralTemp 5 km skin SST", "SST de peau CoralTemp à 5 km", input.coralTemp?.sst ?? null, "°C", input.coralTemp?.time ?? observedAt, coral, null, coralTempNote().en, coralTempNote().fr, input.coralTemp?.sst == null ? (input.coralTemp?.reason ?? "no-data") : null),
+    numericFact(
+      M3_FACT_IDS.mmm,
+      "measured",
+      "Regional maximum monthly mean",
+      "Moyenne mensuelle maximale régionale",
+      input.mmm,
+      "°C",
+      observedAt,
+      crw,
+      null,
+      MEASURED_NOTE.en,
+      MEASURED_NOTE.fr,
+      input.mmm === null ? "no-data" : null,
+    ),
+    numericFact(
+      M3_FACT_IDS.sst,
+      "measured",
+      "SST at the 90th-percentile HotSpot",
+      "SST au HotSpot du 90e centile",
+      latest?.sst90 ?? null,
+      "°C",
+      observedAt,
+      crw,
+      null,
+      MEASURED_NOTE.en,
+      MEASURED_NOTE.fr,
+      latest?.sst90 == null ? nullReason(latest, "sst90") : null,
+    ),
+    numericFact(
+      M3_FACT_IDS.hotspot,
+      "measured",
+      "90th-percentile HotSpot",
+      "HotSpot du 90e centile",
+      hotspot,
+      "°C",
+      observedAt,
+      crw,
+      null,
+      MEASURED_NOTE.en,
+      MEASURED_NOTE.fr,
+      hotspot == null ? nullReason(latest, "hotspot") : null,
+    ),
+    numericFact(
+      M3_FACT_IDS.dhw,
+      "measured",
+      "CRW degree heating weeks",
+      "Degree Heating Weeks CRW",
+      published,
+      "°C-weeks",
+      observedAt,
+      crw,
+      null,
+      MEASURED_NOTE.en,
+      MEASURED_NOTE.fr,
+      published == null ? nullReason(latest, "dhw") : null,
+    ),
+    numericFact(
+      M3_FACT_IDS.dhwRecomputed,
+      recomputed === null ? "absent" : "derived",
+      "Recomputed degree heating weeks",
+      "Degree Heating Weeks recalculés",
+      recomputed,
+      "°C-weeks",
+      observedAt,
+      crw,
+      null,
+      DHW_NOTE.en,
+      DHW_NOTE.fr,
+      recomputed === null ? "insufficient-window" : null,
+    ),
+    stringFact(
+      M3_FACT_IDS.alert,
+      alert === null ? "absent" : "derived",
+      "Bleaching alert class",
+      "Classe d’alerte de blanchissement",
+      alert,
+      observedAt,
+      crw,
+      null,
+      alertNote(recomputed, published),
+      alert === null ? "no-data" : null,
+    ),
+    numericFact(
+      M3_FACT_IDS.coralTemp,
+      input.coralTemp?.sst == null ? "absent" : "measured",
+      "CoralTemp 5 km skin SST",
+      "SST de peau CoralTemp à 5 km",
+      input.coralTemp?.sst ?? null,
+      "°C",
+      input.coralTemp?.time ?? observedAt,
+      coral,
+      null,
+      coralTempNote().en,
+      coralTempNote().fr,
+      input.coralTemp?.sst == null ? (input.coralTemp?.reason ?? "no-data") : null,
+    ),
     ...eventFacts(recent, hobday, observedAt, station),
   ];
   return {
     facts,
     hobday,
-    dhw: latest || published !== null || recomputed !== null
-      ? { date: latest?.date ?? null, published, recomputed, alert, hotspot }
-      : null,
+    dhw:
+      latest || published !== null || recomputed !== null
+        ? { date: latest?.date ?? null, published, recomputed, alert, hotspot }
+        : null,
   };
 }
 
@@ -645,8 +843,12 @@ export function coralTempNote(): { en: string; fr: string } {
   };
 }
 
-function alertNote(recomputed: number | null, published: number | null): { en: string; fr: string } {
-  const source = recomputed !== null ? "recomputed DHW" : published !== null ? "published DHW" : "no DHW";
+function alertNote(
+  recomputed: number | null,
+  published: number | null,
+): { en: string; fr: string } {
+  const source =
+    recomputed !== null ? "recomputed DHW" : published !== null ? "published DHW" : "no DHW";
   return {
     en: `Class from the ${source} using 4 °C-weeks (Bleaching Warning / Alert Level 1) and 8 °C-weeks (Alert Level 2). The published BAA integer is not renamed.`,
     fr: `Classe à partir des DHW ${source === "recomputed DHW" ? "recalculés" : source === "published DHW" ? "publiés" : "absents"}, avec 4 °C-semaines (avertissement de blanchissement / alerte de niveau 1) et 8 °C-semaines (alerte de niveau 2). Le code BAA publié n’est pas renommé.`,
@@ -658,27 +860,93 @@ function nullReason(row: CrwRow | null, field: string): string {
   return row.nulls.find((item) => item.field === field)?.reason ?? "no-data";
 }
 
-function eventFacts(event: MhwEvent | null, hobday: HobdayResult, observedAt: string | null, station: CrwStation | null): M3Fact[] {
+function eventFacts(
+  event: MhwEvent | null,
+  hobday: HobdayResult,
+  observedAt: string | null,
+  station: CrwStation | null,
+): M3Fact[] {
   const note = hobdayNote(hobday);
-  const source = provenance("hobday-2016-2018", "Hobday et al. (2016, 2018)", "Hobday et al. (2016, 2018)", station ? crwStationFileUrl(station.id) : undefined);
+  const source = provenance(
+    "hobday-2016-2018",
+    "Hobday et al. (2016, 2018)",
+    "Hobday et al. (2016, 2018)",
+    station ? crwStationFileUrl(station.id) : undefined,
+  );
   const absent = event === null ? "no-event" : null;
   return [
-    numericFact(M3_FACT_IDS.mhwCategory, event?.category == null ? "absent" : "derived", "Marine heatwave category", "Catégorie de canicule marine", event?.category ?? null, null, observedAt, source, HOBDAY_2018_DOI, note.en, note.fr, event?.category == null ? (absent ?? "undefined-category") : null),
-    stringFact(M3_FACT_IDS.mhwStart, event ? "derived" : "absent", "Marine heatwave start", "Début de canicule marine", event?.start ?? null, observedAt, source, HOBDAY_2016_DOI, note, absent),
-    stringFact(M3_FACT_IDS.mhwEnd, event ? "derived" : "absent", "Marine heatwave end", "Fin de canicule marine", event?.end ?? null, observedAt, source, HOBDAY_2016_DOI, note, absent),
-    numericFact(M3_FACT_IDS.mhwDuration, event ? "derived" : "absent", "Marine heatwave duration", "Durée de canicule marine", event?.durationDays ?? null, "d", observedAt, source, HOBDAY_2016_DOI, note.en, note.fr, absent),
+    numericFact(
+      M3_FACT_IDS.mhwCategory,
+      event?.category == null ? "absent" : "derived",
+      "Marine heatwave category",
+      "Catégorie de canicule marine",
+      event?.category ?? null,
+      null,
+      observedAt,
+      source,
+      HOBDAY_2018_DOI,
+      note.en,
+      note.fr,
+      event?.category == null ? (absent ?? "undefined-category") : null,
+    ),
+    stringFact(
+      M3_FACT_IDS.mhwStart,
+      event ? "derived" : "absent",
+      "Marine heatwave start",
+      "Début de canicule marine",
+      event?.start ?? null,
+      observedAt,
+      source,
+      HOBDAY_2016_DOI,
+      note,
+      absent,
+    ),
+    stringFact(
+      M3_FACT_IDS.mhwEnd,
+      event ? "derived" : "absent",
+      "Marine heatwave end",
+      "Fin de canicule marine",
+      event?.end ?? null,
+      observedAt,
+      source,
+      HOBDAY_2016_DOI,
+      note,
+      absent,
+    ),
+    numericFact(
+      M3_FACT_IDS.mhwDuration,
+      event ? "derived" : "absent",
+      "Marine heatwave duration",
+      "Durée de canicule marine",
+      event?.durationDays ?? null,
+      "d",
+      observedAt,
+      source,
+      HOBDAY_2016_DOI,
+      note.en,
+      note.fr,
+      absent,
+    ),
   ];
 }
 
 function hobdayNote(hobday: HobdayResult): { en: string; fr: string } {
-  const span = hobday.climatologyStartYear === null ? "no years" : `${hobday.climatologyStartYear}–${hobday.climatologyEndYear}`;
+  const span =
+    hobday.climatologyStartYear === null
+      ? "no years"
+      : `${hobday.climatologyStartYear}–${hobday.climatologyEndYear}`;
   return {
     en: `Linear P90 on an 11-day window. Climatology years with SST: ${hobday.climatologyYearCount} of ${hobday.requestedYears} requested (${span}). Events need at least 5 days and absorb gaps of at most 2 days. No bootstrap interval is invented.`,
     fr: `P90 linéaire sur une fenêtre de 11 jours. Années de climatologie avec SST : ${hobday.climatologyYearCount} sur ${hobday.requestedYears} demandées (${span}). Les événements durent au moins 5 jours et absorbent un écart d’au plus 2 jours. Aucun intervalle bootstrap n’est inventé.`,
   };
 }
 
-function provenance(id: string, labelEn: string, labelFr: string, url?: string): M3Fact["provenance"] {
+function provenance(
+  id: string,
+  labelEn: string,
+  labelFr: string,
+  url?: string,
+): M3Fact["provenance"] {
   const source: M3Fact["provenance"] = { id, labelEn, labelFr };
   if (url) source.url = url;
   return source;
@@ -698,7 +966,22 @@ function numericFact(
   noteFr: string,
   absentReason: string | null,
 ): M3Fact {
-  return finishFact({ factId, kind: value === null && kind !== "absent" ? "absent" : kind, labelEn, labelFr, value, unit, timestampUtc, provenance: source, uncertaintyNoteEn: noteEn, uncertaintyNoteFr: noteFr, absentReason: value === null ? (absentReason ?? "no-data") : null }, doi);
+  return finishFact(
+    {
+      factId,
+      kind: value === null && kind !== "absent" ? "absent" : kind,
+      labelEn,
+      labelFr,
+      value,
+      unit,
+      timestampUtc,
+      provenance: source,
+      uncertaintyNoteEn: noteEn,
+      uncertaintyNoteFr: noteFr,
+      absentReason: value === null ? (absentReason ?? "no-data") : null,
+    },
+    doi,
+  );
 }
 
 function stringFact(
@@ -713,10 +996,28 @@ function stringFact(
   note: { en: string; fr: string },
   absentReason: string | null,
 ): M3Fact {
-  return finishFact({ factId, kind, labelEn, labelFr, value, unit: null, timestampUtc, provenance: source, uncertaintyNoteEn: note.en, uncertaintyNoteFr: note.fr, absentReason: value === null ? (absentReason ?? "no-data") : null }, doi);
+  return finishFact(
+    {
+      factId,
+      kind,
+      labelEn,
+      labelFr,
+      value,
+      unit: null,
+      timestampUtc,
+      provenance: source,
+      uncertaintyNoteEn: note.en,
+      uncertaintyNoteFr: note.fr,
+      absentReason: value === null ? (absentReason ?? "no-data") : null,
+    },
+    doi,
+  );
 }
 
-function finishFact(spec: Omit<M3Fact, "uncertainty" | "caveatEn" | "caveatFr" | "doi">, doi: string | null): M3Fact {
+function finishFact(
+  spec: Omit<M3Fact, "uncertainty" | "caveatEn" | "caveatFr" | "doi">,
+  doi: string | null,
+): M3Fact {
   const fact: M3Fact = {
     ...spec,
     uncertainty: null,
@@ -739,7 +1040,8 @@ export function m3FactToLedger(fact: M3Fact): LedgerFact {
     labelFr: fact.labelFr,
     value: fact.value,
     unit: fact.unit,
-    kind: fact.kind === "measured" ? "measured" : fact.kind === "derived" ? "computed" : "unavailable",
+    kind:
+      fact.kind === "measured" ? "measured" : fact.kind === "derived" ? "computed" : "unavailable",
     source: fact.provenance,
     uncertainty: fact.uncertainty,
     timestampUtc: fact.timestampUtc,
@@ -751,19 +1053,23 @@ export function m3FactToLedger(fact: M3Fact): LedgerFact {
 }
 
 export function buildCrwCsv(rows: CrwRow[]): string {
-  const lines = ["date,sst_min_c,sst_max_c,sst_90th_c,ssta_90th_c,hotspot_c,dhw_published_c_weeks,dhw_recomputed_c_weeks,baa_7day_max"];
+  const lines = [
+    "date,sst_min_c,sst_max_c,sst_90th_c,ssta_90th_c,hotspot_c,dhw_published_c_weeks,dhw_recomputed_c_weeks,baa_7day_max",
+  ];
   rows.forEach((row, index) => {
-    lines.push([
-      row.date,
-      csvCell(row.sstMin),
-      csvCell(row.sstMax),
-      csvCell(row.sst90),
-      csvCell(row.ssta90),
-      csvCell(row.hotspot),
-      csvCell(row.dhw),
-      csvCell(dhwAt(rows, index)),
-      csvCell(row.baa),
-    ].join(","));
+    lines.push(
+      [
+        row.date,
+        csvCell(row.sstMin),
+        csvCell(row.sstMax),
+        csvCell(row.sst90),
+        csvCell(row.ssta90),
+        csvCell(row.hotspot),
+        csvCell(row.dhw),
+        csvCell(dhwAt(rows, index)),
+        csvCell(row.baa),
+      ].join(","),
+    );
   });
   return `${lines.join("\n")}\n`;
 }

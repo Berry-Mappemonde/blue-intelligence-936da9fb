@@ -1,8 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 
-import { FALLBACK_COLORS, ROUTE_CASING_COLOR, ROUTE_CASING_WEIGHT, ROUTE_MAIN_COLOR, ROUTE_MAIN_WEIGHT, ampStyle, zoneStyle } from "./map/constants";
-import { BASEMAPS, DEFAULT_BASEMAP, FALLBACK_RASTER_BASEMAP, MAP_MAX_ZOOM, RASTER_TILE_OPTIONS } from "./map/basemaps";
+import {
+  FALLBACK_COLORS,
+  ROUTE_CASING_COLOR,
+  ROUTE_CASING_WEIGHT,
+  ROUTE_MAIN_COLOR,
+  ROUTE_MAIN_WEIGHT,
+  ampStyle,
+  zoneStyle,
+} from "./map/constants";
+import {
+  BASEMAPS,
+  DEFAULT_BASEMAP,
+  FALLBACK_RASTER_BASEMAP,
+  MAP_MAX_ZOOM,
+  RASTER_TILE_OPTIONS,
+} from "./map/basemaps";
 import { createPanes } from "./map/layerOrder";
 import { useEoWmtsLayers } from "./map/useEoWmtsLayers";
 import { installAttributionDedupe } from "./map/attribution";
@@ -40,8 +54,17 @@ const DATA_FIT_MAX_ZOOM = 9;
  */
 export default function MapView({
   mode = "projects",
-  preset = "world", presetFitKey = 0, fitKind = null, fitData = null, fitReady = true, selectedPlace, onSelectPlace, ampData,
-  expeditionRoute, selectedStop, stopFitKey,
+  preset = "world",
+  presetFitKey = 0,
+  fitKind = null,
+  fitData = null,
+  fitReady = true,
+  selectedPlace,
+  onSelectPlace,
+  ampData,
+  expeditionRoute,
+  selectedStop,
+  stopFitKey,
   projects,
   marinas,
   capitaineries,
@@ -135,12 +158,17 @@ export default function MapView({
   onSelectZoneRef.current = onSelectZone;
 
   const colorMap = {};
-  (categories || []).forEach((c) => { colorMap[c.name] = c.color; });
+  (categories || []).forEach((c) => {
+    colorMap[c.name] = c.color;
+  });
   const colorOf = (g) => colorMap[g] || FALLBACK_COLORS[g] || "#00f0ff";
 
   useEffect(() => {
     if (mapObj.current) return;
-    const WORLD = [[-85, -180], [85, 180]];
+    const WORLD = [
+      [-85, -180],
+      [85, 180],
+    ];
     const recette = (() => {
       try {
         const q = new URLSearchParams(window.location.search);
@@ -166,12 +194,17 @@ export default function MapView({
     // Presentation only: each provider once in the attribution bar.
     installAttributionDedupe(map.attributionControl);
     // Keep the Leaflet credit, without the flag icon Leaflet adds by default.
-    map.attributionControl?.setPrefix?.('<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>');
+    map.attributionControl?.setPrefix?.(
+      '<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>',
+    );
     // Escape closes an open popup from anywhere and returns focus to the element
     // that opened it (a sidebar row or port name, a marker, the map itself).
     let popupTrigger = null;
     let closedByKey = false;
-    map.on("popupopen", () => { popupTrigger = document.activeElement; closedByKey = false; });
+    map.on("popupopen", () => {
+      popupTrigger = document.activeElement;
+      closedByKey = false;
+    });
     map.on("popupclose", () => {
       if (closedByKey) restoreFocus(popupTrigger);
       popupTrigger = null;
@@ -185,7 +218,8 @@ export default function MapView({
     document.addEventListener("keydown", onEscape);
     map.once("unload", () => document.removeEventListener("keydown", onEscape));
     const initialBasemap = BASEMAPS[basemapRef.current];
-    const raster = initialBasemap?.kind === "raster" ? initialBasemap : BASEMAPS[FALLBACK_RASTER_BASEMAP];
+    const raster =
+      initialBasemap?.kind === "raster" ? initialBasemap : BASEMAPS[FALLBACK_RASTER_BASEMAP];
     tileRef.current = L.tileLayer(raster.url, {
       ...RASTER_TILE_OPTIONS,
       attribution: raster.attribution,
@@ -222,33 +256,64 @@ export default function MapView({
     const poeCluster = makePointGroup({ pane: "poe-ports", svg: true });
     poeClusterRef.current = poeCluster;
     const eezLayer = L.geoJSON(null, {
-      style: (feat) => zoneStyle(
-        zoneItemsRef.current.get(feat?.properties?.mrgid)?.status,
-        selectedZoneRef.current != null && Number(selectedZoneRef.current) === Number(feat?.properties?.mrgid),
-      ),
+      style: (feat) =>
+        zoneStyle(
+          zoneItemsRef.current.get(feat?.properties?.mrgid)?.status,
+          selectedZoneRef.current != null &&
+            Number(selectedZoneRef.current) === Number(feat?.properties?.mrgid),
+        ),
       onEachFeature: (feat, lyr) => {
         const mrgid = feat.properties?.mrgid;
         eezLayersByMrgid.current.set(mrgid, lyr);
-        lyr.bindPopup(() => zonePopupHtml(mrgid, feat.properties, {
-          tRef, zoneItemsRef, zoneFicheRef, poePortsRef,
-        }), {
-          ...POPUP_OPTS, maxWidth: 360, minWidth: 260, maxHeight: 460,
-          className: "bi-formalities-popup",
-        });
+        lyr.bindPopup(
+          () =>
+            zonePopupHtml(mrgid, feat.properties, {
+              tRef,
+              zoneItemsRef,
+              zoneFicheRef,
+              poePortsRef,
+            }),
+          {
+            ...POPUP_OPTS,
+            maxWidth: 360,
+            minWidth: 260,
+            maxHeight: 460,
+            className: "bi-formalities-popup",
+          },
+        );
         lyr.on("click", () => {
           const cb = onSelectZoneRef.current;
           if (typeof cb === "function") {
             const z = zoneItemsRef.current.get(mrgid);
-            const zoneName = z ? (z.label || z.name || z.geoname || "") : "";
+            const zoneName = z ? z.label || z.name || z.geoname || "" : "";
             // Same as a row click: the map fits the zone so its whole outline is visible.
-            cb(mrgid, zoneName, Array.isArray(z?.bbox) && z.bbox.length === 4 ? z.bbox : null, z?.anchor || null);
+            cb(
+              mrgid,
+              zoneName,
+              Array.isArray(z?.bbox) && z.bbox.length === 4 ? z.bbox : null,
+              z?.anchor || null,
+            );
           }
         });
-        const isSelected = () => selectedZoneRef.current != null && Number(selectedZoneRef.current) === Number(mrgid);
+        const isSelected = () =>
+          selectedZoneRef.current != null && Number(selectedZoneRef.current) === Number(mrgid);
         // The selected zone's outline is its exterior-ring line, so hover never strokes it.
-        lyr.on("mouseover", () => { if (isSelected()) return; try { lyr.setStyle({ weight: 2, opacity: 0.95 }); } catch (_) {} });
+        lyr.on("mouseover", () => {
+          if (isSelected()) return;
+          try {
+            lyr.setStyle({ weight: 2, opacity: 0.95 });
+          } catch {
+            // Layer may have been removed; ignore
+          }
+        });
         lyr.on("mouseout", () => {
-          try { lyr.setStyle(zoneStyle(zoneItemsRef.current.get(mrgid)?.status, isSelected(), map.getZoom())); } catch (_) {}
+          try {
+            lyr.setStyle(
+              zoneStyle(zoneItemsRef.current.get(mrgid)?.status, isSelected(), map.getZoom()),
+            );
+          } catch {
+            // Layer may have been removed; ignore
+          }
         });
       },
     });
@@ -261,14 +326,29 @@ export default function MapView({
       pointToLayer: (feat, latlng) => ampPointToLayer(feat, latlng, map.getZoom()),
       onEachFeature: (feat, lyr) => {
         const id = feat.properties?.site_id || feat.properties?.id;
-        lyr.on("click", e => onSelectPlaceRef.current?.(feat, "mpa", "map", e.latlng));
+        lyr.on("click", (e) => onSelectPlaceRef.current?.(feat, "mpa", "map", e.latlng));
         if (id) ampLayersById.current.set(id, lyr);
         lyr.bindPopup(() => ampPopupHtml(feat.properties || {}, tRef.current), {
-          ...POPUP_OPTS, maxWidth: 340, minWidth: 240, maxHeight: 420,
+          ...POPUP_OPTS,
+          maxWidth: 340,
+          minWidth: 240,
+          maxHeight: 420,
           className: "bi-amp-popup",
         });
-        lyr.on("mouseover", () => { try { lyr.setStyle({ weight: 2.4, opacity: 1 }); } catch (_) {} });
-        lyr.on("mouseout", () => { try { lyr.setStyle(ampStyle(feat?.properties?.lfp)); } catch (_) {} });
+        lyr.on("mouseover", () => {
+          try {
+            lyr.setStyle({ weight: 2.4, opacity: 1 });
+          } catch {
+            // Layer may have been removed; ignore
+          }
+        });
+        lyr.on("mouseout", () => {
+          try {
+            lyr.setStyle(ampStyle(feat?.properties?.lfp));
+          } catch {
+            // Layer may have been removed; ignore
+          }
+        });
       },
     });
     ampLayerRef.current = ampLayer;
@@ -281,8 +361,17 @@ export default function MapView({
       map.addLayer(scienceTracks);
     } else if (mode !== "climatology") map.addLayer(cluster);
 
-    const allGroups = () => [cluster, marinaCluster, capitainerieCluster, scienceCluster, anchorCluster, poeCluster];
-    map.on("zoomstart", () => { zoomingRef.current = true; });
+    const allGroups = () => [
+      cluster,
+      marinaCluster,
+      capitainerieCluster,
+      scienceCluster,
+      anchorCluster,
+      poeCluster,
+    ];
+    map.on("zoomstart", () => {
+      zoomingRef.current = true;
+    });
     map.on("zoomend", () => {
       zoomingRef.current = false;
       const z = map.getZoom();
@@ -299,9 +388,17 @@ export default function MapView({
     clusterRef.current = cluster;
     if (typeof window !== "undefined") {
       window.__biDebug = {
-        map, projects: cluster, marinas: marinaCluster, capitaineries: capitainerieCluster,
-        science: scienceCluster, scienceTracks, anchorages: anchorCluster,
-        formalities: formalitiesGroup, eez: eezLayer, poe: poeCluster, amp: ampLayer,
+        map,
+        projects: cluster,
+        marinas: marinaCluster,
+        capitaineries: capitainerieCluster,
+        science: scienceCluster,
+        scienceTracks,
+        anchorages: anchorCluster,
+        formalities: formalitiesGroup,
+        eez: eezLayer,
+        poe: poeCluster,
+        amp: ampLayer,
       };
     }
     // eslint-disable-next-line
@@ -311,7 +408,11 @@ export default function MapView({
   useEoWmtsLayers(eoMap, eoLayerIds, eoDateUtc);
   const [glMap, setGlMap] = useState(null);
   const nauticalActive = useNauticalBasemap({
-    mapObj, tileRef, basemap, enabled: nauticalAllowed, onGlMap: setGlMap,
+    mapObj,
+    tileRef,
+    basemap,
+    enabled: nauticalAllowed,
+    onGlMap: setGlMap,
   });
   useBiOverlay({
     mapObj,
@@ -322,7 +423,11 @@ export default function MapView({
   useEffect(() => {
     if (!mapVisible || !mapObj.current) return;
     const id = setTimeout(() => {
-      try { mapObj.current.invalidateSize({ pan: false }); } catch (_) { /* noop */ }
+      try {
+        mapObj.current.invalidateSize({ pan: false });
+      } catch (_) {
+        /* noop */
+      }
     }, 80);
     return () => clearTimeout(id);
   }, [mapVisible, layoutKey]);
@@ -331,35 +436,73 @@ export default function MapView({
   useRouteLayer(mapObj, tRef, expeditionRoute);
   useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef, onSelectPlaceRef });
   useCapitaineriesLayer({
-    mapObj, clusterRef: capitainerieClusterRef, markersById: capitainerieMarkersById,
-    capitaineries, tRef,
+    mapObj,
+    clusterRef: capitainerieClusterRef,
+    markersById: capitainerieMarkersById,
+    capitaineries,
+    tRef,
   });
   useAnchoragesLayer({ mapObj, anchorClusterRef, anchorages, tRef });
   useScienceLayer({
-    mapObj, clusterRef: scienceClusterRef, tracksLayerRef: scienceTracksRef,
+    mapObj,
+    clusterRef: scienceClusterRef,
+    tracksLayerRef: scienceTracksRef,
     markersById: scienceMarkersById,
-    science, tRef, sourceFilter: scienceSourceFilter,
+    science,
+    tRef,
+    sourceFilter: scienceSourceFilter,
   });
   useScienceWms({ mapObj, enabled: nauticalAllowed ? scienceWms : {} });
   useNoaaAids({ mapObj, enabled: nauticalAllowed && noaaAidsOn && mode === "capitaineries" });
   useTsunamiHazardLayer({ mapObj, enabled: tsunamiOn, tRef });
   useClimatologyLayer({
-    mapObj, mode, month: climoMonth, filters: climoFilters,
-    waveStat: climoWaveStat, tRef, onPoint: onClimoPoint,
+    mapObj,
+    mode,
+    month: climoMonth,
+    filters: climoFilters,
+    waveStat: climoWaveStat,
+    tRef,
+    onPoint: onClimoPoint,
   });
   useFormalitiesLayers({
-    mapObj, eezLayerRef, eezLayersByMrgid, zoneItemsRef, poeClusterRef,
+    mapObj,
+    eezLayerRef,
+    eezLayersByMrgid,
+    zoneItemsRef,
+    poeClusterRef,
     poeMarkersById,
-    mode, poeZones, poePorts, flyToZone, tRef, zoneFicheRef,
-    selectedZone, selectedZoneRef, langRef,
+    mode,
+    poeZones,
+    poePorts,
+    flyToZone,
+    tRef,
+    zoneFicheRef,
+    selectedZone,
+    selectedZoneRef,
+    langRef,
     onSelectPlaceRef,
   });
   useProjectsLayer({
-    mapObj, clusterRef, zoomingRef, pendingRef, markersById: projectMarkersById,
-    projects, funderFilter, categoryFilter, searchQuery, colorOf, tRef,
+    mapObj,
+    clusterRef,
+    zoomingRef,
+    pendingRef,
+    markersById: projectMarkersById,
+    projects,
+    funderFilter,
+    categoryFilter,
+    searchQuery,
+    colorOf,
+    tRef,
   });
   useAmpLayer({
-    mapObj, ampLayerRef, ampLayersById, mode, tRef, onSites: onAmpSites, flyToAmp,
+    mapObj,
+    ampLayerRef,
+    ampLayersById,
+    mode,
+    tRef,
+    onSites: onAmpSites,
+    flyToAmp,
     runId: ampRunId,
     lfpFilter: ampLfpFilter,
     visible: showReview,
@@ -371,14 +514,31 @@ export default function MapView({
   // wide enough for every place. Switching to another place tab frames that
   // tab's places too, but only while the visitor has not moved the map since
   // the pick, and never over a place that is already open.
-  const dataFit = useRef({ done: new Set(), userMoved: false, fitting: false, listening: false, selected: false, last: null });
+  const dataFit = useRef({
+    done: new Set(),
+    userMoved: false,
+    fitting: false,
+    listening: false,
+    selected: false,
+    last: null,
+  });
   const hasSelectedStop = !!selectedStop;
   // Moves the app makes for the visitor (a list row, a zone, a project, a run)
   // count as taking over the view, so neither a late data fit nor a resize
   // snaps the map back. Declared before the preset effect, which resets it.
   useEffect(() => {
     dataFit.current.userMoved = true;
-  }, [flyToProject, flyToMarina, flyToCapitainerie, flyToScience, flyToPoe, flyToZone, flyToAmp, fitRunBounds, selectedPlace]);
+  }, [
+    flyToProject,
+    flyToMarina,
+    flyToCapitainerie,
+    flyToScience,
+    flyToPoe,
+    flyToZone,
+    flyToAmp,
+    fitRunBounds,
+    selectedPlace,
+  ]);
   useEffect(() => {
     const map = mapObj.current;
     if (!map) return;
@@ -386,16 +546,24 @@ export default function MapView({
     if (!fit.listening) {
       // Only the visitor's own input counts as moving the map: Leaflet also
       // pans by itself (max-bounds nudges, resizes), which must not block framing.
-      const moved = () => { dataFit.current.userMoved = true; };
+      const moved = () => {
+        dataFit.current.userMoved = true;
+      };
       const el = map.getContainer();
-      ["pointerdown", "wheel", "keydown"].forEach((type) => el.addEventListener(type, moved, { passive: true }));
+      ["pointerdown", "wheel", "keydown"].forEach((type) =>
+        el.addEventListener(type, moved, { passive: true }),
+      );
       // A fit made before the map had its final size (first paint, sidebar
       // opening) is redone at the real size, until the visitor takes over.
       map.on("resize", () => {
         const f = dataFit.current;
         if (f.userMoved || f.fitting || f.selected || !f.last) return;
         f.fitting = true;
-        try { map.fitBounds(f.last.bounds, { ...f.last.options, animate: false }); } finally { f.fitting = false; }
+        try {
+          map.fitBounds(f.last.bounds, { ...f.last.options, animate: false });
+        } finally {
+          f.fitting = false;
+        }
       });
       // Leaflet only notices size changes on window resize; the container
       // also grows when the layout settles or a sidebar opens.
@@ -416,13 +584,16 @@ export default function MapView({
     try {
       // Measure the container first: fitting against a stale (often zero) size
       // is what left regional presets at world zoom.
-      map.stop(); map.invalidateSize({ pan: false });
+      map.stop();
+      map.invalidateSize({ pan: false });
       // Some room past the box, so places on its edge can still be centred.
       // New York keeps the FloodNet box as the opening view. maxBounds is the
       // wider port frame so upstate CBP ports are not clipped once dataFit runs.
       map.setMaxBounds(preset === "world" ? maxBounds : maxBounds.pad(0.25));
       map.fitBounds(fitBounds, { padding: [16, 16], animate: false });
-    } finally { fit.fitting = false; }
+    } finally {
+      fit.fitting = false;
+    }
     fit.last = { bounds: fitBounds, options: { padding: [16, 16] } };
     // An explicit World reset takes precedence over fitting the current dataset.
     fit.userMoved = preset === "world" && presetFitKey > 0;
@@ -439,8 +610,12 @@ export default function MapView({
     const bounds = L.latLngBounds(corners);
     const options = { padding: [48, 48], maxZoom: DATA_FIT_MAX_ZOOM };
     fit.fitting = true;
-    try { map.invalidateSize({ pan: false }); map.fitBounds(bounds, { ...options, animate: false }); }
-    finally { fit.fitting = false; }
+    try {
+      map.invalidateSize({ pan: false });
+      map.fitBounds(bounds, { ...options, animate: false });
+    } finally {
+      fit.fitting = false;
+    }
     fit.last = { bounds, options };
   }, [preset, presetFitKey, fitKind, fitData, fitReady, selectedPlace, hasSelectedStop]);
   useEffect(() => {
@@ -458,7 +633,11 @@ export default function MapView({
     if (!map || !selectedPlace || selectedPlace.selectionSource === "map") return;
     const timer = setTimeout(() => {
       map.invalidateSize({ pan: false });
-      map.setView([selectedPlace.lat, selectedPlace.lon], selectedPlace.type === "marina" ? 12 : 10, { animate: false });
+      map.setView(
+        [selectedPlace.lat, selectedPlace.lon],
+        selectedPlace.type === "marina" ? 12 : 10,
+        { animate: false },
+      );
     }, 180);
     return () => clearTimeout(timer);
   }, [selectedPlace]);
@@ -511,7 +690,9 @@ export default function MapView({
     // an in-flight fly animation and leave the selection in world view.
     const timer = setTimeout(() => {
       map.stop();
-      map.setView([flyToMarina.lat, flyToMarina.lon], Math.max(map.getZoom(), 14), { animate: false });
+      map.setView([flyToMarina.lat, flyToMarina.lon], Math.max(map.getZoom(), 14), {
+        animate: false,
+      });
       if (m) m.openPopup();
     }, 180);
     return () => clearTimeout(timer);
@@ -522,8 +703,12 @@ export default function MapView({
     const map = mapObj.current;
     if (!map) return;
     const m = capitainerieMarkersById.current.get(flyToCapitainerie.id);
-    map.flyTo([flyToCapitainerie.lat, flyToCapitainerie.lon], Math.max(map.getZoom(), 10), { duration: 1.0 });
-    setTimeout(() => { if (m) m.openPopup(); }, 1100);
+    map.flyTo([flyToCapitainerie.lat, flyToCapitainerie.lon], Math.max(map.getZoom(), 10), {
+      duration: 1.0,
+    });
+    setTimeout(() => {
+      if (m) m.openPopup();
+    }, 1100);
   }, [flyToCapitainerie]);
 
   useEffect(() => {
@@ -535,12 +720,18 @@ export default function MapView({
       try {
         map.fitBounds(m.getBounds(), { padding: [48, 48], maxZoom: 8, duration: 1.0 });
       } catch (_) {
-        map.flyTo([flyToScience.lat, flyToScience.lon], Math.max(map.getZoom(), 7), { duration: 1.0 });
+        map.flyTo([flyToScience.lat, flyToScience.lon], Math.max(map.getZoom(), 7), {
+          duration: 1.0,
+        });
       }
     } else {
-      map.flyTo([flyToScience.lat, flyToScience.lon], Math.max(map.getZoom(), 10), { duration: 1.0 });
+      map.flyTo([flyToScience.lat, flyToScience.lon], Math.max(map.getZoom(), 10), {
+        duration: 1.0,
+      });
     }
-    setTimeout(() => { if (m) m.openPopup(); }, 1100);
+    setTimeout(() => {
+      if (m) m.openPopup();
+    }, 1100);
   }, [flyToScience]);
 
   useEffect(() => {
@@ -549,7 +740,9 @@ export default function MapView({
     if (!map || flyToPoe.lat == null || flyToPoe.lon == null) return;
     const m = poeMarkersById.current.get(flyToPoe.id);
     map.flyTo([flyToPoe.lat, flyToPoe.lon], Math.max(map.getZoom(), 9), { duration: 0.8 });
-    setTimeout(() => { if (m) m.openPopup(); }, 900);
+    setTimeout(() => {
+      if (m) m.openPopup();
+    }, 900);
   }, [flyToPoe]);
 
   useEffect(() => {
@@ -557,8 +750,12 @@ export default function MapView({
     const map = mapObj.current;
     if (!map || flyToProject.lat == null || flyToProject.lon == null) return;
     const m = projectMarkersById.current.get(flyToProject.id);
-    map.flyTo([flyToProject.lat, flyToProject.lon], projectFlyZoom(map.getZoom()), { duration: 0.7 });
-    setTimeout(() => { if (m) m.openPopup(); }, 800);
+    map.flyTo([flyToProject.lat, flyToProject.lon], projectFlyZoom(map.getZoom()), {
+      duration: 0.7,
+    });
+    setTimeout(() => {
+      if (m) m.openPopup();
+    }, 800);
   }, [flyToProject]);
 
   useEffect(() => {
@@ -574,7 +771,9 @@ export default function MapView({
       if (b.isValid()) {
         map.fitBounds(b, { padding: [48, 48], maxZoom: 12, animate: true });
       }
-    } catch (_) { /* bounds vides */ }
+    } catch (_) {
+      /* bounds vides */
+    }
   }, [fitRunBounds]);
 
   // ---------- Lang change → refresh any currently open popup ----------
@@ -586,7 +785,11 @@ export default function MapView({
     if (!map) return;
     const popup = map._popup;
     if (popup && typeof popup.update === "function") {
-      try { popup.update(); } catch (_) { /* map/popup detached — noop */ }
+      try {
+        popup.update();
+      } catch (_) {
+        /* map/popup detached — noop */
+      }
     }
   }, [t, zoneFiche]);
 
@@ -603,7 +806,12 @@ export default function MapView({
 
   return (
     <div className="w-full h-full relative">
-      <div ref={mapRef} data-testid="map-container" data-raster-basemap={rasterBasemap} className="w-full h-full" />
+      <div
+        ref={mapRef}
+        data-testid="map-container"
+        data-raster-basemap={rasterBasemap}
+        className="w-full h-full"
+      />
       <MapDock t={t} />
       {mapRun && emptyCount === 0 ? (
         <div
@@ -619,8 +827,25 @@ export default function MapView({
 
 const ROUTE_SWATCH = (
   <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true" className="shrink-0">
-    <line x1="1" y1="3" x2="17" y2="3" stroke={ROUTE_CASING_COLOR} strokeOpacity="0.35" strokeWidth={ROUTE_CASING_WEIGHT} strokeLinecap="round" />
-    <line x1="1" y1="3" x2="17" y2="3" stroke={ROUTE_MAIN_COLOR} strokeWidth={ROUTE_MAIN_WEIGHT} strokeLinecap="round" />
+    <line
+      x1="1"
+      y1="3"
+      x2="17"
+      y2="3"
+      stroke={ROUTE_CASING_COLOR}
+      strokeOpacity="0.35"
+      strokeWidth={ROUTE_CASING_WEIGHT}
+      strokeLinecap="round"
+    />
+    <line
+      x1="1"
+      y1="3"
+      x2="17"
+      y2="3"
+      stroke={ROUTE_MAIN_COLOR}
+      strokeWidth={ROUTE_MAIN_WEIGHT}
+      strokeLinecap="round"
+    />
   </svg>
 );
 
@@ -633,10 +858,21 @@ function MapDock({ t }) {
   const [active, setActive] = useState(null);
   const dockRef = useRef(null);
   const timer = useRef(null);
-  const cancelClose = () => { clearTimeout(timer.current); };
-  const scheduleClose = () => { cancelClose(); timer.current = setTimeout(() => setActive(null), 150); };
-  const open = (item) => { cancelClose(); setActive(item); };
-  const toggle = (item) => { cancelClose(); setActive((cur) => (cur === item ? null : item)); };
+  const cancelClose = () => {
+    clearTimeout(timer.current);
+  };
+  const scheduleClose = () => {
+    cancelClose();
+    timer.current = setTimeout(() => setActive(null), 150);
+  };
+  const open = (item) => {
+    cancelClose();
+    setActive(item);
+  };
+  const toggle = (item) => {
+    cancelClose();
+    setActive((cur) => (cur === item ? null : item));
+  };
 
   useEffect(() => {
     const wrap = dockRef.current?.parentElement;
@@ -653,7 +889,9 @@ function MapDock({ t }) {
 
   useEffect(() => {
     if (!active) return undefined;
-    const onKey = (e) => { if (e.key === "Escape") setActive(null); };
+    const onKey = (e) => {
+      if (e.key === "Escape") setActive(null);
+    };
     const onDoc = (e) => {
       const wrap = dockRef.current?.parentElement;
       if (dockRef.current?.contains(e.target)) return;
@@ -662,7 +900,10 @@ function MapDock({ t }) {
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDoc);
-    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDoc); };
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDoc);
+    };
   }, [active]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -670,24 +911,60 @@ function MapDock({ t }) {
   const pill = (item) => ({
     onMouseEnter: () => open(item),
     onFocus: () => open(item),
-    onClick: (e) => { if (item === "bm" && active !== "bm") e.preventDefault(); toggle(item); },
+    onClick: (e) => {
+      if (item === "bm" && active !== "bm") e.preventDefault();
+      toggle(item);
+    },
     "data-active": active === item ? "true" : undefined,
     "aria-expanded": active === item,
   });
 
   let detail = null;
-  if (active === "bm") detail = (
-    <>Association Berry-Mappemonde · <a href="https://berrymappemonde.org" target="_blank" rel="noopener noreferrer" className="text-[#93c5fd] hover:underline">berrymappemonde.org ↗</a></>
-  );
-  if (active === "route") detail = <span className="inline-flex items-center gap-2">{ROUTE_SWATCH}{t("routeKey")}</span>;
+  if (active === "bm")
+    detail = (
+      <>
+        Association Berry-Mappemonde ·{" "}
+        <a
+          href="https://berrymappemonde.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#93c5fd] hover:underline"
+        >
+          berrymappemonde.org ↗
+        </a>
+      </>
+    );
+  if (active === "route")
+    detail = (
+      <span className="inline-flex items-center gap-2">
+        {ROUTE_SWATCH}
+        {t("routeKey")}
+      </span>
+    );
   if (active === "nav") detail = t("seaMapDisclaimerBody");
 
   return (
-    <div ref={dockRef} className="bi-map-dock-wrap" onMouseEnter={cancelClose} onMouseLeave={scheduleClose}>
-      {detail ? <div className="bi-dock-detail" data-testid="map-dock-detail">{detail}</div> : null}
+    <div
+      ref={dockRef}
+      className="bi-map-dock-wrap"
+      onMouseEnter={cancelClose}
+      onMouseLeave={scheduleClose}
+    >
+      {detail ? (
+        <div className="bi-dock-detail" data-testid="map-dock-detail">
+          {detail}
+        </div>
+      ) : null}
       {active ? <div className="bi-dock-bridge" aria-hidden="true" /> : null}
       <div className="bi-map-dock" data-testid="map-dock">
-        <button type="button" className="bi-dock-pill bi-dock-round" aria-label="Map credits and licences" {...pill("credits")}>ⓘ</button>
+        <button
+          type="button"
+          className="bi-dock-pill bi-dock-round"
+          aria-label="Map credits and licences"
+          {...pill("credits")}
+        >
+          ⓘ
+        </button>
         <a
           href="https://berrymappemonde.org"
           target="_blank"
@@ -696,10 +973,28 @@ function MapDock({ t }) {
           className="bi-dock-pill px-2"
           {...pill("bm")}
         >
-          <img src="/berry-mappemonde-logo.jpg" alt="Association Berry-Mappemonde" className="h-4 w-auto rounded-[2px] object-cover block" />
+          <img
+            src="/berry-mappemonde-logo.jpg"
+            alt="Association Berry-Mappemonde"
+            className="h-4 w-auto rounded-[2px] object-cover block"
+          />
         </a>
-        <button type="button" data-testid="route-key" className="bi-dock-pill bi-dock-round" aria-label={t("routeKey")} {...pill("route")}>{ROUTE_SWATCH}</button>
-        <button type="button" data-testid="nautical-disclaimer" role="note" className="bi-dock-pill px-2.5 text-[11px] whitespace-nowrap" {...pill("nav")}>
+        <button
+          type="button"
+          data-testid="route-key"
+          className="bi-dock-pill bi-dock-round"
+          aria-label={t("routeKey")}
+          {...pill("route")}
+        >
+          {ROUTE_SWATCH}
+        </button>
+        <button
+          type="button"
+          data-testid="nautical-disclaimer"
+          role="note"
+          className="bi-dock-pill px-2.5 text-[11px] whitespace-nowrap"
+          {...pill("nav")}
+        >
           {t("seaMapDisclaimerTitle")}
         </button>
       </div>

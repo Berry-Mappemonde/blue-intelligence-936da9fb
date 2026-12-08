@@ -22,7 +22,9 @@ export function startSargassumDrift(input) {
       return;
     }
     try {
-      const worker = new Worker(new URL("./workers/sargassumDrift.worker.ts", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./workers/sargassumDrift.worker.ts", import.meta.url), {
+        type: "module",
+      });
       let settled = false;
       const finish = (handler) => {
         if (settled) return;
@@ -31,7 +33,11 @@ export function startSargassumDrift(input) {
         handler();
       };
       worker.onmessage = (event) => {
-        finish(() => (event.data?.ok ? resolve(event.data.result) : reject(new Error(event.data?.error ?? "COMPUTE_FAILED"))));
+        finish(() =>
+          event.data?.ok
+            ? resolve(event.data.result)
+            : reject(new Error(event.data?.error ?? "COMPUTE_FAILED")),
+        );
       };
       worker.onerror = () => {
         finish(() => {

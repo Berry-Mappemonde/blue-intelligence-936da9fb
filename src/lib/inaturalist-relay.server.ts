@@ -26,11 +26,20 @@ interface InatQuery {
 function normalize(request: Request): InatQuery {
   const point = readPortCallPoint(request, "/api/inaturalist", ["lat", "lon", "lang"]);
   const lang = new URL(request.url).searchParams.get("lang") ?? "en";
-  if (lang !== "en" && lang !== "fr") throw new PartnerError("INVALID_INPUT", 400, "Invalid language");
-  return { ...point, lang, key: `inaturalist:v1:${lang}:${point.sampled.lat}:${point.sampled.lon}` };
+  if (lang !== "en" && lang !== "fr")
+    throw new PartnerError("INVALID_INPUT", 400, "Invalid language");
+  return {
+    ...point,
+    lang,
+    key: `inaturalist:v1:${lang}:${point.sampled.lat}:${point.sampled.lon}`,
+  };
 }
 
-async function run(query: InatQuery, fetcher: Fetcher, signal: AbortSignal): Promise<Record<string, unknown>> {
+async function run(
+  query: InatQuery,
+  fetcher: Fetcher,
+  signal: AbortSignal,
+): Promise<Record<string, unknown>> {
   const sourceUrl = inaturalistSpeciesCountsUrl(query.lang, query.sampled.lat, query.sampled.lon);
   const upstream = await portCallGet(fetcher, sourceUrl, signal, MAX_BYTES);
   if (upstream.status !== 200) {
@@ -101,4 +110,5 @@ export function createInaturalistRelay(
 }
 
 let shared: ReturnType<typeof createInaturalistRelay> | undefined;
-export const inaturalistRelay = (request: Request) => (shared ??= createInaturalistRelay(sharedStore()))(request);
+export const inaturalistRelay = (request: Request) =>
+  (shared ??= createInaturalistRelay(sharedStore()))(request);

@@ -3,30 +3,59 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeT } from "../../i18n";
 import Header from "../Header";
-import { PLACE_STRINGS, PortPlaceList, snapshotDetails, snapshotSummary, snapshotTooltip } from "../PlaceShell";
+import {
+  PLACE_STRINGS,
+  PortPlaceList,
+  snapshotDetails,
+  snapshotSummary,
+  snapshotTooltip,
+} from "../PlaceShell";
 import { fmtCoord } from "../ClimatologyPanel";
 import RunSelector from "../RunSelector";
 import api from "../../api";
 
-vi.mock("../../api", () => ({ default: { get: vi.fn().mockResolvedValue({ data: { items: [] } }) } }));
+vi.mock("../../api", () => ({
+  default: { get: vi.fn().mockResolvedValue({ data: { items: [] } }) },
+}));
 afterEach(cleanup);
 
 const en = makeT("en");
 const strings = PLACE_STRINGS.en;
-const snap = (over) => ({ generatedAt: "2026-12-04T10:00:00Z", version: "places-v1", returned: 1023, total: 1280, truncated: true, ...over });
+const snap = (over) => ({
+  generatedAt: "2026-12-04T10:00:00Z",
+  version: "places-v1",
+  returned: 1023,
+  total: 1280,
+  truncated: true,
+  ...over,
+});
 
 describe("snapshot strip under the presets", () => {
   it("shows visitors a count, and says when the list is partial", () => {
     expect(snapshotSummary(snap(), strings)).toBe("Showing 1,023 of 1,280");
-    expect(snapshotSummary(snap({ returned: 1192, total: 31764 }), PLACE_STRINGS.fr)).toBe("1 192 sur 31 764 affichés");
-    expect(snapshotSummary(snap({ returned: 8, total: 8, truncated: false }), strings)).toBe("8 places");
-    expect(snapshotSummary(snap({ returned: 1, total: 1, truncated: false }), strings)).toBe("1 place");
+    expect(snapshotSummary(snap({ returned: 1192, total: 31764 }), PLACE_STRINGS.fr)).toBe(
+      "1 192 sur 31 764 affichés",
+    );
+    expect(snapshotSummary(snap({ returned: 8, total: 8, truncated: false }), strings)).toBe(
+      "8 places",
+    );
+    expect(snapshotSummary(snap({ returned: 1, total: 1, truncated: false }), strings)).toBe(
+      "1 place",
+    );
   });
   it("still says visibly when the list is the bundled fallback, with its date", () => {
-    expect(snapshotSummary(snap({ storageScope: "bundled", returned: 8, total: 8, truncated: false }), strings))
-      .toBe("8 places · Offline copy (4 Dec)");
-    expect(snapshotSummary(snap({ storageScope: "bundled", returned: 8, total: 8, truncated: false }), PLACE_STRINGS.fr))
-      .toBe("8 lieux · Copie hors ligne (4 déc.)");
+    expect(
+      snapshotSummary(
+        snap({ storageScope: "bundled", returned: 8, total: 8, truncated: false }),
+        strings,
+      ),
+    ).toBe("8 places · Offline copy (4 Dec)");
+    expect(
+      snapshotSummary(
+        snap({ storageScope: "bundled", returned: 8, total: 8, truncated: false }),
+        PLACE_STRINGS.fr,
+      ),
+    ).toBe("8 lieux · Copie hors ligne (4 déc.)");
   });
   it("keeps the pipeline details out of the visible text but available as a tooltip", () => {
     expect(snapshotSummary(snap(), strings)).not.toMatch(/places-v1|2026-12-04/);
@@ -40,8 +69,17 @@ describe("snapshot strip under the presets", () => {
 describe("Ports of entry list", () => {
   it("is sorted A–Z, ignoring case and accents", () => {
     const port = (id, name) => ({ type: "Feature", properties: { id, name } });
-    const data = { features: [port(1, "Port de Sainte-Marie"), port(2, "lemvig Havn"), port(3, "Ásgarður"), port(4, "Mulegé")] };
-    render(<PortPlaceList data={data} status="ok" onSelect={() => {}} onRetry={() => {}} lang="en" />);
+    const data = {
+      features: [
+        port(1, "Port de Sainte-Marie"),
+        port(2, "lemvig Havn"),
+        port(3, "Ásgarður"),
+        port(4, "Mulegé"),
+      ],
+    };
+    render(
+      <PortPlaceList data={data} status="ok" onSelect={() => {}} onRetry={() => {}} lang="en" />,
+    );
     const names = screen.getAllByRole("button").map((b) => b.textContent);
     expect(names).toEqual(["Ásgarður", "lemvig Havn", "Mulegé", "Port de Sainte-Marie"]);
   });
@@ -61,7 +99,21 @@ describe("climatology coordinates", () => {
 });
 
 describe("header", () => {
-  const props = { lang: "en", setLang: () => {}, view: "map", setView: () => {}, showSettings: false, setShowSettings: () => {}, status: null, t: en, basemap: "light", setBasemap: () => {}, setMode: () => {}, mapRun: null, onSelectMapRun: () => {} };
+  const props = {
+    lang: "en",
+    setLang: () => {},
+    view: "map",
+    setView: () => {},
+    showSettings: false,
+    setShowSettings: () => {},
+    status: null,
+    t: en,
+    basemap: "light",
+    setBasemap: () => {},
+    setMode: () => {},
+    mapRun: null,
+    onSelectMapRun: () => {},
+  };
   it("keeps the Runs slot in place on every tab so the buttons never shift", () => {
     const { rerender } = render(<Header {...props} mode="projects" />);
     const onProjects = screen.getByTestId("run-selector-slot");

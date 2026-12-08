@@ -4,7 +4,7 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
   if (!fiche) return null;
   const selectable = typeof onChoice === "function";
   const funders = fiche.funders || [];
-  const urls = (fiche.urls && fiche.urls.length) ? fiche.urls : (fiche.url ? [fiche.url] : []);
+  const urls = fiche.urls && fiche.urls.length ? fiche.urls : fiche.url ? [fiche.url] : [];
   const sites = fiche.sites || [];
   const urlMap = choices?.urls || {};
   const siteMap = choices?.sites || {};
@@ -16,11 +16,16 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
       kindLabel={t("reviewKindProject")}
       title={fiche.title}
       subtitle={funders.length ? `${t("reviewFunder")} · ${funders.join(", ")}` : null}
-      extra={fiche.fiche_scope === "union" ? (
-        <p className="font-mono text-[10px] text-slate-500 mt-1" data-testid="review-project-union-hint">
-          {t("reviewUnionHint")}
-        </p>
-      ) : null}
+      extra={
+        fiche.fiche_scope === "union" ? (
+          <p
+            className="font-mono text-[10px] text-slate-500 mt-1"
+            data-testid="review-project-union-hint"
+          >
+            {t("reviewUnionHint")}
+          </p>
+        ) : null
+      }
     >
       <FicheSection
         label={t("reviewUrls")}
@@ -39,11 +44,13 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
                   kept={urlMap[href] === "keep"}
                   keepTestId={i === 0 ? "review-project-url-keep" : `review-project-url-keep-${i}`}
                   testId={i === 0 ? "review-project-url" : `review-project-url-${i}`}
-                  onToggle={() => onChoice({
-                    target: "url",
-                    url: href,
-                    action: urlMap[href] === "keep" ? "clear" : "keep",
-                  })}
+                  onToggle={() =>
+                    onChoice({
+                      target: "url",
+                      url: href,
+                      action: urlMap[href] === "keep" ? "clear" : "keep",
+                    })
+                  }
                 />
               </li>
             ))}
@@ -52,10 +59,15 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
       </FicheSection>
 
       {fiche.location ? (
-        <p className="font-mono text-[11px] text-slate-400">{t("reviewLocation")} · {fiche.location}</p>
+        <p className="font-mono text-[11px] text-slate-400">
+          {t("reviewLocation")} · {fiche.location}
+        </p>
       ) : null}
       {verdicts.length ? (
-        <p className="font-mono text-[10px] uppercase tracking-widest text-slate-300" data-testid="review-project-verdicts">
+        <p
+          className="font-mono text-[10px] uppercase tracking-widest text-slate-300"
+          data-testid="review-project-verdicts"
+        >
           {t("reviewVerdict")} · {verdicts.join(" · ")}
         </p>
       ) : fiche.verdict ? (
@@ -64,7 +76,9 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
         </p>
       ) : null}
       {fiche.description ? (
-        <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">{fiche.description}</p>
+        <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">
+          {fiche.description}
+        </p>
       ) : null}
 
       <FicheSection
@@ -82,10 +96,16 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
               const lat = edited?.lat ?? s.lat;
               const lon = edited?.lon ?? s.lon;
               return (
-                <div key={sid} className="p-2 hover:bg-raised/60" data-testid={`review-project-site-${sid}`}>
+                <div
+                  key={sid}
+                  className="p-2 hover:bg-raised/60"
+                  data-testid={`review-project-site-${sid}`}
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-slate-200 leading-snug">{s.name || s.location || "site"}</p>
+                      <p className="text-xs font-semibold text-slate-200 leading-snug">
+                        {s.name || s.location || "site"}
+                      </p>
                       <p className="font-mono text-[10px] text-slate-500 mt-1">
                         {lat != null && lon != null
                           ? `${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}`
@@ -100,14 +120,20 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
                         verdict={verdict}
                         keepTestId={`review-project-site-keep-${sid}`}
                         dropTestId={`review-project-site-drop-${sid}`}
-                        onKeep={() => onChoice({
-                          target: "site", site_id: sid,
-                          action: verdict === "keep" ? "clear" : "keep",
-                        })}
-                        onDrop={() => onChoice({
-                          target: "site", site_id: sid,
-                          action: verdict === "drop" ? "clear" : "drop",
-                        })}
+                        onKeep={() =>
+                          onChoice({
+                            target: "site",
+                            site_id: sid,
+                            action: verdict === "keep" ? "clear" : "keep",
+                          })
+                        }
+                        onDrop={() =>
+                          onChoice({
+                            target: "site",
+                            site_id: sid,
+                            action: verdict === "drop" ? "clear" : "drop",
+                          })
+                        }
                       />
                     ) : null}
                   </div>
@@ -125,8 +151,11 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
                           const nextLon = Number(lon);
                           if (Number.isFinite(nextLat) && Number.isFinite(nextLon)) {
                             onChoice({
-                              target: "gps_edit", site_id: sid, action: "keep",
-                              lat: nextLat, lon: nextLon,
+                              target: "gps_edit",
+                              site_id: sid,
+                              action: "keep",
+                              lat: nextLat,
+                              lon: nextLon,
                             });
                           }
                         }}
@@ -142,8 +171,11 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
                           const nextLon = parseFloat(e.target.value);
                           if (Number.isFinite(Number(lat)) && Number.isFinite(nextLon)) {
                             onChoice({
-                              target: "gps_edit", site_id: sid, action: "keep",
-                              lat: Number(lat), lon: nextLon,
+                              target: "gps_edit",
+                              site_id: sid,
+                              action: "keep",
+                              lat: Number(lat),
+                              lon: nextLon,
                             });
                           }
                         }}

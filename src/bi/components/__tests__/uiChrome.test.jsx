@@ -5,7 +5,22 @@ import { makeT } from "../../i18n";
 import Header from "../Header";
 import SettingsPanel from "../SettingsPanel";
 
-const props = { lang: "en", setLang: () => {}, view: "map", setView: () => {}, showSettings: false, setShowSettings: () => {}, status: {}, t: makeT("en"), basemap: "dark", setBasemap: () => {}, mode: "science", setMode: () => {}, mapRun: null, onSelectMapRun: () => {} };
+const props = {
+  lang: "en",
+  setLang: () => {},
+  view: "map",
+  setView: () => {},
+  showSettings: false,
+  setShowSettings: () => {},
+  status: {},
+  t: makeT("en"),
+  basemap: "dark",
+  setBasemap: () => {},
+  mode: "science",
+  setMode: () => {},
+  mapRun: null,
+  onSelectMapRun: () => {},
+};
 
 describe("map header and footer", () => {
   it("uses the same surface as the sidebar", () => {
@@ -20,7 +35,10 @@ describe("map header and footer", () => {
     render(<Header {...props} />);
     expect(screen.queryByTestId("site-menu-header")).toBeNull();
     expect(screen.getByTestId("landfall-ledger-edition")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Map layers" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Map layers" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
 
     render(<SettingsPanel lang="en" t={props.t} />);
     const menu = screen.getByTestId("site-menu-footer");

@@ -23,10 +23,21 @@ describe("mergeVerifyIntoFiche", () => {
   it("matches a verified port to its fiche port by port key", () => {
     const fiche = { ports: [{ name: "St. George's", confidence: 40 }] };
     const result = {
-      validated_ports: [{ name: "Port of St. George’s", confidence: 67, verdict: "pass", registry: { tier: "tier1" } }],
+      validated_ports: [
+        {
+          name: "Port of St. George’s",
+          confidence: 67,
+          verdict: "pass",
+          registry: { tier: "tier1" },
+        },
+      ],
     };
     const merged = mergeVerifyIntoFiche(fiche, result);
     expect(merged.ports).toHaveLength(1);
-    expect(merged.ports[0]).toMatchObject({ name: "St. George's", confidence: 67, verdict: "pass" });
+    expect(merged.ports[0]).toMatchObject({
+      name: "St. George's",
+      confidence: 67,
+      verdict: "pass",
+    });
   });
 });

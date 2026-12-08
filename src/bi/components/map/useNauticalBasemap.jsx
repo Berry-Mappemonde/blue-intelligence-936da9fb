@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import L from "leaflet";
 
-import { BASEMAPS, DEFAULT_BASEMAP, FALLBACK_RASTER_BASEMAP, OPEN_SEA_MAP, configureSeaStyle } from "./basemaps";
+import {
+  BASEMAPS,
+  DEFAULT_BASEMAP,
+  FALLBACK_RASTER_BASEMAP,
+  OPEN_SEA_MAP,
+  configureSeaStyle,
+} from "./basemaps";
 import { maplibreWorkerUrl } from "./maplibreWorker";
 
 /**
@@ -33,7 +39,9 @@ export function loadGl() {
       return maplibregl;
     })();
     // A failure must not stay cached: the next pass will retry.
-    glLoader.catch(() => { glLoader = null; });
+    glLoader.catch(() => {
+      glLoader = null;
+    });
   }
   return glLoader;
 }

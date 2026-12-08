@@ -17,7 +17,8 @@ export const CLEARANCE_STRINGS = {
     noSources: "No official source is recorded for this port yet.",
     loading: "Loading entry requirements…",
     error: "Entry requirements for this country could not be loaded.",
-    hidden: (n) => `${n} other ${n === 1 ? "link" : "links"} hidden: not an official page about arriving.`,
+    hidden: (n) =>
+      `${n} other ${n === 1 ? "link" : "links"} hidden: not an official page about arriving.`,
     newsNotice: "news notice",
     webPage: "web page",
   },
@@ -31,18 +32,26 @@ export const CLEARANCE_STRINGS = {
     noSources: "Aucune source officielle n’est encore enregistrée pour ce port.",
     loading: "Chargement des conditions d’entrée…",
     error: "Les conditions d’entrée de ce pays n’ont pas pu être chargées.",
-    hidden: (n) => (n === 1 ? "1 autre lien masqué : pas une page officielle sur l’arrivée." : `${n} autres liens masqués : pas des pages officielles sur l’arrivée.`),
+    hidden: (n) =>
+      n === 1
+        ? "1 autre lien masqué : pas une page officielle sur l’arrivée."
+        : `${n} autres liens masqués : pas des pages officielles sur l’arrivée.`,
     newsNotice: "communiqué",
     webPage: "page web",
   },
 };
 
 export function hostOf(url) {
-  try { return new URL(url).hostname.replace(/^www\./, ""); } catch (_) { return String(url); }
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch (_) {
+    return String(url);
+  }
 }
 
 const DOC_EXT = /\.(pdf|docx?|xlsx?|csv|odt|rtf)$/i;
-const NEWS_PATH = /(^|[/_-])(news|press|media-centre|media-center|notices?|announcements?|actualites?|communiques?|noticias)([/_-]|$)|\/\d{4}\/\d{1,2}\//i;
+const NEWS_PATH =
+  /(^|[/_-])(news|press|media-centre|media-center|notices?|announcements?|actualites?|communiques?|noticias)([/_-]|$)|\/\d{4}\/\d{1,2}\//i;
 const SHORT_SLUG = /^[a-z][a-z0-9]*(?:[-_][a-z0-9]+){0,3}$/i;
 
 /** The source's own title when the data has one, else null. Never built from the URL. */
@@ -65,7 +74,11 @@ export function titleOf(rec, lang = "en") {
   const c = CLEARANCE_STRINGS[lang] || CLEARANCE_STRINGS.en;
   const host = hostOf(rec?.url);
   let path;
-  try { path = decodeURIComponent(new URL(rec.url).pathname); } catch (_) { return host; }
+  try {
+    path = decodeURIComponent(new URL(rec.url).pathname);
+  } catch (_) {
+    return host;
+  }
   const leaf = path.split("/").filter(Boolean).pop() || "";
   if (!leaf) return host;
   let label;
@@ -73,7 +86,10 @@ export function titleOf(rec, lang = "en") {
   else if (NEWS_PATH.test(path)) label = c.newsNotice;
   else {
     const slug = leaf.replace(/\.\w+$/, "");
-    label = SHORT_SLUG.test(slug) && slug.length <= 40 ? slug.replace(/[-_]+/g, " ").toLowerCase() : c.webPage;
+    label =
+      SHORT_SLUG.test(slug) && slug.length <= 40
+        ? slug.replace(/[-_]+/g, " ").toLowerCase()
+        : c.webPage;
   }
   return `${host} · ${label}`;
 }
@@ -81,17 +97,24 @@ export function titleOf(rec, lang = "en") {
 export function formatCheckedDate(iso, lang) {
   const t = Date.parse(iso || "");
   if (!Number.isFinite(t)) return null;
-  return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(t));
+  return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(t));
 }
 
 /** Port sources from the snapshot: plain URLs or {url, title} records, http(s) only, no duplicates. */
 export function portSources(props) {
   const seen = new Set();
-  return (props?.source_urls || []).map((u) => (typeof u === "string" ? { url: u } : u)).filter((rec) => {
-    if (!rec?.url || !/^https?:\/\//i.test(rec.url) || seen.has(rec.url)) return false;
-    seen.add(rec.url);
-    return true;
-  });
+  return (props?.source_urls || [])
+    .map((u) => (typeof u === "string" ? { url: u } : u))
+    .filter((rec) => {
+      if (!rec?.url || !/^https?:\/\//i.test(rec.url) || seen.has(rec.url)) return false;
+      seen.add(rec.url);
+      return true;
+    });
 }
 
 export function entrySources(fiche, exclude = [], limit = 4) {
@@ -125,21 +148,77 @@ export function isGovernmentHost(url) {
 }
 
 const TOPIC_WORDS = new Set([
-  "entry", "enter", "entering", "customs", "immigration", "clearance", "clearing", "border", "borders", "visa", "visas",
-  "port", "ports", "harbour", "harbor", "harbours", "harbors", "marina", "marinas", "yacht", "yachts", "yachting",
-  "vessel", "vessels", "boat", "boats", "ship", "ships", "shipping", "maritime", "sailing", "cruising", "pleasure", "craft",
-  "douane", "douanes", "entree", "arrivee", "navire", "navires", "plaisance", "bateau", "bateaux", "frontiere", "escale",
-  "aduana", "aduanas", "migracion", "embarcacion", "embarcaciones", "puerto", "puertos", "capitania",
+  "entry",
+  "enter",
+  "entering",
+  "customs",
+  "immigration",
+  "clearance",
+  "clearing",
+  "border",
+  "borders",
+  "visa",
+  "visas",
+  "port",
+  "ports",
+  "harbour",
+  "harbor",
+  "harbours",
+  "harbors",
+  "marina",
+  "marinas",
+  "yacht",
+  "yachts",
+  "yachting",
+  "vessel",
+  "vessels",
+  "boat",
+  "boats",
+  "ship",
+  "ships",
+  "shipping",
+  "maritime",
+  "sailing",
+  "cruising",
+  "pleasure",
+  "craft",
+  "douane",
+  "douanes",
+  "entree",
+  "arrivee",
+  "navire",
+  "navires",
+  "plaisance",
+  "bateau",
+  "bateaux",
+  "frontiere",
+  "escale",
+  "aduana",
+  "aduanas",
+  "migracion",
+  "embarcacion",
+  "embarcaciones",
+  "puerto",
+  "puertos",
+  "capitania",
 ]);
 const TOPIC_STEMS = ["arriv", "formalit", "immigra", "declar", "navig", "permit", "cabotage"];
 
-const plain = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const wordsOf = (text) => plain(text).split(/[^a-z]+/).filter(Boolean);
+const plain = (text) =>
+  String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+const wordsOf = (text) =>
+  plain(text)
+    .split(/[^a-z]+/)
+    .filter(Boolean);
 
 /** True when the link's title or address is about arriving by sea (EN, FR, ES). */
 export function isAboutArrival(rec) {
-  return wordsOf(`${rec?.title || ""} ${rec?.url || ""}`)
-    .some((w) => TOPIC_WORDS.has(w) || TOPIC_STEMS.some((stem) => w.startsWith(stem)));
+  return wordsOf(`${rec?.title || ""} ${rec?.url || ""}`).some(
+    (w) => TOPIC_WORDS.has(w) || TOPIC_STEMS.some((stem) => w.startsWith(stem)),
+  );
 }
 
 /**
@@ -148,50 +227,86 @@ export function isAboutArrival(rec) {
  * "british-virgin-islands", "st-kitts-and-nevis").
  */
 export function isAboutCountry(rec, { iso2, country } = {}) {
-  const code = String(iso2 || "").trim().toLowerCase();
+  const code = String(iso2 || "")
+    .trim()
+    .toLowerCase();
   if (/^[a-z]{2}$/.test(code) && hostOf(rec?.url).toLowerCase().endsWith(`.${code}`)) return true;
   const name = wordsOf(country).filter((w) => w !== "and" && w !== "et" && w !== "the");
   if (!name.length) return false;
-  const text = ` ${wordsOf(`${rec?.title || ""} ${rec?.url || ""}`).filter((w) => w !== "and" && w !== "et" && w !== "the").join(" ")} `;
+  const text = ` ${wordsOf(`${rec?.title || ""} ${rec?.url || ""}`)
+    .filter((w) => w !== "and" && w !== "et" && w !== "the")
+    .join(" ")} `;
   const variants = [name, name.map((w) => (w === "saint" ? "st" : w))];
   return variants.some((v) => text.includes(` ${v.join(" ")} `));
 }
 
 /** Official = government host, about arriving, about this country. */
 export function isOfficialArrivalSource(rec, where = {}) {
-  return !!rec?.url && isGovernmentHost(rec.url) && isAboutArrival(rec) && isAboutCountry(rec, where);
+  return (
+    !!rec?.url && isGovernmentHost(rec.url) && isAboutArrival(rec) && isAboutCountry(rec, where)
+  );
 }
 
 function SourceList({ items, testId, lang }) {
-  return <ul className="space-y-0.5" data-testid={testId}>
-    {items.map((rec) => (
-      <li key={rec.url}>
-        <a href={rec.url} target="_blank" rel="noreferrer" className="group flex items-start gap-2 rounded-md px-2 py-1 -mx-2 hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent">
-          <span className="min-w-0 flex-1">
-            {realTitleOf(rec)
-              ? <><span className="block text-[13px] leading-5 text-m-fg first-letter:uppercase truncate">{realTitleOf(rec)}</span>
-                <span className="block text-[12px] leading-4 text-m-fg3 truncate">{hostOf(rec.url)}</span></>
-              : <span className="block text-[13px] leading-5 text-m-fg truncate" title={rec.url}>{titleOf(rec, lang)}</span>}
-          </span>
-          <ExternalLink className="size-3.5 mt-1 shrink-0 text-m-fg3 group-hover:text-m-fg2" aria-hidden="true" />
-        </a>
-      </li>
-    ))}
-  </ul>;
+  return (
+    <ul className="space-y-0.5" data-testid={testId}>
+      {items.map((rec) => (
+        <li key={rec.url}>
+          <a
+            href={rec.url}
+            target="_blank"
+            rel="noreferrer"
+            className="group flex items-start gap-2 rounded-md px-2 py-1 -mx-2 hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
+          >
+            <span className="min-w-0 flex-1">
+              {realTitleOf(rec) ? (
+                <>
+                  <span className="block text-[13px] leading-5 text-m-fg first-letter:uppercase truncate">
+                    {realTitleOf(rec)}
+                  </span>
+                  <span className="block text-[12px] leading-4 text-m-fg3 truncate">
+                    {hostOf(rec.url)}
+                  </span>
+                </>
+              ) : (
+                <span className="block text-[13px] leading-5 text-m-fg truncate" title={rec.url}>
+                  {titleOf(rec, lang)}
+                </span>
+              )}
+            </span>
+            <ExternalLink
+              className="size-3.5 mt-1 shrink-0 text-m-fg3 group-hover:text-m-fg2"
+              aria-hidden="true"
+            />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function useClearanceFiche(props) {
   const mrgid = Number(props?.mrgid);
-  const [fiche, setFiche] = useState({ status: Number.isInteger(mrgid) && mrgid > 0 ? "loading" : "none", data: null });
+  const [fiche, setFiche] = useState({
+    status: Number.isInteger(mrgid) && mrgid > 0 ? "loading" : "none",
+    data: null,
+  });
 
   useEffect(() => {
     if (!(Number.isInteger(mrgid) && mrgid > 0)) return undefined;
     let alive = true;
     setFiche({ status: "loading", data: null });
-    api.get(`/poe/zones/${mrgid}`)
-      .then(({ data }) => { if (alive) setFiche({ status: "ok", data }); })
-      .catch(() => { if (alive) setFiche({ status: "error", data: null }); });
-    return () => { alive = false; };
+    api
+      .get(`/poe/zones/${mrgid}`)
+      .then(({ data }) => {
+        if (alive) setFiche({ status: "ok", data });
+      })
+      .catch(() => {
+        if (alive) setFiche({ status: "error", data: null });
+      });
+    return () => {
+      alive = false;
+    };
   }, [mrgid]);
   return fiche;
 }
@@ -207,15 +322,22 @@ export function clearanceLedgerModel(props, fiche) {
   // Country sources are only shown under the country's name. The zone's main
   // formalities link (url_td, the fallback) only needs a government host: the
   // engine already picked it as the page about clearing in.
-  const allEntry = country ? entrySources(fiche?.data, allPorts.map((p) => p.url), Infinity) : [];
+  const allEntry = country
+    ? entrySources(
+        fiche?.data,
+        allPorts.map((p) => p.url),
+        Infinity,
+      )
+    : [];
   const usedFallback = !(fiche?.data?.sources_td || []).some((rec) => rec?.url);
-  const keepEntry = (rec) => (usedFallback
-    ? isGovernmentHost(rec.url) && isAboutCountry(rec, where)
-    : isOfficialArrivalSource(rec, where));
+  const keepEntry = (rec) =>
+    usedFallback
+      ? isGovernmentHost(rec.url) && isAboutCountry(rec, where)
+      : isOfficialArrivalSource(rec, where);
   const entry = allEntry.filter(keepEntry).slice(0, 4);
   // Links left out for not being official pages about arriving (not the ones
   // past the four-link cap): said in one line so nothing disappears silently.
-  const hidden = (allPorts.length - ports.length) + allEntry.filter((rec) => !keepEntry(rec)).length;
+  const hidden = allPorts.length - ports.length + allEntry.filter((rec) => !keepEntry(rec)).length;
   return {
     country,
     ports,
@@ -234,7 +356,12 @@ export function clearanceLedgerModel(props, fiche) {
 /** Writes clearance facts while the science section is unmounted (Shore Watchroom). */
 export function ClearanceLedgerSync({ props }) {
   const fiche = useClearanceFiche(props);
-  return <SectionLedgerSync moduleId="clearance" facts={clearanceLedgerModel(props, fiche).ledgerFacts} />;
+  return (
+    <SectionLedgerSync
+      moduleId="clearance"
+      facts={clearanceLedgerModel(props, fiche).ledgerFacts}
+    />
+  );
 }
 
 /**
@@ -250,29 +377,71 @@ export default function ClearanceSection({ props, lang = "en" }) {
   const evidenceUrl = publishedHttpUrl(publishedField(props, "official_evidence.url"));
   const checked = formatCheckedDate(props?.extracted_at, lang);
 
-  return <section className="rounded-lg border border-m-line bg-m-panel p-4 space-y-4" data-testid="place-clearance" aria-labelledby="clearance-title">
-    <SectionLedgerSync moduleId="clearance" facts={ledgerFacts} />
-    <div className="flex items-start gap-3">
-      <ShieldCheck className="size-5 mt-0.5 shrink-0 text-m-accent-fg" aria-hidden="true" />
-      <div className="min-w-0">
-        <h3 id="clearance-title" className="text-[15px] leading-5 font-semibold text-m-fg">{c.title}</h3>
-        <p className="text-[13px] leading-5 text-m-fg2">{c.official}{place ? ` · ${place}` : ""}</p>
-        {checked && <p className="text-[12px] leading-4 text-m-fg3 mt-0.5 tabular-nums" data-testid="clearance-checked">{c.checked(checked)}</p>}
+  return (
+    <section
+      className="rounded-lg border border-m-line bg-m-panel p-4 space-y-4"
+      data-testid="place-clearance"
+      aria-labelledby="clearance-title"
+    >
+      <SectionLedgerSync moduleId="clearance" facts={ledgerFacts} />
+      <div className="flex items-start gap-3">
+        <ShieldCheck className="size-5 mt-0.5 shrink-0 text-m-accent-fg" aria-hidden="true" />
+        <div className="min-w-0">
+          <h3 id="clearance-title" className="text-[15px] leading-5 font-semibold text-m-fg">
+            {c.title}
+          </h3>
+          <p className="text-[13px] leading-5 text-m-fg2">
+            {c.official}
+            {place ? ` · ${place}` : ""}
+          </p>
+          {checked && (
+            <p
+              className="text-[12px] leading-4 text-m-fg3 mt-0.5 tabular-nums"
+              data-testid="clearance-checked"
+            >
+              {c.checked(checked)}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
-    <CertifiedClearance properties={props} lang={lang} />
-    {ports.length > 0 && <div className="space-y-1">
-      <h4 className="text-[12px] leading-4 font-medium text-m-fg3">{c.portSources}</h4>
-      <SourceList items={ports} testId="clearance-port-sources" lang={lang} />
-    </div>}
-    {ports.length === 0 && entry.length === 0 && !evidenceUrl && fiche.status !== "loading" && <p className="text-[13px] text-m-fg2" data-testid="clearance-none">{c.noSources}</p>}
-    {fiche.status === "loading" && <p className="text-[12px] text-m-fg3" role="status">{c.loading}</p>}
-    {fiche.status === "error" && <p className="text-[12px] text-m-fg3" data-testid="clearance-error">{c.error}</p>}
-    {entry.length > 0 && <div className="space-y-1">
-      <h4 className="text-[12px] leading-4 font-medium text-m-fg3">{c.entrySources(country)}</h4>
-      <SourceList items={entry} testId="clearance-entry-sources" lang={lang} />
-    </div>}
-    {(ports.length > 0 || entry.length > 0) && <p className="text-[12px] leading-4 text-m-fg3">{c.note}</p>}
-    {hidden > 0 && fiche.status !== "loading" && <p className="text-[12px] leading-4 text-m-fg3" data-testid="clearance-hidden">{c.hidden(hidden)}</p>}
-  </section>;
+      <CertifiedClearance properties={props} lang={lang} />
+      {ports.length > 0 && (
+        <div className="space-y-1">
+          <h4 className="text-[12px] leading-4 font-medium text-m-fg3">{c.portSources}</h4>
+          <SourceList items={ports} testId="clearance-port-sources" lang={lang} />
+        </div>
+      )}
+      {ports.length === 0 && entry.length === 0 && !evidenceUrl && fiche.status !== "loading" && (
+        <p className="text-[13px] text-m-fg2" data-testid="clearance-none">
+          {c.noSources}
+        </p>
+      )}
+      {fiche.status === "loading" && (
+        <p className="text-[12px] text-m-fg3" role="status">
+          {c.loading}
+        </p>
+      )}
+      {fiche.status === "error" && (
+        <p className="text-[12px] text-m-fg3" data-testid="clearance-error">
+          {c.error}
+        </p>
+      )}
+      {entry.length > 0 && (
+        <div className="space-y-1">
+          <h4 className="text-[12px] leading-4 font-medium text-m-fg3">
+            {c.entrySources(country)}
+          </h4>
+          <SourceList items={entry} testId="clearance-entry-sources" lang={lang} />
+        </div>
+      )}
+      {(ports.length > 0 || entry.length > 0) && (
+        <p className="text-[12px] leading-4 text-m-fg3">{c.note}</p>
+      )}
+      {hidden > 0 && fiche.status !== "loading" && (
+        <p className="text-[12px] leading-4 text-m-fg3" data-testid="clearance-hidden">
+          {c.hidden(hidden)}
+        </p>
+      )}
+    </section>
+  );
 }

@@ -1,1 +1,79 @@
-{"batchcomplete":"","query":{"geosearch":[{"pageid":40170511,"ns":0,"title":"El Monumento de la Recordaci\u00f3n","lat":18.46611111111111,"lon":-66.10588888888888,"dist":70.8,"primary":""},{"pageid":3848030,"ns":0,"title":"Capitol of Puerto Rico","lat":18.466944444444444,"lon":-66.10583333333332,"dist":161.2,"primary":""},{"pageid":3748258,"ns":0,"title":"San Juan Islet","lat":18.46678611111111,"lon":-66.10735277777778,"dist":225.5,"primary":""},{"pageid":37562646,"ns":0,"title":"San Juan Antiguo","lat":18.46678611111111,"lon":-66.10735277777778,"dist":225.5,"primary":""},{"pageid":33059100,"ns":0,"title":"School of Tropical Medicine (Puerto Rico)","lat":18.467003,"lon":-66.104005,"dist":244.7,"primary":""},{"pageid":22925766,"ns":0,"title":"Casa de Espa\u00f1a","lat":18.466432,"lon":-66.108019,"dist":265.6,"primary":""},{"pageid":1645364,"ns":0,"title":"Ateneo Puertorrique\u00f1o","lat":18.464166666666667,"lon":-66.1086111111111,"dist":341,"primary":""},{"pageid":1052978,"ns":0,"title":"Senate of Puerto Rico","lat":18.468888888888888,"lon":-66.1061111111111,"dist":379.3,"primary":""}]}}
+{
+  "batchcomplete": "",
+  "query": {
+    "geosearch": [
+      {
+        "pageid": 40170511,
+        "ns": 0,
+        "title": "El Monumento de la Recordaci\u00f3n",
+        "lat": 18.46611111111111,
+        "lon": -66.10588888888888,
+        "dist": 70.8,
+        "primary": ""
+      },
+      {
+        "pageid": 3848030,
+        "ns": 0,
+        "title": "Capitol of Puerto Rico",
+        "lat": 18.466944444444444,
+        "lon": -66.10583333333332,
+        "dist": 161.2,
+        "primary": ""
+      },
+      {
+        "pageid": 3748258,
+        "ns": 0,
+        "title": "San Juan Islet",
+        "lat": 18.46678611111111,
+        "lon": -66.10735277777778,
+        "dist": 225.5,
+        "primary": ""
+      },
+      {
+        "pageid": 37562646,
+        "ns": 0,
+        "title": "San Juan Antiguo",
+        "lat": 18.46678611111111,
+        "lon": -66.10735277777778,
+        "dist": 225.5,
+        "primary": ""
+      },
+      {
+        "pageid": 33059100,
+        "ns": 0,
+        "title": "School of Tropical Medicine (Puerto Rico)",
+        "lat": 18.467003,
+        "lon": -66.104005,
+        "dist": 244.7,
+        "primary": ""
+      },
+      {
+        "pageid": 22925766,
+        "ns": 0,
+        "title": "Casa de Espa\u00f1a",
+        "lat": 18.466432,
+        "lon": -66.108019,
+        "dist": 265.6,
+        "primary": ""
+      },
+      {
+        "pageid": 1645364,
+        "ns": 0,
+        "title": "Ateneo Puertorrique\u00f1o",
+        "lat": 18.464166666666667,
+        "lon": -66.1086111111111,
+        "dist": 341,
+        "primary": ""
+      },
+      {
+        "pageid": 1052978,
+        "ns": 0,
+        "title": "Senate of Puerto Rico",
+        "lat": 18.468888888888888,
+        "lon": -66.1061111111111,
+        "dist": 379.3,
+        "primary": ""
+      }
+    ]
+  }
+}

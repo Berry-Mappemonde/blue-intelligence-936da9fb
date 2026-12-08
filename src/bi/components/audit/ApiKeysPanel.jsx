@@ -7,20 +7,49 @@ import api from "../../api";
 // Each field saves on blur; empty = keep the current key.
 
 const KEY_FIELDS = [
-  { field: "nvidia_api_key", labelKey: "nvidiaKey", setFlag: "nvidia_api_key_set", testid: "nvidia-key-input", hintKey: "nvidiaKeyHint" },
-  { field: "openrouter_api_key", labelKey: "openrouterKey", setFlag: "openrouter_api_key_set", testid: "openrouter-key-input" },
-  { field: "tinyfish_api_key", labelKey: "tinyfishKey", setFlag: "tinyfish_api_key_set", testid: "tinyfish-key-input" },
-  { field: "serper_api_key", labelKey: "serperKey", setFlag: "serper_api_key_set", testid: "serper-key-input" },
-  { field: "anthropic_api_key", labelKey: "anthropicKey", setFlag: "anthropic_api_key_set", testid: "anthropic-key-input" },
+  {
+    field: "nvidia_api_key",
+    labelKey: "nvidiaKey",
+    setFlag: "nvidia_api_key_set",
+    testid: "nvidia-key-input",
+    hintKey: "nvidiaKeyHint",
+  },
+  {
+    field: "openrouter_api_key",
+    labelKey: "openrouterKey",
+    setFlag: "openrouter_api_key_set",
+    testid: "openrouter-key-input",
+  },
+  {
+    field: "tinyfish_api_key",
+    labelKey: "tinyfishKey",
+    setFlag: "tinyfish_api_key_set",
+    testid: "tinyfish-key-input",
+  },
+  {
+    field: "serper_api_key",
+    labelKey: "serperKey",
+    setFlag: "serper_api_key_set",
+    testid: "serper-key-input",
+  },
+  {
+    field: "anthropic_api_key",
+    labelKey: "anthropicKey",
+    setFlag: "anthropic_api_key_set",
+    testid: "anthropic-key-input",
+  },
 ];
 
-const inputCls = "w-full bg-raised border border-line rounded-sm px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/50";
+const inputCls =
+  "w-full bg-raised border border-line rounded-sm px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/50";
 
 export default function ApiKeysPanel({ t, settings, onSaved }) {
   const [values, setValues] = useState({});
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => { setValues({}); }, [settings]);
+  useEffect(() => {
+    setValues({});
+  }, [settings]);
 
   if (!settings) {
     return <p className="font-mono text-[10px] text-slate-500">…</p>;
@@ -34,7 +63,7 @@ export default function ApiKeysPanel({ t, settings, onSaved }) {
       setValues((prev) => ({ ...prev, [field]: "" }));
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-      onSaved && onSaved();
+      if (onSaved) onSaved();
     } catch (e) {
       alert(e.response?.data?.detail || e.message);
     }
@@ -43,9 +72,14 @@ export default function ApiKeysPanel({ t, settings, onSaved }) {
   return (
     <div className="space-y-2.5" data-testid="console-api-keys">
       <div className="flex items-center justify-between">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent/70">{t("apiKeys")}</p>
+        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent/70">
+          {t("apiKeys")}
+        </p>
         {saved && (
-          <span data-testid="api-keys-saved-hint" className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-wide text-bio">
+          <span
+            data-testid="api-keys-saved-hint"
+            className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-wide text-bio"
+          >
             <Check size={11} /> {t("saved")}
           </span>
         )}

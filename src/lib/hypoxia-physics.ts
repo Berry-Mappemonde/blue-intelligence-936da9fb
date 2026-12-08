@@ -65,10 +65,12 @@ function isUsgsSentinel(value: number): boolean {
 }
 
 function isSentinelText(text: string): boolean {
-  return /^-999(?:\.0+)?$/.test(text)
-    || /^-9999(?:\.0+)?$/.test(text)
-    || /^-99999(?:\.0+)?$/.test(text)
-    || /^-999999(?:\.0+)?$/.test(text);
+  return (
+    /^-999(?:\.0+)?$/.test(text) ||
+    /^-9999(?:\.0+)?$/.test(text) ||
+    /^-99999(?:\.0+)?$/.test(text) ||
+    /^-999999(?:\.0+)?$/.test(text)
+  );
 }
 
 /** Map documented sentinels to null. Other finite numbers are kept as reported. */
@@ -102,13 +104,14 @@ export interface CelsiusReading {
 
 /** Celsius stays as reported. Fahrenheit uses the exact definition (F − 32) × 5/9. */
 export function temperatureCelsius(unit: string | null, value: number | null): CelsiusReading {
-  if (value == null || !Number.isFinite(value)) return { celsius: null, reason: "temperature-missing", convertedFrom: null };
+  if (value == null || !Number.isFinite(value))
+    return { celsius: null, reason: "temperature-missing", convertedFrom: null };
   const normalized = (unit ?? "").trim().toLowerCase().replace(/\s+/g, "");
   if (normalized === "degc" || normalized === "°c" || normalized === "celsius") {
     return { celsius: value, reason: null, convertedFrom: null };
   }
   if (normalized === "degf" || normalized === "°f" || normalized === "fahrenheit") {
-    return { celsius: (value - 32) * 5 / 9, reason: null, convertedFrom: unit };
+    return { celsius: ((value - 32) * 5) / 9, reason: null, convertedFrom: unit };
   }
   return { celsius: null, reason: "unit-not-celsius", convertedFrom: null };
 }
@@ -130,23 +133,43 @@ function inRange(value: number, min: number, max: number): boolean {
  * and barometric pressure (atm). Outside 0–40 °C, salinity 0–40, or 0.5–1.1 atm
  * the result is null — the polynomial is not extrapolated.
  */
-export function bensonKrauseOxygenMgL(tempC: number, salinityPpt: number, pressureAtm: number): SaturationResult {
-  const valid = inRange(tempC, BENSON_KRAUSE_TEMP_C.min, BENSON_KRAUSE_TEMP_C.max)
-    && inRange(salinityPpt, BENSON_KRAUSE_SALINITY.min, BENSON_KRAUSE_SALINITY.max)
-    && inRange(pressureAtm, BENSON_KRAUSE_PRESSURE_ATM.min, BENSON_KRAUSE_PRESSURE_ATM.max);
-  if (!valid) return { mgL: null, reason: "outside-validity-range", kind: "derived", formula: "benson-krause-1984", pressureFactor: null };
+export function bensonKrauseOxygenMgL(
+  tempC: number,
+  salinityPpt: number,
+  pressureAtm: number,
+): SaturationResult {
+  const valid =
+    inRange(tempC, BENSON_KRAUSE_TEMP_C.min, BENSON_KRAUSE_TEMP_C.max) &&
+    inRange(salinityPpt, BENSON_KRAUSE_SALINITY.min, BENSON_KRAUSE_SALINITY.max) &&
+    inRange(pressureAtm, BENSON_KRAUSE_PRESSURE_ATM.min, BENSON_KRAUSE_PRESSURE_ATM.max);
+  if (!valid)
+    return {
+      mgL: null,
+      reason: "outside-validity-range",
+      kind: "derived",
+      formula: "benson-krause-1984",
+      pressureFactor: null,
+    };
   const kelvin = tempC + 273.15;
-  const lnFresh = -139.34411
-    + 1.575701e5 / kelvin
-    - 6.642308e7 / kelvin ** 2
-    + 1.243800e10 / kelvin ** 3
-    - 8.621949e11 / kelvin ** 4
-    - salinityPpt * (0.017674 - 10.754 / kelvin + 2140.7 / kelvin ** 2);
+  const lnFresh =
+    -139.34411 +
+    1.575701e5 / kelvin -
+    6.642308e7 / kelvin ** 2 +
+    1.2438e10 / kelvin ** 3 -
+    8.621949e11 / kelvin ** 4 -
+    salinityPpt * (0.017674 - 10.754 / kelvin + 2140.7 / kelvin ** 2);
   const baseline = Math.exp(lnFresh);
-  const vaporAtm = Math.exp(11.8571 - 3840.70 / kelvin - 216961 / kelvin ** 2);
+  const vaporAtm = Math.exp(11.8571 - 3840.7 / kelvin - 216961 / kelvin ** 2);
   const theta = 0.000975 - 1.426e-5 * tempC + 6.436e-8 * tempC ** 2;
-  const pressureFactor = ((pressureAtm - vaporAtm) * (1 - theta * pressureAtm)) / ((1 - vaporAtm) * (1 - theta));
-  return { mgL: baseline * pressureFactor, reason: "ok", kind: "derived", formula: "benson-krause-1984", pressureFactor };
+  const pressureFactor =
+    ((pressureAtm - vaporAtm) * (1 - theta * pressureAtm)) / ((1 - vaporAtm) * (1 - theta));
+  return {
+    mgL: baseline * pressureFactor,
+    reason: "ok",
+    kind: "derived",
+    formula: "benson-krause-1984",
+    pressureFactor,
+  };
 }
 
 export function roundMgL(value: number, digits = 2): number {
@@ -215,7 +238,9 @@ export interface TimedSample {
  */
 export function continuousDuration(samples: TimedSample[], threshold: number): DurationSummary {
   const dated = samples.filter((sample) => Number.isFinite(sample.timeMs));
-  dated.sort((a, b) => a.timeMs - b.timeMs || (a.value == null ? 1 : 0) - (b.value == null ? 1 : 0));
+  dated.sort(
+    (a, b) => a.timeMs - b.timeMs || (a.value == null ? 1 : 0) - (b.value == null ? 1 : 0),
+  );
   const finite = dated.filter((sample) => sample.value != null && Number.isFinite(sample.value));
   const gaps: number[] = [];
   for (let index = 1; index < finite.length; index += 1) {
@@ -231,7 +256,8 @@ export function continuousDuration(samples: TimedSample[], threshold: number): D
   let open: OpenRun | null = null;
   let previousTime: number | null = null;
   for (const sample of dated) {
-    const broken = previousTime != null && gapBreakMs != null && sample.timeMs - previousTime > gapBreakMs;
+    const broken =
+      previousTime != null && gapBreakMs != null && sample.timeMs - previousTime > gapBreakMs;
     const below = sample.value != null && Number.isFinite(sample.value) && sample.value < threshold;
     if (broken) open = null;
     if (!below) {
@@ -248,20 +274,30 @@ export function continuousDuration(samples: TimedSample[], threshold: number): D
   const summaries = runs.map((run) => finishRun(run));
   let longest = emptyRun();
   for (const run of summaries) {
-    const longer = run.durationHours > longest.durationHours
-      || (run.durationHours === longest.durationHours && run.samples > longest.samples)
-      || (run.durationHours === longest.durationHours && run.samples === longest.samples && (run.endMs ?? -1) > (longest.endMs ?? -1));
+    const longer =
+      run.durationHours > longest.durationHours ||
+      (run.durationHours === longest.durationHours && run.samples > longest.samples) ||
+      (run.durationHours === longest.durationHours &&
+        run.samples === longest.samples &&
+        (run.endMs ?? -1) > (longest.endMs ?? -1));
     if (longer) longest = run;
   }
   const last = dated.length ? dated[dated.length - 1] : undefined;
   const tail = summaries.length ? summaries[summaries.length - 1] : undefined;
-  const current = last && tail && last.value != null && Number.isFinite(last.value) && last.value < threshold && tail.endMs === last.timeMs
-    ? tail
-    : emptyRun();
+  const current =
+    last &&
+    tail &&
+    last.value != null &&
+    Number.isFinite(last.value) &&
+    last.value < threshold &&
+    tail.endMs === last.timeMs
+      ? tail
+      : emptyRun();
   return {
     longest,
     current,
-    belowSamples: finite.filter((sample) => sample.value != null && sample.value < threshold).length,
+    belowSamples: finite.filter((sample) => sample.value != null && sample.value < threshold)
+      .length,
     validSamples: finite.length,
     medianSpacingMs,
     gapBreakMs,
@@ -286,7 +322,10 @@ const RISK_RANK: Record<SensorRisk, number> = {
 export function worstRisk(risks: SensorRisk[]): SensorRisk {
   const ranked = risks.filter((risk) => risk !== "unavailable");
   const pool = ranked.length ? ranked : risks;
-  return pool.reduce<SensorRisk>((best, risk) => (RISK_RANK[risk] > RISK_RANK[best] ? risk : best), "unavailable");
+  return pool.reduce<SensorRisk>(
+    (best, risk) => (RISK_RANK[risk] > RISK_RANK[best] ? risk : best),
+    "unavailable",
+  );
 }
 
 export interface SiteDuration {
@@ -332,16 +371,21 @@ export interface HypoxiaComputeResult {
 
 export function computeHypoxia(input: HypoxiaComputeInput): HypoxiaComputeResult {
   const pressureAtm = input.pressureAtm;
-  const salinity = input.salinityPpt != null && Number.isFinite(input.salinityPpt) ? input.salinityPpt : null;
+  const salinity =
+    input.salinityPpt != null && Number.isFinite(input.salinityPpt) ? input.salinityPpt : null;
   const sites: SiteDuration[] = input.siteIds.map((siteId) => {
-    const oxygen = input.observations.filter((row) => row.siteId === siteId && row.parameterCode === "00300");
+    const oxygen = input.observations.filter(
+      (row) => row.siteId === siteId && row.parameterCode === "00300",
+    );
     const samples: TimedSample[] = oxygen
       .filter((row) => row.timeMs != null)
       .map((row) => ({
         timeMs: row.timeMs as number,
         value: row.value != null && isDissolvedOxygenUnit(row.unit) ? row.value : null,
       }));
-    const comparable = oxygen.filter((row) => isDissolvedOxygenUnit(row.unit)).map((row) => row.value);
+    const comparable = oxygen
+      .filter((row) => isDissolvedOxygenUnit(row.unit))
+      .map((row) => row.value);
     return {
       siteId,
       risk: sensorRisk(comparable),
@@ -369,7 +413,8 @@ export function computeHypoxia(input: HypoxiaComputeInput): HypoxiaComputeResult
         salinityPpt: salinity,
         pressureAtm,
         mgL: null,
-        reason: salinity == null ? "salinity-not-provided" : reading.reason ?? "temperature-missing",
+        reason:
+          salinity == null ? "salinity-not-provided" : (reading.reason ?? "temperature-missing"),
         kind: "derived",
         convertedFrom: reading.convertedFrom,
       });
@@ -422,19 +467,34 @@ function csvField(value: string): string {
 /** Measured rows only. Null measurements stay empty, with an explicit reason column. */
 export function observationsToCsv(observations: HypoxiaObservation[]): string {
   const lines = [HYPOXIA_CSV_COLUMNS.join(",")];
-  const rows = observations.filter((row) => row.parameterCode === "00300" || row.parameterCode === "00010" || row.parameterCode === "00400" || row.parameterCode === "WTMP");
-  rows.sort((a, b) => a.siteId.localeCompare(b.siteId) || a.parameterCode.localeCompare(b.parameterCode) || (a.timeMs ?? 0) - (b.timeMs ?? 0));
+  const rows = observations.filter(
+    (row) =>
+      row.parameterCode === "00300" ||
+      row.parameterCode === "00010" ||
+      row.parameterCode === "00400" ||
+      row.parameterCode === "WTMP",
+  );
+  rows.sort(
+    (a, b) =>
+      a.siteId.localeCompare(b.siteId) ||
+      a.parameterCode.localeCompare(b.parameterCode) ||
+      (a.timeMs ?? 0) - (b.timeMs ?? 0),
+  );
   for (const row of rows) {
-    lines.push([
-      row.source,
-      row.siteId,
-      row.parameterCode,
-      row.observedAt ?? "",
-      row.value == null ? "" : String(row.value),
-      row.unit ?? "",
-      row.qualifiers.join("|"),
-      row.nullReason ?? "",
-    ].map(csvField).join(","));
+    lines.push(
+      [
+        row.source,
+        row.siteId,
+        row.parameterCode,
+        row.observedAt ?? "",
+        row.value == null ? "" : String(row.value),
+        row.unit ?? "",
+        row.qualifiers.join("|"),
+        row.nullReason ?? "",
+      ]
+        .map(csvField)
+        .join(","),
+    );
   }
   return `${lines.join("\n")}\n`;
 }

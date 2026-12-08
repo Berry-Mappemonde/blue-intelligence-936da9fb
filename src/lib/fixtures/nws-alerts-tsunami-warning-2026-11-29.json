@@ -1,295 +1,227 @@
 {
-    "@context": [
-        "https://geojson.org/geojson-ld/geojson-context.jsonld",
-        {
-            "@version": "1.1",
-            "wx": "https://api.weather.gov/ontology#",
-            "@vocab": "https://api.weather.gov/ontology#"
-        }
-    ],
-    "type": "FeatureCollection",
-    "features": [
-        {
-            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
-            "type": "Feature",
-            "geometry": null,
-            "properties": {
-                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
-                "@type": "wx:Alert",
-                "id": "urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
-                "areaDesc": "Atka and Adak; Pribilof Islands; Shemya and Attu Islands",
-                "geocode": {
-                    "SAME": [
-                        "002016"
-                    ],
-                    "UGC": [
-                        "AKZ787",
-                        "AKZ795",
-                        "AKZ791"
-                    ]
-                },
-                "affectedZones": [
-                    "https://api.weather.gov/zones/forecast/AKZ787",
-                    "https://api.weather.gov/zones/forecast/AKZ795",
-                    "https://api.weather.gov/zones/forecast/AKZ791"
-                ],
-                "references": [
-                    {
-                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
-                        "identifier": "urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
-                        "sender": "w-nws.webmaster@noaa.gov",
-                        "sent": "2026-11-29T18:43:00-09:00"
-                    }
-                ],
-                "sent": "2026-11-29T19:15:00-09:00",
-                "effective": "2026-11-29T19:15:00-09:00",
-                "onset": "2026-11-29T19:15:00-09:00",
-                "expires": "2026-11-29T19:31:31-09:00",
-                "ends": null,
-                "status": "Actual",
-                "messageType": "Cancel",
-                "category": "Met",
-                "severity": "Minor",
-                "certainty": "Observed",
-                "urgency": "Past",
-                "event": "Tsunami Warning",
-                "sender": "w-nws.webmaster@noaa.gov",
-                "senderName": "NWS National Tsunami Warning Center",
-                "headline": "The Tsunami Warning has been cancelled.",
-                "description": "The Tsunami Warning has been cancelled and is no longer in effect.",
-                "instruction": null,
-                "response": "AllClear",
-                "note": null,
-                "parameters": {
-                    "AWIPSidentifier": [
-                        "TSUWCA"
-                    ],
-                    "WMOidentifier": [
-                        "WEPA41 PAAQ 300415"
-                    ],
-                    "NWSheadline": [
-                        "A TSUNAMI ADVISORY IS NOW IN EFFECT WHICH INCLUDES THE COASTAL AREAS OF ALASKA FROM SAMALGA PASS ALASKA, WHICH IS LOCATED 30 MILES SW OF NIKOLSKI TO ATTU ALASKA"
-                    ],
-                    "BLOCKCHANNEL": [
-                        "EAS",
-                        "NWEM"
-                    ],
-                    "EAS-ORG": [
-                        "WXR"
-                    ],
-                    "VTEC": [
-                        "/O.CAN.PAAQ.TS.W.0021.000000T0000Z-000000T0000Z/"
-                    ],
-                    "WEAHandling": [
-                        "Imminent Threat"
-                    ],
-                    "expiredReferences": [
-                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1,2026-11-29T18:14:00-09:00"
-                    ],
-                    "CMAMtext": [
-                        "NWS: TSUNAMI WARNING! Danger at the coast. MOVE TO HIGHER GROUND OR INLAND NOW."
-                    ],
-                    "CMAMlongtext": [
-                        "The National Weather Service has issued a TSUNAMI WARNING. A series of dangerous, life-threatening currents and waves are expected to flood low-lying coastal areas. MOVE TO HIGH GROUND OR INLAND NOW to prevent injury or death. Stay away until local officials say you can return. Check your official sources or tsunami.gov for more information."
-                    ]
-                },
-                "scope": "Public",
-                "code": "IPAWSv1.0",
-                "language": "en-US",
-                "web": "http://www.weather.gov",
-                "eventCode": {
-                    "SAME": [
-                        "TSW"
-                    ],
-                    "NationalWeatherService": [
-                        "TSW"
-                    ]
-                }
-            }
-        },
-        {
-            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
-            "type": "Feature",
-            "geometry": null,
-            "properties": {
-                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
-                "@type": "wx:Alert",
-                "id": "urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
-                "areaDesc": "Atka and Adak; Pribilof Islands; Shemya and Attu Islands",
-                "geocode": {
-                    "SAME": [
-                        "002016"
-                    ],
-                    "UGC": [
-                        "AKZ787",
-                        "AKZ795",
-                        "AKZ791"
-                    ]
-                },
-                "affectedZones": [
-                    "https://api.weather.gov/zones/forecast/AKZ787",
-                    "https://api.weather.gov/zones/forecast/AKZ795",
-                    "https://api.weather.gov/zones/forecast/AKZ791"
-                ],
-                "references": [
-                    {
-                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
-                        "identifier": "urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
-                        "sender": "w-nws.webmaster@noaa.gov",
-                        "sent": "2026-11-29T18:14:00-09:00"
-                    }
-                ],
-                "sent": "2026-11-29T18:43:00-09:00",
-                "effective": "2026-11-29T18:43:00-09:00",
-                "onset": "2026-11-29T18:43:00-09:00",
-                "expires": "2026-11-29T19:43:00-09:00",
-                "ends": null,
-                "status": "Actual",
-                "messageType": "Update",
-                "category": "Met",
-                "severity": "Extreme",
-                "certainty": "Likely",
-                "urgency": "Immediate",
-                "event": "Tsunami Warning",
-                "sender": "w-nws.webmaster@noaa.gov",
-                "senderName": "NWS National Tsunami Warning Center",
-                "headline": "Tsunami Warning issued November 29 at 6:43PM AKST by NWS National Tsunami Warning Center",
-                "description": "If you are located in this coastal area, move inland\nto higher ground.\n\nTsunami warnings mean that a tsunami with significant\ninundation is possible or is already occurring.  Tsunamis are\na series of waves dangerous many hours after initial arrival\ntime.  The first wave may not be the largest.\n\nAt 608 PM Alaska Standard Time on November 29 an earthquake with\npreliminary magnitude 7.4 occurred 65 miles southeast of\nBuldir I. Alaska.\n\nEstimated tsunami start times for selected sites are;\n\nShemya             Alaska              640 PM. AKST. November 29.\nAdak               Alaska              715 PM. AKST. November 29.\nSaint Paul         Alaska              835 PM. AKST. November 29.\n\nThe tsunami warning will remain in effect until further notice.\nRefer to the internet site tsunami.gov for more information.",
-                "instruction": null,
-                "response": "Avoid",
-                "note": null,
-                "parameters": {
-                    "AWIPSidentifier": [
-                        "TSUWCA"
-                    ],
-                    "WMOidentifier": [
-                        "WEPA41 PAAQ 300343"
-                    ],
-                    "NWSheadline": [
-                        "THE TSUNAMI WARNING REMAINS IN EFFECT FOR THE COASTAL AREAS OF ALASKA FROM SAMALGA PASS ALASKA, WHICH IS LOCATED 30 MILES SW OF NIKOLSKI TO ATTU ALASKA"
-                    ],
-                    "BLOCKCHANNEL": [
-                        "EAS",
-                        "NWEM",
-                        "CMAS"
-                    ],
-                    "EAS-ORG": [
-                        "WXR"
-                    ],
-                    "VTEC": [
-                        "/O.CON.PAAQ.TS.W.0021.000000T0000Z-000000T0000Z/"
-                    ]
-                },
-                "scope": "Public",
-                "code": "IPAWSv1.0",
-                "language": "en-US",
-                "web": "http://www.weather.gov",
-                "eventCode": {
-                    "SAME": [
-                        "TSW"
-                    ],
-                    "NationalWeatherService": [
-                        "TSW"
-                    ]
-                },
-                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
-                "replacedAt": "2026-11-29T19:15:00-09:00"
-            }
-        },
-        {
-            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
-            "type": "Feature",
-            "geometry": null,
-            "properties": {
-                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
-                "@type": "wx:Alert",
-                "id": "urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
-                "areaDesc": "Atka and Adak; Pribilof Islands; Shemya and Attu Islands",
-                "geocode": {
-                    "SAME": [
-                        "002016"
-                    ],
-                    "UGC": [
-                        "AKZ787",
-                        "AKZ795",
-                        "AKZ791"
-                    ]
-                },
-                "affectedZones": [
-                    "https://api.weather.gov/zones/forecast/AKZ787",
-                    "https://api.weather.gov/zones/forecast/AKZ795",
-                    "https://api.weather.gov/zones/forecast/AKZ791"
-                ],
-                "references": [],
-                "sent": "2026-11-29T18:14:00-09:00",
-                "effective": "2026-11-29T18:14:00-09:00",
-                "onset": "2026-11-29T18:14:00-09:00",
-                "expires": "2026-11-29T19:14:00-09:00",
-                "ends": null,
-                "status": "Actual",
-                "messageType": "Alert",
-                "category": "Met",
-                "severity": "Extreme",
-                "certainty": "Likely",
-                "urgency": "Immediate",
-                "event": "Tsunami Warning",
-                "sender": "w-nws.webmaster@noaa.gov",
-                "senderName": "NWS National Tsunami Warning Center",
-                "headline": "Tsunami Warning issued November 29 at 6:14PM AKST by NWS National Tsunami Warning Center",
-                "description": "If you are located in this coastal area, move inland\nto higher ground.\n\nTsunami warnings mean that a tsunami with significant\ninundation is possible or is already occurring.  Tsunamis are\na series of waves dangerous many hours after initial arrival\ntime.  The first wave may not be the largest.\n\nAt 608 PM Alaska Standard Time on November 29 an earthquake with\npreliminary magnitude 7.5 occurred 65 miles southeast of\nBuldir I. Alaska.\n\nEstimated tsunami start times for selected sites are;\n\nShemya             Alaska              646 PM. AKST. November 29.\nAdak               Alaska              711 PM. AKST. November 29.\nSaint Paul         Alaska              841 PM. AKST. November 29.\n\nThe tsunami warning will remain in effect until further notice.\nRefer to the internet site tsunami.gov for more information.",
-                "instruction": null,
-                "response": "Avoid",
-                "note": null,
-                "parameters": {
-                    "AWIPSidentifier": [
-                        "TSUWCA"
-                    ],
-                    "WMOidentifier": [
-                        "WEPA41 PAAQ 300314"
-                    ],
-                    "NWSheadline": [
-                        "A TSUNAMI WARNING IS NOW IN EFFECT WHICH INCLUDES THE COASTAL AREAS OF ALASKA FROM SAMALGA PASS ALASKA, WHICH IS LOCATED 30 MILES SW OF NIKOLSKI TO ATTU ALASKA"
-                    ],
-                    "BLOCKCHANNEL": [
-                        "EAS",
-                        "NWEM"
-                    ],
-                    "EAS-ORG": [
-                        "WXR"
-                    ],
-                    "VTEC": [
-                        "/O.NEW.PAAQ.TS.W.0021.261130T0314Z-000000T0000Z/"
-                    ],
-                    "WEAHandling": [
-                        "Imminent Threat"
-                    ],
-                    "CMAMtext": [
-                        "NWS: TSUNAMI WARNING! Danger at the coast. MOVE TO HIGHER GROUND OR INLAND NOW."
-                    ],
-                    "CMAMlongtext": [
-                        "The National Weather Service has issued a TSUNAMI WARNING. A series of dangerous, life-threatening currents and waves are expected to flood low-lying coastal areas. MOVE TO HIGH GROUND OR INLAND NOW to prevent injury or death. Stay away until local officials say you can return. Check your official sources or tsunami.gov for more information."
-                    ]
-                },
-                "scope": "Public",
-                "code": "IPAWSv1.0",
-                "language": "en-US",
-                "web": "http://www.weather.gov",
-                "eventCode": {
-                    "SAME": [
-                        "TSW"
-                    ],
-                    "NationalWeatherService": [
-                        "TSW"
-                    ]
-                },
-                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
-                "replacedAt": "2026-11-29T19:15:00-09:00"
-            }
-        }
-    ],
-    "title": "Tsunami Warning events",
-    "updated": "2026-11-30T04:17:35+00:00",
-    "pagination": {
-        "next": "https://api.weather.gov/alerts?event%5B0%5D=Tsunami%20Warning&limit=3&cursor=eyJ0IjoxNzk2MDA4NDQwLCJpIjoidXJuOm9pZDoyLjQ5LjAuMS44NDAuMC5jZWY4OGE4OTQzOWM2OGE4Y2JlNjY4Y2Y1OWZmMTUzZTE2NmJjNmM1LjAwMS4xIn0%3D"
+  "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+      "@version": "1.1",
+      "wx": "https://api.weather.gov/ontology#",
+      "@vocab": "https://api.weather.gov/ontology#"
     }
+  ],
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
+        "areaDesc": "Atka and Adak; Pribilof Islands; Shemya and Attu Islands",
+        "geocode": {
+          "SAME": ["002016"],
+          "UGC": ["AKZ787", "AKZ795", "AKZ791"]
+        },
+        "affectedZones": [
+          "https://api.weather.gov/zones/forecast/AKZ787",
+          "https://api.weather.gov/zones/forecast/AKZ795",
+          "https://api.weather.gov/zones/forecast/AKZ791"
+        ],
+        "references": [
+          {
+            "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
+            "identifier": "urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
+            "sender": "w-nws.webmaster@noaa.gov",
+            "sent": "2026-11-29T18:43:00-09:00"
+          }
+        ],
+        "sent": "2026-11-29T19:15:00-09:00",
+        "effective": "2026-11-29T19:15:00-09:00",
+        "onset": "2026-11-29T19:15:00-09:00",
+        "expires": "2026-11-29T19:31:31-09:00",
+        "ends": null,
+        "status": "Actual",
+        "messageType": "Cancel",
+        "category": "Met",
+        "severity": "Minor",
+        "certainty": "Observed",
+        "urgency": "Past",
+        "event": "Tsunami Warning",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS National Tsunami Warning Center",
+        "headline": "The Tsunami Warning has been cancelled.",
+        "description": "The Tsunami Warning has been cancelled and is no longer in effect.",
+        "instruction": null,
+        "response": "AllClear",
+        "note": null,
+        "parameters": {
+          "AWIPSidentifier": ["TSUWCA"],
+          "WMOidentifier": ["WEPA41 PAAQ 300415"],
+          "NWSheadline": [
+            "A TSUNAMI ADVISORY IS NOW IN EFFECT WHICH INCLUDES THE COASTAL AREAS OF ALASKA FROM SAMALGA PASS ALASKA, WHICH IS LOCATED 30 MILES SW OF NIKOLSKI TO ATTU ALASKA"
+          ],
+          "BLOCKCHANNEL": ["EAS", "NWEM"],
+          "EAS-ORG": ["WXR"],
+          "VTEC": ["/O.CAN.PAAQ.TS.W.0021.000000T0000Z-000000T0000Z/"],
+          "WEAHandling": ["Imminent Threat"],
+          "expiredReferences": [
+            "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1,2026-11-29T18:14:00-09:00"
+          ],
+          "CMAMtext": [
+            "NWS: TSUNAMI WARNING! Danger at the coast. MOVE TO HIGHER GROUND OR INLAND NOW."
+          ],
+          "CMAMlongtext": [
+            "The National Weather Service has issued a TSUNAMI WARNING. A series of dangerous, life-threatening currents and waves are expected to flood low-lying coastal areas. MOVE TO HIGH GROUND OR INLAND NOW to prevent injury or death. Stay away until local officials say you can return. Check your official sources or tsunami.gov for more information."
+          ]
+        },
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": ["TSW"],
+          "NationalWeatherService": ["TSW"]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.eb0d5b15f91749f931dae928214cab705ae50181.001.1",
+        "areaDesc": "Atka and Adak; Pribilof Islands; Shemya and Attu Islands",
+        "geocode": {
+          "SAME": ["002016"],
+          "UGC": ["AKZ787", "AKZ795", "AKZ791"]
+        },
+        "affectedZones": [
+          "https://api.weather.gov/zones/forecast/AKZ787",
+          "https://api.weather.gov/zones/forecast/AKZ795",
+          "https://api.weather.gov/zones/forecast/AKZ791"
+        ],
+        "references": [
+          {
+            "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
+            "identifier": "urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
+            "sender": "w-nws.webmaster@noaa.gov",
+            "sent": "2026-11-29T18:14:00-09:00"
+          }
+        ],
+        "sent": "2026-11-29T18:43:00-09:00",
+        "effective": "2026-11-29T18:43:00-09:00",
+        "onset": "2026-11-29T18:43:00-09:00",
+        "expires": "2026-11-29T19:43:00-09:00",
+        "ends": null,
+        "status": "Actual",
+        "messageType": "Update",
+        "category": "Met",
+        "severity": "Extreme",
+        "certainty": "Likely",
+        "urgency": "Immediate",
+        "event": "Tsunami Warning",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS National Tsunami Warning Center",
+        "headline": "Tsunami Warning issued November 29 at 6:43PM AKST by NWS National Tsunami Warning Center",
+        "description": "If you are located in this coastal area, move inland\nto higher ground.\n\nTsunami warnings mean that a tsunami with significant\ninundation is possible or is already occurring.  Tsunamis are\na series of waves dangerous many hours after initial arrival\ntime.  The first wave may not be the largest.\n\nAt 608 PM Alaska Standard Time on November 29 an earthquake with\npreliminary magnitude 7.4 occurred 65 miles southeast of\nBuldir I. Alaska.\n\nEstimated tsunami start times for selected sites are;\n\nShemya             Alaska              640 PM. AKST. November 29.\nAdak               Alaska              715 PM. AKST. November 29.\nSaint Paul         Alaska              835 PM. AKST. November 29.\n\nThe tsunami warning will remain in effect until further notice.\nRefer to the internet site tsunami.gov for more information.",
+        "instruction": null,
+        "response": "Avoid",
+        "note": null,
+        "parameters": {
+          "AWIPSidentifier": ["TSUWCA"],
+          "WMOidentifier": ["WEPA41 PAAQ 300343"],
+          "NWSheadline": [
+            "THE TSUNAMI WARNING REMAINS IN EFFECT FOR THE COASTAL AREAS OF ALASKA FROM SAMALGA PASS ALASKA, WHICH IS LOCATED 30 MILES SW OF NIKOLSKI TO ATTU ALASKA"
+          ],
+          "BLOCKCHANNEL": ["EAS", "NWEM", "CMAS"],
+          "EAS-ORG": ["WXR"],
+          "VTEC": ["/O.CON.PAAQ.TS.W.0021.000000T0000Z-000000T0000Z/"]
+        },
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": ["TSW"],
+          "NationalWeatherService": ["TSW"]
+        },
+        "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
+        "replacedAt": "2026-11-29T19:15:00-09:00"
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.cef88a89439c68a8cbe668cf59ff153e166bc6c5.001.1",
+        "areaDesc": "Atka and Adak; Pribilof Islands; Shemya and Attu Islands",
+        "geocode": {
+          "SAME": ["002016"],
+          "UGC": ["AKZ787", "AKZ795", "AKZ791"]
+        },
+        "affectedZones": [
+          "https://api.weather.gov/zones/forecast/AKZ787",
+          "https://api.weather.gov/zones/forecast/AKZ795",
+          "https://api.weather.gov/zones/forecast/AKZ791"
+        ],
+        "references": [],
+        "sent": "2026-11-29T18:14:00-09:00",
+        "effective": "2026-11-29T18:14:00-09:00",
+        "onset": "2026-11-29T18:14:00-09:00",
+        "expires": "2026-11-29T19:14:00-09:00",
+        "ends": null,
+        "status": "Actual",
+        "messageType": "Alert",
+        "category": "Met",
+        "severity": "Extreme",
+        "certainty": "Likely",
+        "urgency": "Immediate",
+        "event": "Tsunami Warning",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS National Tsunami Warning Center",
+        "headline": "Tsunami Warning issued November 29 at 6:14PM AKST by NWS National Tsunami Warning Center",
+        "description": "If you are located in this coastal area, move inland\nto higher ground.\n\nTsunami warnings mean that a tsunami with significant\ninundation is possible or is already occurring.  Tsunamis are\na series of waves dangerous many hours after initial arrival\ntime.  The first wave may not be the largest.\n\nAt 608 PM Alaska Standard Time on November 29 an earthquake with\npreliminary magnitude 7.5 occurred 65 miles southeast of\nBuldir I. Alaska.\n\nEstimated tsunami start times for selected sites are;\n\nShemya             Alaska              646 PM. AKST. November 29.\nAdak               Alaska              711 PM. AKST. November 29.\nSaint Paul         Alaska              841 PM. AKST. November 29.\n\nThe tsunami warning will remain in effect until further notice.\nRefer to the internet site tsunami.gov for more information.",
+        "instruction": null,
+        "response": "Avoid",
+        "note": null,
+        "parameters": {
+          "AWIPSidentifier": ["TSUWCA"],
+          "WMOidentifier": ["WEPA41 PAAQ 300314"],
+          "NWSheadline": [
+            "A TSUNAMI WARNING IS NOW IN EFFECT WHICH INCLUDES THE COASTAL AREAS OF ALASKA FROM SAMALGA PASS ALASKA, WHICH IS LOCATED 30 MILES SW OF NIKOLSKI TO ATTU ALASKA"
+          ],
+          "BLOCKCHANNEL": ["EAS", "NWEM"],
+          "EAS-ORG": ["WXR"],
+          "VTEC": ["/O.NEW.PAAQ.TS.W.0021.261130T0314Z-000000T0000Z/"],
+          "WEAHandling": ["Imminent Threat"],
+          "CMAMtext": [
+            "NWS: TSUNAMI WARNING! Danger at the coast. MOVE TO HIGHER GROUND OR INLAND NOW."
+          ],
+          "CMAMlongtext": [
+            "The National Weather Service has issued a TSUNAMI WARNING. A series of dangerous, life-threatening currents and waves are expected to flood low-lying coastal areas. MOVE TO HIGH GROUND OR INLAND NOW to prevent injury or death. Stay away until local officials say you can return. Check your official sources or tsunami.gov for more information."
+          ]
+        },
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": ["TSW"],
+          "NationalWeatherService": ["TSW"]
+        },
+        "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6183aabb25c4cc6d2b5c6739e85da6d3faeb0aee.001.1",
+        "replacedAt": "2026-11-29T19:15:00-09:00"
+      }
+    }
+  ],
+  "title": "Tsunami Warning events",
+  "updated": "2026-11-30T04:17:35+00:00",
+  "pagination": {
+    "next": "https://api.weather.gov/alerts?event%5B0%5D=Tsunami%20Warning&limit=3&cursor=eyJ0IjoxNzk2MDA4NDQwLCJpIjoidXJuOm9pZDoyLjQ5LjAuMS44NDAuMC5jZWY4OGE4OTQzOWM2OGE4Y2JlNjY4Y2Y1OWZmMTUzZTE2NmJjNmM1LjAwMS4xIn0%3D"
+  }
 }

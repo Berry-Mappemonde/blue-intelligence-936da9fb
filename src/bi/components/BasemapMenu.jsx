@@ -19,13 +19,21 @@ export default function BasemapMenu({ basemap, setBasemap, t, iconProps }) {
   const open = pos !== null;
   const btnRef = useRef(null);
   const menuRef = useRef(null);
-  const current = OPTIONS.find((o) => o.id === basemap) || OPTIONS.find((o) => o.id === DEFAULT_BASEMAP);
+  const current =
+    OPTIONS.find((o) => o.id === basemap) || OPTIONS.find((o) => o.id === DEFAULT_BASEMAP);
 
-  const close = (refocus) => { setPos(null); if (refocus) btnRef.current?.focus(); };
+  const close = (refocus) => {
+    setPos(null);
+    if (refocus) btnRef.current?.focus();
+  };
   const toggle = () => {
     if (open) return close(false);
     const r = btnRef.current?.getBoundingClientRect();
-    setPos(r ? { top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) } : { top: 56, right: 8 });
+    setPos(
+      r
+        ? { top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) }
+        : { top: 56, right: 8 },
+    );
   };
 
   useEffect(() => {
@@ -38,7 +46,11 @@ export default function BasemapMenu({ basemap, setBasemap, t, iconProps }) {
       close(false);
     };
     const onKey = (e) => {
-      if (e.key === "Escape") { e.preventDefault(); close(true); return; }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close(true);
+        return;
+      }
       const list = items();
       const at = list.indexOf(document.activeElement);
       const go = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: list.length - 1 }[e.key];
@@ -78,7 +90,10 @@ export default function BasemapMenu({ basemap, setBasemap, t, iconProps }) {
           tabIndex={-1}
           data-testid={`basemap-option-${id}`}
           className="bi-menu-item"
-          onClick={() => { setBasemap(id); close(true); }}
+          onClick={() => {
+            setBasemap(id);
+            close(true);
+          }}
         >
           <Icon {...iconProps} aria-hidden="true" />
           <span className="flex-1 text-left">{t(labelKey)}</span>

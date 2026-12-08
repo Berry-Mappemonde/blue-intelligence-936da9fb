@@ -6,11 +6,12 @@ import { cycloneLatLngCopies, groupCycloneFeatures } from "./cycloneTracks";
 
 const COLOR = "#2dd4bf";
 
-const esc = (value) => String(value ?? "")
-  .replace(/&/g, "&amp;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;");
+const esc = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 function roseSvg(p) {
   const ml = Number(p.wind_direction_from_deg) || 0;
@@ -30,7 +31,9 @@ function roseSvg(p) {
     const rad = (ml * Math.PI) / 180;
     const x2 = 16 + Math.sin(rad) * len;
     const y2 = 16 - Math.cos(rad) * len;
-    petals.push(`<line x1="16" y1="16" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${COLOR}" stroke-width="1.6" />`);
+    petals.push(
+      `<line x1="16" y1="16" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${COLOR}" stroke-width="1.6" />`,
+    );
   }
   return `<svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
     ${petals.join("")}
@@ -63,11 +66,17 @@ function popupHtml(kind, p, t) {
   const rows = [];
   if (kind === "wind") {
     if (p.stat === "average" || !p.directions_from?.length) {
-      rows.push(`${esc(t("climoAverage"))}: ${esc(p.vector_mean_knots ?? p.wind_speed_knots)} kn / ${esc(p.vector_mean_from_deg ?? p.wind_direction_from_deg)}°`);
+      rows.push(
+        `${esc(t("climoAverage"))}: ${esc(p.vector_mean_knots ?? p.wind_speed_knots)} kn / ${esc(p.vector_mean_from_deg ?? p.wind_direction_from_deg)}°`,
+      );
       rows.push(esc(t("climoWindAverageHint")));
     } else {
-      rows.push(`${esc(t("climoMostLikely"))}: ${esc(p.wind_speed_knots)} kn / ${esc(p.wind_direction_from_deg)}°`);
-      rows.push(`${esc(t("climoAverage"))}: ${esc(p.vector_mean_knots)} kn / ${esc(p.vector_mean_from_deg)}°`);
+      rows.push(
+        `${esc(t("climoMostLikely"))}: ${esc(p.wind_speed_knots)} kn / ${esc(p.wind_direction_from_deg)}°`,
+      );
+      rows.push(
+        `${esc(t("climoAverage"))}: ${esc(p.vector_mean_knots)} kn / ${esc(p.vector_mean_from_deg)}°`,
+      );
       rows.push(`calm ${esc(p.calm_pct)}% · gale ${esc(p.gale_pct)}% · n=${esc(p.sample_count)}`);
     }
   } else if (kind === "wave") {
@@ -97,7 +106,13 @@ function popupHtml(kind, p, t) {
  * a map click queries /point (not an overlay on other modes).
  */
 export default function useClimatologyLayer({
-  mapObj, mode, month, filters, waveStat, tRef, onPoint,
+  mapObj,
+  mode,
+  month,
+  filters,
+  waveStat,
+  tRef,
+  onPoint,
 }) {
   const layersRef = useRef({ wind: null, wave: null, current: null, cyclones: null });
   const clickRef = useRef(null);
@@ -114,12 +129,15 @@ export default function useClimatologyLayer({
     let cancelled = false;
     const popupOpts = { ...POPUP_OPTS, maxWidth: 300 };
 
-    const loadSafe = (name, fn) => fn().catch((err) => {
-      console.error(`[climatology] ${name} layer failed`, err);
-    });
+    const loadSafe = (name, fn) =>
+      fn().catch((err) => {
+        console.error(`[climatology] ${name} layer failed`, err);
+      });
 
     const loadWind = async () => {
-      const { data } = await api.get("/climatology/wind.geojson", { params: { month, spacing_deg: 4 } });
+      const { data } = await api.get("/climatology/wind.geojson", {
+        params: { month, spacing_deg: 4 },
+      });
       if (cancelled) return;
       const group = L.layerGroup();
       (data.features || []).forEach((f) => {
@@ -140,9 +158,10 @@ export default function useClimatologyLayer({
     };
 
     const loadWave = async () => {
-      const fetchWave = (stat) => api.get("/climatology/wave.geojson", {
-        params: { month, stat, spacing_deg: 4 },
-      });
+      const fetchWave = (stat) =>
+        api.get("/climatology/wave.geojson", {
+          params: { month, stat, spacing_deg: 4 },
+        });
       let { data } = await fetchWave(waveStat);
       // July (and any p50_p90 month) has no hs_mean — a leftover "mean"
       // request paints nothing. Retry P90 so Hs is visible before meta flips.
@@ -171,7 +190,9 @@ export default function useClimatologyLayer({
     };
 
     const loadCurrent = async () => {
-      const { data } = await api.get("/climatology/current.geojson", { params: { month, spacing_deg: 4 } });
+      const { data } = await api.get("/climatology/current.geojson", {
+        params: { month, spacing_deg: 4 },
+      });
       if (cancelled) return;
       const group = L.layerGroup();
       (data.features || []).forEach((f) => {
@@ -227,7 +248,8 @@ export default function useClimatologyLayer({
     const onClick = (ev) => {
       const { lat, lng } = ev.latlng || {};
       if (lat == null) return;
-      api.get("/climatology/point", { params: { lat, lon: lng, month } })
+      api
+        .get("/climatology/point", { params: { lat, lon: lng, month } })
         .then(({ data }) => {
           if (onPoint) onPoint(data);
           const html = `<div data-testid="climatology-map-popup" style="min-width:210px;">
@@ -241,7 +263,9 @@ export default function useClimatologyLayer({
             .setContent(html)
             .openOn(map);
         })
-        .catch(() => { if (onPoint) onPoint({ error: true }); });
+        .catch(() => {
+          if (onPoint) onPoint({ error: true });
+        });
     };
     clickRef.current = onClick;
     map.on("click", onClick);

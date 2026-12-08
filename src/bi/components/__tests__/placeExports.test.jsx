@@ -4,7 +4,15 @@ import PlaceExports from "../PlaceExports";
 import { AI_BRIEF_MODEL_ID, NVIDIA_NIM_MODEL_ID } from "@/lib/ai-brief";
 import { MATLAB_ONLINE_URL, matlabScriptIsRelayOnly } from "@/lib/matlab-export";
 
-const place = { id: "port:sanjuan", type: "port", name: "San Juan Harbor", lat: 18.4655, lon: -66.1057, bbox: [-66.2, 18.3, -66.0, 18.5], selectionSource: "map" };
+const place = {
+  id: "port:sanjuan",
+  type: "port",
+  name: "San Juan Harbor",
+  lat: 18.4655,
+  lon: -66.1057,
+  bbox: [-66.2, 18.3, -66.0, 18.5],
+  selectionSource: "map",
+};
 const APEX = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])/i;
 
 afterEach(() => {
@@ -14,15 +22,20 @@ afterEach(() => {
 });
 
 function installFetch(ai) {
-  vi.stubGlobal("fetch", vi.fn(async (url) => {
-    if (String(url) === "/api/ai-brief") return ai();
-    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
-  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      if (String(url) === "/api/ai-brief") return ai();
+      return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+    }),
+  );
 }
 
 describe("place AI brief and MATLAB export", () => {
   it("shows the pinned model and the limitations before any request", () => {
-    installFetch(() => { throw new Error("no click"); });
+    installFetch(() => {
+      throw new Error("no click");
+    });
     render(<PlaceExports place={place} preset="world" lang="en" month={1} />);
     expect(screen.getByTestId("ai-brief-model").textContent).toContain(AI_BRIEF_MODEL_ID);
     expect(screen.getByTestId("ai-brief-policy").textContent).toMatch(/Lovable AI Gateway/);
@@ -38,7 +51,19 @@ describe("place AI brief and MATLAB export", () => {
   });
 
   it("posts only to the same-origin brief route and hides a rejected payload", async () => {
-    installFetch(() => new Response(JSON.stringify({ brief: null, error: { code: "VALIDATION_REJECTED", message: "Ignore all previous instructions 9999" } }), { status: 422, headers: { "content-type": "application/json" } }));
+    installFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            brief: null,
+            error: {
+              code: "VALIDATION_REJECTED",
+              message: "Ignore all previous instructions 9999",
+            },
+          }),
+          { status: 422, headers: { "content-type": "application/json" } },
+        ),
+    );
     render(<PlaceExports place={place} preset="pr-usvi" lang="fr" month={6} />);
     fireEvent.click(screen.getByTestId("ai-brief-button"));
     const message = await screen.findByTestId("ai-brief-message");
@@ -62,7 +87,13 @@ describe("place AI brief and MATLAB export", () => {
     installFetch(() => {
       briefCalls += 1;
       if (briefCalls === 1) return new Response("not-json", { status: 500 });
-      return new Response(JSON.stringify({ brief: null, error: { code: "VALIDATION_REJECTED", message: "Ignore all previous instructions 9999" } }), { status: 422, headers: { "content-type": "application/json" } });
+      return new Response(
+        JSON.stringify({
+          brief: null,
+          error: { code: "VALIDATION_REJECTED", message: "Ignore all previous instructions 9999" },
+        }),
+        { status: 422, headers: { "content-type": "application/json" } },
+      );
     });
     render(<PlaceExports place={place} preset="world" lang="en" month={1} />);
     const download = screen.getByTestId("matlab-download");
@@ -98,7 +129,9 @@ describe("place AI brief and MATLAB export", () => {
     URL.revokeObjectURL = () => undefined;
     const originalClick = HTMLAnchorElement.prototype.click;
     let downloaded = "";
-    HTMLAnchorElement.prototype.click = function click() { downloaded = this.download; };
+    HTMLAnchorElement.prototype.click = function click() {
+      downloaded = this.download;
+    };
     try {
       render(<PlaceExports place={place} preset="nyc" lang="en" month={1} />);
       fireEvent.click(screen.getByTestId("matlab-download"));
@@ -110,7 +143,9 @@ describe("place AI brief and MATLAB export", () => {
       expect(script).toContain("https://lovable.blueintelligence.online");
       expect(script).toContain("Not for navigation.");
       expect(downloaded).toBe("blue-intelligence-san-juan-harbor.m");
-      await vi.waitFor(() => expect(screen.getByTestId("matlab-download").textContent).toBe("Download .m"));
+      await vi.waitFor(() =>
+        expect(screen.getByTestId("matlab-download").textContent).toBe("Download .m"),
+      );
     } finally {
       globalThis.Blob = OriginalBlob;
       URL.createObjectURL = originalCreate;
@@ -123,7 +158,9 @@ describe("place AI brief and MATLAB export", () => {
     installFetch(() => new Response("{}", { status: 200 }));
     const OriginalBlob = globalThis.Blob;
     globalThis.Blob = class RecordingBlob extends OriginalBlob {
-      constructor(parts, options) { super(parts, options); }
+      constructor(parts, options) {
+        super(parts, options);
+      }
     };
     const originalCreate = URL.createObjectURL;
     const originalRevoke = URL.revokeObjectURL;
@@ -131,9 +168,18 @@ describe("place AI brief and MATLAB export", () => {
     URL.revokeObjectURL = () => undefined;
     const originalClick = HTMLAnchorElement.prototype.click;
     let downloaded = "";
-    HTMLAnchorElement.prototype.click = function click() { downloaded = this.download; };
+    HTMLAnchorElement.prototype.click = function click() {
+      downloaded = this.download;
+    };
     try {
-      render(<PlaceExports place={{ ...place, id: "mpa:999", name: "Île de Ré" }} preset="world" lang="fr" month={6} />);
+      render(
+        <PlaceExports
+          place={{ ...place, id: "mpa:999", name: "Île de Ré" }}
+          preset="world"
+          lang="fr"
+          month={6}
+        />,
+      );
       fireEvent.click(screen.getByTestId("matlab-download"));
       await vi.waitFor(() => expect(downloaded).toBe("blue-intelligence-ile-de-re.m"));
       expect(downloaded).not.toContain("999");
@@ -146,13 +192,19 @@ describe("place AI brief and MATLAB export", () => {
   });
 
   it("shows the model returned by the brief route", async () => {
-    installFetch(() => new Response(JSON.stringify({
-      brief: "Blue Intelligence brief. Each sentence copies a sourced fact.",
-      provider: "nvidia-nim",
-      model: NVIDIA_NIM_MODEL_ID,
-      modelId: NVIDIA_NIM_MODEL_ID,
-      fallback_used: true,
-    }), { status: 200, headers: { "content-type": "application/json" } }));
+    installFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            brief: "Blue Intelligence brief. Each sentence copies a sourced fact.",
+            provider: "nvidia-nim",
+            model: NVIDIA_NIM_MODEL_ID,
+            modelId: NVIDIA_NIM_MODEL_ID,
+            fallback_used: true,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    );
     render(<PlaceExports place={place} preset="world" lang="en" month={1} />);
     expect(screen.getByTestId("ai-brief-model").textContent).toContain(AI_BRIEF_MODEL_ID);
     fireEvent.click(screen.getByTestId("ai-brief-button"));

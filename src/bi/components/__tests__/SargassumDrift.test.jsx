@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-vi.mock("../../api", () => ({ default: { get: vi.fn(() => Promise.reject(new Error("offline"))) } }));
+vi.mock("../../api", () => ({
+  default: { get: vi.fn(() => Promise.reject(new Error("offline"))) },
+}));
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import SargassumDrift from "../SargassumDrift";
@@ -8,7 +10,15 @@ import PlaceCard from "../PlaceShell";
 import { parseAfaiGrid, summarizeAfai } from "@/lib/sargassum-afai";
 
 const read = (name) => JSON.parse(readFileSync(`src/lib/fixtures/${name}`, "utf8"));
-const place = { id: "sju", type: "port", name: "San Juan", lat: 18.4655, lon: -66.1057, bbox: [-66.2, 18.4, -66, 18.5], selectionSource: "map" };
+const place = {
+  id: "sju",
+  type: "port",
+  name: "San Juan",
+  lat: 18.4655,
+  lon: -66.1057,
+  bbox: [-66.2, 18.4, -66, 18.5],
+  selectionSource: "map",
+};
 
 afterEach(() => {
   cleanup();
@@ -21,15 +31,25 @@ it("shows the navigation banner in English and French and does not fetch outside
   vi.stubGlobal("fetch", fetcher);
   const english = render(<SargassumDrift place={{ ...place, lat: 40.7, lon: -74 }} lang="en" />);
   expect(english.getByTestId("sargassum-nav-banner").textContent).toBe("Not for navigation");
-  expect(english.getByRole("link", { name: "Weather data by Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
-  expect(english.getByTestId("open-meteo-attribution-sargassum").textContent).toContain("CC BY 4.0");
-  expect(english.getByTestId("sargassum-outside").textContent).toMatch(/Outside the AOML AFAI domain/);
+  expect(
+    english.getByRole("link", { name: "Weather data by Open-Meteo.com" }).getAttribute("href"),
+  ).toBe("https://open-meteo.com/");
+  expect(english.getByTestId("open-meteo-attribution-sargassum").textContent).toContain(
+    "CC BY 4.0",
+  );
+  expect(english.getByTestId("sargassum-outside").textContent).toMatch(
+    /Outside the AOML AFAI domain/,
+  );
   expect(english.queryByTestId("sargassum-risk-3")).toBeNull();
   expect(fetcher).not.toHaveBeenCalled();
   cleanup();
   const french = render(<SargassumDrift place={{ ...place, lat: 40.7, lon: -74 }} lang="fr" />);
-  expect(french.getByTestId("sargassum-nav-banner").textContent).toBe("Ne pas utiliser pour la navigation");
-  expect(french.getByRole("link", { name: "Données météo par Open-Meteo.com" }).getAttribute("href")).toBe("https://open-meteo.com/");
+  expect(french.getByTestId("sargassum-nav-banner").textContent).toBe(
+    "Ne pas utiliser pour la navigation",
+  );
+  expect(
+    french.getByRole("link", { name: "Données météo par Open-Meteo.com" }).getAttribute("href"),
+  ).toBe("https://open-meteo.com/");
   expect(french.getByTestId("open-meteo-attribution-sargassum").textContent).toContain("CC BY 4.0");
   expect(french.getByTestId("sargassum-outside").textContent).toMatch(/Hors du domaine AFAI/);
   expect(french.queryByTestId("sargassum-risk-7")).toBeNull();
@@ -47,12 +67,32 @@ it("keeps the recorded missing AFAI pixel empty and does not show a zero risk", 
     window: { south: 14, north: 15, west: -52, east: -51, clipped: false },
     reference: "doi:10.1016/j.rse.2016.04.019",
   };
-  vi.stubGlobal("fetch", vi.fn(async (url) => {
-    const target = String(url);
-    if (target.includes("/api/sargassum-afai")) return Response.json(afai);
-    if (target.includes("/api/sargassum-forcing")) return Response.json({ coverage: true, currents: { times: ["2026-12-04T00:00:00.000Z"], nodes: [], speedUnit: "m/s", directionSense: "to", missingSamples: 0 }, wind: { times: ["2026-12-04T00:00:00.000Z"], nodes: [], speedUnit: "m/s", directionSense: "from", missingSamples: 0 } });
-    return Response.json({ type: "FeatureCollection", features: [] });
-  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/sargassum-afai")) return Response.json(afai);
+      if (target.includes("/api/sargassum-forcing"))
+        return Response.json({
+          coverage: true,
+          currents: {
+            times: ["2026-12-04T00:00:00.000Z"],
+            nodes: [],
+            speedUnit: "m/s",
+            directionSense: "to",
+            missingSamples: 0,
+          },
+          wind: {
+            times: ["2026-12-04T00:00:00.000Z"],
+            nodes: [],
+            speedUnit: "m/s",
+            directionSense: "from",
+            missingSamples: 0,
+          },
+        });
+      return Response.json({ type: "FeatureCollection", features: [] });
+    }),
+  );
   const view = render(<SargassumDrift place={{ ...place, lat: 14.94, lon: -51.53 }} lang="en" />);
   await waitFor(() => expect(view.getByTestId("sargassum-missing").textContent).toContain("1"));
   expect(view.getByTestId("sargassum-no-particles").textContent).toMatch(/not reported as zero/);
@@ -74,41 +114,94 @@ it("reports an exact arrival count for recorded pixels that start inside the pla
     reference: "doi:10.1016/j.rse.2016.04.019",
   };
   const node = { lat: 14.941966048164232, lon: -51.53, eastMs: [0.2], northMs: [0] };
-  vi.stubGlobal("fetch", vi.fn(async (url) => {
-    const target = String(url);
-    if (target.includes("/api/sargassum-afai")) return Response.json(afai);
-    if (target.includes("/api/sargassum-forcing")) {
-      return Response.json({
-        coverage: true,
-        currents: { times: ["2026-12-04T00:00:00.000Z"], nodes: [node], speedUnit: "m/s", directionSense: "to", missingSamples: 0 },
-        wind: { times: ["2026-12-04T00:00:00.000Z"], nodes: [{ ...node, eastMs: [0], northMs: [0] }], speedUnit: "m/s", directionSense: "from", missingSamples: 0 },
-      });
-    }
-    return Response.json({ type: "FeatureCollection", features: [] });
-  }));
-  const view = render(<SargassumDrift place={{ ...place, name: "High pixel", lat: 14.941966048164232, lon: -51.53 }} lang="en" />);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/sargassum-afai")) return Response.json(afai);
+      if (target.includes("/api/sargassum-forcing")) {
+        return Response.json({
+          coverage: true,
+          currents: {
+            times: ["2026-12-04T00:00:00.000Z"],
+            nodes: [node],
+            speedUnit: "m/s",
+            directionSense: "to",
+            missingSamples: 0,
+          },
+          wind: {
+            times: ["2026-12-04T00:00:00.000Z"],
+            nodes: [{ ...node, eastMs: [0], northMs: [0] }],
+            speedUnit: "m/s",
+            directionSense: "from",
+            missingSamples: 0,
+          },
+        });
+      }
+      return Response.json({ type: "FeatureCollection", features: [] });
+    }),
+  );
+  const view = render(
+    <SargassumDrift
+      place={{ ...place, name: "High pixel", lat: 14.941966048164232, lon: -51.53 }}
+      lang="en"
+    />,
+  );
   await waitFor(() => expect(view.getByTestId("sargassum-seeds").textContent).toContain("2"));
   vi.stubGlobal("Worker", undefined);
   fireEvent.click(view.getByTestId("sargassum-run"));
   await waitFor(() => expect(view.getByTestId("sargassum-risk-3").textContent).toContain("2/2"));
   expect(view.getByTestId("sargassum-risk-7").textContent).toContain("derived");
-  expect(view.getByTestId("sargassum-panel").textContent).toContain("Arrival risk, not a beached mass.");
+  expect(view.getByTestId("sargassum-panel").textContent).toContain(
+    "Arrival risk, not a beached mass.",
+  );
 });
 
 it("labels Captain and Expedition views as not for navigation and labels the Leopard 46 preset", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "UPSTREAM" } }, { status: 502 })));
-  const view = render(<PlaceCard place={place} preset="pr-usvi" lang="en" t={(key) => key} onClose={() => undefined} month={1} onMonth={() => undefined} />);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ error: { code: "UPSTREAM" } }, { status: 502 })),
+  );
+  const view = render(
+    <PlaceCard
+      place={place}
+      preset="pr-usvi"
+      lang="en"
+      t={(key) => key}
+      onClose={() => undefined}
+      month={1}
+      onMonth={() => undefined}
+    />,
+  );
   fireEvent.click(view.getByTestId("place-view-captain"));
   // Captain and expedition share NotForNavigationBanner (ops-not-for-navigation).
-  expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain("Not for navigation");
-  expect(view.getByTestId("captain-demo-label").textContent).toContain("Demo user input — Leopard 46");
+  expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain(
+    "Not for navigation",
+  );
+  expect(view.getByTestId("captain-demo-label").textContent).toContain(
+    "Demo user input — Leopard 46",
+  );
   fireEvent.click(view.getByTestId("place-view-expedition"));
   await view.findByTestId("expedition-lead");
   expect(view.getAllByTestId("ops-not-for-navigation")).toHaveLength(1);
   expect(view.getByTestId("ops-not-for-navigation").textContent).toBe("Not for navigation");
   cleanup();
-  const french = render(<PlaceCard place={place} preset="pr-usvi" lang="fr" t={(key) => key} onClose={() => undefined} month={1} onMonth={() => undefined} />);
+  const french = render(
+    <PlaceCard
+      place={place}
+      preset="pr-usvi"
+      lang="fr"
+      t={(key) => key}
+      onClose={() => undefined}
+      month={1}
+      onMonth={() => undefined}
+    />,
+  );
   fireEvent.click(french.getByTestId("place-view-captain"));
-  expect((await french.findByTestId("ops-not-for-navigation")).textContent).toContain("Ne pas utiliser pour la navigation");
-  expect(french.getByTestId("captain-demo-label").textContent).toContain("Entrée utilisateur de démo — Leopard 46");
+  expect((await french.findByTestId("ops-not-for-navigation")).textContent).toContain(
+    "Ne pas utiliser pour la navigation",
+  );
+  expect(french.getByTestId("captain-demo-label").textContent).toContain(
+    "Entrée utilisateur de démo — Leopard 46",
+  );
 });

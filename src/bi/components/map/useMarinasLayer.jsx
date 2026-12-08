@@ -3,16 +3,24 @@ import L from "leaflet";
 import { depthRowHtml } from "./depthRow";
 import { circleOpts, POPUP_OPTS } from "./points";
 
-const esc = (value) => String(value ?? "")
-  .replace(/&/g, "&amp;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;");
+const esc = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 /**
  * Marinas layer: worldwide OSM dump, canvas dots, no clustering.
  */
-export default function useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef, onSelectPlaceRef }) {
+export default function useMarinasLayer({
+  mapObj,
+  marinaClusterRef,
+  marinaMarkersById,
+  marinas,
+  tRef,
+  onSelectPlaceRef,
+}) {
   const marinaSigRef = useRef("");
 
   useEffect(() => {
@@ -22,7 +30,9 @@ export default function useMarinasLayer({ mapObj, marinaClusterRef, marinaMarker
     const feats = (marinas && marinas.features) || [];
     const first = feats[0]?.properties || {};
     const last = feats[feats.length - 1]?.properties || {};
-    const withPlace = feats.filter((f) => f.properties?.has_google_place || f.properties?.maps_place_url).length;
+    const withPlace = feats.filter(
+      (f) => f.properties?.has_google_place || f.properties?.maps_place_url,
+    ).length;
     const sig = `${feats.length}:${withPlace}:${first.osm_id || first.id || ""}:${last.osm_id || last.id || ""}`;
     if (sig === marinaSigRef.current) return;
     marinaSigRef.current = sig;
@@ -34,13 +44,22 @@ export default function useMarinasLayer({ mapObj, marinaClusterRef, marinaMarker
     const markers = feats.map((f) => {
       const [lon, lat] = f.geometry?.coordinates || [0, 0];
       const p = f.properties || {};
-      const hasPlace = !!(p.has_google_place || (p.maps_place_url && String(p.maps_place_url).includes("/maps/place/")));
-      const m = L.circleMarker([lat, lon], circleOpts("#ff4a4a", {
-        zoom, bump: hasPlace ? 0.4 : 0, weight: hasPlace ? 1.4 : 1,
-        fillOpacity: hasPlace ? 0.92 : 0.7, renderer,
-      }));
+      const hasPlace = !!(
+        p.has_google_place ||
+        (p.maps_place_url && String(p.maps_place_url).includes("/maps/place/"))
+      );
+      const m = L.circleMarker(
+        [lat, lon],
+        circleOpts("#ff4a4a", {
+          zoom,
+          bump: hasPlace ? 0.4 : 0,
+          weight: hasPlace ? 1.4 : 1,
+          fillOpacity: hasPlace ? 0.92 : 0.7,
+          renderer,
+        }),
+      );
       m._biBump = hasPlace ? 0.4 : 0;
-      m.on("click", e => onSelectPlaceRef?.current?.(f, "marina", "map", e.latlng));
+      m.on("click", (e) => onSelectPlaceRef?.current?.(f, "marina", "map", e.latlng));
       m.bindPopup(
         () => {
           const t = tRef.current;
@@ -48,14 +67,18 @@ export default function useMarinasLayer({ mapObj, marinaClusterRef, marinaMarker
           const website = p.website;
           const mapsUrl = hasPlace
             ? p.maps_place_url
-            : (p.maps_url
-              || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+            : p.maps_url ||
+              `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                 `${p.name || ""} ${lat},${lon}`.trim(),
-              )}`);
+              )}`;
           const siteRow = website
             ? `<div style="font-size:11px;color:#94a3b8;margin-top:6px;">
                 <span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("marinasWebsite"))}</span>
-                <a href="${esc(website)}" target="_blank" rel="noreferrer" style="color:#00f0ff;text-decoration:none;">${esc(String(website).replace(/^https?:\/\//, "").slice(0, 42))}</a>
+                <a href="${esc(website)}" target="_blank" rel="noreferrer" style="color:#00f0ff;text-decoration:none;">${esc(
+                  String(website)
+                    .replace(/^https?:\/\//, "")
+                    .slice(0, 42),
+                )}</a>
               </div>`
             : "";
           const placeBadge = hasPlace
@@ -68,10 +91,11 @@ export default function useMarinasLayer({ mapObj, marinaClusterRef, marinaMarker
             ["tech", "#c084fc", t("marinasSvcTech")],
             ["shore", "#34d399", t("marinasSvcShore")],
           ];
-          const svcBadges = SVC_UI
-            .filter(([q]) => Array.isArray(svc[q]) && svc[q].length)
-            .map(([q, color, label]) =>
-              `<span title="${esc(svc[q].join(", "))}" style="font-family:'JetBrains Mono',monospace;font-size:9px;color:${color};border:1px solid ${color}55;background:${color}14;padding:2px 6px;border-radius:2px;cursor:help;">${esc(label)}</span>`)
+          const svcBadges = SVC_UI.filter(([q]) => Array.isArray(svc[q]) && svc[q].length)
+            .map(
+              ([q, color, label]) =>
+                `<span title="${esc(svc[q].join(", "))}" style="font-family:'JetBrains Mono',monospace;font-size:9px;color:${color};border:1px solid ${color}55;background:${color}14;padding:2px 6px;border-radius:2px;cursor:help;">${esc(label)}</span>`,
+            )
             .join("");
           const svcRow = svcBadges
             ? `<div data-testid="marina-svc-badges" style="margin:6px 0 0;display:flex;gap:5px;flex-wrap:wrap;">${svcBadges}</div>`

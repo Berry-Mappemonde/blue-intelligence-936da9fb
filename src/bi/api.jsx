@@ -6,9 +6,13 @@ export const hasAdminKey = () => false;
 export const clearAdminKey = () => {};
 export function assertSameOriginRead(config) {
   const url = config.url || "";
-  if (!url.startsWith("/") || url.startsWith("//") || url.includes("\\") ||
-      (config.baseURL && config.baseURL !== "/api") ||
-      !["get", "head"].includes((config.method || "get").toLowerCase())) {
+  if (
+    !url.startsWith("/") ||
+    url.startsWith("//") ||
+    url.includes("\\") ||
+    (config.baseURL && config.baseURL !== "/api") ||
+    !["get", "head"].includes((config.method || "get").toLowerCase())
+  ) {
     throw new Error("Blue Intelligence uses same-origin, read-only adapters");
   }
   return config;
