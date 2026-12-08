@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
-import { buildCrwCsv, buildM3Analysis, buildMhwDhwMatlab, m3FactToLedger, M3_FACT_IDS } from "@/lib/marine-heatwave";
+import {
+  buildCrwCsv,
+  buildM3Analysis,
+  buildMhwDhwMatlab,
+  m3FactToLedger,
+  M3_FACT_IDS,
+} from "@/lib/marine-heatwave";
 import { M3_I18N } from "../../i18n/landfall/m3";
 
 const ALERT_KEY = {
@@ -26,7 +32,9 @@ function startHobday(input) {
       return;
     }
     try {
-      const worker = new Worker(new URL("../../workers/hobday.worker.ts", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("../../workers/hobday.worker.ts", import.meta.url), {
+        type: "module",
+      });
       worker.onmessage = (event) => {
         worker.terminate();
         if (event.data?.ok) resolve(event.data.result);
@@ -48,7 +56,8 @@ function factValue(analysis, factId) {
 }
 
 function showValue(fact, absent) {
-  if (!fact || fact.value === null || fact.value === undefined || fact.kind === "absent") return absent;
+  if (!fact || fact.value === null || fact.value === undefined || fact.kind === "absent")
+    return absent;
   return fact.unit ? `${fact.value} ${fact.unit}` : String(fact.value);
 }
 
@@ -84,7 +93,9 @@ export default function MarineHeatwave({ place, lang = "en" }) {
       }
       return undefined;
     }
-    const signature = analysis.facts.map((fact) => `${fact.factId}:${String(fact.value)}:${fact.kind}`).join("|");
+    const signature = analysis.facts
+      .map((fact) => `${fact.factId}:${String(fact.value)}:${fact.kind}`)
+      .join("|");
     if (signature === published.current) return undefined;
     published.current = signature;
     const facts = analysis.facts.map(m3FactToLedger);
@@ -105,7 +116,10 @@ export default function MarineHeatwave({ place, lang = "en" }) {
     setRows([]);
     setBody(null);
     const params = new URLSearchParams({ lat: String(place.lat), lon: String(place.lon) });
-    fetch(`/api/crw?${params}`, { signal: controller.signal, headers: { Accept: "application/json" } })
+    fetch(`/api/crw?${params}`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    })
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error?.code ?? "UPSTREAM_OUTAGE");
@@ -153,49 +167,132 @@ export default function MarineHeatwave({ place, lang = "en" }) {
   const baa = body?.series?.length ? body.series[body.series.length - 1]?.baa : null;
   const alertId = typeof alert?.value === "string" ? alert.value : null;
   const alertLabel = alertId && ALERT_KEY[alertId] ? copy[ALERT_KEY[alertId]] : copy.absent;
-  const categoryLabel = typeof category?.value === "number" && CATEGORY_KEY[category.value] ? copy[CATEGORY_KEY[category.value]] : null;
+  const categoryLabel =
+    typeof category?.value === "number" && CATEGORY_KEY[category.value]
+      ? copy[CATEGORY_KEY[category.value]]
+      : null;
   const showMpa = alertId === "alert-level-1" || alertId === "alert-level-2";
 
   function openMpa() {
-    window.dispatchEvent(new CustomEvent("bi:mhw-mpa", {
-      detail: {
-        placeId: place?.id ?? null,
-        placeType: place?.type ?? null,
-        placeName: place?.name ?? null,
-        stationId: body?.station?.id ?? null,
-        dhw: typeof dhw?.value === "number" ? dhw.value : null,
-        alert: alertId,
-      },
-    }));
+    window.dispatchEvent(
+      new CustomEvent("bi:mhw-mpa", {
+        detail: {
+          placeId: place?.id ?? null,
+          placeType: place?.type ?? null,
+          placeName: place?.name ?? null,
+          stationId: body?.station?.id ?? null,
+          dhw: typeof dhw?.value === "number" ? dhw.value : null,
+          alert: alertId,
+        },
+      }),
+    );
   }
 
   return (
-    <section className="pt-2 space-y-2 text-xs" data-testid="place-section-mhw" data-state={status} aria-live="polite">
+    <section
+      className="pt-2 space-y-2 text-xs"
+      data-testid="place-section-mhw"
+      data-state={status}
+      aria-live="polite"
+    >
       <div data-testid="mhw-panel">
-      <p data-testid="mhw-scientific-limit">{copy.scientificLimit}</p>
-      {status === "loading" ? <p>{copy.loading}</p> : null}
-      {status === "error" ? <p role="alert">{copy.unavailable}{reason ? ` (${reason})` : ""} <Button variant="ghost" className="text-m-fg text-xs" onClick={() => setAttempt((value) => value + 1)}>{copy.retry}</Button></p> : null}
-      {status === "outside" ? <p>{copy.outside}</p> : null}
-      {status === "ok" ? (
-        <>
-          <p><span className="text-m-fg2">{copy.station}</span> · {body?.station?.name ?? copy.absent}</p>
-          <p><span className="text-m-fg2">{copy.observation}</span> · <span className="font-mono">{body?.series?.length ? body.series[body.series.length - 1].date : (analysis?.dhw?.date ?? copy.absent)}</span></p>
-          <p data-testid="mhw-dhw"><span className="text-m-fg2">{copy.dhwPublished}</span> · <span className="font-mono">{showValue(dhw, copy.absent)}</span></p>
-          <p><span className="text-m-fg2">{copy.dhwRecomputed}</span> · <span className="font-mono">{showValue(recomputed, copy.absent)}</span></p>
-          <p><span className="text-m-fg2">{copy.hotspot}</span> · <span className="font-mono">{showValue(hotspot, copy.absent)}</span></p>
-          <p><span className="text-m-fg2">{copy.sst}</span> · <span className="font-mono">{showValue(sst, copy.absent)}</span></p>
-          <p><span className="text-m-fg2">{copy.coralTemp}</span> · <span className="font-mono">{showValue(coral, copy.absent)}</span></p>
-          <p className="text-m-fg2">{copy.coralTempNote}</p>
-          <p data-testid="mhw-alert"><span className="text-m-fg2">{copy.alert}</span> · {alertLabel}{baa === null || baa === undefined ? "" : ` · ${copy.baa} ${baa}`}</p>
-          <p><span className="text-m-fg2">{copy.category}</span> · {categoryLabel ? `${categoryLabel} (${category.value})` : copy.noEvent}{duration?.value != null ? ` · ${copy.duration} ${duration.value} ${duration.unit ?? ""}` : ""}</p>
-          <p>{place?.type === "mpa" ? copy.mpaNamed : copy.mpa}{place?.type === "mpa" && place?.name ? ` ${place.name}` : ""}</p>
-          {showMpa ? <Button type="button" variant="ghost" className="text-m-fg text-xs" data-testid="mhw-mpa-link" onClick={openMpa}>{copy.showMpa}</Button> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="ghost" className="text-m-fg text-xs" onClick={() => download("mhw_dhw.m", buildMhwDhwMatlab(rows), "text/plain")}>{copy.exportMatlab}</Button>
-            <Button type="button" variant="ghost" className="text-m-fg text-xs" onClick={() => download("crw.csv", buildCrwCsv(rows), "text/csv")}>{copy.exportCsv}</Button>
-          </div>
-        </>
-      ) : null}
+        <p data-testid="mhw-scientific-limit">{copy.scientificLimit}</p>
+        {status === "loading" ? <p>{copy.loading}</p> : null}
+        {status === "error" ? (
+          <p role="alert">
+            {copy.unavailable}
+            {reason ? ` (${reason})` : ""}{" "}
+            <Button
+              variant="ghost"
+              className="text-m-fg text-xs"
+              onClick={() => setAttempt((value) => value + 1)}
+            >
+              {copy.retry}
+            </Button>
+          </p>
+        ) : null}
+        {status === "outside" ? <p>{copy.outside}</p> : null}
+        {status === "ok" ? (
+          <>
+            <p>
+              <span className="text-m-fg2">{copy.station}</span> ·{" "}
+              {body?.station?.name ?? copy.absent}
+            </p>
+            <p>
+              <span className="text-m-fg2">{copy.observation}</span> ·{" "}
+              <span className="font-mono">
+                {body?.series?.length
+                  ? body.series[body.series.length - 1].date
+                  : (analysis?.dhw?.date ?? copy.absent)}
+              </span>
+            </p>
+            <p data-testid="mhw-dhw">
+              <span className="text-m-fg2">{copy.dhwPublished}</span> ·{" "}
+              <span className="font-mono">{showValue(dhw, copy.absent)}</span>
+            </p>
+            <p>
+              <span className="text-m-fg2">{copy.dhwRecomputed}</span> ·{" "}
+              <span className="font-mono">{showValue(recomputed, copy.absent)}</span>
+            </p>
+            <p>
+              <span className="text-m-fg2">{copy.hotspot}</span> ·{" "}
+              <span className="font-mono">{showValue(hotspot, copy.absent)}</span>
+            </p>
+            <p>
+              <span className="text-m-fg2">{copy.sst}</span> ·{" "}
+              <span className="font-mono">{showValue(sst, copy.absent)}</span>
+            </p>
+            <p>
+              <span className="text-m-fg2">{copy.coralTemp}</span> ·{" "}
+              <span className="font-mono">{showValue(coral, copy.absent)}</span>
+            </p>
+            <p className="text-m-fg2">{copy.coralTempNote}</p>
+            <p data-testid="mhw-alert">
+              <span className="text-m-fg2">{copy.alert}</span> · {alertLabel}
+              {baa === null || baa === undefined ? "" : ` · ${copy.baa} ${baa}`}
+            </p>
+            <p>
+              <span className="text-m-fg2">{copy.category}</span> ·{" "}
+              {categoryLabel ? `${categoryLabel} (${category.value})` : copy.noEvent}
+              {duration?.value != null
+                ? ` · ${copy.duration} ${duration.value} ${duration.unit ?? ""}`
+                : ""}
+            </p>
+            <p>
+              {place?.type === "mpa" ? copy.mpaNamed : copy.mpa}
+              {place?.type === "mpa" && place?.name ? ` ${place.name}` : ""}
+            </p>
+            {showMpa ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-m-fg text-xs"
+                data-testid="mhw-mpa-link"
+                onClick={openMpa}
+              >
+                {copy.showMpa}
+              </Button>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-m-fg text-xs"
+                onClick={() => download("mhw_dhw.m", buildMhwDhwMatlab(rows), "text/plain")}
+              >
+                {copy.exportMatlab}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-m-fg text-xs"
+                onClick={() => download("crw.csv", buildCrwCsv(rows), "text/csv")}
+              >
+                {copy.exportCsv}
+              </Button>
+            </div>
+          </>
+        ) : null}
       </div>
     </section>
   );

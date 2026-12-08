@@ -15,19 +15,14 @@
           "value": null,
           "unit_of_measure": "ft",
           "approval_status": "Provisional",
-          "qualifier": [
-            "EQUIP"
-          ],
+          "qualifier": ["EQUIP"],
           "last_modified": "2026-12-02T10:07:13.417543+00:00",
           "method_category": "UNKWN"
         },
         "id": "4c684cd8-bf2c-4325-8c2a-f3377a5fb9f1",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -74.12988888888889,
-            40.538888888888884
-          ]
+          "coordinates": [-74.12988888888889, 40.538888888888884]
         }
       },
       {
@@ -41,19 +36,14 @@
           "value": null,
           "unit_of_measure": "ft",
           "approval_status": "Provisional",
-          "qualifier": [
-            "EQUIP"
-          ],
+          "qualifier": ["EQUIP"],
           "last_modified": "2026-12-02T09:07:27.001163+00:00",
           "method_category": "UNKWN"
         },
         "id": "73826cb4-9607-4373-bd69-1706af7241e1",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -74.12988888888889,
-            40.538888888888884
-          ]
+          "coordinates": [-74.12988888888889, 40.538888888888884]
         }
       }
     ],

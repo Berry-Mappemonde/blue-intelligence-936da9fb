@@ -1,10 +1,5 @@
 {
   "role": "parser-check",
-  "tokens": [
-    -999,
-    "MM",
-    "NaN",
-    ""
-  ],
+  "tokens": [-999, "MM", "NaN", ""],
   "usgsDeclaredNoDataValue": -999999
 }

@@ -5,13 +5,23 @@ import { Route as RootRoute } from "@/routes/__root";
 import { SITE_ORIGIN } from "./site-config";
 import { robotsTxt, sitemapXml } from "./site-files";
 import { AI_BRIEF_MODEL_ID, NVIDIA_NIM_MODEL_ID, NVIDIA_NIM_URL } from "./ai-brief";
-import { FULL_CATALOGUE_COUNT, PUBLIC_PATHS, SITE_PAGES, infoHead, pageCopy, pagePlainText, type PageId } from "./site-pages";
+import {
+  FULL_CATALOGUE_COUNT,
+  PUBLIC_PATHS,
+  SITE_PAGES,
+  infoHead,
+  pageCopy,
+  pagePlainText,
+  type PageId,
+} from "./site-pages";
 
 const PAGES: PageId[] = ["about", "methods", "data-licences", "ai-disclosure"];
 const APEX = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])/i;
 
 function hostsOf(text: string): string[] {
-  return [...text.matchAll(/https?:\/\/[^\s"'<>]+/g)].map((match) => new URL(match[0].replace(/[),.;]+$/g, "")).hostname.toLowerCase());
+  return [...text.matchAll(/https?:\/\/[^\s"'<>]+/g)].map((match) =>
+    new URL(match[0].replace(/[),.;]+$/g, "")).hostname.toLowerCase(),
+  );
 }
 function assertOwnDomain(text: string) {
   const hosts = hostsOf(text);
@@ -115,81 +125,155 @@ describe("public pages and own-domain metadata", () => {
     assertOwnDomain(`${sitemap}\n${robots}`);
     for (const path of PUBLIC_PATHS) expect(sitemap).toContain(`<loc>${SITE_ORIGIN}${path}</loc>`);
     expect(robots).toContain(`${SITE_ORIGIN}/sitemap.xml`);
-    const rootHead = RootRoute.options.head?.({} as never) as { meta?: { property?: string; content?: string }[]; scripts?: { type?: string; children?: string }[] } | undefined;
+    const rootHead = RootRoute.options.head?.({} as never) as
+      | {
+          meta?: { property?: string; content?: string }[];
+          scripts?: { type?: string; children?: string }[];
+        }
+      | undefined;
     const homeHead = IndexRoute.options.head?.({} as never);
     const root = JSON.stringify(rootHead);
     const home = JSON.stringify(homeHead);
     assertOwnDomain(`${root}\n${home}`);
-    const graph = JSON.parse(rootHead?.scripts?.find((script) => script.type === "application/ld+json")?.children ?? "{}") as { "@graph": { "@type": string; url?: string; inLanguage?: string }[] };
+    const graph = JSON.parse(
+      rootHead?.scripts?.find((script) => script.type === "application/ld+json")?.children ?? "{}",
+    ) as { "@graph": { "@type": string; url?: string; inLanguage?: string }[] };
     const app = graph["@graph"].find((node) => node["@type"] === "WebApplication");
     expect(app?.url).toBe(`${SITE_ORIGIN}/`);
     expect(app?.inLanguage).toBe("en");
-    expect(rootHead?.meta?.some((item) => item.property === "og:locale" && item.content === "en_US")).toBe(true);
+    expect(
+      rootHead?.meta?.some((item) => item.property === "og:locale" && item.content === "en_US"),
+    ).toBe(true);
     expect(home).toContain(`${SITE_ORIGIN}/`);
   });
 });
 
 describe("tsunami module pages", () => {
   it.each(["en", "fr"] as const)("%s states DOIs, licence, warning status and Table 2", (lang) => {
-    const all = (["methods", "data-licences", "ai-disclosure"] as const).map((p) => pagePlainText(p, lang)).join("\n");
-    for (const doi of ["10.5066/F7PV6JNV", "10.25921/fd45-gt74", "10.7289/V5PN93H7", "10.13127/tsunami/neamthm18"]) expect(all).toContain(doi);
+    const all = (["methods", "data-licences", "ai-disclosure"] as const)
+      .map((p) => pagePlainText(p, lang))
+      .join("\n");
+    for (const doi of [
+      "10.5066/F7PV6JNV",
+      "10.25921/fd45-gt74",
+      "10.7289/V5PN93H7",
+      "10.13127/tsunami/neamthm18",
+    ])
+      expect(all).toContain(doi);
     expect(all).toContain("CC BY 4.0");
     expect(all).toContain(lang === "en" ? "not an official warning" : "pas une alerte officielle");
     expect(all).toContain("Table 2 case 2");
-    for (const n of ["0.25".replace(".", lang === "fr" ? "," : "."), "30 GPa", "1918", "1 − exp(−λT)", "12"]) expect(all).toContain(n);
+    for (const n of [
+      "0.25".replace(".", lang === "fr" ? "," : "."),
+      "30 GPa",
+      "1918",
+      "1 − exp(−λT)",
+      "12",
+    ])
+      expect(all).toContain(n);
   });
 });
 
 describe("Landfall Ledger public pages", () => {
-  it.each(["en", "fr"] as const)("%s covers the modules, views, source terms and AI boundary", (lang) => {
-    const methods = pagePlainText("methods", lang);
-    expect(methods).toContain("Landfall Ledger");
-    for (let module = 1; module <= 12; module++) expect(methods).toContain(`M${module} ·`);
-    for (const view of ["Captain", "Expedition Lead", "Shore Watchroom", "Story Mode", "Port Call"]) {
-      expect(methods).toContain(view);
-    }
-    const data = pagePlainText("data-licences", lang);
-    for (const source of [
-      "Landfall Ledger", "CO-OPS", "HURDAT2", "NDBC", "Coral Reef Watch", "CoastWatch", "AOML", "NWIS",
-      "AR6 / FACTS", "Open-Meteo", "CAMS", "AERONET", "Overpass", "ODbL", "CC BY-SA 4.0",
-      "Macrostrat", "CC BY 4.0", "OBIS", "CC0", "CC BY-NC", "iNaturalist", "NEAMTHM18",
-    ]) expect(data).toContain(source);
-    const usgs = pageCopy("data-licences", lang).sections.find((section) => section.heading === "USGS");
-    expect(usgs?.links?.map((link) => link.href)).toContain("https://www.usgs.gov/");
+  it.each(["en", "fr"] as const)(
+    "%s covers the modules, views, source terms and AI boundary",
+    (lang) => {
+      const methods = pagePlainText("methods", lang);
+      expect(methods).toContain("Landfall Ledger");
+      for (let module = 1; module <= 12; module++) expect(methods).toContain(`M${module} ·`);
+      for (const view of [
+        "Captain",
+        "Expedition Lead",
+        "Shore Watchroom",
+        "Story Mode",
+        "Port Call",
+      ]) {
+        expect(methods).toContain(view);
+      }
+      const data = pagePlainText("data-licences", lang);
+      for (const source of [
+        "Landfall Ledger",
+        "CO-OPS",
+        "HURDAT2",
+        "NDBC",
+        "Coral Reef Watch",
+        "CoastWatch",
+        "AOML",
+        "NWIS",
+        "AR6 / FACTS",
+        "Open-Meteo",
+        "CAMS",
+        "AERONET",
+        "Overpass",
+        "ODbL",
+        "CC BY-SA 4.0",
+        "Macrostrat",
+        "CC BY 4.0",
+        "OBIS",
+        "CC0",
+        "CC BY-NC",
+        "iNaturalist",
+        "NEAMTHM18",
+      ])
+        expect(data).toContain(source);
+      const usgs = pageCopy("data-licences", lang).sections.find(
+        (section) => section.heading === "USGS",
+      );
+      expect(usgs?.links?.map((link) => link.href)).toContain("https://www.usgs.gov/");
 
-    const ai = pagePlainText("ai-disclosure", lang);
-    for (const phrase of ["Landfall Ledger", "Watch Briefing", "Story Mode", "LLM", "user_input"]) {
-      expect(ai).toContain(phrase);
-    }
-    expect(ai).toContain(lang === "en" ? "never cited as measurements" : "ne sont jamais cités comme des mesures");
-    expect(ai).toContain(lang === "en" ? "fails closed when grounding fails" : "Si la validation échoue, aucun résumé n’est publié");
-  });
+      const ai = pagePlainText("ai-disclosure", lang);
+      for (const phrase of [
+        "Landfall Ledger",
+        "Watch Briefing",
+        "Story Mode",
+        "LLM",
+        "user_input",
+      ]) {
+        expect(ai).toContain(phrase);
+      }
+      expect(ai).toContain(
+        lang === "en" ? "never cited as measurements" : "ne sont jamais cités comme des mesures",
+      );
+      expect(ai).toContain(
+        lang === "en"
+          ? "fails closed when grounding fails"
+          : "Si la validation échoue, aucun résumé n’est publié",
+      );
+    },
+  );
 });
 
 describe("bilingual mathematical reference", () => {
   const anchors = ["tsunami", ...Array.from({ length: 12 }, (_, i) => `m${i + 1}`)];
-  const modules = (lang: "en" | "fr") => pageCopy("methods", lang).sections.filter((section) => section.anchor && section.formula);
+  const modules = (lang: "en" | "fr") =>
+    pageCopy("methods", lang).sections.filter((section) => section.anchor && section.formula);
 
-  it.each(["en", "fr"] as const)("publishes each anchor exactly once and exports its formula in %s", (lang) => {
-    const sections = modules(lang);
-    expect(sections.map((section) => section.anchor)).toEqual(anchors);
-    for (const section of sections) {
-      expect(section.formula?.equations.length).toBeGreaterThan(0);
-      expect(section.links?.length).toBeGreaterThan(0);
-      const plainText = pagePlainText("methods", lang);
-      for (const line of section.formula!.equations) expect(plainText).toContain(line);
-      expect(plainText).toContain(section.formula!.limits);
-    }
-  });
-
-  it.each(["en", "fr"] as const)("publishes both Earth observation anchors on methods and licences in %s", (lang) => {
-    for (const page of ["methods", "data-licences"] as const) {
-      const sections = pageCopy(page, lang).sections;
-      for (const anchor of ["copernicus-eo", "nasa-eo"]) {
-        expect(sections.filter((section) => section.anchor === anchor)).toHaveLength(1);
+  it.each(["en", "fr"] as const)(
+    "publishes each anchor exactly once and exports its formula in %s",
+    (lang) => {
+      const sections = modules(lang);
+      expect(sections.map((section) => section.anchor)).toEqual(anchors);
+      for (const section of sections) {
+        expect(section.formula?.equations.length).toBeGreaterThan(0);
+        expect(section.links?.length).toBeGreaterThan(0);
+        const plainText = pagePlainText("methods", lang);
+        for (const line of section.formula!.equations) expect(plainText).toContain(line);
+        expect(plainText).toContain(section.formula!.limits);
       }
-    }
-  });
+    },
+  );
+
+  it.each(["en", "fr"] as const)(
+    "publishes both Earth observation anchors on methods and licences in %s",
+    (lang) => {
+      for (const page of ["methods", "data-licences"] as const) {
+        const sections = pageCopy(page, lang).sections;
+        for (const anchor of ["copernicus-eo", "nasa-eo"]) {
+          expect(sections.filter((section) => section.anchor === anchor)).toHaveLength(1);
+        }
+      }
+    },
+  );
 
   it("preserves equations, numerical parameters and refusal thresholds across translations", () => {
     const en = modules("en");
@@ -200,7 +284,9 @@ describe("bilingual mathematical reference", () => {
       const french = fr[index]!.formula!;
       expect(french.equations).toEqual(english.equations);
       for (const field of ["parameters", "limits"] as const) {
-        expect(numbers(french[field]), `${section.anchor}: ${field}`).toEqual(numbers(english[field]));
+        expect(numbers(french[field]), `${section.anchor}: ${field}`).toEqual(
+          numbers(english[field]),
+        );
       }
       expect(fr[index]!.links).toEqual(section.links);
     }
@@ -213,7 +299,10 @@ describe("lead paragraph", () => {
       for (const copy of [page.en, page.fr]) {
         for (const section of copy.sections) {
           for (const paragraph of section.paragraphs) {
-            expect(copy.description.startsWith(paragraph), `${page.id}: "${section.heading}" repeats the lead`).toBe(false);
+            expect(
+              copy.description.startsWith(paragraph),
+              `${page.id}: "${section.heading}" repeats the lead`,
+            ).toBe(false);
           }
         }
       }

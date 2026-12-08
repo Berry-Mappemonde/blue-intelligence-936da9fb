@@ -19,11 +19,20 @@ export const RETIRED_NAV_BANNER_TEST_IDS = [
   "ops-nav-banner-expedition",
 ];
 
-export default function NotForNavigationBanner({ lang, testId = NAV_BANNER_TEST_ID, detail = null, emphasis = false }) {
+export default function NotForNavigationBanner({
+  lang,
+  testId = NAV_BANNER_TEST_ID,
+  detail = null,
+  emphasis = false,
+}) {
   const text = navigationText(lang).notForNavigation;
   if (detail) {
     return (
-      <div role="note" data-testid={testId} className="flex items-start gap-2 rounded-md border border-amberx/40 bg-amberx/10 px-3 py-2 text-xs text-amberx">
+      <div
+        role="note"
+        data-testid={testId}
+        className="flex items-start gap-2 rounded-md border border-amberx/40 bg-amberx/10 px-3 py-2 text-xs text-amberx"
+      >
         <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
         <div>
           <p className="font-medium">{text}</p>
@@ -35,5 +44,9 @@ export default function NotForNavigationBanner({ lang, testId = NAV_BANNER_TEST_
   const className = emphasis
     ? "text-xs font-medium border border-amberx/40 bg-amberx/10 text-amberx rounded px-3 py-2"
     : "text-xs font-medium text-amberx";
-  return <p role="note" data-testid={testId} className={className}>{text}</p>;
+  return (
+    <p role="note" data-testid={testId} className={className}>
+      {text}
+    </p>
+  );
 }

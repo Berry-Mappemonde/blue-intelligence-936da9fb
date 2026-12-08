@@ -14,7 +14,9 @@ export function useEoWmtsLayers(map, activeLayerIds = [], dateUtc) {
       if (!wanted.has(id)) {
         try {
           map.removeLayer(tileLayer);
-        } catch {}
+        } catch {
+          // Layer may have been removed; ignore
+        }
         layersRef.current.delete(id);
       }
     }
@@ -38,7 +40,9 @@ export function useEoWmtsLayers(map, activeLayerIds = [], dateUtc) {
       for (const tileLayer of layersRef.current.values()) {
         try {
           map.removeLayer(tileLayer);
-        } catch {}
+        } catch {
+          // Layer may have been removed; ignore
+        }
       }
       layersRef.current.clear();
     };

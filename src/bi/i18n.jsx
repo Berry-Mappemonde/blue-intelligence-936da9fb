@@ -30,15 +30,18 @@ export const DICT = {
     consoleTabExplain: "Explain",
     launchRun: "Launch",
     launchMarinasTestHint: "One coastal tile + a little enrichment.",
-    launchMarinasFullHint: "Worldwide dump from scratch (no skipped tiles), then enrich even already-enriched slips. Fills the public map.",
+    launchMarinasFullHint:
+      "Worldwide dump from scratch (no skipped tiles), then enrich even already-enriched slips. Fills the public map.",
     launchOfficesTestHint: "One coastal tile (Bay of Biscay).",
-    launchOfficesFullHint: "Worldwide OSM + SHOM + NOAA dump from scratch, then enrich. Replaces the public map.",
+    launchOfficesFullHint:
+      "Worldwide OSM + SHOM + NOAA dump from scratch, then enrich. Replaces the public map.",
     launchPoeTestHint: "One EEZ — France (MRGID 5677).",
     launchPoeFullHint: "Worldwide Ports of Entry run from scratch (no zone skipped).",
     launchScienceTestHint: "Small harvest of the checked sources.",
     launchScienceFullHint: "Full harvest of the checked sources.",
     launchAmpTestHint: "Small batch of visit URLs.",
-    launchAmpFullHint: "Refresh ProtectedSeas polygons worldwide, then rediscover visit URLs even if one is already set.",
+    launchAmpFullHint:
+      "Refresh ProtectedSeas polygons worldwide, then rediscover visit URLs even if one is already set.",
     journalRead: "Read",
     journalInserted: "New",
     journalUpdated: "Updated",
@@ -48,16 +51,25 @@ export const DICT = {
     mapRunEmpty: "This run has no points on the map. Pick Live, or wait until the run finishes.",
     importEmpty: "Nothing to import — the file has no features.",
     importInvalid: "This file is not a GeoJSON FeatureCollection.",
-    importUnsupportedFormalities: "Import is not supported for Ports of entry — they are regenerated from the pipeline.",
+    importUnsupportedFormalities:
+      "Import is not supported for Ports of entry — they are regenerated from the pipeline.",
     importUnsupportedAmp: "Import is not supported for MPAs — polygons reload from ProtectedSeas.",
-    explainProjects: "Projects come from foundation websites (TinyFish + LLM). Test scans a few portals; Full scans the whole seed list. An isolated run never overwrites the public map until you choose it in Runs.",
-    explainMarinas: "Marinas come from OpenStreetMap (leisure=marina). Test = one tile. Full = world dump then enrich by priority. A name is kept only if OSM has one — we never invent “Marina @ lat,lon”.",
-    explainOffices: "Harbour offices come from OSM (harbour_master), SHOM (France) and NOAA ENC. Test = one tile. Full writes the public map after success. If the public map is empty, the last finished run is shown.",
-    explainFormalities: "Ports of entry are extracted per Exclusive Economic Zone (VLIZ / Marine Regions). Test = France only. The VLIZ world referential is a rare maintenance job, not a daily button.",
-    explainAmp: "Marine protected areas come from ProtectedSeas Navigator, coloured by fishing restriction, from 1 (least restrictive) to 5 (no fishing). The level filter applies to the map. Each pin is placed from the area’s outline so it stays at sea.",
-    explainScience: "Science mixes official catalogues (Sextant, ODATIS, EDMED), Argo floats (Coriolis) and CSR cruises. The source buttons filter the map immediately. Bathymetry / seabed / cables are EMODnet WMS layers covering Europe — not La Réunion, not SHOM.",
-    explainClimatology: "Climatology is a monthly atlas (kind: climatology), not tomorrow's wind. Roses, Hs P50/P90, surface current and IBTrACS tracks come from versioned snapshots. No LLM invents a number. NAVIGUIDE uses the same files without painting them.",
-    explainShared: "A Console run writes an isolated copy first. The public map stays on Live unless you pick that run, or unless a Full promote copies it over.",
+    explainProjects:
+      "Projects come from foundation websites (TinyFish + LLM). Test scans a few portals; Full scans the whole seed list. An isolated run never overwrites the public map until you choose it in Runs.",
+    explainMarinas:
+      "Marinas come from OpenStreetMap (leisure=marina). Test = one tile. Full = world dump then enrich by priority. A name is kept only if OSM has one — we never invent “Marina @ lat,lon”.",
+    explainOffices:
+      "Harbour offices come from OSM (harbour_master), SHOM (France) and NOAA ENC. Test = one tile. Full writes the public map after success. If the public map is empty, the last finished run is shown.",
+    explainFormalities:
+      "Ports of entry are extracted per Exclusive Economic Zone (VLIZ / Marine Regions). Test = France only. The VLIZ world referential is a rare maintenance job, not a daily button.",
+    explainAmp:
+      "Marine protected areas come from ProtectedSeas Navigator, coloured by fishing restriction, from 1 (least restrictive) to 5 (no fishing). The level filter applies to the map. Each pin is placed from the area’s outline so it stays at sea.",
+    explainScience:
+      "Science mixes official catalogues (Sextant, ODATIS, EDMED), Argo floats (Coriolis) and CSR cruises. The source buttons filter the map immediately. Bathymetry / seabed / cables are EMODnet WMS layers covering Europe — not La Réunion, not SHOM.",
+    explainClimatology:
+      "Climatology is a monthly atlas (kind: climatology), not tomorrow's wind. Roses, Hs P50/P90, surface current and IBTrACS tracks come from versioned snapshots. No LLM invents a number. NAVIGUIDE uses the same files without painting them.",
+    explainShared:
+      "A Console run writes an isolated copy first. The public map stays on Live unless you pick that run, or unless a Full promote copies it over.",
     anchoragesUnnamed: "Anchorage (unnamed)",
     rulesCustom: "Custom",
     rulesSaveDefaults: "Save as defaults",
@@ -99,7 +111,8 @@ export const DICT = {
     queued: "Queued",
     deploy: "Deploy TinyFish Swarm",
     startIsolatedRun: "Start isolated run",
-    isolatedRunHint: "Writes project_run_* only. Discovery: N1 → Fetch → Search (Serper ∥ TinyFish, 1 query/seed) → Agent. The live map is not modified until you pick the run.",
+    isolatedRunHint:
+      "Writes project_run_* only. Discovery: N1 → Fetch → Search (Serper ∥ TinyFish, 1 query/seed) → Agent. The live map is not modified until you pick the run.",
     isolatedRunHintLive: "Writes an isolated run. The live map is not modified.",
     wroteProjectsFalse: "wrote_projects: false",
     wroteMarinasFalse: "wrote_marinas: false",
@@ -107,7 +120,8 @@ export const DICT = {
     wroteAmpSitesFalse: "wrote_amp_sites: false",
     currentRun: "Run",
     downloadJournal: "Download full journal",
-    journalCompleteHint: "The live view shows the last lines. The complete journal includes this run's parameters and rules, plus the swarm and TinyFish transcript.",
+    journalCompleteHint:
+      "The live view shows the last lines. The complete journal includes this run's parameters and rules, plus the swarm and TinyFish transcript.",
     journalParamsTitle: "Run parameters and rules",
     journalEmpty: "No journal yet for this run.",
     journalLines: "{n} lines",
@@ -123,10 +137,13 @@ export const DICT = {
     darkMap: "Dark map",
     seaMap: "Nautical chart",
     seaMapDisclaimerTitle: "Not for navigation",
-    seaMapDisclaimerBody: "This is a community overview. Always use official nautical charts and notices when you go to sea.",
+    seaMapDisclaimerBody:
+      "This is a community overview. Always use official nautical charts and notices when you go to sea.",
     notForNavTitle: "This map is not for navigating",
-    notForNavBody: "Blue Intelligence helps you understand the coast, harbours and projects. It is not an official nautical chart. Depths, marks and seabed data may be incomplete or wrong. When you go to sea, use only official charts and notices.",
-    notForNavModalHint: "Tick the box to confirm you have read this. We remember it on this computer. If the wording changes, we will ask again. A short reminder stays at the bottom of the map.",
+    notForNavBody:
+      "Blue Intelligence helps you understand the coast, harbours and projects. It is not an official nautical chart. Depths, marks and seabed data may be incomplete or wrong. When you go to sea, use only official charts and notices.",
+    notForNavModalHint:
+      "Tick the box to confirm you have read this. We remember it on this computer. If the wording changes, we will ask again. A short reminder stays at the bottom of the map.",
     notForNavAck: "I understand: I will not use this to navigate.",
     notForNavAccept: "Enter the site",
     overlayBiToggle: "Blue Intelligence places (weekly)",
@@ -147,7 +164,8 @@ export const DICT = {
     tsunamiValidity: "validity",
     reviewControlRef: "Published control",
     reviewControlOsmOnly: "OSM only — no SMCFAC / CATHAF within 250 m. Control, not identity.",
-    reviewControlPublished: "Published reference within 250 m. Control overlay — not a merge, not Gold.",
+    reviewControlPublished:
+      "Published reference within 250 m. Control overlay — not a merge, not Gold.",
     scienceFilterSentinel: "Satellite (pilot)",
     marinasSvcBerth: "Berthing",
     marinasSvcSupply: "Supplies",
@@ -208,13 +226,15 @@ export const DICT = {
     maxMarkers: "Max markers",
     apiKeys: "API Keys",
     nvidiaKey: "NVIDIA NIM API key",
-    nvidiaKeyHint: "PoE judge/extract (DeepSeek-V4-Flash; Kimi on official gazettes). OpenRouter stays for web search.",
+    nvidiaKeyHint:
+      "PoE judge/extract (DeepSeek-V4-Flash; Kimi on official gazettes). OpenRouter stays for web search.",
     openrouterKey: "OpenRouter API key",
     tinyfishKey: "TinyFish API key",
     serperKey: "Serper API key (Google SERP)",
     anthropicKey: "Anthropic API key (PoE extract only)",
     claudeBudget: "Claude budget cap (USD)",
-    claudeBudgetHint: "0 = Claude off. Cap for this campaign, not the Console balance. Stops at 90%. OpenRouter remains the web-search fallback.",
+    claudeBudgetHint:
+      "0 = Claude off. Cap for this campaign, not the Console balance. Stops at 90%. OpenRouter remains the web-search fallback.",
     claudeSpend: "Claude spent",
     keySet: "configured",
     keyNotSet: "not set — fallback mode",
@@ -234,7 +254,8 @@ export const DICT = {
     // Phase 5 — legacy header counter/label kept for backward compat in the CTA subtext.
     // Phase 5 — batch triggers moved to Audit view
     marinasBatchMovedToAudit: "Batch controls moved to the Audit view.",
-    auditProjectsHint: "Start an isolated run above (project_run_*). The live map is not written. Per-project refresh available from the map popup.",
+    auditProjectsHint:
+      "Start an isolated run above (project_run_*). The live map is not written. Per-project refresh available from the map popup.",
     auditMarinasBuild: "Scan marinas along the route",
     auditMarinasEnrich: "Enrichment batch",
     // Phase 5 — Export button
@@ -245,7 +266,8 @@ export const DICT = {
     llmEngineTooltip: "Active LLM engine used by the swarm — all calls go through OpenRouter.",
     membershipCta: "Join Berry-Mappemonde",
     membershipCtaShort: "Join",
-    membershipCtaTooltip: "Join the Berry-Mappemonde association — 2026/2027 membership via HelloAsso.",
+    membershipCtaTooltip:
+      "Join the Berry-Mappemonde association — 2026/2027 membership via HelloAsso.",
     agu26Like: "Like app",
     agu26LikeTooltip: "Vote for Blue Intelligence — Landfall Ledger on the AGU26 Showcase",
     backToMap: "Back to the map",
@@ -265,15 +287,15 @@ export const DICT = {
     autoStopLimit: "Auto-Stop: max attempts without new project",
     forceRescan: "Force full rescan (ignore discovery cache)",
     rescanDays: "Rescan portals after (days)",
-    "cat_MPA": "MPA",
-    "cat_Conservation": "Conservation",
-    "cat_Research": "Research",
-    "cat_Fisheries": "Fisheries",
+    cat_MPA: "MPA",
+    cat_Conservation: "Conservation",
+    cat_Research: "Research",
+    cat_Fisheries: "Fisheries",
     "cat_Policy & Advocacy": "Policy & advocacy",
-    "cat_Pollution": "Pollution",
+    cat_Pollution: "Pollution",
     "cat_Coastal & Habitat": "Coastal & habitat",
-    "cat_Education": "Education",
-    "cat_Other": "Other",
+    cat_Education: "Education",
+    cat_Other: "Other",
     mpaLayer: "Protected Areas (ProtectedSeas)",
     mpaZoomHint: "Zoom in to load protected areas",
     mpaDisclaimer: "Approximate boundaries — not for navigation or enforcement.",
@@ -334,11 +356,29 @@ export const DICT = {
     capitaineriesFlyTo: "Fly to harbour office",
     legendCapitainerie: "Harbour master · OSM / SHOM / NOAA",
     legendCapitainerieContact: "Larger · phone or VHF known",
+    // V3 certified fields (only shown when present)
+    capitainerieEmail: "Email",
+    capitainerieOpeningHours: "Opening hours",
+    capitainerieHasClearanceDesk: "Clearance desk",
+    capitainerieConfidenceLevel: "Confidence",
+    capitainerieOfficialEvidence: "Official evidence",
+    capitainerieConfidenceO0: "Unverified",
+    capitainerieConfidenceO1: "Partially verified",
+    capitainerieConfidenceO2: "Fully verified",
+    capitainerieOfficialEvidenceQuote: "Quote",
+    capitainerieOfficialEvidenceUrl: "Source",
+    capitainerieOfficialEvidenceAct: "Act",
+    capitainerieOfficialEvidenceVerified: "Verified",
     auditCapitaineriesBuild: "World dump",
-    auditCapitaineriesHint: "OSM office=harbour_master worldwide, then SHOM buisgl FUNCTN=2 and NOAA ENC Direct BUISGL FUNCTN=2. Resumable. No purge. No marina linking.",
-    auditCapitaineriesEnrich: "Fill phone / VHF (tags first, TinyFish Search/Fetch + regex, NVIDIA NIM, then OpenRouter)",
-    capitaineriesEnrichAllConfirm: "Enrich ALL remaining harbour offices? Tags are applied first; paid lookup only fills gaps.",
+    auditCapitaineriesHint:
+      "OSM office=harbour_master worldwide, then SHOM buisgl FUNCTN=2 and NOAA ENC Direct BUISGL FUNCTN=2. Resumable. No purge. No marina linking.",
+    auditCapitaineriesEnrich:
+      "Fill phone / VHF (tags first, TinyFish Search/Fetch + regex, NVIDIA NIM, then OpenRouter)",
+    capitaineriesEnrichAllConfirm:
+      "Enrich ALL remaining harbour offices? Tags are applied first; paid lookup only fills gaps.",
     reviewKindCapitainerie: "Harbour office",
+    yes: "Yes",
+    no: "No",
     marinasAll: "All",
     marinasVHF: "VHF",
     marinasCapacity: "Capacity",
@@ -387,12 +427,14 @@ export const DICT = {
     enrichBatchCount: "Count",
     enrichBatchStart: "Enrich all (by priority)",
     enrichBatchAllOption: "All",
-    enrichBatchAllConfirm: "Chain enrichment for ALL remaining marinas until done? This can take a while (~10s per marina). You can Stop anytime.",
+    enrichBatchAllConfirm:
+      "Chain enrichment for ALL remaining marinas until done? This can take a while (~10s per marina). You can Stop anytime.",
     enrichBatchRunning: "Batch running…",
     enrichBatchProgress: "Progress",
     // Refactor 2026-06 — Formalities mode = world map [EEZ -> Ports of Entry]
     modeFormalities: "Ports of entry",
-    formalitiesDisclaimer: "Indicative information. Verify with the local authorities before departure.",
+    formalitiesDisclaimer:
+      "Indicative information. Verify with the local authorities before departure.",
     poeTitle: "Ports of entry",
     legendMarinaP1: "Marina · OpenStreetMap",
     legendMarinaOther: "Marina · OpenStreetMap",
@@ -459,7 +501,8 @@ export const DICT = {
     poeVerify: "Verify",
     poeVerifying: "Verifying…",
     poeVerifyingTitle: "Verification in progress",
-    poeVerifyingBody: "Checking UN/LOCODE and the World Port Index in Zetaris. Recalling past verifications (H-MEM). Nemotron, via Nightshift, reviews the evidence. This can take up to a minute.",
+    poeVerifyingBody:
+      "Checking UN/LOCODE and the World Port Index in Zetaris. Recalling past verifications (H-MEM). Nemotron, via Nightshift, reviews the evidence. This can take up to a minute.",
     poeVerifyFailed: "Verification failed",
     telemetryTitle: "How we checked",
     telemetryModel: "Model",
@@ -479,7 +522,8 @@ export const DICT = {
     poeStale: "Stale",
     poeStaleTooltip: "Generated more than 180 days ago — regulations may have changed.",
     poeSourcesTitle: "Official sources used",
-    poeNoSourceWarning: "No whitelisted official source — verify with the authorities before departure.",
+    poeNoSourceWarning:
+      "No whitelisted official source — verify with the authorities before departure.",
     poeValidated: "Inside the EEZ",
     poeCoastalLand: "On the landward edge of this EEZ",
     poeInlandRiver: "Inland river port of this country",
@@ -511,11 +555,16 @@ export const DICT = {
     poeOsmNoMatch: "No OSM infrastructure within 3 km",
     poeAnomaly: "Spatial anomaly (ML)",
     poeUnclosTitle: "Legal status (UNCLOS)",
-    poeUnclos_sovereign_entry: "No listed port of entry — clearance via the sovereign state's ports; transit allowed under innocent passage.",
-    poeUnclos_uninhabited: "Uninhabited territory — no local customs authority; prior written authorization from the sovereign state required.",
-    poeUnclos_overlapping_claim: "Overlapping claims — disputed waters; check the requirements of every claimant state before entry.",
-    poeUnclos_joint_regime: "Joint development regime — formalities shared between the states concerned.",
-    poeUnclos_antarctic: "Antarctic Treaty area (south of 60°S) — no EEZ regime; permits issued via national Antarctic programs.",
+    poeUnclos_sovereign_entry:
+      "No listed port of entry — clearance via the sovereign state's ports; transit allowed under innocent passage.",
+    poeUnclos_uninhabited:
+      "Uninhabited territory — no local customs authority; prior written authorization from the sovereign state required.",
+    poeUnclos_overlapping_claim:
+      "Overlapping claims — disputed waters; check the requirements of every claimant state before entry.",
+    poeUnclos_joint_regime:
+      "Joint development regime — formalities shared between the states concerned.",
+    poeUnclos_antarctic:
+      "Antarctic Treaty area (south of 60°S) — no EEZ regime; permits issued via national Antarctic programs.",
     poePortPopupZone: "EEZ",
     poeGeocodeAttribution: "Geocoding © OpenStreetMap / Nominatim",
     poeEezAttribution: "EEZ: Marine Regions (VLIZ) v12 — CC-BY 4.0",
@@ -541,7 +590,8 @@ export const DICT = {
     poeAutoRefreshTitle: "Auto-refresh",
     poeAutoActive: "active",
     poeAutoCycleRunning: "cycle running…",
-    poeAutoRefreshDesc: "Zones older than 30 days are re-checked and errors retried after 7 days, automatically. MD5 monitoring: re-extraction only when the source content changed.",
+    poeAutoRefreshDesc:
+      "Zones older than 30 days are re-checked and errors retried after 7 days, automatically. MD5 monitoring: re-extraction only when the source content changed.",
     poeAutoLastCycle: "last cycle",
     poeAutoChecked: "checked",
     poeAutoUnchangedMd5: "unchanged (MD5)",
@@ -574,14 +624,17 @@ export const DICT = {
     ampNoVisitUrl: "No visit procedure URL yet — not the manager homepage.",
     ampVisitFound: "Visit rules online",
     ampVisitMissing: "No visit URL",
-    ampAuditHint: "Polygons come from ProtectedSeas Navigator. Visit URLs are ours: never a copy of the manager Website tag.",
+    ampAuditHint:
+      "Polygons come from ProtectedSeas Navigator. Visit URLs are ours: never a copy of the manager Website tag.",
     ampCached: "Cached sites",
     ampVisitCoverage: "Visit URL coverage",
     ampResolveVisit: "Resolve visit URLs (links + TinyFish)",
     ampResolving: "Resolving…",
     ampResolveSummary: "{found} distinct visit URLs · {rejected} rejected (= manager site)",
-    ampDiscoverHint: "Reload ProtectedSeas extras (free), then TinyFish fetch, then search. Muse picks a visit page among the hits (OpenRouter only if NVIDIA is off). Never the manager homepage.",
-    ampDiscoverSummary: "{found} found ({links} links · {fetch} fetch · {search} search) · {rejected} rejected (= manager)",
+    ampDiscoverHint:
+      "Reload ProtectedSeas extras (free), then TinyFish fetch, then search. Muse picks a visit page among the hits (OpenRouter only if NVIDIA is off). Never the manager homepage.",
+    ampDiscoverSummary:
+      "{found} found ({links} links · {fetch} fetch · {search} search) · {rejected} rejected (= manager)",
     ampDiscoverStop: "Stop",
     ampDiscoverNoKey: "No TinyFish key — only extra links were applied.",
     ampSubtitle: "ProtectedSeas polygons + visit procedures",
@@ -621,16 +674,20 @@ export const DICT = {
     scienceUnnamedCruise: "Cruise (untitled)",
     scienceScan: "Harvest",
     auditScienceBuild: "Catalogue harvest",
-    auditScienceHint: "GeoNetwork JSON API (Sextant + ODATIS), SeaDataNet EDMED SPARQL, Argo index via Ifremer ERDDAP, CSR cruise tracks via Ifremer SPARQL. Structured APIs only — no LLM, no scraping. No purge. WMS overlays: EMODnet bathymetry, seabed, cables.",
+    auditScienceHint:
+      "GeoNetwork JSON API (Sextant + ODATIS), SeaDataNet EDMED SPARQL, Argo index via Ifremer ERDDAP, CSR cruise tracks via Ifremer SPARQL. Structured APIs only — no LLM, no scraping. No purge. WMS overlays: EMODnet bathymetry, seabed, cables.",
     auditScienceSources: "Sources",
-    scienceAttribution: "Sextant © Ifremer/SISMER · ODATIS · EDMED © SeaDataNet · Argo (Coriolis) · CSR © SeaDataNet · WMS EMODnet",
+    scienceAttribution:
+      "Sextant © Ifremer/SISMER · ODATIS · EDMED © SeaDataNet · Argo (Coriolis) · CSR © SeaDataNet · WMS EMODnet",
     scienceWmsTitle: "Seabed layers (EMODnet)",
     scienceWmsInfo: "EMODnet layer coverage",
-    scienceWmsHint: "Bathymetry, seabed and cables from EMODnet. They cover European seas and a few overseas areas such as the French Antilles; elsewhere nothing is drawn.",
+    scienceWmsHint:
+      "Bathymetry, seabed and cables from EMODnet. They cover European seas and a few overseas areas such as the French Antilles; elsewhere nothing is drawn.",
     scienceWmsBathymetry: "Shaded bathymetry",
     scienceWmsCables: "Submarine cables",
     scienceWmsSubstrate: "Seabed substrate",
-    reviewScienceUnavailable: "Review is not wired for the Science mode — records come straight from the official catalogues.",
+    reviewScienceUnavailable:
+      "Review is not wired for the Science mode — records come straight from the official catalogues.",
     modeClimatology: "Climo",
     modeClimatologyFull: "Climatology",
     climoSubtitle: "Monthly atlas — not a forecast",
@@ -645,7 +702,8 @@ export const DICT = {
     climoWaveP50Hint: "Typical Hs this month (median, WAVERYS 1993–2019). Not a forecast.",
     climoWaveP90Hint: "1 year in 10, Hs above this value this month (WAVERYS 1993–2019).",
     climoWaveMeanHint: "Monthly mean Hs — not a P90. Percentiles need the PT3H snapshot.",
-    climoWindAverageHint: "AVERAGE arrow (historical monthly climatology). Not a rose, not tomorrow's wind.",
+    climoWindAverageHint:
+      "AVERAGE arrow (historical monthly climatology). Not a rose, not tomorrow's wind.",
     climoLegendWind: "Average arrows · roses when the 6 h atlas is present",
     climoLegendWave: "Hs raster · monthly mean (not P90) / P50 / P90",
     climoLegendCurrent: "Surface current (direction to)",
@@ -672,10 +730,14 @@ export const DICT = {
     climoBelowThreshold: "Below threshold",
     climoTracks: "Tracks",
     climoCrossings: "Crossings",
-    climoDisclaimer: "Not for navigation. Historical monthly climatology is not a forecast. Keep METAREA / Navtex watch.",
-    climoAttribution: "Generated using E.U. Copernicus Marine Service Information · IBTrACS v04r01, NOAA NCEI",
-    reviewClimatologyUnavailable: "Review is not wired for Climatology — the mode serves snapshots, not a Gold run.",
-    auditClimatologyHint: "No harvest. Snapshots are built on a Mac (scripts/climatology/) and only served here.",
+    climoDisclaimer:
+      "Not for navigation. Historical monthly climatology is not a forecast. Keep METAREA / Navtex watch.",
+    climoAttribution:
+      "Generated using E.U. Copernicus Marine Service Information · IBTrACS v04r01, NOAA NCEI",
+    reviewClimatologyUnavailable:
+      "Review is not wired for Climatology — the mode serves snapshots, not a Gold run.",
+    auditClimatologyHint:
+      "No harvest. Snapshots are built on a Mac (scripts/climatology/) and only served here.",
     reviewKindScience: "Science items",
     reviewPublished: "Published map (v1)",
     reviewEmpty: "No sheets in this run.",
@@ -683,9 +745,11 @@ export const DICT = {
     reviewPrev: "Previous",
     reviewNext: "Next",
     reviewComment: "Reviewer comment",
-    reviewCommentPlaceholder: "Notes for this sheet — stored in the database. Paste URLs found by hand (e.g. a PoE list found via Gemini): the review report lists them for the pipeline.",
+    reviewCommentPlaceholder:
+      "Notes for this sheet — stored in the database. Paste URLs found by hand (e.g. a PoE list found via Gemini): the review report lists them for the pipeline.",
     reviewReport: "Report",
-    reviewReportHint: "Download the review report (comments, choices, Gold, Proposer misses, suggested URLs) to improve the pipeline and the Propose function.",
+    reviewReportHint:
+      "Download the review report (comments, choices, Gold, Proposer misses, suggested URLs) to improve the pipeline and the Propose function.",
     reviewSave: "Save comment",
     reviewSaved: "Saved",
     reviewSaving: "Saving…",
@@ -701,19 +765,27 @@ export const DICT = {
     reviewEnriched: "Enriched",
     reviewNotEnriched: "Not enriched",
     reviewOsm: "OSM",
-    reviewHint: "One sheet at a time. Comment, keep / drop, then Gold. Gold feeds the certified run — the map shows it only if Show review is on.",
-    reviewHintFormalities: "Pick the official list pages/PDFs, then Gold. Ports below are a run preview — not to validate one by one. Gold writes the certified documents.",
+    reviewHint:
+      "One sheet at a time. Comment, keep / drop, then Gold. Gold feeds the certified run — the map shows it only if Show review is on.",
+    reviewHintFormalities:
+      "Pick the official list pages/PDFs, then Gold. Ports below are a run preview — not to validate one by one. Gold writes the certified documents.",
     reviewPortsPreview: "run suggestions, not to tick",
     reviewSuggest: "Propose",
     reviewSuggesting: "Batch in progress…",
     reviewSuggestingOne: "Proposing…",
-    reviewSuggestHint: "Reads every Formalities sheet (overwrites ticks and comments). Gold stays yours.",
-    reviewSuggestHintAmp: "Reads every MPA sheet (overwrites ticks and comments). Never the manager homepage. Gold stays yours.",
-    reviewSuggestHintProject: "Reads every Project sheet (overwrites ticks and comments). Gold stays yours.",
-    reviewSuggestHintField: "Judges this sheet only (identity, GPS, sourced fields). No worldwide OSM batch. Gold stays yours.",
-    reviewUnionHint: "Union of production runs, including the historic v1 run (test runs excluded). Map stays on the unique run until Show review is on.",
+    reviewSuggestHint:
+      "Reads every Formalities sheet (overwrites ticks and comments). Gold stays yours.",
+    reviewSuggestHintAmp:
+      "Reads every MPA sheet (overwrites ticks and comments). Never the manager homepage. Gold stays yours.",
+    reviewSuggestHintProject:
+      "Reads every Project sheet (overwrites ticks and comments). Gold stays yours.",
+    reviewSuggestHintField:
+      "Judges this sheet only (identity, GPS, sourced fields). No worldwide OSM batch. Gold stays yours.",
+    reviewUnionHint:
+      "Union of production runs, including the historic v1 run (test runs excluded). Map stays on the unique run until Show review is on.",
     reviewGold: "Gold",
-    reviewGoldIncomplete: "Gold stays off until at least one official list is kept (or a URL is pasted in the comment).",
+    reviewGoldIncomplete:
+      "Gold stays off until at least one official list is kept (or a URL is pasted in the comment).",
     reviewKeep: "Keep",
     reviewDrop: "Drop",
     reviewPreGold: "Pre-Gold",
@@ -778,7 +850,8 @@ export const DICT = {
     climoUnknownPeriod: "Période non confirmée par les métadonnées source",
     climoSampled: "Position échantillonnée (grille 0,25°)",
     climoRequested: "Position sélectionnée",
-    climoError: "La climatologie Blue Intelligence est indisponible. Sélectionnez un autre point ou réessayez.",
+    climoError:
+      "La climatologie Blue Intelligence est indisponible. Sélectionnez un autre point ou réessayez.",
     subtitle: "Lieux côtiers, eau et climatologie",
     brandBy: "by Berry-Mappemonde",
     brandLedger: "Landfall Ledger",
@@ -794,34 +867,48 @@ export const DICT = {
     consoleTabExplain: "Explication",
     launchRun: "Lancer",
     launchMarinasTestHint: "Une tuile côtière + un peu d’enrichissement.",
-    launchMarinasFullHint: "Dump mondial depuis zéro (aucune tuile sautée), puis enrichissement y compris les fiches déjà enrichies. Alimente la carte publique.",
+    launchMarinasFullHint:
+      "Dump mondial depuis zéro (aucune tuile sautée), puis enrichissement y compris les fiches déjà enrichies. Alimente la carte publique.",
     launchOfficesTestHint: "Une tuile côtière (golfe de Gascogne).",
-    launchOfficesFullHint: "Dump mondial OSM + SHOM + NOAA depuis zéro, puis enrichissement. Remplace la carte publique.",
+    launchOfficesFullHint:
+      "Dump mondial OSM + SHOM + NOAA depuis zéro, puis enrichissement. Remplace la carte publique.",
     launchPoeTestHint: "Une ZEE — France (MRGID 5677).",
     launchPoeFullHint: "Run mondial des ports d’entrée depuis zéro (aucune zone sautée).",
     launchScienceTestHint: "Petite moisson des sources cochées.",
     launchScienceFullHint: "Moisson complète des sources cochées.",
     launchAmpTestHint: "Petit lot d’URL de visite.",
-    launchAmpFullHint: "Rafraîchit les polygones ProtectedSeas dans le monde, puis redécouvre les URL de visite même si une est déjà posée.",
+    launchAmpFullHint:
+      "Rafraîchit les polygones ProtectedSeas dans le monde, puis redécouvre les URL de visite même si une est déjà posée.",
     journalRead: "Lus",
     journalInserted: "Nouveaux",
     journalUpdated: "Mis à jour",
     journalUnlocated: "Sans GPS",
     journalErrors: "Erreurs",
     journalTelemetryHint: "Ci-dessous : télémétrie LLM / TinyFish — pas les compteurs du dump.",
-    mapRunEmpty: "Ce run n’a aucun point sur la carte. Revenez à la carte live, ou attendez la fin du run.",
+    mapRunEmpty:
+      "Ce run n’a aucun point sur la carte. Revenez à la carte live, ou attendez la fin du run.",
     importEmpty: "Rien à importer — le fichier n’a aucune entité.",
     importInvalid: "Ce fichier n’est pas une FeatureCollection GeoJSON.",
-    importUnsupportedFormalities: "Import non supporté pour les Ports d’entrée — ils se régénèrent via le pipeline.",
-    importUnsupportedAmp: "Import non supporté pour les AMP — les polygones se rechargent depuis ProtectedSeas.",
-    explainProjects: "Les projets viennent des sites des fondations (TinyFish + LLM). Test = quelques portails ; Complet = toute la liste. Un run isolé n’écrase pas la carte publique tant que vous ne le choisissez pas.",
-    explainMarinas: "Les marinas viennent d’OpenStreetMap (leisure=marina). Test = une tuile. Complet = dump mondial puis enrichissement par priorité. Un nom n’est gardé que s’il existe dans OSM — on n’invente jamais « Marina @ lat,lon ».",
-    explainOffices: "Les capitaineries viennent d’OSM (harbour_master), du SHOM (France) et de NOAA ENC. Test = une tuile. Complet copie le résultat sur la carte publique. Si celle-ci est vide, le dernier run terminé s’affiche.",
-    explainFormalities: "Les ports d’entrée sont extraits par Zone économique exclusive (VLIZ / Marine Regions). Test = la France seulement. Le référentiel VLIZ mondial est une opération de maintenance, pas un bouton du quotidien.",
-    explainAmp: "Les aires marines protégées viennent de ProtectedSeas Navigator, colorées par niveau de restriction de pêche, de 1 (peu restrictif) à 5 (pêche interdite). Le filtre par niveau s’applique à la carte. Chaque repère est calculé à partir du contour de l’aire pour rester en mer.",
-    explainScience: "Science mélange les catalogues officiels (Sextant, ODATIS, EDMED), les flotteurs Argo (Coriolis) et les campagnes CSR. Les boutons de source filtrent la carte tout de suite. Bathymétrie / fonds / câbles sont des couches WMS EMODnet (Europe) — pas La Réunion, pas le SHOM.",
-    explainClimatology: "La climatologie est un atlas mensuel (kind : climatology), pas le vent de demain. Roses, Hs P50/P90, courant de surface et pistes IBTrACS viennent de snapshots versionnés. Aucun LLM n'invente un chiffre. NAVIGUIDE s'en sert sans les peindre.",
-    explainShared: "Un run Console écrit d’abord une copie isolée. La carte publique reste sur Live sauf si vous choisissez ce run, ou si un Complet le copie.",
+    importUnsupportedFormalities:
+      "Import non supporté pour les Ports d’entrée — ils se régénèrent via le pipeline.",
+    importUnsupportedAmp:
+      "Import non supporté pour les AMP — les polygones se rechargent depuis ProtectedSeas.",
+    explainProjects:
+      "Les projets viennent des sites des fondations (TinyFish + LLM). Test = quelques portails ; Complet = toute la liste. Un run isolé n’écrase pas la carte publique tant que vous ne le choisissez pas.",
+    explainMarinas:
+      "Les marinas viennent d’OpenStreetMap (leisure=marina). Test = une tuile. Complet = dump mondial puis enrichissement par priorité. Un nom n’est gardé que s’il existe dans OSM — on n’invente jamais « Marina @ lat,lon ».",
+    explainOffices:
+      "Les capitaineries viennent d’OSM (harbour_master), du SHOM (France) et de NOAA ENC. Test = une tuile. Complet copie le résultat sur la carte publique. Si celle-ci est vide, le dernier run terminé s’affiche.",
+    explainFormalities:
+      "Les ports d’entrée sont extraits par Zone économique exclusive (VLIZ / Marine Regions). Test = la France seulement. Le référentiel VLIZ mondial est une opération de maintenance, pas un bouton du quotidien.",
+    explainAmp:
+      "Les aires marines protégées viennent de ProtectedSeas Navigator, colorées par niveau de restriction de pêche, de 1 (peu restrictif) à 5 (pêche interdite). Le filtre par niveau s’applique à la carte. Chaque repère est calculé à partir du contour de l’aire pour rester en mer.",
+    explainScience:
+      "Science mélange les catalogues officiels (Sextant, ODATIS, EDMED), les flotteurs Argo (Coriolis) et les campagnes CSR. Les boutons de source filtrent la carte tout de suite. Bathymétrie / fonds / câbles sont des couches WMS EMODnet (Europe) — pas La Réunion, pas le SHOM.",
+    explainClimatology:
+      "La climatologie est un atlas mensuel (kind : climatology), pas le vent de demain. Roses, Hs P50/P90, courant de surface et pistes IBTrACS viennent de snapshots versionnés. Aucun LLM n'invente un chiffre. NAVIGUIDE s'en sert sans les peindre.",
+    explainShared:
+      "Un run Console écrit d’abord une copie isolée. La carte publique reste sur Live sauf si vous choisissez ce run, ou si un Complet le copie.",
     anchoragesUnnamed: "Mouillage (sans nom)",
     rulesCustom: "Personnalisé",
     rulesSaveDefaults: "Enregistrer comme défaut",
@@ -863,7 +950,8 @@ export const DICT = {
     queued: "En file",
     deploy: "Déployer TinyFish Swarm",
     startIsolatedRun: "Lancer un run isolé",
-    isolatedRunHint: "Écrit uniquement project_run_*. Découverte : N1 → Fetch → Search (Serper ∥ TinyFish, 1 requête/graine) → Agent. La carte live n'est pas modifiée tant que vous ne choisissez pas le run.",
+    isolatedRunHint:
+      "Écrit uniquement project_run_*. Découverte : N1 → Fetch → Search (Serper ∥ TinyFish, 1 requête/graine) → Agent. La carte live n'est pas modifiée tant que vous ne choisissez pas le run.",
     isolatedRunHintLive: "Écrit un run isolé. La carte live n'est pas modifiée.",
     wroteProjectsFalse: "wrote_projects: false",
     wroteMarinasFalse: "wrote_marinas: false",
@@ -871,7 +959,8 @@ export const DICT = {
     wroteAmpSitesFalse: "wrote_amp_sites: false",
     currentRun: "Run",
     downloadJournal: "Télécharger le journal complet",
-    journalCompleteHint: "L'écran ne montre que les dernières lignes. Le journal complet contient les paramètres et les règles du run, puis le récit swarm et agents TinyFish.",
+    journalCompleteHint:
+      "L'écran ne montre que les dernières lignes. Le journal complet contient les paramètres et les règles du run, puis le récit swarm et agents TinyFish.",
     journalParamsTitle: "Paramètres et règles du run",
     journalEmpty: "Pas encore de journal pour ce run.",
     journalLines: "{n} lignes",
@@ -887,10 +976,13 @@ export const DICT = {
     darkMap: "Carte sombre",
     seaMap: "Carte marine",
     seaMapDisclaimerTitle: "Pas une carte de navigation",
-    seaMapDisclaimerBody: "Aperçu communautaire. Pour sortir en mer, utilisez uniquement les cartes et avis officiels.",
+    seaMapDisclaimerBody:
+      "Aperçu communautaire. Pour sortir en mer, utilisez uniquement les cartes et avis officiels.",
     notForNavTitle: "Cette carte n’est pas faite pour naviguer",
-    notForNavBody: "Blue Intelligence sert à comprendre le littoral, les ports et les projets. Ce n’est pas une carte marine officielle. Les fonds, le balisage et les profondeurs peuvent être incomplets ou inexacts. Pour sortir en mer, utilisez uniquement les cartes et avis officiels.",
-    notForNavModalHint: "Cochez la case pour confirmer que vous avez lu cet avertissement. Nous le gardons en mémoire sur cet ordinateur. Si le texte change, nous vous le redemanderons. Un rappel reste visible en bas de la carte.",
+    notForNavBody:
+      "Blue Intelligence sert à comprendre le littoral, les ports et les projets. Ce n’est pas une carte marine officielle. Les fonds, le balisage et les profondeurs peuvent être incomplets ou inexacts. Pour sortir en mer, utilisez uniquement les cartes et avis officiels.",
+    notForNavModalHint:
+      "Cochez la case pour confirmer que vous avez lu cet avertissement. Nous le gardons en mémoire sur cet ordinateur. Si le texte change, nous vous le redemanderons. Un rappel reste visible en bas de la carte.",
     notForNavAck: "J’ai compris : je ne m’en sers pas pour naviguer.",
     notForNavAccept: "Entrer sur le site",
     overlayBiToggle: "Lieux Blue Intelligence (hebdo)",
@@ -910,8 +1002,10 @@ export const DICT = {
     tsunamiSelectHint: "Un clic sélectionne cet événement dans le panneau tsunami",
     tsunamiValidity: "validité",
     reviewControlRef: "Contrôle publié",
-    reviewControlOsmOnly: "Seulement OSM — pas de SMCFAC / CATHAF à ≤ 250 m. Contrôle, pas identité.",
-    reviewControlPublished: "Référentiel publié à ≤ 250 m. Calque de contrôle — pas une fusion, pas Gold.",
+    reviewControlOsmOnly:
+      "Seulement OSM — pas de SMCFAC / CATHAF à ≤ 250 m. Contrôle, pas identité.",
+    reviewControlPublished:
+      "Référentiel publié à ≤ 250 m. Calque de contrôle — pas une fusion, pas Gold.",
     scienceFilterSentinel: "Satellite (pilote)",
     marinasSvcBerth: "Amarrage",
     marinasSvcSupply: "Avitaillement",
@@ -972,13 +1066,15 @@ export const DICT = {
     maxMarkers: "Marqueurs max",
     apiKeys: "Clés API",
     nvidiaKey: "Clé API NVIDIA NIM",
-    nvidiaKeyHint: "Juge / extracteur PoE (DeepSeek-V4-Flash ; Kimi sur les décrets). OpenRouter reste pour la recherche web.",
+    nvidiaKeyHint:
+      "Juge / extracteur PoE (DeepSeek-V4-Flash ; Kimi sur les décrets). OpenRouter reste pour la recherche web.",
     openrouterKey: "Clé API OpenRouter",
     tinyfishKey: "Clé API TinyFish",
     serperKey: "Clé API Serper (SERP Google)",
     anthropicKey: "Clé API Anthropic (extraction PoE seulement)",
     claudeBudget: "Plafond Claude (USD)",
-    claudeBudgetHint: "0 = Claude éteint. Plafond de cette campagne, pas le solde Console. Stop à 90 %. OpenRouter reste le filet recherche web.",
+    claudeBudgetHint:
+      "0 = Claude éteint. Plafond de cette campagne, pas le solde Console. Stop à 90 %. OpenRouter reste le filet recherche web.",
     claudeSpend: "Claude dépensé",
     keySet: "configurée",
     keyNotSet: "absente — mode secours",
@@ -997,7 +1093,8 @@ export const DICT = {
     leavePlaceholder: "laisser vide pour conserver",
     // Phase 5 — batch triggers moved to Audit
     marinasBatchMovedToAudit: "Contrôles batch déplacés vers l'onglet Audit.",
-    auditProjectsHint: "Lancez un run isolé ci-dessus (project_run_*). La carte live n'est pas écrite. Rafraîchissement par projet dispo via la popup carte.",
+    auditProjectsHint:
+      "Lancez un run isolé ci-dessus (project_run_*). La carte live n'est pas écrite. Rafraîchissement par projet dispo via la popup carte.",
     auditMarinasBuild: "Scanner les marinas le long de la route",
     auditMarinasEnrich: "Batch d'enrichissement",
     exportGeoJson: "Exporter .geojson",
@@ -1006,7 +1103,8 @@ export const DICT = {
     llmEngineTooltip: "Moteur LLM actif du swarm — tous les appels passent par OpenRouter.",
     membershipCta: "Adhérer à Berry-Mappemonde",
     membershipCtaShort: "Adhérer",
-    membershipCtaTooltip: "Adhérer à l'association Berry-Mappemonde — adhésion 2026/2027 sur HelloAsso.",
+    membershipCtaTooltip:
+      "Adhérer à l'association Berry-Mappemonde — adhésion 2026/2027 sur HelloAsso.",
     agu26Like: "Liker l'appli",
     agu26LikeTooltip: "Voter pour Blue Intelligence — Landfall Ledger sur la vitrine AGU26",
     backToMap: "Retour à la carte",
@@ -1026,15 +1124,15 @@ export const DICT = {
     autoStopLimit: "Auto-Stop : tentatives max sans nouveau projet",
     forceRescan: "Forcer un rescan complet (ignorer le cache de découverte)",
     rescanDays: "Rescanner les portails après (jours)",
-    "cat_MPA": "AMP",
-    "cat_Conservation": "Conservation",
-    "cat_Research": "Recherche",
-    "cat_Fisheries": "Pêcheries",
+    cat_MPA: "AMP",
+    cat_Conservation: "Conservation",
+    cat_Research: "Recherche",
+    cat_Fisheries: "Pêcheries",
     "cat_Policy & Advocacy": "Politique & plaidoyer",
-    "cat_Pollution": "Pollution",
+    cat_Pollution: "Pollution",
     "cat_Coastal & Habitat": "Côtes & habitats",
-    "cat_Education": "Éducation",
-    "cat_Other": "Autre",
+    cat_Education: "Éducation",
+    cat_Other: "Autre",
     mpaLayer: "Aires Marines Protégées (ProtectedSeas)",
     mpaZoomHint: "Zoomez pour charger les aires protégées",
     mpaDisclaimer: "Limites approximatives — ni navigation officielle, ni contrôle légal.",
@@ -1095,11 +1193,29 @@ export const DICT = {
     capitaineriesFlyTo: "Aller à la capitainerie",
     legendCapitainerie: "Capitainerie · OSM / SHOM / NOAA",
     legendCapitainerieContact: "Plus gros · téléphone ou VHF connu",
+    // V3 certified fields (only shown when present)
+    capitainerieEmail: "Email",
+    capitainerieOpeningHours: "Horaires d'ouverture",
+    capitainerieHasClearanceDesk: "Bureau de clearance",
+    capitainerieConfidenceLevel: "Confiance",
+    capitainerieOfficialEvidence: "Preuve officielle",
+    capitainerieConfidenceO0: "Non vérifié",
+    capitainerieConfidenceO1: "Partiellement vérifié",
+    capitainerieConfidenceO2: "Entièrement vérifié",
+    capitainerieOfficialEvidenceQuote: "Citation",
+    capitainerieOfficialEvidenceUrl: "Source",
+    capitainerieOfficialEvidenceAct: "Acte",
+    capitainerieOfficialEvidenceVerified: "Vérifié",
     auditCapitaineriesBuild: "Dump mondial",
-    auditCapitaineriesHint: "OSM office=harbour_master mondial, puis SHOM buisgl FUNCTN=2 et NOAA ENC Direct BUISGL FUNCTN=2. Reprenable. Pas de purge. Pas de rattachement marina.",
-    auditCapitaineriesEnrich: "Remplir téléphone / VHF (tags d'abord, TinyFish Search/Fetch + regex, NVIDIA NIM, puis OpenRouter)",
-    capitaineriesEnrichAllConfirm: "Enrichir TOUTES les capitaineries restantes ? Les tags passent d'abord ; le lookup payant ne comble que les trous.",
+    auditCapitaineriesHint:
+      "OSM office=harbour_master mondial, puis SHOM buisgl FUNCTN=2 et NOAA ENC Direct BUISGL FUNCTN=2. Reprenable. Pas de purge. Pas de rattachement marina.",
+    auditCapitaineriesEnrich:
+      "Remplir téléphone / VHF (tags d'abord, TinyFish Search/Fetch + regex, NVIDIA NIM, puis OpenRouter)",
+    capitaineriesEnrichAllConfirm:
+      "Enrichir TOUTES les capitaineries restantes ? Les tags passent d'abord ; le lookup payant ne comble que les trous.",
     reviewKindCapitainerie: "Capitainerie",
+    yes: "Oui",
+    no: "Non",
     marinasAll: "Toutes",
     marinasVHF: "VHF",
     marinasCapacity: "Capacité",
@@ -1112,7 +1228,8 @@ export const DICT = {
     marinasDepthCaveat: "MNT EMODnet — fiable surtout en Europe ; pas pour la navigation",
     marinasDepthOutside: "Non disponible ici : EMODnet couvre uniquement les eaux européennes",
     marinasDepthNoData: "Non disponible ici : EMODnet n’a pas de profondeur pour ce point",
-    marinasDepthOnLand: "Non disponible ici : ce point est à terre, il n’y a donc pas de profondeur d’eau",
+    marinasDepthOnLand:
+      "Non disponible ici : ce point est à terre, il n’y a donc pas de profondeur d’eau",
     marinasEnriched: "Enrichie",
     marinasFetchedAt: "Récupérée",
     // Phase 8 — anchorages
@@ -1148,12 +1265,14 @@ export const DICT = {
     enrichBatchCount: "Nombre",
     enrichBatchStart: "Enrichir (par priorité)",
     enrichBatchAllOption: "Tout",
-    enrichBatchAllConfirm: "Enchaîner l'enrichissement de TOUTES les marinas restantes jusqu'au bout ? Cela peut être long (~10 s par marina). Vous pouvez Stopper à tout moment.",
+    enrichBatchAllConfirm:
+      "Enchaîner l'enrichissement de TOUTES les marinas restantes jusqu'au bout ? Cela peut être long (~10 s par marina). Vous pouvez Stopper à tout moment.",
     enrichBatchRunning: "Lot en cours…",
     enrichBatchProgress: "Progression",
     // Refactor 2026-06 — Formalities mode = world map [EEZ -> Ports of Entry]
     modeFormalities: "Ports d’entrée",
-    formalitiesDisclaimer: "Informations indicatives. À vérifier auprès des autorités avant le départ.",
+    formalitiesDisclaimer:
+      "Informations indicatives. À vérifier auprès des autorités avant le départ.",
     poeTitle: "Ports d'entrée",
     legendMarinaP1: "Marina · OpenStreetMap",
     legendMarinaOther: "Marina · OpenStreetMap",
@@ -1220,7 +1339,8 @@ export const DICT = {
     poeVerify: "Vérifier",
     poeVerifying: "Vérification…",
     poeVerifyingTitle: "Vérification en cours",
-    poeVerifyingBody: "Vérification des registres UN/LOCODE et World Port Index dans Zetaris. Rappel des vérifications passées (H-MEM). Relecture des preuves par Nemotron, via Nightshift. Cela peut prendre jusqu'à une minute.",
+    poeVerifyingBody:
+      "Vérification des registres UN/LOCODE et World Port Index dans Zetaris. Rappel des vérifications passées (H-MEM). Relecture des preuves par Nemotron, via Nightshift. Cela peut prendre jusqu'à une minute.",
     poeVerifyFailed: "Échec de la vérification",
     telemetryTitle: "Comment nous avons vérifié",
     telemetryModel: "Modèle",
@@ -1232,7 +1352,8 @@ export const DICT = {
     telemetryZetaris: "Zetaris",
     telemetryRun: "Exécution",
     telemetryFallback: "Repli",
-    poeZonesEmpty: "Référentiel ZEE absent — construisez-le depuis la vue Audit (VLIZ Marine Regions).",
+    poeZonesEmpty:
+      "Référentiel ZEE absent — construisez-le depuis la vue Audit (VLIZ Marine Regions).",
     poeZonesLoading: "Chargement des ZEE visibles…",
     poeZonesCount: "ZEE",
     poePortsCount: "PoE",
@@ -1240,7 +1361,8 @@ export const DICT = {
     poeStale: "Périmée",
     poeStaleTooltip: "Générée il y a plus de 180 jours — la réglementation a pu changer.",
     poeSourcesTitle: "Sources officielles utilisées",
-    poeNoSourceWarning: "Aucune source officielle whitelistée — à vérifier auprès des autorités avant le départ.",
+    poeNoSourceWarning:
+      "Aucune source officielle whitelistée — à vérifier auprès des autorités avant le départ.",
     poeValidated: "Dans la ZEE",
     poeCoastalLand: "Bord terrestre de cette ZEE",
     poeInlandRiver: "Port fluvial intérieur de ce pays",
@@ -1272,11 +1394,16 @@ export const DICT = {
     poeOsmNoMatch: "Aucune infrastructure OSM à moins de 3 km",
     poeAnomaly: "Anomalie spatiale (ML)",
     poeUnclosTitle: "Statut juridique (UNCLOS)",
-    poeUnclos_sovereign_entry: "Aucun PoE répertorié — dédouanement via les ports de l'État souverain ; transit possible en passage inoffensif.",
-    poeUnclos_uninhabited: "Territoire inhabité — pas d'autorité douanière locale ; autorisation écrite préalable de l'État souverain obligatoire.",
-    poeUnclos_overlapping_claim: "Revendications superposées — eaux contestées ; vérifier les exigences de chaque État revendiquant avant l'entrée.",
-    poeUnclos_joint_regime: "Régime de développement conjoint — formalités partagées entre les États concernés.",
-    poeUnclos_antarctic: "Zone du Traité sur l'Antarctique (au sud de 60°S) — pas de régime ZEE ; permis via les programmes antarctiques nationaux.",
+    poeUnclos_sovereign_entry:
+      "Aucun PoE répertorié — dédouanement via les ports de l'État souverain ; transit possible en passage inoffensif.",
+    poeUnclos_uninhabited:
+      "Territoire inhabité — pas d'autorité douanière locale ; autorisation écrite préalable de l'État souverain obligatoire.",
+    poeUnclos_overlapping_claim:
+      "Revendications superposées — eaux contestées ; vérifier les exigences de chaque État revendiquant avant l'entrée.",
+    poeUnclos_joint_regime:
+      "Régime de développement conjoint — formalités partagées entre les États concernés.",
+    poeUnclos_antarctic:
+      "Zone du Traité sur l'Antarctique (au sud de 60°S) — pas de régime ZEE ; permis via les programmes antarctiques nationaux.",
     poePortPopupZone: "ZEE",
     poeGeocodeAttribution: "Géocodage © OpenStreetMap / Nominatim",
     poeEezAttribution: "ZEE : Marine Regions (VLIZ) v12 — CC-BY 4.0",
@@ -1302,7 +1429,8 @@ export const DICT = {
     poeAutoRefreshTitle: "Rafraîchissement auto",
     poeAutoActive: "actif",
     poeAutoCycleRunning: "cycle en cours…",
-    poeAutoRefreshDesc: "Zones de plus de 30 jours re-vérifiées et erreurs re-tentées après 7 jours, sans action manuelle. Monitoring MD5 : ré-extraction uniquement si le contenu source a changé.",
+    poeAutoRefreshDesc:
+      "Zones de plus de 30 jours re-vérifiées et erreurs re-tentées après 7 jours, sans action manuelle. Monitoring MD5 : ré-extraction uniquement si le contenu source a changé.",
     poeAutoLastCycle: "dernier cycle",
     poeAutoChecked: "vérifiées",
     poeAutoUnchangedMd5: "inchangées (MD5)",
@@ -1335,14 +1463,18 @@ export const DICT = {
     ampNoVisitUrl: "Pas encore d'URL de visite — ce n'est pas la page gestionnaire.",
     ampVisitFound: "Règles de visite en ligne",
     ampVisitMissing: "Sans URL visite",
-    ampAuditHint: "Les polygones viennent de ProtectedSeas Navigator. Les URL de visite sont les nôtres : jamais une copie du tag Website gestionnaire.",
+    ampAuditHint:
+      "Les polygones viennent de ProtectedSeas Navigator. Les URL de visite sont les nôtres : jamais une copie du tag Website gestionnaire.",
     ampCached: "Sites en cache",
     ampVisitCoverage: "Couverture URL visite",
     ampResolveVisit: "Résoudre les URL de visite (liens + TinyFish)",
     ampResolving: "Résolution…",
-    ampResolveSummary: "{found} URL de visite distinctes · {rejected} rejetées (= site gestionnaire)",
-    ampDiscoverHint: "Recharge les extras ProtectedSeas (gratuit), puis fetch TinyFish, puis recherche. Muse choisit la page visite parmi les hits (OpenRouter seulement sans NVIDIA). Jamais la homepage gestionnaire.",
-    ampDiscoverSummary: "{found} trouvées ({links} liens · {fetch} fetch · {search} search) · {rejected} rejetées (= gestionnaire)",
+    ampResolveSummary:
+      "{found} URL de visite distinctes · {rejected} rejetées (= site gestionnaire)",
+    ampDiscoverHint:
+      "Recharge les extras ProtectedSeas (gratuit), puis fetch TinyFish, puis recherche. Muse choisit la page visite parmi les hits (OpenRouter seulement sans NVIDIA). Jamais la homepage gestionnaire.",
+    ampDiscoverSummary:
+      "{found} trouvées ({links} liens · {fetch} fetch · {search} search) · {rejected} rejetées (= gestionnaire)",
     ampDiscoverStop: "Arrêter",
     ampDiscoverNoKey: "Pas de clé TinyFish — seuls les liens extra ont été appliqués.",
     ampSubtitle: "Polygones ProtectedSeas + procédures de visite",
@@ -1382,16 +1514,20 @@ export const DICT = {
     scienceUnnamedCruise: "Campagne (sans titre)",
     scienceScan: "Moissonner",
     auditScienceBuild: "Moisson des catalogues",
-    auditScienceHint: "API JSON GeoNetwork (Sextant + ODATIS), SPARQL EDMED SeaDataNet, index Argo via ERDDAP Ifremer, tracés CSR via SPARQL Ifremer. API structurées uniquement — pas de LLM, pas de scraping. Pas de purge. Couches WMS EMODnet : bathymétrie, fonds, câbles.",
+    auditScienceHint:
+      "API JSON GeoNetwork (Sextant + ODATIS), SPARQL EDMED SeaDataNet, index Argo via ERDDAP Ifremer, tracés CSR via SPARQL Ifremer. API structurées uniquement — pas de LLM, pas de scraping. Pas de purge. Couches WMS EMODnet : bathymétrie, fonds, câbles.",
     auditScienceSources: "Sources",
-    scienceAttribution: "Sextant © Ifremer/SISMER · ODATIS · EDMED © SeaDataNet · Argo (Coriolis) · CSR © SeaDataNet · WMS EMODnet",
+    scienceAttribution:
+      "Sextant © Ifremer/SISMER · ODATIS · EDMED © SeaDataNet · Argo (Coriolis) · CSR © SeaDataNet · WMS EMODnet",
     scienceWmsTitle: "Couches des fonds (EMODnet)",
-    scienceWmsHint: "Bathymétrie, fonds et câbles d’EMODnet. Elles couvrent les mers européennes et quelques zones d’outre-mer comme les Antilles françaises ; ailleurs, rien n’est affiché.",
+    scienceWmsHint:
+      "Bathymétrie, fonds et câbles d’EMODnet. Elles couvrent les mers européennes et quelques zones d’outre-mer comme les Antilles françaises ; ailleurs, rien n’est affiché.",
     scienceWmsInfo: "Couverture des couches EMODnet",
     scienceWmsBathymetry: "Bathymétrie ombrée",
     scienceWmsCables: "Câbles sous-marins",
     scienceWmsSubstrate: "Nature des fonds",
-    reviewScienceUnavailable: "La Review n'est pas branchée sur le mode Science — les fiches viennent directement des catalogues officiels.",
+    reviewScienceUnavailable:
+      "La Review n'est pas branchée sur le mode Science — les fiches viennent directement des catalogues officiels.",
     modeClimatology: "Climo",
     modeClimatologyFull: "Climatologie",
     climoSubtitle: "Atlas mensuel — pas une prévision",
@@ -1404,9 +1540,12 @@ export const DICT = {
     climoWaveP90: "Hs P90 no-go",
     climoWaveMean: "Hs moyenne mensuelle",
     climoWaveP50Hint: "Hs typique ce mois-ci (médiane, WAVERYS 1993–2019). Pas une prévision.",
-    climoWaveP90Hint: "1 année sur 10, Hs au-dessus de cette valeur ce mois-ci (WAVERYS 1993–2019).",
-    climoWaveMeanHint: "Hs moyenne mensuelle — ce n'est pas un P90. Les percentiles demandent le snapshot PT3H.",
-    climoWindAverageHint: "Flèche AVERAGE (climatologie mensuelle historique). Pas une rose, pas le vent de demain.",
+    climoWaveP90Hint:
+      "1 année sur 10, Hs au-dessus de cette valeur ce mois-ci (WAVERYS 1993–2019).",
+    climoWaveMeanHint:
+      "Hs moyenne mensuelle — ce n'est pas un P90. Les percentiles demandent le snapshot PT3H.",
+    climoWindAverageHint:
+      "Flèche AVERAGE (climatologie mensuelle historique). Pas une rose, pas le vent de demain.",
     climoLegendWind: "Flèches moyennes · roses quand l'atlas 6 h est là",
     climoLegendWave: "Raster Hs · moyenne mensuelle (pas P90) / P50 / P90",
     climoLegendCurrent: "Courant de surface (vers où ça porte)",
@@ -1433,10 +1572,14 @@ export const DICT = {
     climoBelowThreshold: "Sous le seuil",
     climoTracks: "Tracés",
     climoCrossings: "Traversées",
-    climoDisclaimer: "Ne convient pas à la navigation. La climatologie mensuelle historique n'est pas une prévision. La veille METAREA / Navtex reste obligatoire.",
-    climoAttribution: "Generated using E.U. Copernicus Marine Service Information · IBTrACS v04r01, NOAA NCEI",
-    reviewClimatologyUnavailable: "La Review n'est pas branchée sur la Climatologie — le mode sert des snapshots, pas un run Gold.",
-    auditClimatologyHint: "Pas de moisson. Les snapshots se construisent sur un Mac (scripts/climatology/) et ne sont qu'à servir ici.",
+    climoDisclaimer:
+      "Ne convient pas à la navigation. La climatologie mensuelle historique n'est pas une prévision. La veille METAREA / Navtex reste obligatoire.",
+    climoAttribution:
+      "Generated using E.U. Copernicus Marine Service Information · IBTrACS v04r01, NOAA NCEI",
+    reviewClimatologyUnavailable:
+      "La Review n'est pas branchée sur la Climatologie — le mode sert des snapshots, pas un run Gold.",
+    auditClimatologyHint:
+      "Pas de moisson. Les snapshots se construisent sur un Mac (scripts/climatology/) et ne sont qu'à servir ici.",
     reviewKindScience: "Fiches Science",
     reviewPublished: "Carte publiée (v1)",
     reviewEmpty: "Aucune fiche dans ce run.",
@@ -1444,9 +1587,11 @@ export const DICT = {
     reviewPrev: "Précédente",
     reviewNext: "Suivante",
     reviewComment: "Commentaire du reviewer",
-    reviewCommentPlaceholder: "Notes sur cette fiche — conservées en base. Collez les URLs trouvées à la main (ex. liste PoE via Gemini) : le rapport de review les ressort pour le pipeline.",
+    reviewCommentPlaceholder:
+      "Notes sur cette fiche — conservées en base. Collez les URLs trouvées à la main (ex. liste PoE via Gemini) : le rapport de review les ressort pour le pipeline.",
     reviewReport: "Rapport",
-    reviewReportHint: "Télécharger le rapport de review (commentaires, choix, Gold, écarts Proposer, URLs proposées) pour améliorer le pipeline et la fonction Proposer.",
+    reviewReportHint:
+      "Télécharger le rapport de review (commentaires, choix, Gold, écarts Proposer, URLs proposées) pour améliorer le pipeline et la fonction Proposer.",
     reviewSave: "Enregistrer le commentaire",
     reviewSaved: "Enregistré",
     reviewSaving: "Enregistrement…",
@@ -1462,19 +1607,27 @@ export const DICT = {
     reviewNotEnriched: "Non enrichie",
     reviewOsm: "OSM",
     reviewNoUrl: "Pas d'URL",
-    reviewHint: "Une fiche à la fois. Commenter, garder / écarter, puis Gold. Gold alimente le run certifié — la carte ne le montre que si Afficher la review est coché.",
-    reviewHintFormalities: "Choisir les pages / PDF de la liste officielle, puis Gold. Les ports ci-dessous sont un aperçu des runs — pas à valider un par un. Gold fige les documents.",
+    reviewHint:
+      "Une fiche à la fois. Commenter, garder / écarter, puis Gold. Gold alimente le run certifié — la carte ne le montre que si Afficher la review est coché.",
+    reviewHintFormalities:
+      "Choisir les pages / PDF de la liste officielle, puis Gold. Les ports ci-dessous sont un aperçu des runs — pas à valider un par un. Gold fige les documents.",
     reviewPortsPreview: "suggestions des runs, pas à cocher",
     reviewSuggest: "Proposer",
     reviewSuggesting: "Lot en cours…",
     reviewSuggestingOne: "Proposition…",
-    reviewSuggestHint: "Relit toutes les fiches Formalités (écrase cases et commentaires). Gold reste à toi.",
-    reviewSuggestHintAmp: "Relit toutes les fiches AMP (écrase cases et commentaires). Jamais la page gestionnaire. Gold reste à toi.",
-    reviewSuggestHintProject: "Relit toutes les fiches Projets (écrase cases et commentaires). Gold reste à toi.",
-    reviewSuggestHintField: "Juge cette fiche seulement (identité, GPS, champs sourcés). Pas de lot OSM mondial. Gold reste à toi.",
-    reviewUnionHint: "Union des runs de production, y compris l'ancien run v1 (canaris exclus). La carte reste sur le run unique tant que Afficher la review est décoché.",
+    reviewSuggestHint:
+      "Relit toutes les fiches Formalités (écrase cases et commentaires). Gold reste à toi.",
+    reviewSuggestHintAmp:
+      "Relit toutes les fiches AMP (écrase cases et commentaires). Jamais la page gestionnaire. Gold reste à toi.",
+    reviewSuggestHintProject:
+      "Relit toutes les fiches Projets (écrase cases et commentaires). Gold reste à toi.",
+    reviewSuggestHintField:
+      "Juge cette fiche seulement (identité, GPS, champs sourcés). Pas de lot OSM mondial. Gold reste à toi.",
+    reviewUnionHint:
+      "Union des runs de production, y compris l'ancien run v1 (canaris exclus). La carte reste sur le run unique tant que Afficher la review est décoché.",
     reviewGold: "Gold",
-    reviewGoldIncomplete: "Gold inactif tant qu'aucune liste officielle n'est gardée (case ou URL collée dans le commentaire).",
+    reviewGoldIncomplete:
+      "Gold inactif tant qu'aucune liste officielle n'est gardée (case ou URL collée dans le commentaire).",
     reviewKeep: "Garder",
     reviewDrop: "Écarter",
     reviewPreGold: "Pré-Gold",
@@ -1492,7 +1645,8 @@ export const DICT = {
     reviewOverlay: "Calque",
     reviewMarinaIdentityHint: "Est-ce une marina de plaisance visitable, au GPS du bassin ?",
     reviewBureauHint: "Est-ce le bâtiment harbour-master — pas le plan d'eau, pas la marina ?",
-    reviewOverlayHint: "Garder le calque SHOM / NOAA seulement s'il s'agit du même bâtiment (≤ 250 m).",
+    reviewOverlayHint:
+      "Garder le calque SHOM / NOAA seulement s'il s'agit du même bâtiment (≤ 250 m).",
     reviewNoVisit: "Pas de page visite (assumé)",
     reviewSameAsManager: "identique au gestionnaire",
     reviewPlaces: "Places visiteurs",
@@ -1529,6 +1683,9 @@ export const DICT = {
 export function makeT(lang) {
   const t = (key) => DICT[lang][key] ?? key;
   /** Counts with the language's thousands separator: 31,780 / 31 780. */
-  t.num = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB") : String(n));
+  t.num = (n) =>
+    Number.isFinite(Number(n))
+      ? Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")
+      : String(n);
   return t;
 }

@@ -61,9 +61,17 @@ async function expectPublishedReads(cloud: "unset" | "failing") {
   expect((await projects.json()).features).toEqual(catalogue.features);
   expect((await fundersResponse.json()).funders).toEqual(funders.funders);
   const snapshot = await places.json();
-  const published = snapshot.features.find((feature: { properties: { id?: string } }) => feature.properties.id === "sju");
-  expect(published).toMatchObject({ properties: { id: "sju", name: "San Juan", lat: 18.4658, lon: -66.1 } });
-  expect(snapshot.features.some((feature: { properties: { id?: string } }) => String(feature.properties.id).startsWith("cbp-101-3:"))).toBe(true);
+  const published = snapshot.features.find(
+    (feature: { properties: { id?: string } }) => feature.properties.id === "sju",
+  );
+  expect(published).toMatchObject({
+    properties: { id: "sju", name: "San Juan", lat: 18.4658, lon: -66.1 },
+  });
+  expect(
+    snapshot.features.some((feature: { properties: { id?: string } }) =>
+      String(feature.properties.id).startsWith("cbp-101-3:"),
+    ),
+  ).toBe(true);
   expect(snapshot.snapshot.storageScope).toBe("process-local-fallback");
   expect(upstream).toHaveBeenCalled();
   if (cloud === "unset") expect(storage).not.toHaveBeenCalled();

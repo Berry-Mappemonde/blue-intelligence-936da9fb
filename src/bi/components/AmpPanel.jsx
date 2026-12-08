@@ -7,7 +7,17 @@ import { PlaceSnapshotNotice } from "./PlaceShell";
 
 const LIST_CAP = 80;
 
-export default function AmpPanel({ t, lang = "en", sites, sitesLoading, sitesError, onRetry, onFlyTo, lfpFilter = "All", onLfpFilter }) {
+export default function AmpPanel({
+  t,
+  lang = "en",
+  sites,
+  sitesLoading,
+  sitesError,
+  onRetry,
+  onFlyTo,
+  lfpFilter = "All",
+  onLfpFilter,
+}) {
   const [q, setQ] = useState("");
   const setLfpFilter = onLfpFilter || (() => {});
 
@@ -21,7 +31,8 @@ export default function AmpPanel({ t, lang = "en", sites, sitesLoading, sitesErr
       const p = f.properties || {};
       if (lfpFilter !== "All" && String(p.lfp ?? 0) !== String(lfpFilter)) return false;
       if (!needle) return true;
-      const hay = `${p.name || ""} ${p.country || ""} ${p.designation || ""} ${p.managing_authority || ""}`.toLowerCase();
+      const hay =
+        `${p.name || ""} ${p.country || ""} ${p.designation || ""} ${p.managing_authority || ""}`.toLowerCase();
       return hay.includes(needle);
     });
   }, [features, q, lfpFilter]);
@@ -29,24 +40,45 @@ export default function AmpPanel({ t, lang = "en", sites, sitesLoading, sitesErr
   const visible = filtered.slice(0, LIST_CAP);
 
   return (
-    <aside className="w-[360px] max-w-full shrink-0 flex flex-col border-r border-m-line bg-m-shell min-h-0 font-ui text-[13px] leading-[18px] text-m-fg" data-testid="amp-panel">
+    <aside
+      className="w-[360px] max-w-full shrink-0 flex flex-col border-r border-m-line bg-m-shell min-h-0 font-ui text-[13px] leading-[18px] text-m-fg"
+      data-testid="amp-panel"
+    >
       <div className="px-4 pt-4 pb-3 border-b border-m-line shrink-0 max-h-[65%] overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]">
         <div className="flex items-baseline justify-between gap-3 mb-3">
           <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeAmp")}</h2>
           <span className="text-[12px] leading-4 text-m-fg3">ProtectedSeas</span>
-          {!sitesLoading && !sitesError && <span className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num" data-testid="amp-count">
-            {features.length} {t("ampCount")}
-          </span>}
+          {!sitesLoading && !sitesError && (
+            <span
+              className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
+              data-testid="amp-count"
+            >
+              {features.length} {t("ampCount")}
+            </span>
+          )}
         </div>
         <PlaceSnapshotNotice snapshot={sites?.snapshot} lang={lang} onRetry={onRetry} />
 
-        <div data-testid="amp-disclaimer" className="flex items-start gap-2 text-[12px] leading-4 text-m-fg2 mb-3">
-          <Info size={14} strokeWidth={1.75} className="mt-px shrink-0 text-m-fg3" aria-hidden="true" />
+        <div
+          data-testid="amp-disclaimer"
+          className="flex items-start gap-2 text-[12px] leading-4 text-m-fg2 mb-3"
+        >
+          <Info
+            size={14}
+            strokeWidth={1.75}
+            className="mt-px shrink-0 text-m-fg3"
+            aria-hidden="true"
+          />
           <span>{t("mpaDisclaimer")}</span>
         </div>
 
         <div className="relative mb-3">
-          <Search size={14} strokeWidth={1.75} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none" aria-hidden="true" />
+          <Search
+            size={14}
+            strokeWidth={1.75}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none"
+            aria-hidden="true"
+          />
           <input
             data-testid="amp-search-input"
             type="text"
@@ -58,7 +90,9 @@ export default function AmpPanel({ t, lang = "en", sites, sitesLoading, sitesErr
           />
         </div>
 
-        <p className="text-[12px] leading-4 text-m-fg3 mb-1.5" id="amp-lfp-label">{t("ampLfpLabel")}</p>
+        <p className="text-[12px] leading-4 text-m-fg3 mb-1.5" id="amp-lfp-label">
+          {t("ampLfpLabel")}
+        </p>
         <div className="flex flex-wrap gap-1 mb-3" role="group" aria-labelledby="amp-lfp-label">
           <button
             type="button"
@@ -66,7 +100,9 @@ export default function AmpPanel({ t, lang = "en", sites, sitesLoading, sitesErr
             onClick={() => setLfpFilter("All")}
             aria-pressed={lfpFilter === "All"}
             className={`min-h-7 px-2 text-[12px] leading-4 border rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${
-              lfpFilter === "All" ? "border-m-line-strong bg-m-selected text-m-fg" : "border-m-line text-m-fg2 hover:bg-m-raised"
+              lfpFilter === "All"
+                ? "border-m-line-strong bg-m-selected text-m-fg"
+                : "border-m-line text-m-fg2 hover:bg-m-raised"
             }`}
           >
             {t("ampAllLfp")}
@@ -81,10 +117,16 @@ export default function AmpPanel({ t, lang = "en", sites, sitesLoading, sitesErr
               aria-label={`${t("ampLfpOf").replace("{n}", String(n))}: ${t(`lfp${n}`)}`}
               title={t(`lfp${n}`)}
               className={`min-h-7 px-2 text-[12px] leading-4 border rounded-md m-num focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${
-                lfpFilter === String(n) ? "border-m-line-strong bg-m-selected text-m-fg" : "border-m-line text-m-fg2 hover:bg-m-raised"
+                lfpFilter === String(n)
+                  ? "border-m-line-strong bg-m-selected text-m-fg"
+                  : "border-m-line text-m-fg2 hover:bg-m-raised"
               }`}
             >
-              <span className="inline-block w-2 h-2 rounded-sm mr-1.5" style={{ background: LFP_COLORS[n] }} aria-hidden="true" />
+              <span
+                className="inline-block w-2 h-2 rounded-sm mr-1.5"
+                style={{ background: LFP_COLORS[n] }}
+                aria-hidden="true"
+              />
               {n}
             </button>
           ))}
@@ -94,24 +136,40 @@ export default function AmpPanel({ t, lang = "en", sites, sitesLoading, sitesErr
           <div className="m-details-body mt-1.5 space-y-1">
             {[5, 4, 3, 2, 1].map((n) => (
               <div key={n} className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: LFP_COLORS[n] }} aria-hidden="true" />
-                <span className="text-[12px] leading-4 text-m-fg2"><span className="tabular-nums text-m-fg">{n}</span> · {t(`lfp${n}`)}</span>
+                <span
+                  className="w-2.5 h-2.5 rounded-sm shrink-0"
+                  style={{ background: LFP_COLORS[n] }}
+                  aria-hidden="true"
+                />
+                <span className="text-[12px] leading-4 text-m-fg2">
+                  <span className="tabular-nums text-m-fg">{n}</span> · {t(`lfp${n}`)}
+                </span>
               </div>
             ))}
           </div>
         </Legend>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]" data-testid="amp-list">
+      <div
+        className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]"
+        data-testid="amp-list"
+      >
         {hint === "zoom" && (
-          <p className="p-6 text-center text-[13px] leading-[18px] text-m-fg3" data-testid="amp-zoom-hint">
+          <p
+            className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
+            data-testid="amp-zoom-hint"
+          >
             {t("mpaZoomHint")}
           </p>
         )}
-        {sitesError && <div className="p-6 text-center text-m-fg2" role="status">
-          <span>{t("ampUnavailable")}</span>
-          <Button variant="ghost" onClick={onRetry} className="text-m-fg min-h-11">{t("retry")}</Button>
-        </div>}
+        {sitesError && (
+          <div className="p-6 text-center text-m-fg2" role="status">
+            <span>{t("ampUnavailable")}</span>
+            <Button variant="ghost" onClick={onRetry} className="text-m-fg min-h-11">
+              {t("retry")}
+            </Button>
+          </div>
+        )}
         {!sitesError && hint !== "zoom" && features.length === 0 && (
           <p className="p-6 text-center text-[13px] leading-[18px] text-m-fg3">
             {sitesLoading ? t("ampLoading") : t("ampEmpty")}
@@ -136,14 +194,22 @@ export default function AmpPanel({ t, lang = "en", sites, sitesLoading, sitesErr
                   style={{ background: LFP_COLORS[Number(p.lfp) || 0] }}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] leading-[18px] font-medium text-m-fg truncate">{p.name}</p>
+                  <p className="text-[13px] leading-[18px] font-medium text-m-fg truncate">
+                    {p.name}
+                  </p>
                   <p className="text-[12px] leading-4 text-m-fg3 truncate">
-                    {p.country}{p.designation ? ` · ${p.designation}` : ""}
+                    {p.country}
+                    {p.designation ? ` · ${p.designation}` : ""}
                   </p>
                   {/* Only say something when there is something: a missing link on
                       every row was noise. The map popup keeps the full detail. */}
                   {p.visit_url && (
-                    <p className="mt-1 text-[12px] leading-4 text-m-fg2" data-testid="amp-row-visit">{t("ampVisitFound")}</p>
+                    <p
+                      className="mt-1 text-[12px] leading-4 text-m-fg2"
+                      data-testid="amp-row-visit"
+                    >
+                      {t("ampVisitFound")}
+                    </p>
                   )}
                 </div>
               </div>

@@ -25,7 +25,10 @@ const formula = JSON.parse(readFileSync("src/lib/fixtures/plume-formula-series.j
   };
 };
 
-function samples(rows: { time: string; value: number | null; reason?: string | null }[], unit: string | null = null): PlumeSample[] {
+function samples(
+  rows: { time: string; value: number | null; reason?: string | null }[],
+  unit: string | null = null,
+): PlumeSample[] {
   return rows.map((row) => ({
     time: row.time,
     value: row.value,
@@ -33,7 +36,7 @@ function samples(rows: { time: string; value: number | null; reason?: string | n
     unit,
     rawText: row.value == null ? null : String(row.value),
     rawUnit: unit,
-    reason: row.value == null ? row.reason ?? "empty" : null,
+    reason: row.value == null ? (row.reason ?? "empty") : null,
   }));
 }
 
@@ -49,7 +52,10 @@ describe("plume sentinels", () => {
     expect(parseSentinel(-999)).toEqual({ value: null, reason: "sentinel_fill" });
     expect(parseSentinel("-999999")).toEqual({ value: null, reason: "sentinel_fill" });
     expect(parseSentinel("Ice")).toEqual({ value: null, reason: "non_numeric" });
-    expect(parseSentinel(-32.768001556396484, [-32.768001556396484])).toEqual({ value: null, reason: "sentinel_fill" });
+    expect(parseSentinel(-32.768001556396484, [-32.768001556396484])).toEqual({
+      value: null,
+      reason: "sentinel_fill",
+    });
     expect(parseSentinel(0.21836194)).toEqual({ value: 0.21836194, reason: null });
   });
 });
@@ -58,18 +64,22 @@ describe("flood events on the formula fixture", () => {
   const discharge = samples(formula.discharge);
 
   it("computes type-7 P90 and flags only Q strictly above it", () => {
-    const threshold = percentile90(discharge.flatMap((sample) => (sample.value == null ? [] : [sample.value])));
+    const threshold = percentile90(
+      discharge.flatMap((sample) => (sample.value == null ? [] : [sample.value])),
+    );
     expect(threshold.n).toBe(10);
     expect(threshold.reason).toBeNull();
     expect(threshold.p90).toBeCloseTo(17.5, 9);
     const events = detectFloodEvents(discharge, threshold.p90 ?? Number.NaN);
-    expect(events).toEqual([{
-      start: "2024-01-10T12:00:00Z",
-      end: "2024-01-10T12:00:00Z",
-      peakTime: "2024-01-10T12:00:00Z",
-      peakValue: 40,
-      n: 1,
-    }]);
+    expect(events).toEqual([
+      {
+        start: "2024-01-10T12:00:00Z",
+        end: "2024-01-10T12:00:00Z",
+        peakTime: "2024-01-10T12:00:00Z",
+        peakValue: 40,
+        n: 1,
+      },
+    ]);
   });
 
   it("refuses P90 when the series has fewer than 10 finite values", () => {
@@ -78,14 +88,19 @@ describe("flood events on the formula fixture", () => {
   });
 
   it("splits exceedances when a sentinel sits between them", () => {
-    const lows = Array.from({ length: 18 }, (_, index) => ({ time: `2024-03-${String(index + 1).padStart(2, "0")}T00:00:00Z`, value: 1 }));
+    const lows = Array.from({ length: 18 }, (_, index) => ({
+      time: `2024-03-${String(index + 1).padStart(2, "0")}T00:00:00Z`,
+      value: 1,
+    }));
     const rows = samples([
       ...lows,
       { time: "2024-03-19T00:00:00Z", value: 10 },
       { time: "2024-03-20T00:00:00Z", value: null, reason: "sentinel_nan" },
       { time: "2024-03-21T00:00:00Z", value: 12 },
     ]);
-    const threshold = percentile90(rows.flatMap((sample) => (sample.value == null ? [] : [sample.value])));
+    const threshold = percentile90(
+      rows.flatMap((sample) => (sample.value == null ? [] : [sample.value])),
+    );
     expect(threshold.p90).toBeCloseTo(1.9, 9);
     const events = detectFloodEvents(rows, threshold.p90 ?? Number.NaN);
     expect(events.map((event) => event.peakValue)).toEqual([10, 12]);
@@ -103,13 +118,17 @@ describe("chlorophyll and Kd490 anomaly window", () => {
     expect(analysis.peak).toEqual({ time: "2024-01-10T12:00:00Z", value: 40 });
     expect(analysis.chlorophyll.baselineN).toBe(3);
     expect(analysis.chlorophyll.baselineMean).toBeCloseTo(0.3, 12);
-    expect(analysis.chlorophyll.rows.map((row) => [row.time, row.value, row.anomaly, row.reason])).toEqual([
+    expect(
+      analysis.chlorophyll.rows.map((row) => [row.time, row.value, row.anomaly, row.reason]),
+    ).toEqual([
       ["2024-01-10T12:00:00Z", 0.5, expect.closeTo(0.2, 12), null],
       ["2024-01-12T12:00:00Z", null, null, "sentinel_nan"],
       ["2024-01-13T12:00:00Z", 0.6, expect.closeTo(0.3, 12), null],
       ["2024-01-20T12:00:00Z", 0.4, expect.closeTo(0.1, 12), null],
     ]);
-    expect(analysis.chlorophyll.rows.some((row) => row.time === "2024-01-21T12:00:00Z")).toBe(false);
+    expect(analysis.chlorophyll.rows.some((row) => row.time === "2024-01-21T12:00:00Z")).toBe(
+      false,
+    );
     expect(analysis.kd490.baselineMean).toBeCloseTo(0.2, 12);
     expect(analysis.kd490.rows.map((row) => row.anomaly)).toEqual([
       expect.closeTo(0.2, 12),
@@ -123,7 +142,9 @@ describe("chlorophyll and Kd490 anomaly window", () => {
 
   it("does not invent an anomaly without a peak or a baseline", () => {
     expect(anomalyWindow(chlorophyll, null).reason).toBe("no_flood_peak");
-    expect(anomalyWindow(samples(formula.chlorophyll.slice(0, 1)), "2024-01-10T12:00:00Z").reason).toBe("baseline_too_short");
+    expect(
+      anomalyWindow(samples(formula.chlorophyll.slice(0, 1)), "2024-01-10T12:00:00Z").reason,
+    ).toBe("baseline_too_short");
   });
 });
 
@@ -144,7 +165,14 @@ describe("lagged correlation", () => {
   it("refuses when n is too small and does not return an interval", () => {
     const small = samples(formula.correlation.tooSmall);
     const row = laggedCorrelation(small, small, 0);
-    expect(row).toEqual({ lagDays: 0, n: 3, status: "refused", reason: "n_too_small", r: null, ci: null });
+    expect(row).toEqual({
+      lagDays: 0,
+      n: 3,
+      status: "refused",
+      reason: "n_too_small",
+      r: null,
+      ci: null,
+    });
   });
 
   it("uses the lag that lines the days up and skips a day with two values", () => {
@@ -173,15 +201,27 @@ describe("USGS series for the plume model", () => {
       feature("USGS-50049100", "00060", "2024-01-02T00:00:00Z", "10", "ft^3/s", [-66.1, 18.46]),
       feature("USGS-50049310", "00060", "2024-01-02T00:00:00Z", "80", "ft^3/s", [-65.5, 18.1]),
     ];
-    const series = plumeWaterSeries(features, "00060", "2026-12-04T00:00:00.000Z", { lat: 18.4655, lon: -66.1057 });
+    const series = plumeWaterSeries(features, "00060", "2026-12-04T00:00:00.000Z", {
+      lat: 18.4655,
+      lon: -66.1057,
+    });
     expect(series.siteId).toBe("USGS-50049100");
     expect(series.samples.map((sample) => sample.value)).toEqual([null, 10 * 0.0283168]);
     expect(series.samples[0]?.reason).toBe("sentinel_fill");
-    expect(series.samples.some((sample) => sample.value === 80 || sample.value === 80 * 0.0283168)).toBe(false);
+    expect(
+      series.samples.some((sample) => sample.value === 80 || sample.value === 80 * 0.0283168),
+    ).toBe(false);
   });
 });
 
-function feature(site: string, parameter: string, time: string, value: string, unit: string, coordinates: number[]): UsFeature {
+function feature(
+  site: string,
+  parameter: string,
+  time: string,
+  value: string,
+  unit: string,
+  coordinates: number[],
+): UsFeature {
   return {
     properties: {
       monitoring_location_id: site,

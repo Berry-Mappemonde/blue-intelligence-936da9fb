@@ -49,15 +49,19 @@ export function applyPenRadii(group, zoom) {
   group.eachLayer((lyr) => {
     if (typeof lyr.setRadius !== "function") return;
     // A layer may carry its own zoom-dependent style (PoE markers: dot + halo).
-    if (typeof lyr._biZoomStyle === "function") { lyr.setStyle(lyr._biZoomStyle(zoom)); return; }
+    if (typeof lyr._biZoomStyle === "function") {
+      lyr.setStyle(lyr._biZoomStyle(zoom));
+      return;
+    }
     const bump = lyr._biBump || 0;
     lyr.setRadius(penRadius(zoom, bump));
   });
 }
 
-export function circleOpts(color, {
-  zoom = 2, bump = 0, weight = 1, fillOpacity = 0.8, renderer,
-} = {}) {
+export function circleOpts(
+  color,
+  { zoom = 2, bump = 0, weight = 1, fillOpacity = 0.8, renderer } = {},
+) {
   return {
     radius: penRadius(zoom, bump),
     color,

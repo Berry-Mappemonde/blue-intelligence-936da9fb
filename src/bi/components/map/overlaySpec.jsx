@@ -29,10 +29,13 @@ const archiveChecks = new Map();
 export function checkPmtilesArchive(url, fetcher = typeof fetch === "function" ? fetch : null) {
   if (!fetcher) return Promise.resolve(false);
   if (!archiveChecks.has(url)) {
-    archiveChecks.set(url, fetcher(url, { headers: { Range: "bytes=0-6" } })
-      .then((r) => (r.ok ? r.arrayBuffer() : null))
-      .then((buf) => looksLikePmtiles(buf ? new Uint8Array(buf) : null))
-      .catch(() => false));
+    archiveChecks.set(
+      url,
+      fetcher(url, { headers: { Range: "bytes=0-6" } })
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((buf) => looksLikePmtiles(buf ? new Uint8Array(buf) : null))
+        .catch(() => false),
+    );
   }
   return archiveChecks.get(url);
 }
@@ -43,7 +46,8 @@ export function overlayUrlFromEnv() {
 
 export function absoluteOverlayUrl(raw, origin) {
   const url = raw || overlayUrlFromEnv();
-  if (!url.startsWith("/tiles/") || url.startsWith("//") || url.includes("\\")) throw new Error("BI overlays must use same-origin tile relays");
+  if (!url.startsWith("/tiles/") || url.startsWith("//") || url.includes("\\"))
+    throw new Error("BI overlays must use same-origin tile relays");
   const base = origin || (typeof window !== "undefined" ? window.location.origin : "");
   if (!base) return url;
   return new URL(url, `${base.replace(/\/$/, "")}/`).href;

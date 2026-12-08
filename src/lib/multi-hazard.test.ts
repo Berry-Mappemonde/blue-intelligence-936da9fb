@@ -33,7 +33,9 @@ function source(id = "formula-fixture"): LedgerFact["source"] {
   };
 }
 
-function sample(overrides: Partial<LedgerFact> & Pick<LedgerFact, "moduleId" | "factId" | "value" | "kind">): LedgerFact {
+function sample(
+  overrides: Partial<LedgerFact> & Pick<LedgerFact, "moduleId" | "factId" | "value" | "kind">,
+): LedgerFact {
   return {
     labelEn: overrides.factId,
     labelFr: overrides.factId,
@@ -107,7 +109,16 @@ describe("M6 sentinels and headline", () => {
     expect(surge.licence).toBeNull();
     expect(surge.licenceReasonEn).toBe(M6_LICENCE_REASON.en);
     expect(surge.rejections).toEqual([{ factId: "m2:1", reason: "-999" }]);
-    expect(synthesis.rows.some((row) => row.value === 9 || row.value === 1.25 || row.value === -999 || row.value === 99 || row.value === 100)).toBe(false);
+    expect(
+      synthesis.rows.some(
+        (row) =>
+          row.value === 9 ||
+          row.value === 1.25 ||
+          row.value === -999 ||
+          row.value === 99 ||
+          row.value === 100,
+      ),
+    ).toBe(false);
 
     const flooding = rowOf(synthesis, "m1");
     expect(flooding.value).toBe(2);
@@ -143,7 +154,9 @@ describe("M6 sentinels and headline", () => {
     expect(rowOf(synthesis, "mhw").labelEn).toBe("Marine heatwaves & DHW");
     expect(rowOf(synthesis, "m8").inRegistry).toBe(false);
     expect(rowOf(synthesis, "storm-surge").inRegistry).toBe(true);
-    expect(synthesis.rows.some((row) => row.moduleId === "papers" || row.moduleId === "m6")).toBe(false);
+    expect(synthesis.rows.some((row) => row.moduleId === "papers" || row.moduleId === "m6")).toBe(
+      false,
+    );
   });
 
   it("marks a timestamp older than 7 days stale and keeps the measured value", () => {
@@ -155,13 +168,33 @@ describe("M6 sentinels and headline", () => {
     const exact = new Date(Date.parse(AS_OF) - M6_STALE_MS).toISOString();
     expect(exact).toBe("2026-11-27T00:00:00.000Z");
     const onLimit = buildM6Synthesis(
-      { facts: [sample({ moduleId: "m1", factId: "m1:level", value: 1, kind: "measured", timestampUtc: exact })] },
+      {
+        facts: [
+          sample({
+            moduleId: "m1",
+            factId: "m1:level",
+            value: 1,
+            kind: "measured",
+            timestampUtc: exact,
+          }),
+        ],
+      },
       { asOfUtc: AS_OF },
     );
     expect(rowOf(onLimit, "m1").status).toBe("present");
     const older = new Date(Date.parse(AS_OF) - M6_STALE_MS - 1).toISOString();
     const past = buildM6Synthesis(
-      { facts: [sample({ moduleId: "m1", factId: "m1:level", value: 1, kind: "measured", timestampUtc: older })] },
+      {
+        facts: [
+          sample({
+            moduleId: "m1",
+            factId: "m1:level",
+            value: 1,
+            kind: "measured",
+            timestampUtc: older,
+          }),
+        ],
+      },
       { asOfUtc: AS_OF },
     );
     expect(rowOf(past, "m1").status).toBe("stale");
@@ -169,7 +202,13 @@ describe("M6 sentinels and headline", () => {
   });
 
   it("does not mark stale without a readable clock or a readable timestamp", () => {
-    const old = sample({ moduleId: "m1", factId: "m1:level", value: 4, kind: "measured", timestampUtc: "2020-01-01T00:00:00.000Z" });
+    const old = sample({
+      moduleId: "m1",
+      factId: "m1:level",
+      value: 4,
+      kind: "measured",
+      timestampUtc: "2020-01-01T00:00:00.000Z",
+    });
     const unevaluated = buildM6Synthesis({ facts: [old] });
     expect(unevaluated.staleEvaluated).toBe(false);
     expect(rowOf(unevaluated, "m1").status).toBe("present");
@@ -177,14 +216,34 @@ describe("M6 sentinels and headline", () => {
     expect(invalidClock.staleEvaluated).toBe(false);
     expect(rowOf(invalidClock, "m1").status).toBe("present");
     const unreadable = buildM6Synthesis(
-      { facts: [sample({ moduleId: "m1", factId: "m1:level", value: 4, kind: "measured", timestampUtc: "not-a-date" })] },
+      {
+        facts: [
+          sample({
+            moduleId: "m1",
+            factId: "m1:level",
+            value: 4,
+            kind: "measured",
+            timestampUtc: "not-a-date",
+          }),
+        ],
+      },
       { asOfUtc: AS_OF },
     );
     expect(rowOf(unreadable, "m1").status).toBe("present");
     expect(rowOf(unreadable, "m1").value).toBe(4);
     expect(rowOf(unreadable, "m1").reasonEn).toContain("could not be read");
     const missingTime = buildM6Synthesis(
-      { facts: [sample({ moduleId: "m1", factId: "m1:level", value: 4, kind: "measured", timestampUtc: null })] },
+      {
+        facts: [
+          sample({
+            moduleId: "m1",
+            factId: "m1:level",
+            value: 4,
+            kind: "measured",
+            timestampUtc: null,
+          }),
+        ],
+      },
       { asOfUtc: AS_OF },
     );
     expect(rowOf(missingTime, "m1").status).toBe("present");
@@ -200,20 +259,37 @@ describe("M6 sentinels and headline", () => {
     expect(rejectSentinel("")).toEqual({ ok: false, reason: "empty" });
     expect(rejectSentinel(null)).toEqual({ ok: false, reason: "empty" });
     expect(rejectSentinel(-0)).toEqual({ ok: true, value: 0 });
-    const absent = buildM6Synthesis({
-      facts: [sample({ moduleId: "mhw", factId: "mhw:bad", value: Number.NaN, kind: "measured", unit: "degC" })],
-    }, { asOfUtc: AS_OF });
+    const absent = buildM6Synthesis(
+      {
+        facts: [
+          sample({
+            moduleId: "mhw",
+            factId: "mhw:bad",
+            value: Number.NaN,
+            kind: "measured",
+            unit: "degC",
+          }),
+        ],
+      },
+      { asOfUtc: AS_OF },
+    );
     expect(rowOf(absent, "mhw").status).toBe("absent");
     expect(rowOf(absent, "mhw").value).toBeNull();
     expect(rowOf(absent, "mhw").rejections[0]?.reason).toBe("NaN");
-    const zero = buildM6Synthesis({
-      facts: [sample({ moduleId: "m1", factId: "m1:level", value: 0, kind: "measured" })],
-    }, { asOfUtc: AS_OF });
+    const zero = buildM6Synthesis(
+      {
+        facts: [sample({ moduleId: "m1", factId: "m1:level", value: 0, kind: "measured" })],
+      },
+      { asOfUtc: AS_OF },
+    );
     expect(rowOf(zero, "m1").status).toBe("present");
     expect(rowOf(zero, "m1").value).toBe(0);
-    const negativeZero = buildM6Synthesis({
-      facts: [sample({ moduleId: "m1", factId: "m1:level", value: -0, kind: "measured" })],
-    }, { asOfUtc: AS_OF });
+    const negativeZero = buildM6Synthesis(
+      {
+        facts: [sample({ moduleId: "m1", factId: "m1:level", value: -0, kind: "measured" })],
+      },
+      { asOfUtc: AS_OF },
+    );
     expect(rowOf(negativeZero, "m1").value).toBe(0);
     expect(Object.is(rowOf(negativeZero, "m1").value, -0)).toBe(false);
   });
@@ -226,7 +302,9 @@ describe("M6 sentinels and headline", () => {
     expect(rowOf(synthesisWithLicence, "m1").licenceReasonEn).toBeNull();
     const blank = sample({ moduleId: "m1", factId: "m1:level", value: 1, kind: "measured" });
     blank.source = { ...blank.source, licence: "  " } as LedgerFact["source"];
-    expect(rowOf(buildM6Synthesis({ facts: [blank] }, { asOfUtc: AS_OF }), "m1").licence).toBeNull();
+    expect(
+      rowOf(buildM6Synthesis({ facts: [blank] }, { asOfUtc: AS_OF }), "m1").licence,
+    ).toBeNull();
   });
 });
 
@@ -235,7 +313,13 @@ describe("M6 cascades and ordinal rank", () => {
   const synthesis = buildM6Synthesis(fixture, { asOfUtc: fixture.asOfUtc });
 
   it("requires both storm surge and a measured IMERG fact for the Wahl pathway", () => {
-    const rain = sample({ moduleId: "nasa-imerg", factId: "fact:nasa-imerg-24h-mm", value: 0, unit: "mm", kind: "measured" });
+    const rain = sample({
+      moduleId: "nasa-imerg",
+      factId: "fact:nasa-imerg-24h-mm",
+      value: 0,
+      unit: "mm",
+      kind: "measured",
+    });
     const cases = [
       { facts: [...fixture.facts, rain], expected: true },
       { facts: [...fixture.facts, { ...rain, kind: "computed" as const }], expected: false },
@@ -261,20 +345,50 @@ describe("M6 cascades and ordinal rank", () => {
     );
     expect(withoutPlumes.cascades).toEqual([]);
     expect(M6_CASCADE_RULES.some((rule) => rule.id === "surge-river-compound")).toBe(true);
-    const staleSurge = buildM6Synthesis({
-      facts: [
-        sample({ moduleId: "storm-surge", factId: "m2:m-a", value: 0.5, kind: "measured", timestampUtc: "2020-01-01T00:00:00.000Z" }),
-        sample({ moduleId: "plumes", factId: "plumes:discharge", value: 3.5, kind: "measured", unit: "m3/s" }),
-      ],
-    }, { asOfUtc: AS_OF });
+    const staleSurge = buildM6Synthesis(
+      {
+        facts: [
+          sample({
+            moduleId: "storm-surge",
+            factId: "m2:m-a",
+            value: 0.5,
+            kind: "measured",
+            timestampUtc: "2020-01-01T00:00:00.000Z",
+          }),
+          sample({
+            moduleId: "plumes",
+            factId: "plumes:discharge",
+            value: 3.5,
+            kind: "measured",
+            unit: "m3/s",
+          }),
+        ],
+      },
+      { asOfUtc: AS_OF },
+    );
     expect(rowOf(staleSurge, "storm-surge").status).toBe("stale");
     expect(staleSurge.cascades).toEqual([]);
-    const heat = buildM6Synthesis({
-      facts: [
-        sample({ moduleId: "mhw", factId: "mhw:sst", value: 28.4, kind: "measured", unit: "degC" }),
-        sample({ moduleId: "hypoxia", factId: "hypoxia:o2", value: 2, kind: "measured", unit: "mg/L" }),
-      ],
-    }, { asOfUtc: AS_OF });
+    const heat = buildM6Synthesis(
+      {
+        facts: [
+          sample({
+            moduleId: "mhw",
+            factId: "mhw:sst",
+            value: 28.4,
+            kind: "measured",
+            unit: "degC",
+          }),
+          sample({
+            moduleId: "hypoxia",
+            factId: "hypoxia:o2",
+            value: 2,
+            kind: "measured",
+            unit: "mg/L",
+          }),
+        ],
+      },
+      { asOfUtc: AS_OF },
+    );
     expect(heat.cascades.map((item) => item.doi)).toEqual(["10.1126/science.aam7240"]);
   });
 
@@ -294,25 +408,31 @@ describe("M6 cascades and ordinal rank", () => {
     expect(Object.hasOwn(synthesis, "score")).toBe(false);
     expect(Object.hasOwn(synthesis, "weight")).toBe(false);
 
-    const ties = buildM6Synthesis({
-      facts: [
-        sample({ moduleId: "m1", factId: "m1:level", value: 5, kind: "measured" }),
-        sample({ moduleId: "storm-surge", factId: "m2:m-a", value: 5, kind: "measured" }),
-        sample({ moduleId: "plumes", factId: "plumes:level", value: 1, kind: "measured" }),
-      ],
-    }, { asOfUtc: AS_OF });
+    const ties = buildM6Synthesis(
+      {
+        facts: [
+          sample({ moduleId: "m1", factId: "m1:level", value: 5, kind: "measured" }),
+          sample({ moduleId: "storm-surge", factId: "m2:m-a", value: 5, kind: "measured" }),
+          sample({ moduleId: "plumes", factId: "plumes:level", value: 1, kind: "measured" }),
+        ],
+      },
+      { asOfUtc: AS_OF },
+    );
     expect(ties.ranks[0]?.entries).toEqual([
       { moduleId: "m1", rank: 1, value: 5 },
       { moduleId: "storm-surge", rank: 1, value: 5 },
       { moduleId: "plumes", rank: 3, value: 1 },
     ]);
 
-    const computedOnly = buildM6Synthesis({
-      facts: [
-        sample({ moduleId: "tsunami", factId: "tsunami:eta", value: 3, kind: "computed" }),
-        sample({ moduleId: "storm-surge", factId: "m2:eta", value: 4, kind: "computed" }),
-      ],
-    }, { asOfUtc: AS_OF });
+    const computedOnly = buildM6Synthesis(
+      {
+        facts: [
+          sample({ moduleId: "tsunami", factId: "tsunami:eta", value: 3, kind: "computed" }),
+          sample({ moduleId: "storm-surge", factId: "m2:eta", value: 4, kind: "computed" }),
+        ],
+      },
+      { asOfUtc: AS_OF },
+    );
     expect(computedOnly.ranks).toEqual([]);
     expect(rowOf(computedOnly, "storm-surge").rank).toBeNull();
   });
@@ -334,12 +454,18 @@ describe("M6 watch briefing", () => {
     expect(french).not.toContain("\r");
     expect(english).not.toContain("BRIEFING_TRUNCATED");
     expect(french).not.toContain("BRIEFING_TRUNCATED");
-    expect(english).toContain("No score. Headline=min factId: measured, else computed, else user input.");
+    expect(english).toContain(
+      "No score. Headline=min factId: measured, else computed, else user input.",
+    );
     expect(english).toContain("share a unit");
     expect(french).toContain("Pas de score.");
     expect(french).toContain("même unité");
-    expect(english).toContain("storm-surge present 0.5 m formula-measured 2026-12-03T00:00:00.000Z measured");
-    expect(french).toContain("storm-surge présent 0.5 m formula-measured 2026-12-03T00:00:00.000Z mesuré");
+    expect(english).toContain(
+      "storm-surge present 0.5 m formula-measured 2026-12-03T00:00:00.000Z measured",
+    );
+    expect(french).toContain(
+      "storm-surge présent 0.5 m formula-measured 2026-12-03T00:00:00.000Z mesuré",
+    );
     expect(english).toContain("m1 present 2 m");
     expect(english).toContain("plumes present 3.5 m3/s");
     expect(english).toContain("mhw present 28.4 degC");
@@ -391,17 +517,19 @@ describe("M6 watch briefing", () => {
     expect(emptyFr).not.toContain("lien ");
 
     const long = "x".repeat(4000);
-    const huge = M6_HAZARDS.map((hazard) => sample({
-      moduleId: hazard.moduleId,
-      factId: "z".repeat(80),
-      labelEn: long,
-      labelFr: long,
-      value: long,
-      unit: "u".repeat(80),
-      kind: "user_input",
-      source: { id: "s".repeat(400), labelEn: long, labelFr: long },
-      timestampUtc: "t".repeat(80),
-    }));
+    const huge = M6_HAZARDS.map((hazard) =>
+      sample({
+        moduleId: hazard.moduleId,
+        factId: "z".repeat(80),
+        labelEn: long,
+        labelFr: long,
+        value: long,
+        unit: "u".repeat(80),
+        kind: "user_input",
+        source: { id: "s".repeat(400), labelEn: long, labelFr: long },
+        timestampUtc: "t".repeat(80),
+      }),
+    );
     const hugeText = renderWatchBriefing(huge, "en", AS_OF);
     const hugeFr = renderWatchBriefing(huge, "fr", AS_OF);
     expect(utf8ByteLength(hugeText)).toBeLessThanOrEqual(1500);
@@ -416,13 +544,15 @@ describe("M6 watch briefing", () => {
     expect(kept.rows.every((row) => row.value === long)).toBe(true);
 
     const extreme = -1.23456789012e21;
-    const numeric = M6_HAZARDS.map((hazard) => sample({
-      moduleId: hazard.moduleId,
-      factId: `${hazard.moduleId}:n`,
-      value: extreme,
-      kind: "measured",
-      unit: "m",
-    }));
+    const numeric = M6_HAZARDS.map((hazard) =>
+      sample({
+        moduleId: hazard.moduleId,
+        factId: `${hazard.moduleId}:n`,
+        value: extreme,
+        kind: "measured",
+        unit: "m",
+      }),
+    );
     const numericText = renderWatchBriefing(numeric, "en", AS_OF);
     const numericFr = renderWatchBriefing(numeric, "fr", AS_OF);
     expect(numericText).toContain(formatLedgerNumber(extreme));
@@ -466,8 +596,21 @@ describe("M6 MATLAB and CSV exports", () => {
     const csv = buildM6Csv(synthesis);
     const lines = csv.trimEnd().split("\n").map(parseCsvLine);
     expect(lines[0]).toEqual([
-      "record", "module_id", "slot", "status", "fact_id", "value", "unit", "kind",
-      "source_id", "source_doi", "timestamp_utc", "licence", "reason_en", "reason_fr", "rank",
+      "record",
+      "module_id",
+      "slot",
+      "status",
+      "fact_id",
+      "value",
+      "unit",
+      "kind",
+      "source_id",
+      "source_doi",
+      "timestamp_utc",
+      "licence",
+      "reason_en",
+      "reason_fr",
+      "rank",
     ]);
     const surge = lines.find((line) => line[0] === "hazard" && line[1] === "storm-surge");
     expect(surge?.[3]).toBe("present");
@@ -487,10 +630,12 @@ describe("M6 MATLAB and CSV exports", () => {
     expect(cascades[0]?.[9]).toBe("10.1073/pnas.1620325114");
     expect(csv).not.toContain(",9,");
     expect(csv).not.toContain(",-999,");
-    const without = buildM6Csv(buildM6Synthesis(
-      { facts: fixture.facts.filter((fact) => fact.moduleId !== "plumes") },
-      { asOfUtc: AS_OF },
-    ));
+    const without = buildM6Csv(
+      buildM6Synthesis(
+        { facts: fixture.facts.filter((fact) => fact.moduleId !== "plumes") },
+        { asOfUtc: AS_OF },
+      ),
+    );
     expect(without).not.toContain("10.1073/pnas.1620325114");
   });
 });
@@ -517,7 +662,9 @@ describe("M6 registration", () => {
     expect(copy).toContain(M6_ABSENT_REASON.en);
     expect(copy).toContain(M6_ABSENT_REASON.fr);
     expect(copy).toContain("ETOPO is not used. Under-keel clearance is not computed.");
-    expect(copy).toContain("ETOPO n’est pas utilisé. Le tirant d’eau sous quille n’est pas calculé.");
+    expect(copy).toContain(
+      "ETOPO n’est pas utilisé. Le tirant d’eau sous quille n’est pas calculé.",
+    );
     const engine = readFileSync("src/lib/multi-hazard.ts", "utf8");
     expect(engine).not.toContain("sampleEtopo");
     expect(engine).not.toContain("underKeel");

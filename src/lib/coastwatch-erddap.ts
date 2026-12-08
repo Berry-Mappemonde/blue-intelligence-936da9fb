@@ -40,7 +40,8 @@ export interface CoastWatchGrid {
 const NUMERIC = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
 
 export function formatCoastWatchCoord(value: number): string {
-  if (!Number.isFinite(value) || Math.abs(value) > 180) throw new PartnerError("INVALID_INPUT", 400, "Invalid coordinate");
+  if (!Number.isFinite(value) || Math.abs(value) > 180)
+    throw new PartnerError("INVALID_INPUT", 400, "Invalid coordinate");
   const text = value.toFixed(4);
   return text === "-0.0000" ? "0.0000" : text;
 }
@@ -62,19 +63,26 @@ export function coastWatchPointUrl(
   try {
     const parts = assertCoastWatchErddapUrl(url);
     if (parts.dataset !== dataset || parts.variable !== variable) {
-      throw new PartnerError("PATH_NOT_ALLOWED", 500, "CoastWatch URL did not match the server dataset");
+      throw new PartnerError(
+        "PATH_NOT_ALLOWED",
+        500,
+        "CoastWatch URL did not match the server dataset",
+      );
     }
   } catch (error) {
-    if (error instanceof RelayError) throw new PartnerError(error.code, error.status, error.message);
+    if (error instanceof RelayError)
+      throw new PartnerError(error.code, error.status, error.message);
     throw error;
   }
   return url;
 }
 
 export function normalizeCoastWatchRequest(request: Request): CoastWatchQuery {
-  if (request.method !== "GET") throw new PartnerError("METHOD_NOT_ALLOWED", 405, "Only GET is allowed");
+  if (request.method !== "GET")
+    throw new PartnerError("METHOD_NOT_ALLOWED", 405, "Only GET is allowed");
   const url = new URL(request.url);
-  if (url.pathname !== "/api/coastwatch-chl") throw new PartnerError("PATH_NOT_ALLOWED", 404, "Unknown CoastWatch route");
+  if (url.pathname !== "/api/coastwatch-chl")
+    throw new PartnerError("PATH_NOT_ALLOWED", 404, "Unknown CoastWatch route");
   const allowed = new Set(["lat", "lon"]);
   for (const key of url.searchParams.keys()) {
     if (!allowed.has(key) || url.searchParams.getAll(key).length !== 1) {
@@ -100,7 +108,8 @@ function readCoord(raw: string | null, min: number, max: number, name: string): 
     throw new PartnerError("INVALID_INPUT", 400, `Invalid ${name}`);
   }
   const value = Number(raw);
-  if (!Number.isFinite(value) || value < min || value > max) throw new PartnerError("INVALID_INPUT", 400, `Invalid ${name}`);
+  if (!Number.isFinite(value) || value < min || value > max)
+    throw new PartnerError("INVALID_INPUT", 400, `Invalid ${name}`);
   return value;
 }
 
@@ -111,13 +120,13 @@ function splitCsvLine(line: string): string[] {
   for (let i = 0; i < line.length; i += 1) {
     const char = line[i];
     if (quoted) {
-      if (char === "\"") {
-        if (line[i + 1] === "\"") {
-          current += "\"";
+      if (char === '"') {
+        if (line[i + 1] === '"') {
+          current += '"';
           i += 1;
         } else quoted = false;
       } else current += char;
-    } else if (char === "\"") quoted = true;
+    } else if (char === '"') quoted = true;
     else if (char === ",") {
       cells.push(current);
       current = "";
@@ -127,7 +136,10 @@ function splitCsvLine(line: string): string[] {
   return cells;
 }
 
-function sentinelToken(token: string, fills: readonly number[]): { value: number | null; text: string | null; reason: string | null } {
+function sentinelToken(
+  token: string,
+  fills: readonly number[],
+): { value: number | null; text: string | null; reason: string | null } {
   const trimmed = token.trim();
   if (!trimmed) return { value: null, text: null, reason: "empty" };
   if (/^mm$/i.test(trimmed)) return { value: null, text: null, reason: "sentinel_mm" };
@@ -135,7 +147,8 @@ function sentinelToken(token: string, fills: readonly number[]): { value: number
   if (!NUMERIC.test(trimmed)) return { value: null, text: null, reason: "non_numeric" };
   const value = Number(trimmed);
   if (!Number.isFinite(value)) return { value: null, text: null, reason: "sentinel_nan" };
-  if (fills.some((fill) => Math.abs(value - fill) <= 1e-6)) return { value: null, text: null, reason: "sentinel_fill" };
+  if (fills.some((fill) => Math.abs(value - fill) <= 1e-6))
+    return { value: null, text: null, reason: "sentinel_fill" };
   if ([-999, -9999, -99999, -999999, -9999999].some((fill) => value === fill)) {
     return { value: null, text: null, reason: "sentinel_fill" };
   }
@@ -143,11 +156,17 @@ function sentinelToken(token: string, fills: readonly number[]): { value: number
 }
 
 /** Parse one ERDDAP point CSV. Rows keep their pass time. NaN and fill values become null and are not replaced. */
-export function parseCoastWatchCsv(text: string, variable: typeof COASTWATCH_CHL_VARIABLE | typeof COASTWATCH_KD_VARIABLE): CoastWatchGrid {
+export function parseCoastWatchCsv(
+  text: string,
+  variable: typeof COASTWATCH_CHL_VARIABLE | typeof COASTWATCH_KD_VARIABLE,
+): CoastWatchGrid {
   if (/<!doctype html/i.test(text) || /<html/i.test(text)) {
     throw new PartnerError("PARSE_FAILURE", 502, "CoastWatch ERDDAP returned HTML");
   }
-  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.trim().length > 0);
+  const lines = text
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0);
   const header = lines[0] ? splitCsvLine(lines[0]) : [];
   const units = lines[1] ? splitCsvLine(lines[1]) : [];
   if (header.join(",") !== `time,altitude,latitude,longitude,${variable}` || units.length < 5) {
@@ -178,12 +197,16 @@ export function parseCoastWatchCsv(text: string, variable: typeof COASTWATCH_CHL
       longitude = lon;
       altitude = alt;
     } else if (lat !== latitude || lon !== longitude || alt !== altitude) {
-      throw new PartnerError("PARSE_FAILURE", 502, "CoastWatch response was not a single grid cell");
+      throw new PartnerError(
+        "PARSE_FAILURE",
+        502,
+        "CoastWatch response was not a single grid cell",
+      );
     }
     const parsed = sentinelToken(raw, fills);
     samples.push({ time, value: parsed.value, text: parsed.text, reason: parsed.reason });
   }
-  samples.sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
+  samples.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
   return {
     variable,
     units: unit,

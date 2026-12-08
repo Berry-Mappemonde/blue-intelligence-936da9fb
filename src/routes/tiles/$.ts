@@ -6,6 +6,14 @@ const handle = async ({ request }: { request: Request }) => {
 
 export const Route = createFileRoute("/tiles/$")({
   server: {
-    handlers: { GET: handle, HEAD: handle, POST: handle, PUT: handle, PATCH: handle, DELETE: handle, OPTIONS: handle },
+    handlers: {
+      GET: handle,
+      HEAD: handle,
+      POST: handle,
+      PUT: handle,
+      PATCH: handle,
+      DELETE: handle,
+      OPTIONS: handle,
+    },
   },
 });

@@ -79,11 +79,17 @@ export interface PlumeAnalysis {
 }
 
 /** Sentinels become null with a reason. Nothing is interpolated. */
-export function parseSentinel(raw: unknown, fills: readonly number[] = []): { value: number | null; reason: string | null } {
+export function parseSentinel(
+  raw: unknown,
+  fills: readonly number[] = [],
+): { value: number | null; reason: string | null } {
   if (raw == null) return { value: null, reason: "empty" };
   if (typeof raw === "number") {
     if (!Number.isFinite(raw)) return { value: null, reason: "sentinel_nan" };
-    if (STANDARD_FILLS.some((fill) => raw === fill) || fills.some((fill) => Math.abs(raw - fill) <= 1e-6)) {
+    if (
+      STANDARD_FILLS.some((fill) => raw === fill) ||
+      fills.some((fill) => Math.abs(raw - fill) <= 1e-6)
+    ) {
       return { value: null, reason: "sentinel_fill" };
     }
     return { value: raw, reason: null };
@@ -137,23 +143,36 @@ export function detectFloodEvents(samples: readonly PlumeSample[], p90: number):
       if (row.value > peak.value || (row.value === peak.value && row.t < peak.t)) peak = row;
     }
     const last = run[run.length - 1] ?? first;
-    events.push({ start: first.time, end: last.time, peakTime: peak.time, peakValue: peak.value, n: run.length });
+    events.push({
+      start: first.time,
+      end: last.time,
+      peakTime: peak.time,
+      peakValue: peak.value,
+      n: run.length,
+    });
     run = [];
   };
   for (const row of ordered) {
-    if (row.value != null && row.value > p90) run.push({ time: row.time, t: row.t, value: row.value });
+    if (row.value != null && row.value > p90)
+      run.push({ time: row.time, t: row.t, value: row.value });
     else flush();
   }
   flush();
   return events;
 }
 
-export function dominantPeak(events: readonly FloodEvent[]): { time: string; value: number } | null {
+export function dominantPeak(
+  events: readonly FloodEvent[],
+): { time: string; value: number } | null {
   const first = events[0];
   if (!first) return null;
   let best = first;
   for (const event of events) {
-    if (event.peakValue > best.peakValue || (event.peakValue === best.peakValue && event.peakTime > best.peakTime)) best = event;
+    if (
+      event.peakValue > best.peakValue ||
+      (event.peakValue === best.peakValue && event.peakTime > best.peakTime)
+    )
+      best = event;
   }
   return { time: best.peakTime, value: best.peakValue };
 }
@@ -175,25 +194,52 @@ export function median(values: readonly number[]): number | null {
  * Baseline is the mean of finite samples strictly before the peak (at least 3).
  * Missing samples stay null.
  */
-export function anomalyWindow(samples: readonly PlumeSample[], peakTime: string | null): AnomalyWindow {
-  if (!peakTime) return { baselineN: 0, baselineMean: null, reason: "no_flood_peak", rows: [], medianAnomaly: null };
+export function anomalyWindow(
+  samples: readonly PlumeSample[],
+  peakTime: string | null,
+): AnomalyWindow {
+  if (!peakTime)
+    return {
+      baselineN: 0,
+      baselineMean: null,
+      reason: "no_flood_peak",
+      rows: [],
+      medianAnomaly: null,
+    };
   const peak = Date.parse(peakTime);
-  if (!Number.isFinite(peak)) return { baselineN: 0, baselineMean: null, reason: "missing_time", rows: [], medianAnomaly: null };
+  if (!Number.isFinite(peak))
+    return {
+      baselineN: 0,
+      baselineMean: null,
+      reason: "missing_time",
+      rows: [],
+      medianAnomaly: null,
+    };
   const end = peak + ANOMALY_WINDOW_DAYS * 86_400_000;
-  const before = samples.filter((sample) => sample.value != null && sample.time != null && Date.parse(sample.time) < peak);
+  const before = samples.filter(
+    (sample) => sample.value != null && sample.time != null && Date.parse(sample.time) < peak,
+  );
   const rows = samples.flatMap((sample) => {
     if (!sample.time) return [];
     const t = Date.parse(sample.time);
     if (!Number.isFinite(t) || t < peak || t > end) return [];
-    return [{
-      time: sample.time,
-      value: sample.value,
-      anomaly: null as number | null,
-      reason: sample.value == null ? sample.reason ?? "empty" : null,
-    }];
+    return [
+      {
+        time: sample.time,
+        value: sample.value,
+        anomaly: null as number | null,
+        reason: sample.value == null ? (sample.reason ?? "empty") : null,
+      },
+    ];
   });
   if (before.length < BASELINE_MIN_N) {
-    return { baselineN: before.length, baselineMean: null, reason: "baseline_too_short", rows, medianAnomaly: null };
+    return {
+      baselineN: before.length,
+      baselineMean: null,
+      reason: "baseline_too_short",
+      rows,
+      medianAnomaly: null,
+    };
   }
   const baselineMean = before.reduce((sum, sample) => sum + (sample.value ?? 0), 0) / before.length;
   const scored = rows.map((row) => ({
@@ -258,7 +304,11 @@ function pearson(xs: readonly number[], ys: readonly number[]): number | null {
 }
 
 /** Pearson r at one lag, with a Fisher z 95% interval. Refuses when n < 4. */
-export function laggedCorrelation(discharge: readonly PlumeSample[], response: readonly PlumeSample[], lagDays: number): LagCorrelation {
+export function laggedCorrelation(
+  discharge: readonly PlumeSample[],
+  response: readonly PlumeSample[],
+  lagDays: number,
+): LagCorrelation {
   const left = dailyValues(discharge);
   const right = dailyValues(response);
   const xs: number[] = [];
@@ -270,13 +320,17 @@ export function laggedCorrelation(discharge: readonly PlumeSample[], response: r
     ys.push(match);
   }
   const n = xs.length;
-  if (n < CORRELATION_MIN_N) return { lagDays, n, status: "refused", reason: "n_too_small", r: null, ci: null };
+  if (n < CORRELATION_MIN_N)
+    return { lagDays, n, status: "refused", reason: "n_too_small", r: null, ci: null };
   const r = pearson(xs, ys);
-  if (r == null) return { lagDays, n, status: "refused", reason: "zero_variance", r: null, ci: null };
-  if (Math.abs(r) >= 1) return { lagDays, n, status: "refused", reason: "fisher_undefined", r, ci: null };
+  if (r == null)
+    return { lagDays, n, status: "refused", reason: "zero_variance", r: null, ci: null };
+  if (Math.abs(r) >= 1)
+    return { lagDays, n, status: "refused", reason: "fisher_undefined", r, ci: null };
   const z = Math.atanh(r);
   const se = 1 / Math.sqrt(n - 3);
-  if (!Number.isFinite(z) || !Number.isFinite(se)) return { lagDays, n, status: "refused", reason: "fisher_undefined", r, ci: null };
+  if (!Number.isFinite(z) || !Number.isFinite(se))
+    return { lagDays, n, status: "refused", reason: "fisher_undefined", r, ci: null };
   return {
     lagDays,
     n,
@@ -287,7 +341,10 @@ export function laggedCorrelation(discharge: readonly PlumeSample[], response: r
   };
 }
 
-export function laggedCorrelations(discharge: readonly PlumeSample[], response: readonly PlumeSample[]): LagCorrelation[] {
+export function laggedCorrelations(
+  discharge: readonly PlumeSample[],
+  response: readonly PlumeSample[],
+): LagCorrelation[] {
   return LAG_DAYS.map((lag) => laggedCorrelation(discharge, response, lag));
 }
 
@@ -295,18 +352,27 @@ export function laggedCorrelations(discharge: readonly PlumeSample[], response: 
  * Favourable only when a flood peak exists and both median anomalies are strictly positive.
  * Any other outcome is not an alert and is not reported as favourable.
  */
-export function habConditions(peak: { time: string; value: number } | null, chlorophyll: AnomalyWindow, kd490: AnomalyWindow): PlumeAnalysis["hab"] {
+export function habConditions(
+  peak: { time: string; value: number } | null,
+  chlorophyll: AnomalyWindow,
+  kd490: AnomalyWindow,
+): PlumeAnalysis["hab"] {
   if (!peak) return { state: "not_assessed", reason: "no_flood_peak" };
   if (chlorophyll.reason) return { state: "not_assessed", reason: chlorophyll.reason };
   if (kd490.reason) return { state: "not_assessed", reason: kd490.reason };
-  if (chlorophyll.medianAnomaly == null || kd490.medianAnomaly == null) return { state: "not_assessed", reason: "window_empty" };
-  if (chlorophyll.medianAnomaly > 0 && kd490.medianAnomaly > 0) return { state: "favourable", reason: null };
+  if (chlorophyll.medianAnomaly == null || kd490.medianAnomaly == null)
+    return { state: "not_assessed", reason: "window_empty" };
+  if (chlorophyll.medianAnomaly > 0 && kd490.medianAnomaly > 0)
+    return { state: "favourable", reason: null };
   return { state: "not_favourable", reason: "anomalies_not_both_positive" };
 }
 
 export function analysePlume(input: PlumeAnalysisInput): PlumeAnalysis {
-  const dischargeP90 = percentile90(input.discharge.flatMap((sample) => (sample.value == null ? [] : [sample.value])));
-  const floods = dischargeP90.p90 == null ? [] : detectFloodEvents(input.discharge, dischargeP90.p90);
+  const dischargeP90 = percentile90(
+    input.discharge.flatMap((sample) => (sample.value == null ? [] : [sample.value])),
+  );
+  const floods =
+    dischargeP90.p90 == null ? [] : detectFloodEvents(input.discharge, dischargeP90.p90);
   const peak = dominantPeak(floods);
   const chlorophyll = anomalyWindow(input.chlorophyll, peak?.time ?? null);
   const kd490 = anomalyWindow(input.kd490, peak?.time ?? null);
@@ -331,7 +397,12 @@ function squareDistance(lat: number, lon: number, siteLat: number, siteLon: numb
 
 function featurePoint(feature: UsFeature): { lat: number; lon: number } | null {
   const coordinates = feature.geometry?.coordinates;
-  if (!Array.isArray(coordinates) || typeof coordinates[0] !== "number" || typeof coordinates[1] !== "number") return null;
+  if (
+    !Array.isArray(coordinates) ||
+    typeof coordinates[0] !== "number" ||
+    typeof coordinates[1] !== "number"
+  )
+    return null;
   if (!Number.isFinite(coordinates[0]) || !Number.isFinite(coordinates[1])) return null;
   return { lon: coordinates[0], lat: coordinates[1] };
 }
@@ -346,12 +417,18 @@ export function plumeWaterSeries(
   fetchedAt: string,
   place: { lat: number; lon: number } | null,
 ): { siteId: string | null; samples: PlumeSample[] } {
-  const groups = new Map<string, { point: { lat: number; lon: number } | null; samples: PlumeSample[] }>();
+  const groups = new Map<
+    string,
+    { point: { lat: number; lon: number } | null; samples: PlumeSample[] }
+  >();
   for (const feature of features) {
     const observation = mapObservation(feature, fetchedAt);
     if (!observation || observation.parameter !== parameter) continue;
     const sentinel = parseSentinel(observation.rawValue);
-    const converted = sentinel.value == null ? null : convertWaterValue(parameter, sentinel.value, observation.rawUnit);
+    const converted =
+      sentinel.value == null
+        ? null
+        : convertWaterValue(parameter, sentinel.value, observation.rawUnit);
     const sample: PlumeSample = {
       time: observation.observedAt,
       value: converted?.value ?? null,
@@ -359,7 +436,8 @@ export function plumeWaterSeries(
       unit: converted?.unit ?? observation.unit,
       rawText: observation.rawValue == null ? null : String(observation.rawValue),
       rawUnit: observation.rawUnit,
-      reason: sentinel.value == null ? sentinel.reason : converted?.value == null ? "non_numeric" : null,
+      reason:
+        sentinel.value == null ? sentinel.reason : converted?.value == null ? "non_numeric" : null,
       siteId: observation.siteId,
       approval: observation.approval,
       sourceUrl: observation.sourceUrl,
@@ -377,7 +455,9 @@ export function plumeWaterSeries(
       const pa = groups.get(a)?.point;
       const pb = groups.get(b)?.point;
       if (pa && pb) {
-        const delta = squareDistance(place.lat, place.lon, pa.lat, pa.lon) - squareDistance(place.lat, place.lon, pb.lat, pb.lon);
+        const delta =
+          squareDistance(place.lat, place.lon, pa.lat, pa.lon) -
+          squareDistance(place.lat, place.lon, pb.lat, pb.lon);
         if (delta !== 0) return delta;
       }
     } else {

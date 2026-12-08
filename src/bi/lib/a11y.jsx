@@ -6,7 +6,8 @@
 /** Mirror the UI language on <html lang> (screen readers pick the voice from it). */
 export function applyDocumentLang(doc, lang) {
   const code = lang === "fr" ? "fr" : "en";
-  if (doc && doc.documentElement && doc.documentElement.lang !== code) doc.documentElement.lang = code;
+  if (doc && doc.documentElement && doc.documentElement.lang !== code)
+    doc.documentElement.lang = code;
   return code;
 }
 
@@ -18,7 +19,11 @@ export function isEscapeKey(event) {
 /** Focus `el` when it is still in the document; returns whether focus moved. */
 export function restoreFocus(el, options = { preventScroll: true }) {
   if (!el || typeof el.focus !== "function" || el.isConnected === false) return false;
-  try { el.focus(options); } catch (_) { return false; }
+  try {
+    el.focus(options);
+  } catch (_) {
+    return false;
+  }
   return true;
 }
 
@@ -27,11 +32,16 @@ export function restoreFocus(el, options = { preventScroll: true }) {
  * so a focus ring moved by script (the sheet heading) shows only after keyboard use.
  */
 export function installInputModality(doc) {
-  if (!doc || !doc.documentElement || doc.documentElement.dataset?.inputTracked === "1") return () => {};
+  if (!doc || !doc.documentElement || doc.documentElement.dataset?.inputTracked === "1")
+    return () => {};
   const root = doc.documentElement;
   root.dataset.inputTracked = "1";
-  const pointer = () => { root.dataset.input = "pointer"; };
-  const keyboard = (e) => { if (!e || e.key !== "Shift") root.dataset.input = "keyboard"; };
+  const pointer = () => {
+    root.dataset.input = "pointer";
+  };
+  const keyboard = (e) => {
+    if (!e || e.key !== "Shift") root.dataset.input = "keyboard";
+  };
   doc.addEventListener("pointerdown", pointer, true);
   doc.addEventListener("mousedown", pointer, true);
   doc.addEventListener("keydown", keyboard, true);
@@ -49,7 +59,8 @@ export function installInputModality(doc) {
  * [data-disclosure-root]. One delegated listener for the whole document.
  */
 export function installDisclosureToggles(doc) {
-  if (!doc || !doc.documentElement || doc.documentElement.dataset?.disclosureTracked === "1") return () => {};
+  if (!doc || !doc.documentElement || doc.documentElement.dataset?.disclosureTracked === "1")
+    return () => {};
   doc.documentElement.dataset.disclosureTracked = "1";
   const onClick = (e) => {
     const btn = e.target && e.target.closest ? e.target.closest("[data-disclosure]") : null;

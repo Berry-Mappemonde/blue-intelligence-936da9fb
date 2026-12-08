@@ -9,7 +9,9 @@ import PortResilience from "./PortResilience";
 
 const ports = JSON.parse(readFileSync("src/lib/fixtures/ports-poe-sample.json", "utf8"));
 const marinas = JSON.parse(readFileSync("src/lib/fixtures/ports-marina-services.json", "utf8"));
-const road = ports.features.find((feature) => String(feature.properties.name).includes("Road Town"));
+const road = ports.features.find((feature) =>
+  String(feature.properties.name).includes("Road Town"),
+);
 const esk = marinas.features.find((feature) => feature.properties.name === "Esköhamn");
 
 afterEach(() => {
@@ -19,39 +21,57 @@ afterEach(() => {
 
 function stubFetch() {
   const calls = [];
-  vi.stubGlobal("fetch", vi.fn(async (url) => {
-    const target = String(url);
-    calls.push(target);
-    if (target.includes("/api/coops")) {
-      return new Response(JSON.stringify({
-        sampled: { lat: 18.5, lon: -66.1 },
-        requested: { lat: 18.46, lon: -66.12 },
-        station: { id: "9755371", name: "San Juan", lat: 18.458944, lon: -66.11642, distanceKm: 1.2 },
-        datums: { mhhwM: 1.512, mllwM: 1.032, gtM: 0.481, units: "meters", reason: null },
-      }), { headers: { "Content-Type": "application/json" } });
-    }
-    if (target.includes("/api/gnss-relay") && target.includes("site=")) {
-      return new Response(JSON.stringify({ velocity: { mmPerYr: 1.25, sigmaMmPerYr: 0.2 } }), {
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    if (target.includes("/api/gnss-relay")) {
-      return new Response(JSON.stringify({ sites: [{ id: "P780" }] }), {
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    if (target.includes("/api/poe/ports")) {
-      return new Response(JSON.stringify({ type: "FeatureCollection", features: ports.features }), {
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    if (target.includes("/api/marinas")) {
-      return new Response(JSON.stringify({ type: "FeatureCollection", features: marinas.features }), {
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    return new Response("missing", { status: 404 });
-  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      calls.push(target);
+      if (target.includes("/api/coops")) {
+        return new Response(
+          JSON.stringify({
+            sampled: { lat: 18.5, lon: -66.1 },
+            requested: { lat: 18.46, lon: -66.12 },
+            station: {
+              id: "9755371",
+              name: "San Juan",
+              lat: 18.458944,
+              lon: -66.11642,
+              distanceKm: 1.2,
+            },
+            datums: { mhhwM: 1.512, mllwM: 1.032, gtM: 0.481, units: "meters", reason: null },
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (target.includes("/api/gnss-relay") && target.includes("site=")) {
+        return new Response(JSON.stringify({ velocity: { mmPerYr: 1.25, sigmaMmPerYr: 0.2 } }), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (target.includes("/api/gnss-relay")) {
+        return new Response(JSON.stringify({ sites: [{ id: "P780" }] }), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (target.includes("/api/poe/ports")) {
+        return new Response(
+          JSON.stringify({ type: "FeatureCollection", features: ports.features }),
+          {
+            headers: { "Content-Type": "application/json" },
+          },
+        );
+      }
+      if (target.includes("/api/marinas")) {
+        return new Response(
+          JSON.stringify({ type: "FeatureCollection", features: marinas.features }),
+          {
+            headers: { "Content-Type": "application/json" },
+          },
+        );
+      }
+      return new Response("missing", { status: 404 });
+    }),
+  );
   return calls;
 }
 
@@ -113,7 +133,9 @@ describe("PortResilience panel", () => {
     render(panel("en", place));
     expect(screen.getByTestId("m11-not-for-nav").textContent).toContain("Not for navigation");
     expect(screen.getByTestId("m11-z-quay").value).toBe("");
-    await waitFor(() => expect(screen.getByTestId("m11-datum").querySelector("option[value='STND']")).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByTestId("m11-datum").querySelector("option[value='STND']")).toBeTruthy(),
+    );
     expect(calls.some((url) => /etopo|nga\.mil/i.test(url))).toBe(false);
     expect(screen.getByTestId("m11-place-name").textContent).toContain("Road Town");
     expect(screen.getByTestId("m11-services-note").textContent).toMatch(/no non-empty berth/i);
@@ -133,12 +155,22 @@ describe("PortResilience panel", () => {
       vUpMmPerYr: 1.25,
       year: 2050,
     });
-    await waitFor(() => expect(screen.getByTestId("m11-card-2050").getAttribute("data-tag")).toBe("derived"));
-    expect(Number(screen.getByTestId("m11-card-2050").getAttribute("data-value"))).toBeCloseTo(manual, 8);
-    expect(Number(screen.getByTestId("m11-card-2050").getAttribute("data-value"))).toBeCloseTo(0.71925, 8);
+    await waitFor(() =>
+      expect(screen.getByTestId("m11-card-2050").getAttribute("data-tag")).toBe("derived"),
+    );
+    expect(Number(screen.getByTestId("m11-card-2050").getAttribute("data-value"))).toBeCloseTo(
+      manual,
+      8,
+    );
+    expect(Number(screen.getByTestId("m11-card-2050").getAttribute("data-value"))).toBeCloseTo(
+      0.71925,
+      8,
+    );
     expect(screen.getByTestId("m11-card-2026").getAttribute("data-tag")).toBe("absent");
     expect(screen.getByTestId("m11-card-2026").textContent).toMatch(/not interpolated/i);
-    expect(screen.getByTestId("m11-fact-m11:channel-depth").getAttribute("data-tag")).toBe("absent");
+    expect(screen.getByTestId("m11-fact-m11:channel-depth").getAttribute("data-tag")).toBe(
+      "absent",
+    );
   });
 
   it("lists only recorded marina services and the French banner", async () => {
@@ -151,15 +183,21 @@ describe("PortResilience panel", () => {
       lon: 17.3163026,
     };
     render(panel("fr", place));
-    expect(screen.getByTestId("m11-not-for-nav").textContent).toContain("Ne pas utiliser pour la navigation");
+    expect(screen.getByTestId("m11-not-for-nav").textContent).toContain(
+      "Ne pas utiliser pour la navigation",
+    );
     await waitFor(() => expect(screen.getByTestId("m11-service-berth")).toBeTruthy());
     expect(screen.getByTestId("m11-service-berth").textContent).toContain("capacity=50");
     expect(screen.getByTestId("m11-service-supply").textContent).toContain("drinking_water=yes");
-    expect(screen.getByTestId("m11-service-tech").textContent).toContain("sanitary_dump_station=yes");
+    expect(screen.getByTestId("m11-service-tech").textContent).toContain(
+      "sanitary_dump_station=yes",
+    );
     expect(screen.getByTestId("m11-service-shore").textContent).toContain("shower=yes");
     expect(screen.queryByTestId("m11-demo-label")).toBeNull();
     fireEvent.click(screen.getByTestId("m11-leopard-demo"));
-    expect(screen.getByTestId("m11-demo-label").textContent).toBe("Entrée utilisateur de démo — Leopard 46");
+    expect(screen.getByTestId("m11-demo-label").textContent).toBe(
+      "Entrée utilisateur de démo — Leopard 46",
+    );
     expect(screen.getByTestId("m11-z-quay").value).toBe("");
   });
 });

@@ -97,13 +97,18 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
     try {
       setSaving(true);
       const { data } = await api.put("/review/comment", {
-        kind, run_id: effectiveRunId, id, comment: commentRef.current,
+        kind,
+        run_id: effectiveRunId,
+        id,
+        comment: commentRef.current,
       });
       dirtyRef.current = false;
       setSavedAt(data.updated_at || new Date().toISOString());
-      setQueue((items) => items.map((it) => (
-        it.id === id ? { ...it, has_comment: Boolean((commentRef.current || "").trim()) } : it
-      )));
+      setQueue((items) =>
+        items.map((it) =>
+          it.id === id ? { ...it, has_comment: Boolean((commentRef.current || "").trim()) } : it,
+        ),
+      );
     } catch (e) {
       /* transient */
     } finally {
@@ -132,7 +137,9 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
         if (!cancelled) setRunsReady(true);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [kind]);
 
   useEffect(() => {
@@ -143,8 +150,13 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
       try {
         const { data } = await api.get("/review/queue", {
           params: {
-            kind, run_id: effectiveRunId, offset, limit: PAGE, q,
-            pre_gold: preGold, stable: kind === "eez" && stableOnly,
+            kind,
+            run_id: effectiveRunId,
+            offset,
+            limit: PAGE,
+            q,
+            pre_gold: preGold,
+            stable: kind === "eez" && stableOnly,
           },
         });
         if (cancelled) return;
@@ -160,7 +172,9 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
         if (!cancelled) setQueueLoading(false);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [kind, effectiveRunId, offset, q, preGold, stableOnly, runsReady]);
 
   useEffect(() => {
@@ -194,9 +208,9 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
       try {
         const params = { kind, run_id: effectiveRunId, id: current.id };
         if (
-          current.source_run_id
-          && current.source_run_id !== effectiveRunId
-          && effectiveRunId !== "published"
+          current.source_run_id &&
+          current.source_run_id !== effectiveRunId &&
+          effectiveRunId !== "published"
         ) {
           params.content_run_id = current.source_run_id;
         }
@@ -215,45 +229,56 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [kind, effectiveRunId, current?.id, current?.source_run_id, ficheTick]);
 
-  const go = useCallback(async (delta) => {
-    if (!total) return;
-    await persistIfDirty();
-    const next = index + delta;
-    if (next >= 0 && next < queue.length) {
-      setIndex(next);
-      return;
-    }
-    if (next >= queue.length) {
-      const nextOff = offset + queue.length;
-      if (nextOff < total) {
-        pendingIndexRef.current = 0;
-        setOffset(nextOff);
-      } else {
-        pendingIndexRef.current = 0;
-        setOffset(0);
+  const go = useCallback(
+    async (delta) => {
+      if (!total) return;
+      await persistIfDirty();
+      const next = index + delta;
+      if (next >= 0 && next < queue.length) {
+        setIndex(next);
+        return;
       }
-      return;
-    }
-    if (offset > 0) {
-      const prevOff = Math.max(0, offset - PAGE);
-      pendingIndexRef.current = PAGE - 1;
-      setOffset(prevOff);
-      return;
-    }
-    const lastOff = Math.max(0, Math.floor((total - 1) / PAGE) * PAGE);
-    pendingIndexRef.current = Math.max(0, (total - lastOff) - 1);
-    setOffset(lastOff);
-  }, [total, index, queue.length, offset, persistIfDirty]);
+      if (next >= queue.length) {
+        const nextOff = offset + queue.length;
+        if (nextOff < total) {
+          pendingIndexRef.current = 0;
+          setOffset(nextOff);
+        } else {
+          pendingIndexRef.current = 0;
+          setOffset(0);
+        }
+        return;
+      }
+      if (offset > 0) {
+        const prevOff = Math.max(0, offset - PAGE);
+        pendingIndexRef.current = PAGE - 1;
+        setOffset(prevOff);
+        return;
+      }
+      const lastOff = Math.max(0, Math.floor((total - 1) / PAGE) * PAGE);
+      pendingIndexRef.current = Math.max(0, total - lastOff - 1);
+      setOffset(lastOff);
+    },
+    [total, index, queue.length, offset, persistIfDirty],
+  );
 
   useEffect(() => {
     const onKey = (e) => {
       const tag = (e.target && e.target.tagName) || "";
       if (tag === "TEXTAREA" || e.target?.tagName === "INPUT" || tag === "SELECT") return;
-      if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
-      if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        go(-1);
+      }
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        go(1);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -264,14 +289,19 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
     try {
       setSaving(true);
       const { data } = await api.put("/review/comment", {
-        kind, run_id: effectiveRunId, id: current.id, comment,
+        kind,
+        run_id: effectiveRunId,
+        id: current.id,
+        comment,
       });
       dirtyRef.current = false;
       setSavedAt(data.updated_at || new Date().toISOString());
       if (data.gold_ready != null) setGoldReady(Boolean(data.gold_ready));
-      setQueue((items) => items.map((it) => (
-        it.id === current.id ? { ...it, has_comment: Boolean((comment || "").trim()) } : it
-      )));
+      setQueue((items) =>
+        items.map((it) =>
+          it.id === current.id ? { ...it, has_comment: Boolean((comment || "").trim()) } : it,
+        ),
+      );
     } catch (e) {
       /* transient */
     } finally {
@@ -283,7 +313,9 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
     if (!current) return;
     try {
       const { data } = await api.put("/review/choice", {
-        kind, id: current.id, ...payload,
+        kind,
+        id: current.id,
+        ...payload,
       });
       setChoices(data.choices || { td: {}, ports: {}, bu: {} });
       setGoldReady(Boolean(data.gold_ready));
@@ -298,15 +330,17 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
     try {
       setGoldBusy(true);
       const { data } = await api.put("/review/gold", {
-        kind, run_id: effectiveRunId, id: current.id,
+        kind,
+        run_id: effectiveRunId,
+        id: current.id,
       });
       const pressed = Boolean(data.gold_on);
       setGoldOn(pressed);
       if (data.choices) setChoices(data.choices);
       if (data.gold_ready != null) setGoldReady(Boolean(data.gold_ready));
-      setQueue((items) => items.map((it) => (
-        it.id === current.id ? { ...it, gold_on: pressed } : it
-      )));
+      setQueue((items) =>
+        items.map((it) => (it.id === current.id ? { ...it, gold_on: pressed } : it)),
+      );
       if (onMapDirty) onMapDirty();
       if (pressed && kind === "eez") {
         api.post("/review/extract", { kind, id: current.id }).catch(() => {});
@@ -344,7 +378,7 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
         return;
       }
     }
-    let stopped = false;
+    const stopped = false;
     const poll = async () => {
       if (stopped) return;
       try {
@@ -383,9 +417,12 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
         />
       );
     }
-    if (kind === "project") return <ProjectFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
-    if (kind === "capitainerie") return <CapitainerieFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
-    if (kind === "amp") return <AmpFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
+    if (kind === "project")
+      return <ProjectFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
+    if (kind === "capitainerie")
+      return <CapitainerieFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
+    if (kind === "amp")
+      return <AmpFiche t={t} fiche={fiche} choices={choices} onChoice={applyChoice} />;
     return <MarinaFiche t={t} lang={lang} fiche={fiche} choices={choices} onChoice={applyChoice} />;
   };
 
@@ -411,7 +448,11 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
             type="button"
             data-testid="review-pregold-filter"
             aria-pressed={preGold}
-            onClick={() => { setPreGold((v) => !v); setOffset(0); pendingIndexRef.current = 0; }}
+            onClick={() => {
+              setPreGold((v) => !v);
+              setOffset(0);
+              pendingIndexRef.current = 0;
+            }}
             className={`mt-2 w-full px-2.5 py-1.5 text-[11px] font-semibold border rounded-sm ${
               preGold
                 ? "border-accent/50 bg-accent/15 text-accent"
@@ -425,7 +466,11 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
               type="button"
               data-testid="review-stable-filter"
               aria-pressed={stableOnly}
-              onClick={() => { setStableOnly((v) => !v); setOffset(0); pendingIndexRef.current = 0; }}
+              onClick={() => {
+                setStableOnly((v) => !v);
+                setOffset(0);
+                pendingIndexRef.current = 0;
+              }}
               className={`mt-2 w-full px-2.5 py-1.5 text-[11px] font-semibold border rounded-sm ${
                 stableOnly
                   ? "border-accent/50 bg-accent/15 text-accent"
@@ -447,20 +492,29 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
               key={it.id}
               type="button"
               data-testid={`review-queue-item-${it.id}`}
-              onClick={async () => { await persistIfDirty(); setIndex(i); }}
+              onClick={async () => {
+                await persistIfDirty();
+                setIndex(i);
+              }}
               className={`w-full text-left px-3 py-2 border-b border-line hover:bg-raised transition-colors ${
                 i === index ? "bg-accent/10 border-l-2 border-l-accent" : ""
               }`}
             >
               <div className="flex items-start gap-2">
-                <span className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
-                  it.has_comment ? "bg-bio" : "bg-slate-600"
-                }`} title={it.has_comment ? t("reviewHasComment") : undefined} />
+                <span
+                  className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
+                    it.has_comment ? "bg-bio" : "bg-slate-600"
+                  }`}
+                  title={it.has_comment ? t("reviewHasComment") : undefined}
+                />
                 <div className="min-w-0">
                   <p className="text-xs text-slate-100 truncate">
                     {it.title}
                     {it.stable ? (
-                      <span className="ml-1 font-mono text-[9px] text-accent/80" data-testid="review-stable-badge">
+                      <span
+                        className="ml-1 font-mono text-[9px] text-accent/80"
+                        data-testid="review-stable-badge"
+                      >
                         11
                       </span>
                     ) : null}
@@ -480,11 +534,17 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
           <ClipboardCheck size={16} className="text-accent" />
           <h2 className="font-heading font-black text-lg text-accent mr-2">
             {t("reviewTitle")}
-            <span className="ml-2 font-semibold text-sm text-slate-300" data-testid="review-mode-label">
+            <span
+              className="ml-2 font-semibold text-sm text-slate-300"
+              data-testid="review-mode-label"
+            >
               {t(kindLabelKey(kind))}
             </span>
           </h2>
-          <span className="ml-auto font-mono text-[11px] text-slate-400" data-testid="review-counter">
+          <span
+            className="ml-auto font-mono text-[11px] text-slate-400"
+            data-testid="review-counter"
+          >
             {total ? `${offset + index + 1} / ${total}` : "0 / 0"}
           </span>
           <button
@@ -516,7 +576,10 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
             <FileDown size={13} /> {t("reviewReport")}
           </a>
         </div>
-        <p className="px-5 py-2 font-mono text-[10px] text-slate-500 border-b border-line" data-testid="review-hint">
+        <p
+          className="px-5 py-2 font-mono text-[10px] text-slate-500 border-b border-line"
+          data-testid="review-hint"
+        >
           {kind === "eez" ? t("reviewHintFormalities") : t("reviewHint")}
         </p>
         <div className="flex-1 overflow-y-auto" data-testid="review-fiche-pane">
@@ -524,11 +587,19 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
             <p className="p-6 text-sm text-slate-500">
               {queueLoading ? t("reviewQueueLoading") : t("reviewEmpty")}
             </p>
-          ) : renderFiche()}
+          ) : (
+            renderFiche()
+          )}
         </div>
-        <div className="border-t border-line p-4 bg-surface space-y-2" data-testid="review-comment-box">
+        <div
+          className="border-t border-line p-4 bg-surface space-y-2"
+          data-testid="review-comment-box"
+        >
           <div className="flex items-center justify-between">
-            <label htmlFor="review-comment" className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
+            <label
+              htmlFor="review-comment"
+              className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500"
+            >
               {t("reviewComment")}
             </label>
             {savedAt && (
@@ -542,7 +613,10 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
             data-testid="review-comment"
             value={comment}
             disabled={!current}
-            onChange={(e) => { setComment(e.target.value); dirtyRef.current = true; }}
+            onChange={(e) => {
+              setComment(e.target.value);
+              dirtyRef.current = true;
+            }}
             placeholder={t("reviewCommentPlaceholder")}
             rows={4}
             className="w-full bg-raised border border-line rounded-sm px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/50 disabled:opacity-40"
@@ -567,11 +641,11 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
                 className="px-3 py-1.5 text-[11px] font-semibold border border-line rounded-sm text-slate-300 hover:bg-raised disabled:opacity-40"
               >
                 {suggestBusy
-                  ? (SUGGEST_ONE.has(kind)
+                  ? SUGGEST_ONE.has(kind)
                     ? t("reviewSuggestingOne")
-                    : `${t("reviewSuggesting")} ${suggestJob?.total
-                      ? `${suggestJob.progress || 0}/${suggestJob.total}`
-                      : ""}`.trim())
+                    : `${t("reviewSuggesting")} ${
+                        suggestJob?.total ? `${suggestJob.progress || 0}/${suggestJob.total}` : ""
+                      }`.trim()
                   : t("reviewSuggest")}
               </button>
             ) : null}

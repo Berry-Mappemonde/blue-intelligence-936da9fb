@@ -13,7 +13,9 @@ export default function useSafetyIsobath({ glMap, enabled, meters }) {
     const remove = () => {
       try {
         if (map.getLayer(SAFETY_ISOBATH_LAYER_ID)) map.removeLayer(SAFETY_ISOBATH_LAYER_ID);
-      } catch (_) { /* style not ready yet */ }
+      } catch (_) {
+        /* style not ready yet */
+      }
     };
 
     if (!enabled) {
@@ -37,6 +39,8 @@ export default function useSafetyIsobath({ glMap, enabled, meters }) {
     else if (typeof map.once === "function") map.once("load", apply);
     else apply();
 
-    return () => { remove(); };
+    return () => {
+      remove();
+    };
   }, [glMap, enabled, meters]);
 }

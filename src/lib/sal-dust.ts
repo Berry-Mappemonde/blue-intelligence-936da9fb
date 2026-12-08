@@ -33,16 +33,15 @@ export const SAL_SEASON_CITATION = {
 } as const;
 
 export type NumericNullReason =
-  | "empty"
-  | "non_finite"
-  | "sentinel_minus_999"
-  | "sentinel_mm"
-  | "sentinel_nan_token";
+  "empty" | "non_finite" | "sentinel_minus_999" | "sentinel_mm" | "sentinel_nan_token";
 
 const NUMERIC_TOKEN = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
 
 /** -999, MM, NaN and blanks become null with a reason. They are never replaced by a neighbour. */
-export function parseNumeric(raw: unknown): { value: number | null; reason: NumericNullReason | null } {
+export function parseNumeric(raw: unknown): {
+  value: number | null;
+  reason: NumericNullReason | null;
+} {
   if (raw == null) return { value: null, reason: "empty" };
   if (typeof raw === "number") {
     if (!Number.isFinite(raw)) return { value: null, reason: "non_finite" };
@@ -74,12 +73,20 @@ export function utcMidnight(isoDate: string): number | null {
   const day = Number(match[3]);
   const time = Date.UTC(year, month - 1, day);
   const date = new Date(time);
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  )
+    return null;
   return time;
 }
 
 /** Calendar days in the window with no row. Null means the window is too long to list, not that it is complete. */
-export function absentDaysInWindow(dates: readonly string[], window: InclusiveDateWindow): string[] | null {
+export function absentDaysInWindow(
+  dates: readonly string[],
+  window: InclusiveDateWindow,
+): string[] | null {
   const start = utcMidnight(window.start);
   const end = utcMidnight(window.end);
   if (start == null || end == null || end < start) return [];
@@ -94,18 +101,27 @@ export function absentDaysInWindow(dates: readonly string[], window: InclusiveDa
   return missing;
 }
 
-export function classifyDustDay(aod440: number | null, angstrom440_870: number | null): { episode: boolean | null; reason: string | null } {
-  if (aod440 == null && angstrom440_870 == null) return { episode: null, reason: "aod_and_angstrom_missing" };
+export function classifyDustDay(
+  aod440: number | null,
+  angstrom440_870: number | null,
+): { episode: boolean | null; reason: string | null } {
+  if (aod440 == null && angstrom440_870 == null)
+    return { episode: null, reason: "aod_and_angstrom_missing" };
   if (aod440 == null) return { episode: null, reason: "aod_missing" };
   if (angstrom440_870 == null) return { episode: null, reason: "angstrom_missing" };
-  if (!Number.isFinite(aod440) || !Number.isFinite(angstrom440_870)) return { episode: null, reason: "non_finite" };
-  const episode = aod440 >= DUST_EPISODE_THRESHOLDS.minAod440
-    && angstrom440_870 <= DUST_EPISODE_THRESHOLDS.maxAngstrom440_870;
+  if (!Number.isFinite(aod440) || !Number.isFinite(angstrom440_870))
+    return { episode: null, reason: "non_finite" };
+  const episode =
+    aod440 >= DUST_EPISODE_THRESHOLDS.minAod440 &&
+    angstrom440_870 <= DUST_EPISODE_THRESHOLDS.maxAngstrom440_870;
   return { episode, reason: null };
 }
 
 /** F = C * v_d. C in µg/m³ and v_d in m/s give F in µg/m²/s. v_d is an assumption, not a measurement. */
-export function dryDepositionFlux(concentrationUgM3: number | null, vdMPerS: number | null): { fluxUgM2S: number | null; reason: string | null } {
+export function dryDepositionFlux(
+  concentrationUgM3: number | null,
+  vdMPerS: number | null,
+): { fluxUgM2S: number | null; reason: string | null } {
   if (concentrationUgM3 == null) return { fluxUgM2S: null, reason: "concentration_missing" };
   if (!Number.isFinite(concentrationUgM3)) return { fluxUgM2S: null, reason: "non_finite" };
   if (vdMPerS == null) return { fluxUgM2S: null, reason: "vd_assumption_unset" };
@@ -138,7 +154,8 @@ export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: numbe
   const rad = Math.PI / 180;
   const dLat = (lat2 - lat1) * rad;
   const dLon = (lon2 - lon1) * rad;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
@@ -190,23 +207,55 @@ function column(header: string[], name: string): number {
   return header.indexOf(name);
 }
 
-export function parseAeronetDaily(text: string, window: InclusiveDateWindow | null = null): AeronetDailyParse {
+export function parseAeronetDaily(
+  text: string,
+  window: InclusiveDateWindow | null = null,
+): AeronetDailyParse {
   const body = text.replace(/^\uFEFF/, "");
-  if (!body.trim()) return { status: "unreadable", reason: "empty_body", contact: null, levelLine: null, rows: [], rejectedRows: 0 };
+  if (!body.trim())
+    return {
+      status: "unreadable",
+      reason: "empty_body",
+      contact: null,
+      levelLine: null,
+      rows: [],
+      rejectedRows: 0,
+    };
   if (!body.includes("AERONET Data Download")) {
-    return { status: "unreadable", reason: "header_missing", contact: null, levelLine: null, rows: [], rejectedRows: 0 };
+    return {
+      status: "unreadable",
+      reason: "header_missing",
+      contact: null,
+      levelLine: null,
+      rows: [],
+      rejectedRows: 0,
+    };
   }
   const lines = body.split(/\r?\n/);
   const contactLine = lines.find((line) => line.startsWith("Contact:"));
   const levelLine = lines.find((line) => line.startsWith("Version 3:")) ?? null;
   const headerIndex = lines.findIndex((line) => line.startsWith("AERONET_Site,"));
   if (headerIndex < 0) {
-    return { status: "no-data", reason: "no_table", contact: contactLine ?? null, levelLine, rows: [], rejectedRows: 0 };
+    return {
+      status: "no-data",
+      reason: "no_table",
+      contact: contactLine ?? null,
+      levelLine,
+      rows: [],
+      rejectedRows: 0,
+    };
   }
   const header = lines[headerIndex]!.split(",");
   const required = Object.values(AERONET_COLUMNS);
   if (required.some((name) => column(header, name) < 0)) {
-    return { status: "unreadable", reason: "missing_column", contact: contactLine ?? null, levelLine, rows: [], rejectedRows: 0 };
+    return {
+      status: "unreadable",
+      reason: "missing_column",
+      contact: contactLine ?? null,
+      levelLine,
+      rows: [],
+      rejectedRows: 0,
+    };
   }
   const rows: AeronetDailyRow[] = [];
   let rejectedRows = 0;
@@ -275,12 +324,22 @@ export interface CamsParse {
   cell: { latitude: number | null; longitude: number | null; elevationM: number | null };
   timezone: string | null;
   utcOffsetSeconds: number | null;
-  units: { dust: string | null; pm2_5: string | null; pm10: string | null; aerosol_optical_depth: string | null };
+  units: {
+    dust: string | null;
+    pm2_5: string | null;
+    pm10: string | null;
+    aerosol_optical_depth: string | null;
+  };
   hours: CamsHour[];
 }
 
-function camsTimeUtc(raw: string, utcOffsetSeconds: number | null, timezone: string | null): { timeUtc: string | null; reason: string | null } {
-  if (utcOffsetSeconds !== 0 || (timezone !== "GMT" && timezone !== "UTC")) return { timeUtc: null, reason: "timezone_not_utc" };
+function camsTimeUtc(
+  raw: string,
+  utcOffsetSeconds: number | null,
+  timezone: string | null,
+): { timeUtc: string | null; reason: string | null } {
+  if (utcOffsetSeconds !== 0 || (timezone !== "GMT" && timezone !== "UTC"))
+    return { timeUtc: null, reason: "timezone_not_utc" };
   const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2}))?$/.exec(raw);
   if (!match?.[1]) return { timeUtc: null, reason: "time_unparsed" };
   const iso = `${match[1]}:${match[2] ?? "00"}Z`;
@@ -290,7 +349,9 @@ function camsTimeUtc(raw: string, utcOffsetSeconds: number | null, timezone: str
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return value != null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  return value != null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
 function unitString(units: Record<string, unknown> | null, key: string): string | null {
@@ -318,7 +379,12 @@ export function parseCams(body: unknown, issuedAt: string | null): CamsParse {
   }
   const record = asRecord(parsed);
   if (!record) return { ...empty, reason: "invalid_json" };
-  if (record["error"] === true) return { ...empty, reason: typeof record["reason"] === "string" ? record["reason"].slice(0, 240) : "upstream_error" };
+  if (record["error"] === true)
+    return {
+      ...empty,
+      reason:
+        typeof record["reason"] === "string" ? record["reason"].slice(0, 240) : "upstream_error",
+    };
   const hourly = asRecord(record["hourly"]);
   const units = asRecord(record["hourly_units"]);
   if (!hourly) return { ...empty, reason: "missing_variable" };
@@ -327,20 +393,33 @@ export function parseCams(body: unknown, issuedAt: string | null): CamsParse {
   const pm25 = hourly["pm2_5"];
   const pm10 = hourly["pm10"];
   const aod = hourly["aerosol_optical_depth"];
-  if (!Array.isArray(time) || !Array.isArray(dust) || !Array.isArray(pm25) || !Array.isArray(pm10) || !Array.isArray(aod)) {
+  if (
+    !Array.isArray(time) ||
+    !Array.isArray(dust) ||
+    !Array.isArray(pm25) ||
+    !Array.isArray(pm10) ||
+    !Array.isArray(aod)
+  ) {
     return { ...empty, reason: "missing_variable" };
   }
-  if (dust.length !== time.length || pm25.length !== time.length || pm10.length !== time.length || aod.length !== time.length) {
+  if (
+    dust.length !== time.length ||
+    pm25.length !== time.length ||
+    pm10.length !== time.length ||
+    aod.length !== time.length
+  ) {
     return { ...empty, reason: "hourly_length_mismatch" };
   }
-  const offset = typeof record["utc_offset_seconds"] === "number" ? record["utc_offset_seconds"] : null;
+  const offset =
+    typeof record["utc_offset_seconds"] === "number" ? record["utc_offset_seconds"] : null;
   const timezone = typeof record["timezone"] === "string" ? record["timezone"] : null;
   const issued = issuedAt && Number.isFinite(Date.parse(issuedAt)) ? Date.parse(issuedAt) : null;
   const hours: CamsHour[] = time.map((raw, index) => {
     const rawTime = typeof raw === "string" ? raw : "";
     const stamp = camsTimeUtc(rawTime, offset, timezone);
     let role: CamsHour["role"] = "unlabelled";
-    if (stamp.timeUtc && issued != null) role = Date.parse(stamp.timeUtc) > issued ? "forecast" : "at_or_before_fetch";
+    if (stamp.timeUtc && issued != null)
+      role = Date.parse(stamp.timeUtc) > issued ? "forecast" : "at_or_before_fetch";
     const dustValue = parseNumeric(dust[index]);
     const pm25Value = parseNumeric(pm25[index]);
     const pm10Value = parseNumeric(pm10[index]);
@@ -402,7 +481,13 @@ export interface SalDustJob {
 export interface SalDustSeriesResult {
   id: string;
   site: string;
-  days: { date: string; aod440: number | null; angstrom440_870: number | null; episode: boolean | null; reason: string | null }[];
+  days: {
+    date: string;
+    aod440: number | null;
+    angstrom440_870: number | null;
+    episode: boolean | null;
+    reason: string | null;
+  }[];
   episodeCount: number;
   notEpisodeCount: number;
   unclassifiedCount: number;
@@ -430,34 +515,39 @@ export interface SalDustScreenResult {
 
 /** Episode flags, gap list and F = C·v_d. Gaps stay absent; sentinels stay null. */
 export function screenSalDust(job: SalDustJob): SalDustScreenResult {
-  const series = (Array.isArray(job?.series) ? job.series : []).map((entry): SalDustSeriesResult => {
-    const days = [...(Array.isArray(entry.days) ? entry.days : [])]
-      .map((day) => {
-        const dateOk = utcMidnight(day.date) != null;
-        const classified = dateOk ? classifyDustDay(day.aod440, day.angstrom440_870) : { episode: null, reason: "bad_date" };
-        return {
-          date: day.date,
-          aod440: day.aod440,
-          angstrom440_870: day.angstrom440_870,
-          episode: classified.episode,
-          reason: classified.reason,
-        };
-      })
-      .sort((a, b) => a.date.localeCompare(b.date));
-    const present = days.filter((day) => utcMidnight(day.date) != null).map((day) => day.date);
-    const absentDays = entry.windowStart && entry.windowEnd
-      ? absentDaysInWindow(present, { start: entry.windowStart, end: entry.windowEnd })
-      : null;
-    return {
-      id: entry.id,
-      site: entry.site,
-      days,
-      episodeCount: days.filter((day) => day.episode === true).length,
-      notEpisodeCount: days.filter((day) => day.episode === false).length,
-      unclassifiedCount: days.filter((day) => day.episode == null).length,
-      absentDays,
-    };
-  });
+  const series = (Array.isArray(job?.series) ? job.series : []).map(
+    (entry): SalDustSeriesResult => {
+      const days = [...(Array.isArray(entry.days) ? entry.days : [])]
+        .map((day) => {
+          const dateOk = utcMidnight(day.date) != null;
+          const classified = dateOk
+            ? classifyDustDay(day.aod440, day.angstrom440_870)
+            : { episode: null, reason: "bad_date" };
+          return {
+            date: day.date,
+            aod440: day.aod440,
+            angstrom440_870: day.angstrom440_870,
+            episode: classified.episode,
+            reason: classified.reason,
+          };
+        })
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const present = days.filter((day) => utcMidnight(day.date) != null).map((day) => day.date);
+      const absentDays =
+        entry.windowStart && entry.windowEnd
+          ? absentDaysInWindow(present, { start: entry.windowStart, end: entry.windowEnd })
+          : null;
+      return {
+        id: entry.id,
+        site: entry.site,
+        days,
+        episodeCount: days.filter((day) => day.episode === true).length,
+        notEpisodeCount: days.filter((day) => day.episode === false).length,
+        unclassifiedCount: days.filter((day) => day.episode == null).length,
+        absentDays,
+      };
+    },
+  );
   const hours = (Array.isArray(job?.hours) ? job.hours : []).map((hour): SalDustHourResult => {
     const flux = dryDepositionFlux(hour.dustUgM3, job.vdMPerS ?? null);
     const iron = ironFromDustMass(hour.dustUgM3);

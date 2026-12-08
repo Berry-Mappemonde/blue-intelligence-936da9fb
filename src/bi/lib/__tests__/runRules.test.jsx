@@ -57,8 +57,10 @@ describe("coerceValue ne tronque plus les distances", () => {
 
   it("wpi_proximity_km garde 0.5 et 1.5 au lieu de les ramener à 0 et 1", () => {
     const rule = wire({
-      id: "formalities.wpi_proximity_km", value: 1.0,
-      interval: [0.5, 2.0], numeric: "float",
+      id: "formalities.wpi_proximity_km",
+      value: 1.0,
+      interval: [0.5, 2.0],
+      numeric: "float",
     });
     expect(coerceValue(rule, "0.5")).toBe(0.5);
     expect(coerceValue(rule, "1.5")).toBe(1.5);
@@ -67,8 +69,10 @@ describe("coerceValue ne tronque plus les distances", () => {
 
   it("une règle entière reste tronquée en entier", () => {
     const rule = wire({
-      id: "formalities.max_ports_per_zone", value: 150,
-      interval: [50, 400], numeric: "int",
+      id: "formalities.max_ports_per_zone",
+      value: 150,
+      interval: [50, 400],
+      numeric: "int",
     });
     expect(coerceValue(rule, "7")).toBe(7);
     expect(isIntRule(rule)).toBe(true);

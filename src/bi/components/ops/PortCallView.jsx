@@ -3,7 +3,12 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { obisBbox } from "@/lib/bi-relay-policy";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
-import { assemblePortCall, buildPortCallCsv, buildPortCallMatlab, portCallFactToLedger } from "@/lib/port-call";
+import {
+  assemblePortCall,
+  buildPortCallCsv,
+  buildPortCallMatlab,
+  portCallFactToLedger,
+} from "@/lib/port-call";
 import AccordionSection from "../../AccordionSection";
 import { portCallCopy } from "../../i18n/ops/port-call";
 
@@ -20,11 +25,16 @@ function formatSeconds(lang, value) {
 
 export function reasonText(copy, reason) {
   if (!reason) return "";
-  if (copy.reasons[reason]) return copy.reasons[reason];
+  if (copy.reasons?.[reason]) return copy.reasons[reason];
   // A relay error status (http_502, http_429…) is not a sentence: say what it means.
-  const status = /^http_(\d{3})$/.exec(reason);
-  if (status) return copy.reasons.http_status.replace("{status}", status[1]);
-  return reason;
+  const status = /^http_(\d{3})$/i.exec(String(reason).trim());
+  if (status) {
+    const template = copy.reasons?.http_status;
+    if (template) return template.replace("{status}", status[1]);
+    // Fallback if i18n key is missing (should not happen, but safe guard)
+    return `The source is not answering right now (error ${status[1]}). Try again in a few minutes.`;
+  }
+  return String(reason);
 }
 
 function fishingText(copy, reason) {
@@ -53,7 +63,9 @@ function startPortCall(input) {
       return;
     }
     try {
-      const worker = new Worker(new URL("../../workers/portCall.worker.ts", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("../../workers/portCall.worker.ts", import.meta.url), {
+        type: "module",
+      });
       worker.onmessage = (event) => {
         worker.terminate();
         if (event.data?.ok) resolve(event.data.result);
@@ -92,14 +104,21 @@ function FamilyList({ copy, lang, families, pois }) {
               {copy.unavailable}: {reasonText(copy, family.reason)}
             </p>
           ) : null}
-          {pois && family.available && pois.filter((poi) => poi.family === family.family).length === 0 ? (
+          {pois &&
+          family.available &&
+          pois.filter((poi) => poi.family === family.family).length === 0 ? (
             <p className="text-m-fg2">{copy.noResults}</p>
           ) : null}
         </div>
       ))}
       <ul className="space-y-2">
         {(pois ?? []).map((poi) => (
-          <li key={poi.factId} data-testid="portcall-poi" data-fact-id={poi.factId} className="border border-m-line-soft rounded-md p-2">
+          <li
+            key={poi.factId}
+            data-testid="portcall-poi"
+            data-fact-id={poi.factId}
+            className="border border-m-line-soft rounded-md p-2"
+          >
             <p className="font-medium">{poi.name}</p>
             <p>
               {copy.distance}: {formatKm(lang, poi.distanceKm)}
@@ -139,7 +158,18 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
   const [load, setLoad] = useState({ status: "loading" });
   const [model, setModel] = useState(null);
   const tpSignature = useMemo(
-    () => JSON.stringify((ledger?.facts ?? []).filter((fact) => fact.moduleId === "m8" || String(fact.factId).includes("wave-period") || String(fact.factId).endsWith(":tp-s") || fact.factId === "m8:tp").map((fact) => [fact.factId, fact.value, fact.kind, fact.unit])),
+    () =>
+      JSON.stringify(
+        (ledger?.facts ?? [])
+          .filter(
+            (fact) =>
+              fact.moduleId === "m8" ||
+              String(fact.factId).includes("wave-period") ||
+              String(fact.factId).endsWith(":tp-s") ||
+              fact.factId === "m8:tp",
+          )
+          .map((fact) => [fact.factId, fact.value, fact.kind, fact.unit]),
+      ),
     [ledger],
   );
 
@@ -184,7 +214,8 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
         });
       })
       .catch(() => {
-        if (live && !controller.signal.aborted) setLoad({ status: "ready", foodError: "upstream_outage" });
+        if (live && !controller.signal.aborted)
+          setLoad({ status: "ready", foodError: "upstream_outage" });
       });
     return () => {
       live = false;
@@ -204,11 +235,11 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
       lat: place.lat,
       lon: place.lon,
       families,
-      lithology: load.macro?.available ? load.macro.units ?? [] : [],
-      wiki: load.wiki?.available ? load.wiki.items ?? [] : [],
-      plants: load.plants?.available ? load.plants.results ?? [] : [],
-      redlist: load.obis?.redlist?.available ? load.obis.redlist.results ?? [] : [],
-      occurrences: load.obis?.occurrences?.available ? load.obis.occurrences.results ?? [] : [],
+      lithology: load.macro?.available ? (load.macro.units ?? []) : [],
+      wiki: load.wiki?.available ? (load.wiki.items ?? []) : [],
+      plants: load.plants?.available ? (load.plants.results ?? []) : [],
+      redlist: load.obis?.redlist?.available ? (load.obis.redlist.results ?? []) : [],
+      occurrences: load.obis?.occurrences?.available ? (load.obis.occurrences.results ?? []) : [],
       mpa: load.amp,
       mpaUnavailable: !load.amp,
       tpFacts: ledgerRef.current?.facts ?? [],
@@ -231,7 +262,11 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
     if (!api || !model) return;
     const next = model.facts.map(portCallFactToLedger);
     const previous = api.facts.filter((fact) => fact.moduleId === "portcall");
-    const signature = (facts) => facts.map((fact) => `${fact.factId}\t${fact.value}\t${fact.kind}`).sort().join("\n");
+    const signature = (facts) =>
+      facts
+        .map((fact) => `${fact.factId}\t${fact.value}\t${fact.kind}`)
+        .sort()
+        .join("\n");
     if (signature(previous) === signature(next)) return;
     api.clearModule("portcall");
     for (const fact of next) api.upsertFact(fact);
@@ -255,17 +290,41 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
       </div>
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-medium">{copy.title}</h3>
-        <Button type="button" variant="ghost" size="icon" className="text-m-fg" onClick={() => setRevision((value) => value + 1)} aria-label={copy.retry} title={copy.retry}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="text-m-fg"
+          onClick={() => setRevision((value) => value + 1)}
+          aria-label={copy.retry}
+          title={copy.retry}
+        >
           <RefreshCw />
         </Button>
       </div>
-      {place.type === "port" && placeProps && <CertifiedClearance properties={placeProps} lang={lang} />}
-      {place.bridgeKind === "capitainerie"
-        ? <OfficeDetails properties={placeProps} lang={lang} showContact />
-        : place.type === "marina" && <MarinaDetails properties={placeProps} lang={lang} />}
+      {place.type === "port" && placeProps && (
+        <CertifiedClearance properties={placeProps} lang={lang} />
+      )}
+      {place.bridgeKind === "capitainerie" ? (
+        <OfficeDetails properties={placeProps} lang={lang} showContact />
+      ) : (
+        place.type === "marina" && <MarinaDetails properties={placeProps} lang={lang} />
+      )}
       {load.status === "loading" ? <p className="text-m-fg2">{copy.loading}</p> : null}
-      <AccordionSection id="portcall-chef" title={copy.chefTitle} hint={copy.chefHint} lang={lang} defaultOpen sourceBadge="OSM · OBIS" testId="portcall-chef">
-        {load.foodError ? <p role="status">{copy.unavailable}: {reasonText(copy, load.foodError)}</p> : null}
+      <AccordionSection
+        id="portcall-chef"
+        title={copy.chefTitle}
+        hint={copy.chefHint}
+        lang={lang}
+        defaultOpen
+        sourceBadge="OSM · OBIS"
+        testId="portcall-chef"
+      >
+        {load.foodError ? (
+          <p role="status">
+            {copy.unavailable}: {reasonText(copy, load.foodError)}
+          </p>
+        ) : null}
         <FamilyList copy={copy} lang={lang} families={load.food?.families} pois={model?.food} />
         <div className="mt-3 space-y-2" data-testid="portcall-species">
           <h4 className="font-medium">{copy.speciesTitle}</h4>
@@ -275,38 +334,71 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
               {copy.unavailable}: {reasonText(copy, load.obis?.reason ?? load.obisError)}
             </p>
           ) : null}
-          {load.obis?.redlist?.partial || load.obis?.checklist?.partial || load.obis?.occurrences?.partial ? (
+          {load.obis?.redlist?.partial ||
+          load.obis?.checklist?.partial ||
+          load.obis?.occurrences?.partial ? (
             <p data-testid="portcall-obis-partial">{copy.partial}</p>
           ) : null}
           <ul className="space-y-2">
             {(model?.species ?? []).map((species) => (
-              <li key={species.factId} data-testid="portcall-species-row" data-fact-id={species.factId} data-fishing-reason={species.fishingReason} data-category={species.category ?? ""}>
+              <li
+                key={species.factId}
+                data-testid="portcall-species-row"
+                data-fact-id={species.factId}
+                data-fishing-reason={species.fishingReason}
+                data-category={species.category ?? ""}
+              >
                 <p className="font-medium">{species.scientificName}</p>
                 <p>
                   {copy.category}: {species.category ?? "—"}
                   {species.records != null ? ` · ${copy.records}: ${species.records}` : ""}
                 </p>
                 <p data-license={species.license ?? ""}>
-                  {copy.licence}: {species.license ? (
-                    <a href={species.license} target="_blank" rel="noreferrer">{species.license}</a>
-                  ) : copy.licenceMissing}
+                  {copy.licence}:{" "}
+                  {species.license ? (
+                    <a href={species.license} target="_blank" rel="noreferrer">
+                      {species.license}
+                    </a>
+                  ) : (
+                    copy.licenceMissing
+                  )}
                 </p>
-                <p>{fishingText(copy, species.fishingReason)}{species.mpaName ? ` (${species.mpaName})` : ""}</p>
                 <p>
-                  <a href={species.sourceUrl} target="_blank" rel="noreferrer">{copy.source}</a>
+                  {fishingText(copy, species.fishingReason)}
+                  {species.mpaName ? ` (${species.mpaName})` : ""}
+                </p>
+                <p>
+                  <a href={species.sourceUrl} target="_blank" rel="noreferrer">
+                    {copy.source}
+                  </a>
                 </p>
               </li>
             ))}
           </ul>
         </div>
       </AccordionSection>
-      <AccordionSection id="portcall-spa" title={copy.spaTitle} hint={copy.spaHint} lang={lang} defaultOpen sourceBadge="Tp · Macrostrat · iNat" testId="portcall-spa">
+      <AccordionSection
+        id="portcall-spa"
+        title={copy.spaTitle}
+        hint={copy.spaHint}
+        lang={lang}
+        defaultOpen
+        sourceBadge="Tp · Macrostrat · iNat"
+        testId="portcall-spa"
+      >
         <p data-testid="portcall-not-medical">{copy.notMedicalAdvice}</p>
         <p>{copy.osmNotCertification}</p>
         {showMetronome ? (
-          <div data-testid="portcall-metronome" data-interval-s={interval} style={{ animationDuration: `${interval}s` }} className="rounded-md border border-m-line px-2 py-2">
+          <div
+            data-testid="portcall-metronome"
+            data-interval-s={interval}
+            style={{ animationDuration: `${interval}s` }}
+            className="rounded-md border border-m-line px-2 py-2"
+          >
             <p className="font-medium">{copy.metronomeLabel}</p>
-            <p>{copy.metronomePace} {formatSeconds(lang, interval)}</p>
+            <p>
+              {copy.metronomePace} {formatSeconds(lang, interval)}
+            </p>
           </div>
         ) : (
           <p data-testid="portcall-metronome-absent">
@@ -315,27 +407,50 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
         )}
         {model?.metronome?.openMeteo ? (
           <p data-testid="portcall-open-meteo">
-            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">{copy.openMeteoAttribution}</a>
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+              {copy.openMeteoAttribution}
+            </a>
             {" · "}
             {copy.openMeteoLicense}
           </p>
         ) : null}
-        {load.spaError ? <p role="status">{copy.unavailable}: {reasonText(copy, load.spaError)}</p> : null}
+        {load.spaError ? (
+          <p role="status">
+            {copy.unavailable}: {reasonText(copy, load.spaError)}
+          </p>
+        ) : null}
         <FamilyList copy={copy} lang={lang} families={load.spa?.families} pois={model?.spaPois} />
         <div className="mt-3 space-y-2" data-testid="portcall-lithology">
           <h4 className="font-medium">{copy.lithologyTitle}</h4>
           {load.macroError || (load.macro && load.macro.available === false) ? (
-            <p role="status">{copy.unavailable}: {reasonText(copy, load.macro?.reason ?? load.macroError)}</p>
+            <p role="status">
+              {copy.unavailable}: {reasonText(copy, load.macro?.reason ?? load.macroError)}
+            </p>
           ) : null}
           <ul className="space-y-2">
             {(model?.lithology ?? []).map((unit) => (
-              <li key={`${unit.mapId ?? "map"}-${unit.sourceId ?? "src"}`} data-testid="portcall-lith-unit" data-lith={unit.lith ?? ""} data-strat={unit.stratName ?? ""}>
+              <li
+                key={`${unit.mapId ?? "map"}-${unit.sourceId ?? "src"}`}
+                data-testid="portcall-lith-unit"
+                data-lith={unit.lith ?? ""}
+                data-strat={unit.stratName ?? ""}
+              >
                 <p className="font-medium">{unit.name ?? "—"}</p>
-                <p>{copy.lithology}: {unit.lith ?? copy.emptyField}</p>
-                <p>{copy.stratigraphy}: {unit.stratName ?? copy.emptyField}</p>
-                <p>{copy.citation}: {unit.citation ?? reasonText(copy, unit.citationReason)}</p>
+                <p>
+                  {copy.lithology}: {unit.lith ?? copy.emptyField}
+                </p>
+                <p>
+                  {copy.stratigraphy}: {unit.stratName ?? copy.emptyField}
+                </p>
+                <p>
+                  {copy.citation}: {unit.citation ?? reasonText(copy, unit.citationReason)}
+                </p>
                 {load.macro?.sourceUrl ? (
-                  <p><a href={load.macro.sourceUrl} target="_blank" rel="noreferrer">{copy.source}</a></p>
+                  <p>
+                    <a href={load.macro.sourceUrl} target="_blank" rel="noreferrer">
+                      {copy.source}
+                    </a>
+                  </p>
                 ) : null}
               </li>
             ))}
@@ -345,20 +460,41 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
           <h4 className="font-medium">{copy.plantsTitle}</h4>
           {load.plants?.partial ? <p>{copy.partial}</p> : null}
           {load.plantsError || (load.plants && load.plants.available === false) ? (
-            <p role="status">{copy.unavailable}: {reasonText(copy, load.plants?.reason ?? load.plantsError)}</p>
+            <p role="status">
+              {copy.unavailable}: {reasonText(copy, load.plants?.reason ?? load.plantsError)}
+            </p>
           ) : null}
           <ul className="space-y-2">
             {(model?.plants ?? []).map((plant) => (
-              <li key={plant.taxonId} data-testid="portcall-plant" data-fact-id={`portcall:plantae:${plant.taxonId}`}>
-                <p className="font-medium">{plant.name}{plant.commonName ? ` · ${plant.commonName}` : ""}</p>
-                <p>{copy.observations}: {plant.count ?? "—"}</p>
-                <p>{copy.licence}: {plant.photoLicense ?? reasonText(copy, plant.photoLicenseReason)}</p>
+              <li
+                key={plant.taxonId}
+                data-testid="portcall-plant"
+                data-fact-id={`portcall:plantae:${plant.taxonId}`}
+              >
+                <p className="font-medium">
+                  {plant.name}
+                  {plant.commonName ? ` · ${plant.commonName}` : ""}
+                </p>
                 <p>
-                  <a href={`https://www.inaturalist.org/taxa/${plant.taxonId}`} target="_blank" rel="noreferrer">{copy.source}</a>
+                  {copy.observations}: {plant.count ?? "—"}
+                </p>
+                <p>
+                  {copy.licence}: {plant.photoLicense ?? reasonText(copy, plant.photoLicenseReason)}
+                </p>
+                <p>
+                  <a
+                    href={`https://www.inaturalist.org/taxa/${plant.taxonId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {copy.source}
+                  </a>
                   {plant.wikipediaUrl ? (
                     <>
                       {" · "}
-                      <a href={plant.wikipediaUrl} target="_blank" rel="noreferrer">{copy.wikipediaLink}</a>
+                      <a href={plant.wikipediaUrl} target="_blank" rel="noreferrer">
+                        {copy.wikipediaLink}
+                      </a>
                     </>
                   ) : null}
                 </p>
@@ -367,19 +503,38 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
           </ul>
         </div>
       </AccordionSection>
-      <AccordionSection id="portcall-sights" title={copy.sightsTitle} lang={lang} defaultOpen sourceBadge="Wikipedia · OSM" testId="portcall-sights">
+      <AccordionSection
+        id="portcall-sights"
+        title={copy.sightsTitle}
+        lang={lang}
+        defaultOpen
+        sourceBadge="Wikipedia · OSM"
+        testId="portcall-sights"
+      >
         <p className="text-m-fg3">{copy.radiusWiki}</p>
-        {load.sightsError ? <p role="status">{copy.unavailable}: {reasonText(copy, load.sightsError)}</p> : null}
-        {load.wikiError || (load.wiki && load.wiki.available === false) ? (
-          <p role="status">{copy.unavailable}: {reasonText(copy, load.wiki?.reason ?? load.wikiError)}</p>
+        {load.sightsError ? (
+          <p role="status">
+            {copy.unavailable}: {reasonText(copy, load.sightsError)}
+          </p>
         ) : null}
-        {load.wiki?.dropped ? <p>{copy.dropped}: {load.wiki.dropped}</p> : null}
+        {load.wikiError || (load.wiki && load.wiki.available === false) ? (
+          <p role="status">
+            {copy.unavailable}: {reasonText(copy, load.wiki?.reason ?? load.wikiError)}
+          </p>
+        ) : null}
+        {load.wiki?.dropped ? (
+          <p>
+            {copy.dropped}: {load.wiki.dropped}
+          </p>
+        ) : null}
         <ul className="space-y-2">
           {(model?.sights ?? []).map((sight) => (
             <li key={sight.factId} data-testid="portcall-sight" data-fact-id={sight.factId}>
               <p className="font-medium">{sight.title}</p>
               <p>{sight.summary}</p>
-              <p>{copy.distance}: {formatKm(lang, sight.distanceKm)}</p>
+              <p>
+                {copy.distance}: {formatKm(lang, sight.distanceKm)}
+              </p>
               <p>
                 <a href={sight.url} target="_blank" rel="noreferrer">
                   {sight.source === "wikipedia" ? copy.wikipediaLink : copy.osmLink}
@@ -391,10 +546,26 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
       </AccordionSection>
       {model ? (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="ghost" className="text-m-fg text-xs" onClick={() => download("port-call.csv", buildPortCallCsv(model.facts), "text/csv")}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-m-fg text-xs"
+            onClick={() => download("port-call.csv", buildPortCallCsv(model.facts), "text/csv")}
+          >
             {copy.exportCsv}
           </Button>
-          <Button type="button" variant="ghost" className="text-m-fg text-xs" onClick={() => download("port_call_export.m", buildPortCallMatlab(model.metronome.intervalS), "text/plain")}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-m-fg text-xs"
+            onClick={() =>
+              download(
+                "port_call_export.m",
+                buildPortCallMatlab(model.metronome.intervalS),
+                "text/plain",
+              )
+            }
+          >
             {copy.exportMatlab}
           </Button>
         </div>

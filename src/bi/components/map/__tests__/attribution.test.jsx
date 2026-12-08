@@ -6,7 +6,9 @@ describe("uniqueAttributionItems", () => {
       "&copy; Esri &copy; OpenStreetMap contributors",
       "© OpenStreetMap contributors",
       '© <a href="https://openwaters.io/charts/seamap">Open Waters: Seamap</a> (CC-BY 4.0) · © OpenStreetMap contributors · © Mapterhorn · Seascape',
-      "© Open Waters", "© Open Waters", "© Open Waters",
+      "© Open Waters",
+      "© Open Waters",
+      "© Open Waters",
     ]);
     expect(items).toEqual([
       "&copy; Esri",

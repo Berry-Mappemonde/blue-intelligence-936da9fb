@@ -6,7 +6,12 @@ import { buildPlumeMatlabScript, plumeCsv } from "./plume-export";
 import type { PlumeSample } from "./plume-response";
 import { SITE_ORIGIN } from "./site-config";
 
-const sample = (time: string, value: number | null, reason: string | null, text: string | null): PlumeSample => ({
+const sample = (
+  time: string,
+  value: number | null,
+  reason: string | null,
+  text: string | null,
+): PlumeSample => ({
   time,
   value,
   text,

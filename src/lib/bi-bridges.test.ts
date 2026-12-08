@@ -11,7 +11,14 @@ describe("bi-bridges", () => {
     const sanJuanMarina = { lat: 18.4598, lon: -66.0876 };
     const match = findNearestHarbormaster(sanJuanMarina, [
       { name: "Far Port Control", lat: 18.46, lon: -66.25, vhf: "16", source: "NOAA" },
-      { name: "San Juan Harbormaster", lat: 18.4632, lon: -66.0912, vhf: "16", phone: "+1-787-729-6800", source: "NOAA" },
+      {
+        name: "San Juan Harbormaster",
+        lat: 18.4632,
+        lon: -66.0912,
+        vhf: "16",
+        phone: "+1-787-729-6800",
+        source: "NOAA",
+      },
     ]);
     expect(match).not.toBeNull();
     expect(match?.name).toBe("San Juan Harbormaster");
@@ -44,8 +51,8 @@ describe("bi-bridges", () => {
       lat: 18.5,
       lon: -66.1,
     });
-    expect(
-      buildWorldMarinasQueryUrl({ bbox: [-66.5, 18.1, -65.8, 18.6], q: "San Juan" }),
-    ).toBe("/api/marinas?limit=250&bbox=-66.5000%2C18.1000%2C-65.8000%2C18.6000&q=San+Juan");
+    expect(buildWorldMarinasQueryUrl({ bbox: [-66.5, 18.1, -65.8, 18.6], q: "San Juan" })).toBe(
+      "/api/marinas?limit=250&bbox=-66.5000%2C18.1000%2C-65.8000%2C18.6000&q=San+Juan",
+    );
   });
 });

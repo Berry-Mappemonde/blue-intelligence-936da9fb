@@ -55,9 +55,13 @@ export default function PoeFiche({ t, fiche }) {
           {t("poeSourcesBu")}
         </p>
         {href ? (
-          <a href={href} target="_blank" rel="noreferrer"
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
             data-testid="review-poe-bu-url"
-            className="inline-flex items-center gap-1.5 text-sm text-accent hover:text-white">
+            className="inline-flex items-center gap-1.5 text-sm text-accent hover:text-white"
+          >
             {hostOf(href)}
             {buBoth && (
               <span className="font-mono text-[8px] uppercase tracking-widest text-bio border border-bio/40 px-1 py-px rounded-sm">
@@ -67,7 +71,9 @@ export default function PoeFiche({ t, fiche }) {
             <ExternalLink size={12} />
           </a>
         ) : (
-          <p className="text-[11px] text-slate-500" data-testid="review-poe-bu-empty">{t("poeFicheEmptyBu")}</p>
+          <p className="text-[11px] text-slate-500" data-testid="review-poe-bu-empty">
+            {t("poeFicheEmptyBu")}
+          </p>
         )}
       </div>
     </section>

@@ -10,6 +10,9 @@ ctx.onmessage = (event) => {
   try {
     ctx.postMessage({ ok: true, result: analysePlume(event.data) });
   } catch (error: unknown) {
-    ctx.postMessage({ ok: false, error: error instanceof Error ? error.message : "COMPUTE_FAILED" });
+    ctx.postMessage({
+      ok: false,
+      error: error instanceof Error ? error.message : "COMPUTE_FAILED",
+    });
   }
 };

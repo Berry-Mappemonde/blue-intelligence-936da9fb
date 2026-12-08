@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { OpenMeteoAttribution } from "../OpenMeteoAttribution";
-import { OPEN_METEO_URL, openMeteoAttributionCopy, openMeteoAttributionStrings } from "../../i18n/landfall/open-meteo";
+import {
+  OPEN_METEO_URL,
+  openMeteoAttributionCopy,
+  openMeteoAttributionStrings,
+} from "../../i18n/landfall/open-meteo";
 
 afterEach(cleanup);
 

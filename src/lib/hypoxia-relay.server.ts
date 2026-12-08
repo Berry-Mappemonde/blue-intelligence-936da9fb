@@ -1,6 +1,12 @@
 // Same-origin GET relay for coastal hypoxia. Fixed USGS NWIS and NDBC hosts only.
 // The client sends lat/lon. It cannot supply a URL, a site number, or a station id.
-import { assertHypoxiaUpstreamUrl, HYPOXIA_NDBC_ORIGIN, HYPOXIA_RELAY_TIMEOUT_MS, HYPOXIA_USGS_ORIGIN, RelayError } from "./bi-relay-policy";
+import {
+  assertHypoxiaUpstreamUrl,
+  HYPOXIA_NDBC_ORIGIN,
+  HYPOXIA_RELAY_TIMEOUT_MS,
+  HYPOXIA_USGS_ORIGIN,
+  RelayError,
+} from "./bi-relay-policy";
 import { PartnerError } from "./geo-seismic";
 import {
   HYPOXIA_BOX_DEGREES,
@@ -10,7 +16,15 @@ import {
   HYPOXIA_USGS_PARAMETERS,
   type HypoxiaObservation,
 } from "./hypoxia-physics";
-import { ndbcObservation, parseNdbcLatestObs, parseNwisIv, parseNwisSitesRdb, rankByDistance, type NdbcStation, type NwisSite } from "./hypoxia-parse";
+import {
+  ndbcObservation,
+  parseNdbcLatestObs,
+  parseNwisIv,
+  parseNwisSitesRdb,
+  rankByDistance,
+  type NdbcStation,
+  type NwisSite,
+} from "./hypoxia-parse";
 import { createPartnerRelay, sharedStore, upstreamGet, type Fetcher } from "./partner-relay.server";
 import { createRequestBudget, type RequestBudget } from "./relay-budget";
 import type { RelayStore } from "./relay-store";
@@ -29,16 +43,20 @@ function round3(value: number): number {
 
 function coordinate(url: URL, name: "lat" | "lon", limit: number): number {
   const raw = url.searchParams.get(name);
-  if (raw == null || !raw.trim()) throw new PartnerError("INVALID_INPUT", 400, `${name} is required`);
+  if (raw == null || !raw.trim())
+    throw new PartnerError("INVALID_INPUT", 400, `${name} is required`);
   const value = Number(raw);
-  if (!Number.isFinite(value) || Math.abs(value) > limit) throw new PartnerError("INVALID_INPUT", 400, `${name} is out of range`);
+  if (!Number.isFinite(value) || Math.abs(value) > limit)
+    throw new PartnerError("INVALID_INPUT", 400, `${name} is out of range`);
   return value;
 }
 
 export function normalizeHypoxiaRequest(request: Request): HypoxiaQuery {
-  if (request.method !== "GET") throw new PartnerError("METHOD_NOT_ALLOWED", 405, "Only GET is allowed");
+  if (request.method !== "GET")
+    throw new PartnerError("METHOD_NOT_ALLOWED", 405, "Only GET is allowed");
   const url = new URL(request.url);
-  if (url.pathname !== "/api/hypoxia") throw new PartnerError("PATH_NOT_ALLOWED", 404, "Unknown hypoxia route");
+  if (url.pathname !== "/api/hypoxia")
+    throw new PartnerError("PATH_NOT_ALLOWED", 404, "Unknown hypoxia route");
   const allowed = ["lat", "lon"];
   for (const key of url.searchParams.keys()) {
     if (!allowed.includes(key) || url.searchParams.getAll(key).length !== 1) {
@@ -52,7 +70,10 @@ export function normalizeHypoxiaRequest(request: Request): HypoxiaQuery {
   return { lat, lon, receivedLat, receivedLon, key: `hypoxia:v1:${lat},${lon}` };
 }
 
-export function hypoxiaSearchBoxes(lat: number, lon: number): Array<[number, number, number, number]> {
+export function hypoxiaSearchBoxes(
+  lat: number,
+  lon: number,
+): Array<[number, number, number, number]> {
   const south = round3(Math.max(-90, lat - HYPOXIA_BOX_DEGREES));
   const north = round3(Math.min(90, lat + HYPOXIA_BOX_DEGREES));
   if (!(south < north)) throw new PartnerError("INVALID_INPUT", 400, "Invalid latitude");
@@ -71,7 +92,8 @@ function mustUrl(raw: string): string {
   try {
     assertHypoxiaUpstreamUrl(raw);
   } catch (error) {
-    if (error instanceof RelayError) throw new PartnerError(error.code, error.status, error.message);
+    if (error instanceof RelayError)
+      throw new PartnerError(error.code, error.status, error.message);
     throw error;
   }
   return raw;
@@ -116,110 +138,125 @@ export function createHypoxiaRelay(
   now: () => number = Date.now,
   budget: RequestBudget = createRequestBudget(30, 60_000),
 ) {
-  const inner = createPartnerRelay<HypoxiaQuery>({
-    source: SOURCE,
-    ttlSeconds: () => 600,
-    timeoutMs: HYPOXIA_RELAY_TIMEOUT_MS,
-    normalize: normalizeHypoxiaRequest,
-    run: async (query, fetchImpl, signal) => {
-      let sites: NwisSite[] = [];
-      let observations: HypoxiaObservation[] = [];
-      let partial = false;
-      let omitted = 0;
-      let usgsError: { code: string; message: string } | null = null;
-      try {
-        const tables: NwisSite[] = [];
-        for (const box of hypoxiaSearchBoxes(query.lat, query.lon)) {
-          const response = await upstreamGet(fetchImpl, siteUrl(box), {
-            origin: HYPOXIA_USGS_ORIGIN,
-            accept: "text/tab-separated-values",
+  const inner = createPartnerRelay<HypoxiaQuery>(
+    {
+      source: SOURCE,
+      ttlSeconds: () => 600,
+      timeoutMs: HYPOXIA_RELAY_TIMEOUT_MS,
+      normalize: normalizeHypoxiaRequest,
+      run: async (query, fetchImpl, signal) => {
+        let sites: NwisSite[] = [];
+        let observations: HypoxiaObservation[] = [];
+        let partial = false;
+        let omitted = 0;
+        let usgsError: { code: string; message: string } | null = null;
+        try {
+          const tables: NwisSite[] = [];
+          for (const box of hypoxiaSearchBoxes(query.lat, query.lon)) {
+            const response = await upstreamGet(fetchImpl, siteUrl(box), {
+              origin: HYPOXIA_USGS_ORIGIN,
+              accept: "text/tab-separated-values",
+              maxBytes: 1_500_000,
+              signal,
+              source: "USGS NWIS sites",
+            });
+            tables.push(...parseNwisSitesRdb(response.text));
+          }
+          const unique = new Map<string, NwisSite>();
+          for (const site of tables) if (!unique.has(site.siteId)) unique.set(site.siteId, site);
+          const ranked = rankByDistance([...unique.values()], query.lat, query.lon);
+          omitted = Math.max(0, ranked.length - HYPOXIA_MAX_SITES);
+          partial = omitted > 0;
+          sites = ranked.slice(0, HYPOXIA_MAX_SITES);
+          if (sites.length) {
+            const response = await upstreamGet(fetchImpl, ivUrl(sites.map((site) => site.siteNo)), {
+              origin: HYPOXIA_USGS_ORIGIN,
+              accept: "application/json",
+              maxBytes: 3_000_000,
+              signal,
+              source: "USGS NWIS instantaneous values",
+            });
+            observations = parseNwisIv(response.text, sites);
+          }
+        } catch (error) {
+          if (signal.aborted) throw error;
+          usgsError = failure(error, "USGS NWIS");
+          sites = [];
+          observations = [];
+        }
+
+        let stations: Array<NdbcStation & { distanceKm: number }> = [];
+        let ndbcError: { code: string; message: string } | null = null;
+        try {
+          const response = await upstreamGet(fetchImpl, ndbcUrl(), {
+            origin: HYPOXIA_NDBC_ORIGIN,
+            accept: "text/plain",
             maxBytes: 1_500_000,
             signal,
-            source: "USGS NWIS sites",
+            source: "NOAA NDBC",
           });
-          tables.push(...parseNwisSitesRdb(response.text));
+          stations = rankByDistance(
+            parseNdbcLatestObs(response.text).map((station) => ({
+              ...station,
+              siteId: station.id,
+            })),
+            query.lat,
+            query.lon,
+          ).slice(0, HYPOXIA_MAX_NDBC);
+        } catch (error) {
+          if (signal.aborted) throw error;
+          ndbcError = failure(error, "NOAA NDBC");
         }
-        const unique = new Map<string, NwisSite>();
-        for (const site of tables) if (!unique.has(site.siteId)) unique.set(site.siteId, site);
-        const ranked = rankByDistance([...unique.values()], query.lat, query.lon);
-        omitted = Math.max(0, ranked.length - HYPOXIA_MAX_SITES);
-        partial = omitted > 0;
-        sites = ranked.slice(0, HYPOXIA_MAX_SITES);
-        if (sites.length) {
-          const response = await upstreamGet(fetchImpl, ivUrl(sites.map((site) => site.siteNo)), {
-            origin: HYPOXIA_USGS_ORIGIN,
-            accept: "application/json",
-            maxBytes: 3_000_000,
-            signal,
-            source: "USGS NWIS instantaneous values",
-          });
-          observations = parseNwisIv(response.text, sites);
+
+        if (usgsError && ndbcError) {
+          throw new PartnerError(
+            usgsError.code,
+            usgsError.code === "TIMEOUT" ? 504 : usgsError.code === "RATE_LIMIT" ? 429 : 502,
+            usgsError.message,
+          );
         }
-      } catch (error) {
-        if (signal.aborted) throw error;
-        usgsError = failure(error, "USGS NWIS");
-        sites = [];
-        observations = [];
-      }
 
-      let stations: Array<NdbcStation & { distanceKm: number }> = [];
-      let ndbcError: { code: string; message: string } | null = null;
-      try {
-        const response = await upstreamGet(fetchImpl, ndbcUrl(), {
-          origin: HYPOXIA_NDBC_ORIGIN,
-          accept: "text/plain",
-          maxBytes: 1_500_000,
-          signal,
-          source: "NOAA NDBC",
-        });
-        stations = rankByDistance(parseNdbcLatestObs(response.text).map((station) => ({ ...station, siteId: station.id })), query.lat, query.lon)
-          .slice(0, HYPOXIA_MAX_NDBC);
-      } catch (error) {
-        if (signal.aborted) throw error;
-        ndbcError = failure(error, "NOAA NDBC");
-      }
-
-      if (usgsError && ndbcError) {
-        throw new PartnerError(usgsError.code, usgsError.code === "TIMEOUT" ? 504 : usgsError.code === "RATE_LIMIT" ? 429 : 502, usgsError.message);
-      }
-
-      const ndbcObservations = stations.map((station) => ndbcObservation(station));
-      return {
-        query: {
-          lat: query.lat,
-          lon: query.lon,
-          receivedLat: query.receivedLat,
-          receivedLon: query.receivedLon,
-          boxDegrees: HYPOXIA_BOX_DEGREES,
-          period: HYPOXIA_PERIOD,
-          parameters: [...HYPOXIA_USGS_PARAMETERS],
-        },
-        usgs: { sites, observations, partial, omitted, error: usgsError },
-        ndbc: { stations, observations: ndbcObservations, error: ndbcError },
-        postFlood: { moduleId: "M5", status: "not-available-yet", value: null },
-        limits: {
-          declaresDeadZone: false,
-          bedMeasured: false,
-          stratificationMeasured: false,
-          parameters: [...HYPOXIA_USGS_PARAMETERS],
-          notRequested: "00301",
-          period: HYPOXIA_PERIOD,
-          boxDegrees: HYPOXIA_BOX_DEGREES,
-          timeoutMs: HYPOXIA_RELAY_TIMEOUT_MS,
-          riskVocabulary: "hypoxia-risk-at-sensor",
-        },
-        attribution: {
-          usgs: "USGS National Water Information System instantaneous values",
-          ndbc: "NOAA National Data Buoy Center latest observations",
-        },
-        sources: {
-          usgsSite: `${HYPOXIA_USGS_ORIGIN}/nwis/site/`,
-          usgsIv: `${HYPOXIA_USGS_ORIGIN}/nwis/iv/`,
-          ndbc: `${HYPOXIA_NDBC_ORIGIN}/data/latest_obs/latest_obs.txt`,
-        },
-      } as Record<string, unknown>;
+        const ndbcObservations = stations.map((station) => ndbcObservation(station));
+        return {
+          query: {
+            lat: query.lat,
+            lon: query.lon,
+            receivedLat: query.receivedLat,
+            receivedLon: query.receivedLon,
+            boxDegrees: HYPOXIA_BOX_DEGREES,
+            period: HYPOXIA_PERIOD,
+            parameters: [...HYPOXIA_USGS_PARAMETERS],
+          },
+          usgs: { sites, observations, partial, omitted, error: usgsError },
+          ndbc: { stations, observations: ndbcObservations, error: ndbcError },
+          postFlood: { moduleId: "M5", status: "not-available-yet", value: null },
+          limits: {
+            declaresDeadZone: false,
+            bedMeasured: false,
+            stratificationMeasured: false,
+            parameters: [...HYPOXIA_USGS_PARAMETERS],
+            notRequested: "00301",
+            period: HYPOXIA_PERIOD,
+            boxDegrees: HYPOXIA_BOX_DEGREES,
+            timeoutMs: HYPOXIA_RELAY_TIMEOUT_MS,
+            riskVocabulary: "hypoxia-risk-at-sensor",
+          },
+          attribution: {
+            usgs: "USGS National Water Information System instantaneous values",
+            ndbc: "NOAA National Data Buoy Center latest observations",
+          },
+          sources: {
+            usgsSite: `${HYPOXIA_USGS_ORIGIN}/nwis/site/`,
+            usgsIv: `${HYPOXIA_USGS_ORIGIN}/nwis/iv/`,
+            ndbc: `${HYPOXIA_NDBC_ORIGIN}/data/latest_obs/latest_obs.txt`,
+          },
+        } as Record<string, unknown>;
+      },
     },
-  }, store, fetcher, now);
+    store,
+    fetcher,
+    now,
+  );
 
   return async (request: Request): Promise<Response> => {
     try {
@@ -231,7 +268,14 @@ export function createHypoxiaRelay(
     }
     if (!budget.take(request, now())) {
       return Response.json(
-        { error: { code: "RATE_LIMIT", message: "Request budget exceeded", source: SOURCE, retryable: true } },
+        {
+          error: {
+            code: "RATE_LIMIT",
+            message: "Request budget exceeded",
+            source: SOURCE,
+            retryable: true,
+          },
+        },
         { status: 429, headers: { "Cache-Control": "no-store" } },
       );
     }
@@ -240,4 +284,5 @@ export function createHypoxiaRelay(
 }
 
 let relay: ReturnType<typeof createHypoxiaRelay> | undefined;
-export const hypoxiaRelay = (request: Request) => (relay ??= createHypoxiaRelay(sharedStore()))(request);
+export const hypoxiaRelay = (request: Request) =>
+  (relay ??= createHypoxiaRelay(sharedStore()))(request);

@@ -40,7 +40,8 @@ function safeHref(url) {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:") return null;
-    if (parsed.hostname === "waterdata.usgs.gov" || parsed.hostname === "www.ndbc.noaa.gov") return parsed.toString();
+    if (parsed.hostname === "waterdata.usgs.gov" || parsed.hostname === "www.ndbc.noaa.gov")
+      return parsed.toString();
   } catch {
     return null;
   }
@@ -54,7 +55,9 @@ function reasonText(copy, reason) {
 }
 
 function latestOf(observations, siteId, parameterCode) {
-  const rows = observations.filter((row) => row.siteId === siteId && row.parameterCode === parameterCode && row.timeMs != null);
+  const rows = observations.filter(
+    (row) => row.siteId === siteId && row.parameterCode === parameterCode && row.timeMs != null,
+  );
   rows.sort((a, b) => a.timeMs - b.timeMs);
   return rows.length ? rows[rows.length - 1] : null;
 }
@@ -78,15 +81,31 @@ function download(filename, text, type) {
 function Measurement({ copy, row, testId }) {
   const reason = row?.value == null ? reasonText(copy, row?.nullReason) : null;
   return (
-    <p className="text-xs text-m-fg2" data-testid={testId} data-value={row?.value == null ? "" : String(row.value)}>
+    <p
+      className="text-xs text-m-fg2"
+      data-testid={testId}
+      data-value={row?.value == null ? "" : String(row.value)}
+    >
       <span className="text-m-fg3">{copy.latest}</span>{" "}
       {row?.value == null ? (
         <span>{reason ?? copy.unavailable}</span>
       ) : (
-        <span className="font-mono text-m-fg">{String(row.value)} {row.unit ?? ""}</span>
+        <span className="font-mono text-m-fg">
+          {String(row.value)} {row.unit ?? ""}
+        </span>
       )}
-      {row?.observedAt && <span> · {copy.observed} {row.observedAt}</span>}
-      {row?.qualifiers?.length ? <span> · {copy.qualifiers} {row.qualifiers.join(", ")}</span> : null}
+      {row?.observedAt && (
+        <span>
+          {" "}
+          · {copy.observed} {row.observedAt}
+        </span>
+      )}
+      {row?.qualifiers?.length ? (
+        <span>
+          {" "}
+          · {copy.qualifiers} {row.qualifiers.join(", ")}
+        </span>
+      ) : null}
       {row && <span> · {approvalText(copy, row.approval)}</span>}
       <span> · {copy.measured}</span>
     </p>
@@ -95,8 +114,16 @@ function Measurement({ copy, row, testId }) {
 
 function RunLine({ copy, label, run, testId }) {
   return (
-    <p className="text-xs text-m-fg2" data-testid={testId} data-hours={String(run?.durationHours ?? 0)} data-samples={String(run?.samples ?? 0)}>
-      {label}: {run?.samples ? `${run.durationHours} ${copy.durationHours} · ${run.samples} ${copy.durationSamples}` : copy.durationNone}
+    <p
+      className="text-xs text-m-fg2"
+      data-testid={testId}
+      data-hours={String(run?.durationHours ?? 0)}
+      data-samples={String(run?.samples ?? 0)}
+    >
+      {label}:{" "}
+      {run?.samples
+        ? `${run.durationHours} ${copy.durationHours} · ${run.samples} ${copy.durationSamples}`
+        : copy.durationNone}
       <span> · {copy.derived}</span>
     </p>
   );
@@ -128,7 +155,10 @@ export default function CoastalHypoxia({ place, lang }) {
     setResult(null);
     setComputeError(false);
     setErrorCode(null);
-    fetch(`/api/hypoxia?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`, { signal: controller.signal })
+    fetch(
+      `/api/hypoxia?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`,
+      { signal: controller.signal },
+    )
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -137,7 +167,7 @@ export default function CoastalHypoxia({ place, lang }) {
           throw error;
         }
         if (controller.signal.aborted) return;
-        const empty = !(body.usgs?.sites?.length) && !(body.ndbc?.stations?.length);
+        const empty = !body.usgs?.sites?.length && !body.ndbc?.stations?.length;
         setPayload(body);
         setStatus(body.cache?.stale ? "stale" : empty ? "no-data" : "ok");
       })
@@ -151,7 +181,10 @@ export default function CoastalHypoxia({ place, lang }) {
 
   useEffect(() => {
     if (!payload || status === "loading" || status === "error") return undefined;
-    const observations = [...(payload.usgs?.observations ?? []), ...(payload.ndbc?.observations ?? [])];
+    const observations = [
+      ...(payload.usgs?.observations ?? []),
+      ...(payload.ndbc?.observations ?? []),
+    ];
     const siteIds = (payload.usgs?.sites ?? []).map((site) => site.siteId);
     const job = startHypoxiaCompute({
       siteIds,
@@ -178,7 +211,11 @@ export default function CoastalHypoxia({ place, lang }) {
   useEffect(() => {
     if (!upsertFact || !clearModule || !payload) return;
     clearModule("hypoxia");
-    const source = { id: "usgs-nwis-iv", labelEn: "USGS NWIS instantaneous values", labelFr: "Valeurs instantanées USGS NWIS" };
+    const source = {
+      id: "usgs-nwis-iv",
+      labelEn: "USGS NWIS instantaneous values",
+      labelFr: "Valeurs instantanées USGS NWIS",
+    };
     upsertFact({
       moduleId: "hypoxia",
       factId: "post-flood-m5",
@@ -191,7 +228,9 @@ export default function CoastalHypoxia({ place, lang }) {
       caveatEn: "Not available yet",
       caveatFr: "Pas encore disponible",
     });
-    const oxygen = (payload.usgs?.observations ?? []).filter((row) => row.parameterCode === "00300" && row.timeMs != null);
+    const oxygen = (payload.usgs?.observations ?? []).filter(
+      (row) => row.parameterCode === "00300" && row.timeMs != null,
+    );
     oxygen.sort((a, b) => a.timeMs - b.timeMs);
     const latest = oxygen.length ? oxygen[oxygen.length - 1] : null;
     upsertFact({
@@ -216,7 +255,11 @@ export default function CoastalHypoxia({ place, lang }) {
       value: saturation?.mgL ?? null,
       unit: saturation?.mgL == null ? null : "mg/L",
       kind: saturation?.mgL == null ? "unavailable" : "computed",
-      source: { id: "benson-krause-1984", labelEn: "Benson & Krause (1984)", labelFr: "Benson et Krause (1984)" },
+      source: {
+        id: "benson-krause-1984",
+        labelEn: "Benson & Krause (1984)",
+        labelFr: "Benson et Krause (1984)",
+      },
       caveatEn: saturation?.reason ?? "salinity-not-provided",
       caveatFr: saturation?.reason ?? "salinity-not-provided",
     });
@@ -235,19 +278,43 @@ export default function CoastalHypoxia({ place, lang }) {
   }, [clearModule, payload, result, salinity, salinityOn, upsertFact]);
 
   if (status === "loading") {
-    return <section className="pt-2 text-xs text-m-fg2" data-testid="place-section-hypoxia" data-state="loading">{copy.loading}</section>;
+    return (
+      <section
+        className="pt-2 text-xs text-m-fg2"
+        data-testid="place-section-hypoxia"
+        data-state="loading"
+      >
+        {copy.loading}
+      </section>
+    );
   }
   if (status === "error") {
-    const message = errorCode === "TIMEOUT" ? copy.errorTimeout
-      : errorCode === "RATE_LIMIT" ? copy.errorRate
-        : errorCode === "PARSE_FAILURE" ? copy.errorParse
-          : errorCode === "UPSTREAM_REDIRECT" ? copy.errorRedirect
-            : copy.errorUpstream;
+    const message =
+      errorCode === "TIMEOUT"
+        ? copy.errorTimeout
+        : errorCode === "RATE_LIMIT"
+          ? copy.errorRate
+          : errorCode === "PARSE_FAILURE"
+            ? copy.errorParse
+            : errorCode === "UPSTREAM_REDIRECT"
+              ? copy.errorRedirect
+              : copy.errorUpstream;
     return (
-      <section className="pt-2 space-y-2 text-xs" data-testid="place-section-hypoxia" data-state="error" role="alert">
+      <section
+        className="pt-2 space-y-2 text-xs"
+        data-testid="place-section-hypoxia"
+        data-state="error"
+        role="alert"
+      >
         <NotForNavigationBanner lang={lang} />
         <p>{message}</p>
-        <Button variant="ghost" className="text-m-fg text-xs" onClick={() => setRevision((value) => value + 1)}>{copy.retry}</Button>
+        <Button
+          variant="ghost"
+          className="text-m-fg text-xs"
+          onClick={() => setRevision((value) => value + 1)}
+        >
+          {copy.retry}
+        </Button>
       </section>
     );
   }
@@ -258,54 +325,130 @@ export default function CoastalHypoxia({ place, lang }) {
   const summaryKey = SUMMARIES[risk] ?? "summaryUnavailable";
 
   return (
-    <section className="pt-2 space-y-3 text-xs" data-testid="place-section-hypoxia" data-state={status} aria-live="polite">
+    <section
+      className="pt-2 space-y-3 text-xs"
+      data-testid="place-section-hypoxia"
+      data-state={status}
+      aria-live="polite"
+    >
       <NotForNavigationBanner lang={lang} />
       <p data-testid="hypoxia-limitation">{copy.limitation}</p>
       <p className="text-m-fg2">{copy.window}</p>
-      <p data-testid="hypoxia-post-flood">{copy.postFloodTitle}: {copy.postFloodStatus}</p>
-      {status === "stale" && <p className="text-amberx" data-testid="hypoxia-stale">{copy.stale}</p>}
-      {payload?.fetchedAt && <p className="text-m-fg3">{copy.fetched}: {payload.fetchedAt}</p>}
+      <p data-testid="hypoxia-post-flood">
+        {copy.postFloodTitle}: {copy.postFloodStatus}
+      </p>
+      {status === "stale" && (
+        <p className="text-amberx" data-testid="hypoxia-stale">
+          {copy.stale}
+        </p>
+      )}
+      {payload?.fetchedAt && (
+        <p className="text-m-fg3">
+          {copy.fetched}: {payload.fetchedAt}
+        </p>
+      )}
       {payload?.query && (
         <p className="font-mono text-m-fg2" data-testid="hypoxia-search-center">
-          {copy.searchCenter}: {formatDegrees(payload.query.lat)}°, {formatDegrees(payload.query.lon)}°
+          {copy.searchCenter}: {formatDegrees(payload.query.lat)}°,{" "}
+          {formatDegrees(payload.query.lon)}°
         </p>
       )}
       <p data-testid="hypoxia-risk" data-risk={risk}>
         <span className="font-medium text-m-fg">{copy[riskKey]}</span>
         <span className="text-m-fg2"> · {copy[summaryKey]}</span>
       </p>
-      {payload?.usgs?.error && <p role="status">{copy.usgsError}: {payload.usgs.error.message}</p>}
-      {payload?.usgs?.partial && <p>{copy.partial} {copy.omitted}: {payload.usgs.omitted}</p>}
+      {payload?.usgs?.error && (
+        <p role="status">
+          {copy.usgsError}: {payload.usgs.error.message}
+        </p>
+      )}
+      {payload?.usgs?.partial && (
+        <p>
+          {copy.partial} {copy.omitted}: {payload.usgs.omitted}
+        </p>
+      )}
       {(payload?.usgs?.sites ?? []).map((site) => {
         const siteResult = result?.sites?.find((row) => row.siteId === site.siteId);
         const href = safeHref(site.page);
-        const saturation = result?.saturations?.find((row) => row.siteId === site.siteId && row.parameterCode === "00010");
+        const saturation = result?.saturations?.find(
+          (row) => row.siteId === site.siteId && row.parameterCode === "00010",
+        );
         return (
-          <article key={site.siteId} className="space-y-1 border-t border-m-line-soft pt-2" data-testid={`hypoxia-site-${site.siteId}`}>
+          <article
+            key={site.siteId}
+            className="space-y-1 border-t border-m-line-soft pt-2"
+            data-testid={`hypoxia-site-${site.siteId}`}
+          >
             <h4 className="text-sm font-medium text-m-fg">
-              {href ? <a href={href} target="_blank" rel="noreferrer" className="text-m-accent-fg">{site.name}</a> : site.name}
+              {href ? (
+                <a href={href} target="_blank" rel="noreferrer" className="text-m-accent-fg">
+                  {site.name}
+                </a>
+              ) : (
+                site.name
+              )}
               <span className="font-normal text-m-fg2"> · {site.siteId}</span>
             </h4>
-            <p className="text-m-fg2">{copy.siteType}: {site.siteType || copy.unavailable} · {copy.distance}: {site.distanceKm} km · {copy.derived}</p>
-            <p className="text-m-fg2">{copy.samples}: {siteResult?.dissolvedOxygenSamples ?? 0} · {copy.parameterDo}</p>
-            <Measurement copy={copy} row={latestOf(observations, site.siteId, "00300")} testId={`hypoxia-latest-${site.siteId}-00300`} />
-            <Measurement copy={copy} row={latestOf(observations, site.siteId, "00010")} testId={`hypoxia-latest-${site.siteId}-00010`} />
-            <Measurement copy={copy} row={latestOf(observations, site.siteId, "00400")} testId={`hypoxia-latest-${site.siteId}-00400`} />
+            <p className="text-m-fg2">
+              {copy.siteType}: {site.siteType || copy.unavailable} · {copy.distance}:{" "}
+              {site.distanceKm} km · {copy.derived}
+            </p>
+            <p className="text-m-fg2">
+              {copy.samples}: {siteResult?.dissolvedOxygenSamples ?? 0} · {copy.parameterDo}
+            </p>
+            <Measurement
+              copy={copy}
+              row={latestOf(observations, site.siteId, "00300")}
+              testId={`hypoxia-latest-${site.siteId}-00300`}
+            />
+            <Measurement
+              copy={copy}
+              row={latestOf(observations, site.siteId, "00010")}
+              testId={`hypoxia-latest-${site.siteId}-00010`}
+            />
+            <Measurement
+              copy={copy}
+              row={latestOf(observations, site.siteId, "00400")}
+              testId={`hypoxia-latest-${site.siteId}-00400`}
+            />
             {siteResult && (
               <>
                 <p className="text-m-fg">{copy[RISKS[siteResult.risk] ?? "riskUnavailable"]}</p>
-                <RunLine copy={copy} label={copy.durationHypoxia} run={siteResult.hypoxia.longest} testId={`hypoxia-duration-hypoxia-${site.siteId}`} />
-                <RunLine copy={copy} label={copy.durationStress} run={siteResult.stress.longest} testId={`hypoxia-duration-stress-${site.siteId}`} />
-                <p className="text-m-fg3">{copy.durationCurrent}: {siteResult.hypoxia.current.samples ? `${siteResult.hypoxia.current.durationHours} ${copy.durationHours}` : copy.durationNone}</p>
+                <RunLine
+                  copy={copy}
+                  label={copy.durationHypoxia}
+                  run={siteResult.hypoxia.longest}
+                  testId={`hypoxia-duration-hypoxia-${site.siteId}`}
+                />
+                <RunLine
+                  copy={copy}
+                  label={copy.durationStress}
+                  run={siteResult.stress.longest}
+                  testId={`hypoxia-duration-stress-${site.siteId}`}
+                />
+                <p className="text-m-fg3">
+                  {copy.durationCurrent}:{" "}
+                  {siteResult.hypoxia.current.samples
+                    ? `${siteResult.hypoxia.current.durationHours} ${copy.durationHours}`
+                    : copy.durationNone}
+                </p>
               </>
             )}
             {saturation && saturation.mgL != null && (
-              <p data-testid="hypoxia-saturation" data-saturation={String(saturation.mgL)} data-temperature={String(saturation.temperatureC)} data-kind="derived">
-                {copy.saturation}: {saturation.mgL} mg/L · {copy.derived} · {saturation.temperatureC} °C · {copy.saturationFormula}
+              <p
+                data-testid="hypoxia-saturation"
+                data-saturation={String(saturation.mgL)}
+                data-temperature={String(saturation.temperatureC)}
+                data-kind="derived"
+              >
+                {copy.saturation}: {saturation.mgL} mg/L · {copy.derived} ·{" "}
+                {saturation.temperatureC} °C · {copy.saturationFormula}
               </p>
             )}
             {saturation && saturation.mgL == null && salinityOn && (
-              <p className="text-m-fg2">{copy.saturation}: {reasonText(copy, saturation.reason) ?? copy.saturationInvalid}</p>
+              <p className="text-m-fg2">
+                {copy.saturation}: {reasonText(copy, saturation.reason) ?? copy.saturationInvalid}
+              </p>
             )}
           </article>
         );
@@ -325,7 +468,9 @@ export default function CoastalHypoxia({ place, lang }) {
       </label>
       {salinityOn && (
         <label className="block space-y-1">
-          <span>{copy.salinityLabel}: {salinity} · {copy.userInput}</span>
+          <span>
+            {copy.salinityLabel}: {salinity} · {copy.userInput}
+          </span>
           <input
             type="range"
             min="0"
@@ -338,23 +483,45 @@ export default function CoastalHypoxia({ place, lang }) {
           <span className="block text-m-fg2">{copy.salinityHint}</span>
         </label>
       )}
-      <p className="text-m-fg2">{copy.pressureAssumption} · {copy.assumption}</p>
+      <p className="text-m-fg2">
+        {copy.pressureAssumption} · {copy.assumption}
+      </p>
       <p className="text-m-fg3">{copy.gapRule}</p>
       <section className="space-y-1 border-t border-m-line-soft pt-2">
         <h4 className="text-sm font-medium">{copy.ndbcTitle}</h4>
         <p className="text-m-fg2">{copy.ndbcNote}</p>
-        {payload?.ndbc?.error && <p role="status">{copy.ndbcError}: {payload.ndbc.error.message}</p>}
+        {payload?.ndbc?.error && (
+          <p role="status">
+            {copy.ndbcError}: {payload.ndbc.error.message}
+          </p>
+        )}
         {(payload?.ndbc?.stations ?? []).map((station) => {
           const href = safeHref(station.page);
           const missing = station.waterTemperatureC == null;
           return (
-            <p key={station.id} data-testid={`hypoxia-ndbc-${station.id}`} data-value={missing ? "" : String(station.waterTemperatureC)}>
-              {href ? <a href={href} target="_blank" rel="noreferrer" className="text-m-accent-fg">{station.id}</a> : station.id}
+            <p
+              key={station.id}
+              data-testid={`hypoxia-ndbc-${station.id}`}
+              data-value={missing ? "" : String(station.waterTemperatureC)}
+            >
+              {href ? (
+                <a href={href} target="_blank" rel="noreferrer" className="text-m-accent-fg">
+                  {station.id}
+                </a>
+              ) : (
+                station.id
+              )}
               {" · "}
-              {missing ? (station.nullReason === "ndbc-sentinel-mm" ? copy.ndbcMissing : reasonText(copy, station.nullReason) ?? copy.unavailable) : `${station.waterTemperatureC} ${station.unit ?? ""}`}
-              {" · "}{copy.distance}: {station.distanceKm} km · {copy.derived}
+              {missing
+                ? station.nullReason === "ndbc-sentinel-mm"
+                  ? copy.ndbcMissing
+                  : (reasonText(copy, station.nullReason) ?? copy.unavailable)
+                : `${station.waterTemperatureC} ${station.unit ?? ""}`}
+              {" · "}
+              {copy.distance}: {station.distanceKm} km · {copy.derived}
               {station.observedAt ? ` · ${station.observedAt}` : ""}
-              {" · "}{copy.measured}
+              {" · "}
+              {copy.measured}
             </p>
           );
         })}
@@ -367,7 +534,16 @@ export default function CoastalHypoxia({ place, lang }) {
           variant="ghost"
           className="text-m-fg text-xs"
           data-testid="hypoxia-export-csv"
-          onClick={() => download("hypoxia-do-t-ph.csv", observationsToCsv([...(payload?.usgs?.observations ?? []), ...(payload?.ndbc?.observations ?? [])]), "text/csv")}
+          onClick={() =>
+            download(
+              "hypoxia-do-t-ph.csv",
+              observationsToCsv([
+                ...(payload?.usgs?.observations ?? []),
+                ...(payload?.ndbc?.observations ?? []),
+              ]),
+              "text/csv",
+            )
+          }
         >
           {copy.exportCsv}
         </Button>
@@ -381,7 +557,9 @@ export default function CoastalHypoxia({ place, lang }) {
         </Button>
       </div>
       <p className="text-m-fg3">{copy.exportHelp}</p>
-      <p className="text-m-fg3">{copy.sourceUsgs} · {copy.sourceNdbc}</p>
+      <p className="text-m-fg3">
+        {copy.sourceUsgs} · {copy.sourceNdbc}
+      </p>
     </section>
   );
 }

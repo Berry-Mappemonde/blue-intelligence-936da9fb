@@ -38,7 +38,8 @@ export function sourceTitle(url) {
       .replace(/[-_.+]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
-    if (!leaf || /^(index|default|home)$/i.test(leaf)) leaf = segs.pop() || u.hostname.replace(/^www\./, "");
+    if (!leaf || /^(index|default|home)$/i.test(leaf))
+      leaf = segs.pop() || u.hostname.replace(/^www\./, "");
     leaf = leaf.charAt(0).toUpperCase() + leaf.slice(1);
     const kind = /^(pdf|docx?|xlsx?|pptx?)$/i.test(ext) ? ` (${ext.toUpperCase()})` : "";
     return leaf + kind;
@@ -50,11 +51,23 @@ export function sourceTitle(url) {
 // Entry terms highlighted in an evidence excerpt when the run did not record one
 // (display only; the tier never depends on this list).
 export const ENTRY_TERMS = [
-  "first port of entry", "ports of entry", "port of entry", "port d'entrée", "ports d'entrée",
-  "customs and immigration", "customs clearance", "clear customs", "customs", "immigration",
-  "clearance", "douane", "dédouanement", "yacht reporting centre",
+  "first port of entry",
+  "ports of entry",
+  "port of entry",
+  "port d'entrée",
+  "ports d'entrée",
+  "customs and immigration",
+  "customs clearance",
+  "clear customs",
+  "customs",
+  "immigration",
+  "clearance",
+  "douane",
+  "dédouanement",
+  "yacht reporting centre",
 ];
-const PREFIX_RE = /^(port autonome d[e']?|port of|port de|port d'|porto d[eoa]|puerto de[l]?|harbou?r of|marina d[ei]|marina|luka|porto|puerto|port)\s+/iu;
+const PREFIX_RE =
+  /^(port autonome d[e']?|port of|port de|port d'|porto d[eoa]|puerto de[l]?|harbou?r of|marina d[ei]|marina|luka|porto|puerto|port)\s+/iu;
 
 /** Name variants of a port worth highlighting: the name, without its facility word, and the match recorded by the run. */
 export function portNameVariants(port, evidence) {
@@ -65,7 +78,9 @@ export function portNameVariants(port, evidence) {
 
 /** Cut a stored excerpt to word boundaries; `lead` / `trail` say where an ellipsis belongs. */
 export function trimSnippet(snippet) {
-  let text = String(snippet || "").replace(/\s+/g, " ").trim();
+  let text = String(snippet || "")
+    .replace(/\s+/g, " ")
+    .trim();
   let lead = false;
   let trail = false;
   if (text && !/^[\p{Lu}\p{N}("“'[«]/u.test(text)) {
@@ -90,10 +105,19 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]
  */
 export function snippetSegments(snippet, terms, { repeat = [] } = {}) {
   const { text, lead, trail } = trimSnippet(snippet);
-  const list = [...new Set((terms || []).filter(Boolean).map((t) => String(t).trim()).filter((t) => t.length > 1))]
-    .sort((a, b) => b.length - a.length);
+  const list = [
+    ...new Set(
+      (terms || [])
+        .filter(Boolean)
+        .map((t) => String(t).trim())
+        .filter((t) => t.length > 1),
+    ),
+  ].sort((a, b) => b.length - a.length);
   if (!text || !list.length) return { lead, trail, segments: [{ text, mark: false }] };
-  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.map(escapeRe).join("|")})(?![\\p{L}\\p{N}])`, "giu");
+  const re = new RegExp(
+    `(?<![\\p{L}\\p{N}])(?:${list.map(escapeRe).join("|")})(?![\\p{L}\\p{N}])`,
+    "giu",
+  );
   const segments = [];
   const seen = new Set();
   const again = new Set(repeat.map((t) => String(t).toLowerCase().replace(/[’]/g, "'")));
@@ -152,8 +176,14 @@ export function fallbackReasonText(reason, t) {
  * link beside the summary (never nested inside it). `esc` escapes HTML.
  */
 export function evidenceDetailsHtml(evidence, port, t, esc, { chevron = "" } = {}) {
-  const { lead, trail, segments } = snippetSegments(evidence.snippet, evidenceTerms(port, evidence), evidenceMarkOptions(evidence));
-  const body = segments.map((s) => (s.mark ? `<mark class="m-mark">${esc(s.text)}</mark>` : esc(s.text))).join("");
+  const { lead, trail, segments } = snippetSegments(
+    evidence.snippet,
+    evidenceTerms(port, evidence),
+    evidenceMarkOptions(evidence),
+  );
+  const body = segments
+    .map((s) => (s.mark ? `<mark class="m-mark">${esc(s.text)}</mark>` : esc(s.text)))
+    .join("");
   const domain = esc(evidence.domain || "");
   // "› Official source: gov.bm": the toggle shows the excerpt (see a11y.installDisclosureToggles),
   // the domain is the link itself, shown once, beside the toggle and never inside it.
@@ -169,12 +199,16 @@ export function evidenceDetailsHtml(evidence, port, t, esc, { chevron = "" } = {
 /** Inline SVG glyph of a tier (12 px): filled disc + check, ring + check, half ring, dashed ring. */
 export function tierGlyphSvg(tier) {
   const c = TIER_COLOR[tier] || TIER_COLOR.none;
-  const check = (stroke) => `<path d="M3.9 6.2l1.5 1.5 2.9-3" fill="none" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const check = (stroke) =>
+    `<path d="M3.9 6.2l1.5 1.5 2.9-3" fill="none" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
   let body;
   if (tier === "tier1") body = `<circle cx="6" cy="6" r="5.25" fill="${c}"/>${check("#121212")}`;
-  else if (tier === "tier2") body = `<circle cx="6" cy="6" r="4.75" fill="none" stroke="${c}" stroke-width="1.4"/>${check(c)}`;
-  else if (tier === "tier_registered") body = `<circle cx="6" cy="6" r="4.75" fill="none" stroke="${c}" stroke-width="1.4"/><path d="M6 1.25a4.75 4.75 0 0 1 0 9.5z" fill="${c}"/>`;
-  else if (tier === "tier3") body = `<circle cx="6" cy="6" r="4.75" fill="none" stroke="${c}" stroke-width="1.4" stroke-dasharray="2.2 1.9" stroke-linecap="round"/>`;
+  else if (tier === "tier2")
+    body = `<circle cx="6" cy="6" r="4.75" fill="none" stroke="${c}" stroke-width="1.4"/>${check(c)}`;
+  else if (tier === "tier_registered")
+    body = `<circle cx="6" cy="6" r="4.75" fill="none" stroke="${c}" stroke-width="1.4"/><path d="M6 1.25a4.75 4.75 0 0 1 0 9.5z" fill="${c}"/>`;
+  else if (tier === "tier3")
+    body = `<circle cx="6" cy="6" r="4.75" fill="none" stroke="${c}" stroke-width="1.4" stroke-dasharray="2.2 1.9" stroke-linecap="round"/>`;
   else body = `<circle cx="6" cy="6" r="4.75" fill="none" stroke="${c}" stroke-width="1.4"/>`;
   return `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">${body}</svg>`;
 }
@@ -191,7 +225,7 @@ export function registryBadge(port, t) {
   const tier = registry?.tier;
   if (!tier) return { tier: "none", label: t("poeTierNone"), short: t("poeTierNone") };
   const key = `poeTier_${tier}`;
-  const label = t(key) !== key ? t(key) : (registry.label || tier);
+  const label = t(key) !== key ? t(key) : registry.label || tier;
   const shortKey = `poeTierShort_${tier}`;
   const short = t(shortKey) !== shortKey ? t(shortKey) : label;
   return { tier: TIER_COLOR[tier] ? tier : "none", label, short };
@@ -200,7 +234,8 @@ export function registryBadge(port, t) {
 /** Verdict of the last run in words, or null before any Verify. */
 export function verdictLabel(port, t) {
   if (port?.verdict === "pass") return { key: "pass", text: t("poeVerdictPass") };
-  if (port?.verdict === "flag" || port?.verdict === "retry") return { key: "flag", text: t("poeVerdictFlag") };
+  if (port?.verdict === "flag" || port?.verdict === "retry")
+    return { key: "flag", text: t("poeVerdictFlag") };
   return null;
 }
 
@@ -244,14 +279,41 @@ const POSSESSIVE = /['’‘`´]s(?![\p{L}\p{N}_])/giu;
 const APOSTROPHES = /['’‘`´]/g;
 // Leading facility words ("Port of X", "Porto de X", "Luka X"); one is removed.
 const PORT_PREFIXES = [
-  "port autonome de", "port autonome d", "pkk porti i", "porti i", "port of", "port de", "port d",
-  "porto de", "porto do", "porto da", "puerto de", "puerto del", "harbour of", "harbor of",
-  "marina de", "marina di", "marina", "luka", "porto", "puerto", "port", "the",
+  "port autonome de",
+  "port autonome d",
+  "pkk porti i",
+  "porti i",
+  "port of",
+  "port de",
+  "port d",
+  "porto de",
+  "porto do",
+  "porto da",
+  "puerto de",
+  "puerto del",
+  "harbour of",
+  "harbor of",
+  "marina de",
+  "marina di",
+  "marina",
+  "luka",
+  "porto",
+  "puerto",
+  "port",
+  "the",
 ];
 // Trailing facility words ("Bridgetown Port", "Anchorage Small Boat Harbor"); one is removed.
 const PORT_SUFFIXES = [
-  "small boat harbour", "small boat harbor", "deep water harbour", "deep water harbor",
-  "harbour", "harbor", "port", "marina", "jetty", "terminal",
+  "small boat harbour",
+  "small boat harbor",
+  "deep water harbour",
+  "deep water harbor",
+  "harbour",
+  "harbor",
+  "port",
+  "marina",
+  "jetty",
+  "terminal",
 ];
 const PORT_TOKENS = { st: "saint", ste: "sainte", mt: "mount", ft: "fort", pt: "point" };
 
@@ -281,7 +343,11 @@ function stripOnce(key, words, leading) {
 export function portKey(name) {
   const key = nameKey(String(name || "").replace(POSSESSIVE, ""));
   const stripped = stripOnce(stripOnce(key, PORT_PREFIXES, true), PORT_SUFFIXES, false) || key;
-  return stripped.split(" ").filter(Boolean).map((t) => PORT_TOKENS[t] || t).join(" ");
+  return stripped
+    .split(" ")
+    .filter(Boolean)
+    .map((t) => PORT_TOKENS[t] || t)
+    .join(" ");
 }
 
 /**
@@ -306,8 +372,8 @@ export function mergeVerifyIntoFiche(fiche, result) {
       confidence: v.confidence ?? p.confidence,
       // The stored breakdown described the stored score; the run's reasons describe its own.
       confidence_parts: v.confidence != null ? null : p.confidence_parts,
-      confidence_reasons: v.confidence != null ? (v.reasons_en || []) : p.confidence_reasons,
-      reasons_en: v.confidence != null ? (v.reasons_en || []) : p.reasons_en,
+      confidence_reasons: v.confidence != null ? v.reasons_en || [] : p.confidence_reasons,
+      reasons_en: v.confidence != null ? v.reasons_en || [] : p.reasons_en,
       lat: p.lat ?? v.lat,
       lon: p.lon ?? v.lon,
     };

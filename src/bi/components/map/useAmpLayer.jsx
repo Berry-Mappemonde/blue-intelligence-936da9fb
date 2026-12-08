@@ -9,7 +9,10 @@ const WORLD_CACHE_LIMIT = 8000;
 
 function hostLabel(url) {
   try {
-    return String(url).replace(/^https?:\/\//, "").replace(/\/$/, "").slice(0, 48);
+    return String(url)
+      .replace(/^https?:\/\//, "")
+      .replace(/\/$/, "")
+      .slice(0, 48);
   } catch (_) {
     return String(url || "").slice(0, 48);
   }
@@ -57,8 +60,16 @@ function matchesLfp(feat, lfpFilter) {
  * The LFP filter applies to the map, not only to the list.
  */
 export default function useAmpLayer({
-  mapObj, ampLayerRef, ampLayersById, mode, tRef, onSites, flyToAmp,
-  runId = null, lfpFilter = "All", visible = false,
+  mapObj,
+  ampLayerRef,
+  ampLayersById,
+  mode,
+  tRef,
+  onSites,
+  flyToAmp,
+  runId = null,
+  lfpFilter = "All",
+  visible = false,
   data: snapshotData,
 }) {
   const timerRef = useRef(null);
@@ -79,7 +90,11 @@ export default function useAmpLayer({
     const map = mapObj.current;
     const layer = ampLayerRef.current;
     if (!map || !layer || mode !== "amp") return undefined;
-    if (snapshotData) { rawRef.current = snapshotData; paint(snapshotData); return undefined; }
+    if (snapshotData) {
+      rawRef.current = snapshotData;
+      paint(snapshotData);
+      return undefined;
+    }
 
     const load = async () => {
       if (runId) {
@@ -101,9 +116,13 @@ export default function useAmpLayer({
       const zoom = map.getZoom();
       const b = map.getBounds();
       const bbox = [
-        Math.max(-180, b.getWest()), Math.max(-85, b.getSouth()),
-        Math.min(180, b.getEast()), Math.min(85, b.getNorth()),
-      ].map((n) => n.toFixed(4)).join(",");
+        Math.max(-180, b.getWest()),
+        Math.max(-85, b.getSouth()),
+        Math.min(180, b.getEast()),
+        Math.min(85, b.getNorth()),
+      ]
+        .map((n) => n.toFixed(4))
+        .join(",");
       const key = `${zoom}:${bbox}:v${visible ? 1 : 0}`;
       if (key === lastKeyRef.current && rawRef.current) {
         paint(rawRef.current);
@@ -134,7 +153,18 @@ export default function useAmpLayer({
       map.off("zoomend", schedule);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [mode, mapObj, ampLayerRef, ampLayersById, onSites, tRef, runId, lfpFilter, visible, snapshotData]);
+  }, [
+    mode,
+    mapObj,
+    ampLayerRef,
+    ampLayersById,
+    onSites,
+    tRef,
+    runId,
+    lfpFilter,
+    visible,
+    snapshotData,
+  ]);
 
   useEffect(() => {
     if (rawRef.current) paint(rawRef.current);
@@ -148,7 +178,11 @@ export default function useAmpLayer({
     if (!map || flyToAmp.lat == null) return;
     map.flyTo([flyToAmp.lat, flyToAmp.lon], Math.max(map.getZoom(), 8), { duration: 0.8 });
     setTimeout(() => {
-      try { if (layer) layer.openPopup(); } catch (_) { /* detached */ }
+      try {
+        if (layer) layer.openPopup();
+      } catch (_) {
+        /* detached */
+      }
     }, 850);
   }, [flyToAmp, mapObj, ampLayersById]);
 }

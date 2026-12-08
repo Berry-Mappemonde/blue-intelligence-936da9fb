@@ -1,7 +1,11 @@
 // Parsers for USGS NWIS instantaneous values and NOAA NDBC latest observations.
 // Browser-safe. Sentinels become null; nothing is interpolated.
 import { PartnerError, haversineKm } from "./geo-seismic";
-import { parseMeasuredToken, type HypoxiaObservation, type HypoxiaParameter } from "./hypoxia-physics";
+import {
+  parseMeasuredToken,
+  type HypoxiaObservation,
+  type HypoxiaParameter,
+} from "./hypoxia-physics";
 
 export interface NwisSite {
   siteId: string;
@@ -35,7 +39,10 @@ function column(header: string[], name: string): number {
 }
 
 export function parseNwisSitesRdb(text: string): NwisSite[] {
-  const lines = text.split(/\r?\n/).map((line) => line.replace(/\r$/, "")).filter((line) => line.trim() && !line.startsWith("#"));
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\r$/, ""))
+    .filter((line) => line.trim() && !line.startsWith("#"));
   if (!lines.length) return [];
   const headerLine = lines[0];
   if (!headerLine) throw new PartnerError("PARSE_FAILURE", 502, "Invalid USGS site table");
@@ -58,7 +65,13 @@ export function parseNwisSitesRdb(text: string): NwisSite[] {
     if (!/^\d{8,15}$/.test(number) || seen.has(number)) continue;
     const latitude = Number((cells[lat] ?? "").trim());
     const longitude = Number((cells[lon] ?? "").trim());
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) continue;
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      Math.abs(latitude) > 90 ||
+      Math.abs(longitude) > 180
+    )
+      continue;
     seen.add(number);
     sites.push({
       siteId: `USGS-${number}`,
@@ -74,7 +87,7 @@ export function parseNwisSitesRdb(text: string): NwisSite[] {
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return value != null && typeof value === "object" ? value as Record<string, unknown> : null;
+  return value != null && typeof value === "object" ? (value as Record<string, unknown>) : null;
 }
 
 function approvalOf(qualifiers: string[]): HypoxiaObservation["approval"] {
@@ -89,8 +102,13 @@ function qualifierList(value: unknown): string[] {
   return [];
 }
 
-function timeOf(raw: unknown): { observedAt: string | null; timeMs: number | null; reason: string | null } {
-  if (typeof raw !== "string" || !raw.trim()) return { observedAt: null, timeMs: null, reason: "invalid-time" };
+function timeOf(raw: unknown): {
+  observedAt: string | null;
+  timeMs: number | null;
+  reason: string | null;
+} {
+  if (typeof raw !== "string" || !raw.trim())
+    return { observedAt: null, timeMs: null, reason: "invalid-time" };
   const timeMs = Date.parse(raw);
   if (!Number.isFinite(timeMs)) return { observedAt: null, timeMs: null, reason: "invalid-time" };
   return { observedAt: new Date(timeMs).toISOString(), timeMs, reason: null };
@@ -106,20 +124,25 @@ export function parseNwisIv(text: string, sites: NwisSite[]): HypoxiaObservation
   const root = asRecord(parsed);
   const value = asRecord(root?.["value"]);
   const series = value?.["timeSeries"];
-  if (!Array.isArray(series)) throw new PartnerError("PARSE_FAILURE", 502, "Invalid USGS instantaneous-value response");
+  if (!Array.isArray(series))
+    throw new PartnerError("PARSE_FAILURE", 502, "Invalid USGS instantaneous-value response");
   const byNumber = new Map(sites.map((site) => [site.siteNo, site]));
   const observations: HypoxiaObservation[] = [];
   for (const item of series) {
     const row = asRecord(item);
     const sourceInfo = asRecord(row?.["sourceInfo"]);
-    const siteCode = Array.isArray(sourceInfo?.["siteCode"]) ? asRecord(sourceInfo?.["siteCode"][0]) : null;
+    const siteCode = Array.isArray(sourceInfo?.["siteCode"])
+      ? asRecord(sourceInfo?.["siteCode"][0])
+      : null;
     const number = typeof siteCode?.["value"] === "string" ? siteCode["value"].trim() : "";
     const agency = typeof siteCode?.["agencyCode"] === "string" ? siteCode["agencyCode"] : "USGS";
     if (agency !== "USGS" || !byNumber.has(number)) continue;
     const site = byNumber.get(number);
     if (!site) continue;
     const variable = asRecord(row?.["variable"]);
-    const variableCode = Array.isArray(variable?.["variableCode"]) ? asRecord(variable?.["variableCode"][0]) : null;
+    const variableCode = Array.isArray(variable?.["variableCode"])
+      ? asRecord(variable?.["variableCode"][0])
+      : null;
     const parameter = typeof variableCode?.["value"] === "string" ? variableCode["value"] : "";
     if (!PARAMETERS.has(parameter as HypoxiaParameter) || parameter === "WTMP") continue;
     const unitRecord = asRecord(variable?.["unit"]);
@@ -158,7 +181,8 @@ export function parseNwisIv(text: string, sites: NwisSite[]): HypoxiaObservation
 
 function headerIndex(header: string[], name: string): number {
   const index = header.indexOf(name);
-  if (index < 0) throw new PartnerError("PARSE_FAILURE", 502, `NDBC latest observations are missing ${name}`);
+  if (index < 0)
+    throw new PartnerError("PARSE_FAILURE", 502, `NDBC latest observations are missing ${name}`);
   return index;
 }
 
@@ -188,7 +212,13 @@ export function parseNdbcLatestObs(text: string): NdbcStation[] {
     if (!/^[A-Za-z0-9]{4,7}$/.test(id) || seen.has(id) || cells.length <= wtmpIndex) continue;
     const latitude = Number(cells[latIndex]);
     const longitude = Number(cells[lonIndex]);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) continue;
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      Math.abs(latitude) > 90 ||
+      Math.abs(longitude) > 180
+    )
+      continue;
     const year = Number(cells[yearIndex]);
     const month = Number(cells[monthIndex]);
     const day = Number(cells[dayIndex]);
@@ -197,7 +227,17 @@ export function parseNdbcLatestObs(text: string): NdbcStation[] {
     let observedAt: string | null = null;
     let timeMs: number | null = null;
     let timeReason: string | null = null;
-    if ([year, month, day, hour, minute].every(Number.isInteger) && month >= 1 && month <= 12 && day >= 1 && day <= 31 && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+    if (
+      [year, month, day, hour, minute].every(Number.isInteger) &&
+      month >= 1 &&
+      month <= 12 &&
+      day >= 1 &&
+      day <= 31 &&
+      hour >= 0 &&
+      hour <= 23 &&
+      minute >= 0 &&
+      minute <= 59
+    ) {
       timeMs = Date.UTC(year, month - 1, day, hour, minute, 0);
       observedAt = new Date(timeMs).toISOString();
     } else {
@@ -221,14 +261,20 @@ export function parseNdbcLatestObs(text: string): NdbcStation[] {
   return stations;
 }
 
-export function rankByDistance<T extends { latitude: number; longitude: number; id?: string; siteId?: string }>(
-  rows: T[],
-  latitude: number,
-  longitude: number,
-): Array<T & { distanceKm: number }> {
+export function rankByDistance<
+  T extends { latitude: number; longitude: number; id?: string; siteId?: string },
+>(rows: T[], latitude: number, longitude: number): Array<T & { distanceKm: number }> {
   return rows
-    .map((row) => ({ ...row, distanceKm: Math.round(haversineKm(latitude, longitude, row.latitude, row.longitude) * 1000) / 1000 }))
-    .sort((a, b) => a.distanceKm - b.distanceKm || (a.siteId ?? a.id ?? "").localeCompare(b.siteId ?? b.id ?? ""));
+    .map((row) => ({
+      ...row,
+      distanceKm:
+        Math.round(haversineKm(latitude, longitude, row.latitude, row.longitude) * 1000) / 1000,
+    }))
+    .sort(
+      (a, b) =>
+        a.distanceKm - b.distanceKm ||
+        (a.siteId ?? a.id ?? "").localeCompare(b.siteId ?? b.id ?? ""),
+    );
 }
 
 export function ndbcObservation(station: NdbcStation): HypoxiaObservation {

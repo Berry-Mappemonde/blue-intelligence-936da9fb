@@ -27,15 +27,26 @@ const SOURCE_FILTERS = [
  * (Sextant/ODATIS/EDMED) + Argo floats + CSR tracks, filtered by source.
  */
 export default function SciencePanel({
-  t, lang, science, onFlyTo, onRefresh, onOpenPlaceAt,
-  scienceWms, onToggleWms,
-  sourceFilter = "all", onSourceFilter, loading = false, error = false,
+  t,
+  lang,
+  science,
+  onFlyTo,
+  onRefresh,
+  onOpenPlaceAt,
+  scienceWms,
+  onToggleWms,
+  sourceFilter = "all",
+  onSourceFilter,
+  loading = false,
+  error = false,
 }) {
   const [query, setQuery] = useState("");
   const [pilot, setPilot] = useState(null);
   const setSourceFilter = onSourceFilter || (() => {});
   const upstream = science?.features || [];
-  const needsPilot = sourceFilter === "sentinel-pilot" && !loading &&
+  const needsPilot =
+    sourceFilter === "sentinel-pilot" &&
+    !loading &&
     !upstream.some((feature) => feature.properties?.source === "sentinel-pilot");
 
   useEffect(() => {
@@ -46,13 +57,25 @@ export default function SciencePanel({
         if (!response.ok) throw new Error("Satellite pilot unavailable");
         return response.json();
       })
-      .then(({ items }) => items.map((item) => ({
-        id: item.id,
-        properties: { ...item, name: item.title, provider: item.agency, date: item.observedAtUtc, pilot: true },
-        geometry: { type: "Point", coordinates: [item.lon, item.lat] },
-      })))
-      .then((items) => { if (!controller.signal.aborted) setPilot(items); })
-      .catch(() => { if (!controller.signal.aborted) setPilot([]); });
+      .then(({ items }) =>
+        items.map((item) => ({
+          id: item.id,
+          properties: {
+            ...item,
+            name: item.title,
+            provider: item.agency,
+            date: item.observedAtUtc,
+            pilot: true,
+          },
+          geometry: { type: "Point", coordinates: [item.lon, item.lat] },
+        })),
+      )
+      .then((items) => {
+        if (!controller.signal.aborted) setPilot(items);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPilot([]);
+      });
     return () => controller.abort();
   }, [needsPilot, pilot]);
 
@@ -66,11 +89,15 @@ export default function SciencePanel({
       if (sourceFilter !== "all" && p.source !== sourceFilter) return false;
       if (!q) return true;
       return (
-        (p.name || "").toLowerCase().includes(q)
-        || (p.provider || "").toLowerCase().includes(q)
-        || (p.doi || "").toLowerCase().includes(q)
-        || String(p.wmo || "").toLowerCase().includes(q)
-        || String(p.ship || "").toLowerCase().includes(q)
+        (p.name || "").toLowerCase().includes(q) ||
+        (p.provider || "").toLowerCase().includes(q) ||
+        (p.doi || "").toLowerCase().includes(q) ||
+        String(p.wmo || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(p.ship || "")
+          .toLowerCase()
+          .includes(q)
       );
     });
   }, [features, query, sourceFilter]);
@@ -82,21 +109,30 @@ export default function SciencePanel({
   const datasetCount = features.length - argoCount - cruiseCount;
 
   return (
-    <aside className="w-[360px] max-w-full shrink-0 flex flex-col border-r border-m-line bg-m-shell min-h-0 font-ui text-[13px] leading-[18px] text-m-fg" data-testid="science-panel">
+    <aside
+      className="w-[360px] max-w-full shrink-0 flex flex-col border-r border-m-line bg-m-shell min-h-0 font-ui text-[13px] leading-[18px] text-m-fg"
+      data-testid="science-panel"
+    >
       <div className="px-4 pt-4 pb-3 border-b border-m-line shrink-0 max-h-[65%] overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]">
         <div className="flex items-baseline justify-between gap-3 mb-1">
           <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeScience")}</h2>
           {!(loading && features.length === 0) && !unavailable && (
-            <span className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num" data-testid="science-count">
+            <span
+              className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
+              data-testid="science-count"
+            >
               {features.length} {t("scienceCount")}
             </span>
           )}
         </div>
-        <p className="text-[12px] leading-4 text-m-fg3 mb-3">
-          {t("scienceSubtitle")}
-        </p>
+        <p className="text-[12px] leading-4 text-m-fg3 mb-3">{t("scienceSubtitle")}</p>
         <div className="relative mb-2">
-          <Search size={14} strokeWidth={1.75} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none" aria-hidden="true" />
+          <Search
+            size={14}
+            strokeWidth={1.75}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-m-fg3 pointer-events-none"
+            aria-hidden="true"
+          />
           <input
             data-testid="science-search-input"
             type="text"
@@ -129,8 +165,13 @@ export default function SciencePanel({
         {onToggleWms && (
           <div role="group" aria-label="EMODnet" className="flex flex-wrap gap-1">
             {EMODNET_LAYERS.map(([id, en, fr]) => (
-              <button key={id} type="button" className="nav-tab border border-m-line rounded-md"
-                aria-pressed={Boolean(scienceWms?.[id])} onClick={() => onToggleWms(id, !scienceWms?.[id])}>
+              <button
+                key={id}
+                type="button"
+                className="nav-tab border border-m-line rounded-md"
+                aria-pressed={Boolean(scienceWms?.[id])}
+                onClick={() => onToggleWms(id, !scienceWms?.[id])}
+              >
                 {lang === "fr" ? fr : en}
               </button>
             ))}
@@ -144,7 +185,10 @@ export default function SciencePanel({
               <span className="ml-auto shrink-0 text-right text-m-fg3 m-num">{datasetCount}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full shrink-0 border-2" style={{ borderColor: COLOR, background: "rgba(167,139,250,0.2)" }} />
+              <span
+                className="w-3 h-3 rounded-full shrink-0 border-2"
+                style={{ borderColor: COLOR, background: "rgba(167,139,250,0.2)" }}
+              />
               <span className="text-[12px] leading-4 text-m-fg2">{t("legendScienceArgo")}</span>
               <span className="ml-auto shrink-0 text-right text-m-fg3 m-num">{argoCount}</span>
             </div>
@@ -157,9 +201,15 @@ export default function SciencePanel({
         </Legend>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]" data-testid="science-list">
+      <div
+        className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]"
+        data-testid="science-list"
+      >
         {unavailable && (
-          <div className="p-6 text-center text-[13px] leading-[18px] text-m-fg3" data-testid="science-error">
+          <div
+            className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
+            data-testid="science-error"
+          >
             <p>{t("scienceError")}</p>
             {onRefresh && (
               <button
@@ -173,13 +223,25 @@ export default function SciencePanel({
           </div>
         )}
         {features.length === 0 && !unavailable && (
-          <div className="p-6 text-center text-[13px] leading-[18px] text-m-fg3" data-testid={loading ? "science-loading" : "science-empty"} role={loading ? "status" : undefined}>
-            <FlaskConical size={24} strokeWidth={1.75} className="mx-auto mb-3 text-m-fg4" aria-hidden="true" />
+          <div
+            className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
+            data-testid={loading ? "science-loading" : "science-empty"}
+            role={loading ? "status" : undefined}
+          >
+            <FlaskConical
+              size={24}
+              strokeWidth={1.75}
+              className="mx-auto mb-3 text-m-fg4"
+              aria-hidden="true"
+            />
             {t(loading ? "scienceLoading" : "scienceEmpty")}
           </div>
         )}
         {features.length > 0 && filtered.length === 0 && (
-          <div className="p-6 text-center text-[13px] leading-[18px] text-m-fg3" data-testid="science-filter-empty">
+          <div
+            className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
+            data-testid="science-filter-empty"
+          >
             <p>{t(query.trim() ? "scienceNoMatch" : "scienceSourceEmpty")}</p>
             {sourceFilter !== "all" && (
               <button
@@ -194,26 +256,48 @@ export default function SciencePanel({
           </div>
         )}
         {truncated && (
-          <p className="px-4 py-2 text-[12px] leading-4 text-m-fg3 m-num" data-testid="science-list-truncated">
-            {t("marinasListTruncated").replace("{shown}", String(LIST_CAP)).replace("{total}", String(filtered.length))}
+          <p
+            className="px-4 py-2 text-[12px] leading-4 text-m-fg3 m-num"
+            data-testid="science-list-truncated"
+          >
+            {t("marinasListTruncated")
+              .replace("{shown}", String(LIST_CAP))
+              .replace("{total}", String(filtered.length))}
           </p>
         )}
         {visible.map((f) => {
           const p = f.properties || {};
           const isArgo = p.kind === "argo_float";
           const isCruise = p.kind === "cruise";
-          const [pointLon, pointLat] = f.geometry?.type === "Point" ? f.geometry.coordinates ?? [] : [];
+          const [pointLon, pointLat] =
+            f.geometry?.type === "Point" ? (f.geometry.coordinates ?? []) : [];
           const rawLat = p.lat ?? pointLat;
           const rawLon = p.lon ?? pointLon;
           const lat = rawLat == null || rawLat === "" ? NaN : Number(rawLat);
           const lon = rawLon == null || rawLon === "" ? NaN : Number(rawLon);
-          const place = toBridgedPlace({ kind: "science", id: p.id ?? f.id, name: p.name, lat, lon, source: p.provider || p.source });
+          const place = toBridgedPlace({
+            kind: "science",
+            id: p.id ?? f.id,
+            name: p.name,
+            lat,
+            lon,
+            source: p.provider || p.source,
+          });
           const sub = isArgo
-            ? [p.wmo ? `WMO ${p.wmo}` : null, p.profile_date ? String(p.profile_date).slice(0, 10) : null]
-              .filter(Boolean).join(" · ")
+            ? [
+                p.wmo ? `WMO ${p.wmo}` : null,
+                p.profile_date ? String(p.profile_date).slice(0, 10) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
             : isCruise
               ? [p.ship, [p.start, p.end].filter(Boolean).join(" → ")].filter(Boolean).join(" · ")
-              : (p.provider || (p.date ? String(p.date).slice(0, 10) : (place ? `${lat.toFixed(2)}, ${lon.toFixed(2)}` : "")));
+              : p.provider ||
+                (p.date
+                  ? String(p.date).slice(0, 10)
+                  : place
+                    ? `${lat.toFixed(2)}, ${lon.toFixed(2)}`
+                    : "");
           return (
             <div key={p.id ?? f.id} className="border-b border-m-line-soft">
               <button
@@ -231,29 +315,47 @@ export default function SciencePanel({
                       {p.name || t(isCruise ? "scienceUnnamedCruise" : "scienceUnnamed")}
                     </div>
                     <div className="text-[12px] leading-4 text-m-fg3 m-num mt-0.5 truncate">
-                      {p.pilot ? [sub, p.mission, p.date?.slice(0, 10)].filter(Boolean).join(" · ") : sub}
+                      {p.pilot
+                        ? [sub, p.mission, p.date?.slice(0, 10)].filter(Boolean).join(" · ")
+                        : sub}
                     </div>
                     <div className="flex items-center gap-1.5 mt-1.5">
                       <span className="text-[12px] leading-4 text-m-fg3">
-                        {isArgo ? t("scienceArgoFloat") : isCruise ? t("scienceCruise") : (p.source || t("scienceDataset"))}
+                        {isArgo
+                          ? t("scienceArgoFloat")
+                          : isCruise
+                            ? t("scienceCruise")
+                            : p.source || t("scienceDataset")}
                       </span>
-                      {p.doi && (
-                        <span className="text-[12px] leading-4 text-m-fg3">
-                          DOI
-                        </span>
-                      )}
+                      {p.doi && <span className="text-[12px] leading-4 text-m-fg3">DOI</span>}
                       {p.url && !p.pilot && (
-                        <ExternalLink size={14} strokeWidth={1.75} className="text-m-fg3 ml-auto shrink-0" aria-hidden="true" />
+                        <ExternalLink
+                          size={14}
+                          strokeWidth={1.75}
+                          className="text-m-fg3 ml-auto shrink-0"
+                          aria-hidden="true"
+                        />
                       )}
                     </div>
                   </div>
                 </div>
               </button>
-              {p.pilot && <a className="m-link ml-4 mb-2 text-xs" href={p.url} target="_blank" rel="noreferrer">
-                {lang === "fr" ? "Catalogue de l’agence" : "Agency catalogue"}
-              </a>}
+              {p.pilot && (
+                <a
+                  className="m-link ml-4 mb-2 text-xs"
+                  href={p.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {lang === "fr" ? "Catalogue de l’agence" : "Agency catalogue"}
+                </a>
+              )}
               {place && onOpenPlaceAt && (
-                <button type="button" className="m-link ml-4 mb-2 min-h-7 text-xs" onClick={() => onOpenPlaceAt(place)}>
+                <button
+                  type="button"
+                  className="m-link ml-4 mb-2 min-h-7 text-xs"
+                  onClick={() => onOpenPlaceAt(place)}
+                >
                   {lang === "fr" ? "Ouvrir la fiche cotiere ici" : "Open coastal card here"}
                 </button>
               )}
@@ -265,7 +367,9 @@ export default function SciencePanel({
       <div className="shrink-0 px-4 py-2 border-t border-m-line">
         <p className="text-[11px] leading-4 text-m-fg3">
           {needsPilot && pilot?.length > 0
-            ? (lang === "fr" ? "Catalogue pilote statique · références de scènes à vérifier auprès des agences" : "Static pilot catalogue · verify scene references with the agencies")
+            ? lang === "fr"
+              ? "Catalogue pilote statique · références de scènes à vérifier auprès des agences"
+              : "Static pilot catalogue · verify scene references with the agencies"
             : t("scienceAttribution")}
         </p>
       </div>

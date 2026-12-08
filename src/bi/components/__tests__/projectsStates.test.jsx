@@ -7,9 +7,24 @@ import { projectsErrorCode } from "../../lib/projectsState";
 
 const t = makeT("en");
 const empty = { type: "FeatureCollection", features: [] };
-const one = { type: "FeatureCollection", features: [{ properties: { id: "p1", title: "Reef", funder: "Org" }, geometry: { coordinates: [0, 0] } }] };
-const render = (state, projects = empty) => renderToStaticMarkup(
-  <ProjectList t={t} projects={projects} funderFilter="All" searchQuery="" categoryFilter="All" state={state} onRetry={() => {}} />);
+const one = {
+  type: "FeatureCollection",
+  features: [
+    { properties: { id: "p1", title: "Reef", funder: "Org" }, geometry: { coordinates: [0, 0] } },
+  ],
+};
+const render = (state, projects = empty) =>
+  renderToStaticMarkup(
+    <ProjectList
+      t={t}
+      projects={projects}
+      funderFilter="All"
+      searchQuery=""
+      categoryFilter="All"
+      state={state}
+      onRetry={() => {}}
+    />,
+  );
 
 describe("project list states", () => {
   it("loading is busy and never says 'no projects'", () => {
@@ -37,7 +52,11 @@ describe("project list states", () => {
   });
   it("maps errors to typed codes", () => {
     expect(projectsErrorCode({ code: "ECONNABORTED" })).toBe("TIMEOUT");
-    expect(projectsErrorCode({ response: { status: 502, data: { error: { code: "UPSTREAM_TIMEOUT" } } } })).toBe("UPSTREAM_TIMEOUT");
+    expect(
+      projectsErrorCode({
+        response: { status: 502, data: { error: { code: "UPSTREAM_TIMEOUT" } } },
+      }),
+    ).toBe("UPSTREAM_TIMEOUT");
     expect(projectsErrorCode({ response: { status: 500, data: {} } })).toBe("HTTP_500");
     expect(projectsErrorCode(new Error("x"))).toBe("NETWORK");
   });
@@ -46,7 +65,14 @@ describe("project list states", () => {
 describe("default language", () => {
   const store = (v) => ({ getItem: () => v });
   it("is English with empty storage", () => expect(readStoredLang(store(null))).toBe("en"));
-  it("is English when storage is unavailable", () => expect(readStoredLang({ getItem: () => { throw new Error("blocked"); } })).toBe("en"));
+  it("is English when storage is unavailable", () =>
+    expect(
+      readStoredLang({
+        getItem: () => {
+          throw new Error("blocked");
+        },
+      }),
+    ).toBe("en"));
   it("honours a stored FR preference", () => expect(readStoredLang(store("fr"))).toBe("fr"));
   it("ignores invalid stored values", () => expect(readStoredLang(store("de"))).toBe("en"));
 });

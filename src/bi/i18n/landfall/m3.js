@@ -2,7 +2,8 @@
 export const M3_I18N = {
   en: {
     title: "Marine heatwaves and DHW",
-    scientificLimit: "Scientific limit: 5 km satellite skin SST; coral bleaching is not coral mortality.",
+    scientificLimit:
+      "Scientific limit: 5 km satellite skin SST; coral bleaching is not coral mortality.",
     loading: "Loading Coral Reef Watch…",
     unavailable: "Coral Reef Watch is unavailable.",
     outside: "This place is outside the Puerto Rico and US Virgin Islands virtual stations.",
@@ -19,7 +20,8 @@ export const M3_I18N = {
     duration: "Duration",
     noEvent: "No marine heatwave of at least 5 days in this series.",
     mpa: "The 4 °C-week and 8 °C-week classes apply to marine protected areas in this region (ProtectedSeas AMP panel).",
-    mpaNamed: "The 4 °C-week and 8 °C-week classes apply to this marine protected area and to others in the region (ProtectedSeas AMP panel).",
+    mpaNamed:
+      "The 4 °C-week and 8 °C-week classes apply to this marine protected area and to others in the region (ProtectedSeas AMP panel).",
     showMpa: "Show in the MPA panel",
     exportMatlab: "Download mhw_dhw.m",
     exportCsv: "Download CRW CSV",
@@ -37,10 +39,12 @@ export const M3_I18N = {
   },
   fr: {
     title: "Canicules marines et DHW",
-    scientificLimit: "Limite scientifique : SST de peau satellitaire à 5 km ; le blanchissement corallien n’est pas la mortalité corallienne.",
+    scientificLimit:
+      "Limite scientifique : SST de peau satellitaire à 5 km ; le blanchissement corallien n’est pas la mortalité corallienne.",
     loading: "Chargement de Coral Reef Watch…",
     unavailable: "Coral Reef Watch est indisponible.",
-    outside: "Ce lieu est hors des stations virtuelles de Porto Rico et des îles Vierges américaines.",
+    outside:
+      "Ce lieu est hors des stations virtuelles de Porto Rico et des îles Vierges américaines.",
     station: "Station virtuelle",
     observation: "Date d’observation",
     dhwPublished: "DHW publiés",
@@ -48,13 +52,15 @@ export const M3_I18N = {
     hotspot: "HotSpot",
     sst: "SST au HotSpot",
     coralTemp: "SST de peau CoralTemp",
-    coralTempNote: "Le jeu CoastWatch ERDDAP noaacrwsstDaily est CoralTemp à 5 km, pas l’OISST Reynolds à 0,25°.",
+    coralTempNote:
+      "Le jeu CoastWatch ERDDAP noaacrwsstDaily est CoralTemp à 5 km, pas l’OISST Reynolds à 0,25°.",
     alert: "Alerte de blanchissement",
     category: "Canicule marine",
     duration: "Durée",
     noEvent: "Aucune canicule marine d’au moins 5 jours dans cette série.",
     mpa: "Les classes à 4 °C-semaines et 8 °C-semaines s’appliquent aux aires marines protégées de la région (panneau AMP ProtectedSeas).",
-    mpaNamed: "Les classes à 4 °C-semaines et 8 °C-semaines s’appliquent à cette aire marine protégée et aux autres de la région (panneau AMP ProtectedSeas).",
+    mpaNamed:
+      "Les classes à 4 °C-semaines et 8 °C-semaines s’appliquent à cette aire marine protégée et aux autres de la région (panneau AMP ProtectedSeas).",
     showMpa: "Voir dans le panneau AMP",
     exportMatlab: "Télécharger mhw_dhw.m",
     exportCsv: "Télécharger le CSV CRW",

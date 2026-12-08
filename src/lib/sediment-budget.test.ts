@@ -62,7 +62,9 @@ describe("sediment formulas", () => {
     expect(sedimentFluxTonnesPerDay(1, null)).toBeNull();
     expect(sedimentFluxTonnesPerDay(1, 1)).toBeCloseTo(0.0864, 10);
     expect(turbidityDischargeProxy(2, 3)).toBe(6);
-    const source = readFileSync("src/lib/sediment-budget.ts", "utf8") + readFileSync("src/lib/sediment-sources.ts", "utf8");
+    const source =
+      readFileSync("src/lib/sediment-budget.ts", "utf8") +
+      readFileSync("src/lib/sediment-sources.ts", "utf8");
     expect(source).not.toMatch(/turbidityToSsc|sscFromTurbidity/);
   });
 
@@ -89,12 +91,16 @@ describe("sediment formulas", () => {
 
   it("keeps CERC parametric and null until a breaker angle is supplied", () => {
     const power = waveEnergyFluxWPerM(1, 10);
-    expect(cercLongshoreM3PerS({ powerWPerM: power, breakerAngleDeg: null, k: 0.39 }).reason).toBe("breaker-angle-user-input-missing");
+    expect(cercLongshoreM3PerS({ powerWPerM: power, breakerAngleDeg: null, k: 0.39 }).reason).toBe(
+      "breaker-angle-user-input-missing",
+    );
     const zero = cercLongshoreM3PerS({ powerWPerM: power, breakerAngleDeg: 0, k: 0.39 });
     expect(zero.qvM3PerS).toBe(0);
     expect(zero.parametric).toBe(true);
     const at45 = cercLongshoreM3PerS({ powerWPerM: power, breakerAngleDeg: 45, k: 0.39 });
-    const expected = (0.39 * (power ?? 0) * Math.sin(Math.PI / 4) * Math.cos(Math.PI / 4)) / ((2650 - 1025) * 9.81 * (1 - 0.4));
+    const expected =
+      (0.39 * (power ?? 0) * Math.sin(Math.PI / 4) * Math.cos(Math.PI / 4)) /
+      ((2650 - 1025) * 9.81 * (1 - 0.4));
     expect(at45.qvM3PerS).toBeCloseTo(expected, 8);
   });
 
@@ -153,7 +159,11 @@ describe("recorded sediment fixtures", () => {
       longitude: 2,
       utc_offset_seconds: 0,
       current: null,
-      hourly: { time: ["2026-12-04T00:00", "2026-12-04T01:00"], wave_height: [1, null], wave_period: [10, 10] },
+      hourly: {
+        time: ["2026-12-04T00:00", "2026-12-04T01:00"],
+        wave_height: [1, null],
+        wave_period: [10, 10],
+      },
     });
     expect(withNull.hourly.waveHeightM).toEqual([1, null]);
   });
@@ -193,7 +203,10 @@ describe("recorded sediment fixtures", () => {
     expect(channel?.proxyReason).toBe("discharge-not-measured");
     expect(channel?.dischargeReason).toBe("discharge-not-measured");
     expect(channel?.turbidityReason).toBeNull();
-    const catalog = json("usgs-ny-63680-sitefile.json") as { count: number; sites: { id: string }[] };
+    const catalog = json("usgs-ny-63680-sitefile.json") as {
+      count: number;
+      sites: { id: string }[];
+    };
     expect(catalog.count).toBe(138);
     const catalogIds = new Set(catalog.sites.map((site) => site.id));
     const absent = gauges.filter((gauge) => !catalogIds.has(gauge.siteId));
@@ -241,7 +254,11 @@ describe("recorded sediment fixtures", () => {
     });
     const parsed = parseUsgsContinuous({
       type: "FeatureCollection",
-      features: [feature("63680", "2", "_FNU"), feature("00060", "10", "ft^3/s"), feature("80154", "5", "mg/L")],
+      features: [
+        feature("63680", "2", "_FNU"),
+        feature("00060", "10", "ft^3/s"),
+        feature("80154", "5", "mg/L"),
+      ],
       links: [],
       numberReturned: 3,
     });
@@ -253,10 +270,16 @@ describe("recorded sediment fixtures", () => {
     expect(gauge?.turbidityValue).not.toBe(gauge?.sscMgPerL);
     const wrongUnit = parseUsgsContinuous({
       type: "FeatureCollection",
-      features: [feature("63680", "2", "_FNU"), feature("00060", "10", "ft^3/s"), feature("80154", "5", "FNU")],
+      features: [
+        feature("63680", "2", "_FNU"),
+        feature("00060", "10", "ft^3/s"),
+        feature("80154", "5", "FNU"),
+      ],
       links: [],
     });
-    expect(buildGauges(wrongUnit.observations, [], { lat: 0, lon: 0 })[0]?.fluxReason).toBe("ssc-unit-unsupported");
+    expect(buildGauges(wrongUnit.observations, [], { lat: 0, lon: 0 })[0]?.fluxReason).toBe(
+      "ssc-unit-unsupported",
+    );
   });
 
   it("selects the nearest allowlisted buoy and the turbidity region from the point", () => {
@@ -284,17 +307,31 @@ describe("sediment export and registry", () => {
     expect(matlabFileIsSafe(script)).toBe(true);
     expect(script).not.toMatch(/https?:\/\//);
     expect(csv).toContain("4.906051");
-    expect(csv.split("\n")[2]?.split(",").slice(1, 9).every((cell) => cell === "")).toBe(true);
+    expect(
+      csv
+        .split("\n")[2]
+        ?.split(",")
+        .slice(1, 9)
+        .every((cell) => cell === ""),
+    ).toBe(true);
   });
 
   it("registers the sediment accordion without a captain view file", () => {
-    expect(scienceModuleById("sediment")).toMatchObject({ order: 47, defaultOpen: false, testId: "place-section-sediment" });
+    expect(scienceModuleById("sediment")).toMatchObject({
+      order: 47,
+      defaultOpen: false,
+      testId: "place-section-sediment",
+    });
     const shell = readFileSync("src/bi/components/PlaceShell.jsx", "utf8");
     expect(shell).toContain('lazy(() => import("./SedimentBudget"))');
     expect(shell).toContain('testId="place-section-sediment"');
     expect(shell).toContain("defaultOpen={false}");
     // main ships CaptainView v1 (de5faaa); the sediment panel must not be wired into it.
-    expect(readFileSync("src/bi/components/ops/CaptainView.jsx", "utf8")).not.toContain("SedimentBudget");
-    expect(readFileSync("src/bi/workers/sedimentBalance.worker.ts", "utf8")).toContain("runSedimentBalance");
+    expect(readFileSync("src/bi/components/ops/CaptainView.jsx", "utf8")).not.toContain(
+      "SedimentBudget",
+    );
+    expect(readFileSync("src/bi/workers/sedimentBalance.worker.ts", "utf8")).toContain(
+      "runSedimentBalance",
+    );
   });
 });

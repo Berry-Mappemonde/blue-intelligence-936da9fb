@@ -21,7 +21,15 @@ import { ETOPO_REGIONS, etopoAssetsForRegion } from "./tsunami-assets";
 describe("landfall-ledger", () => {
   it("maps AI brief facts without inventing values", () => {
     const { ledger } = buildLedger(
-      { id: "p1", type: "port", name: "Test", lat: 18.46, lon: -66.11, bbox: [-66.2, 18.4, -66, 18.5], selectionSource: "map" },
+      {
+        id: "p1",
+        type: "port",
+        name: "Test",
+        lat: 18.46,
+        lon: -66.11,
+        bbox: [-66.2, 18.4, -66, 18.5],
+        selectionSource: "map",
+      },
       { depth: { on_land: false, depth_m: 12.5 } },
     );
     expect(ledger.schema).toBe(LEDGER_SCHEMA);
@@ -82,14 +90,21 @@ describe("committed static assets", () => {
     expect(size).toBeLessThan(250 * 1024);
     expect(hurdat.requiredStormsMissing).toEqual([]);
     expect(hurdat.source.url).toContain("nhc.noaa.gov");
-    const maria = hurdat.storms.find((s: { name: string; year: number }) => s.name.trim() === "MARIA" && s.year === 2017);
+    const maria = hurdat.storms.find(
+      (s: { name: string; year: number }) => s.name.trim() === "MARIA" && s.year === 2017,
+    );
     expect(maria?.peakWindKt).toBeGreaterThanOrEqual(96);
   });
 
   it("stores AR6 medians from Zenodo-backed workflow without invented stations", () => {
     expect(ar6.zenodoDoi).toBe("10.5281/zenodo.6382554");
     expect(ar6.projections.length).toBe(32);
-    expect(ar6.projections.every((p: { relativeSeaLevelChange: { medianM: number } }) => p.relativeSeaLevelChange.medianM != null)).toBe(true);
+    expect(
+      ar6.projections.every(
+        (p: { relativeSeaLevelChange: { medianM: number } }) =>
+          p.relativeSeaLevelChange.medianM != null,
+      ),
+    ).toBe(true);
     const sanJuan2050 = ar6.projections.find(
       (p: { noaaStationId: string; year: number; scenario: string }) =>
         p.noaaStationId === "9755371" && p.year === 2050 && p.scenario === "SSP2-4.5",

@@ -17,7 +17,14 @@ describe("Seismic & tsunami hazard toggle", () => {
     const { default: MapLayersSidebar } = await import("../MapLayersSidebar");
     const { makeT } = await import("../../i18n");
     const onToggleTsunami = vi.fn();
-    const view = render(<MapLayersSidebar t={makeT("en")} scienceWms={DEFAULT_SCIENCE_WMS} safetyM={10} onToggleTsunami={onToggleTsunami} />);
+    const view = render(
+      <MapLayersSidebar
+        t={makeT("en")}
+        scienceWms={DEFAULT_SCIENCE_WMS}
+        safetyM={10}
+        onToggleTsunami={onToggleTsunami}
+      />,
+    );
     const box = view.getByTestId("tsunami-hazard-toggle");
     expect(box.checked).toBe(false);
     expect(view.getByText("Seismic & tsunami hazard")).toBeTruthy();

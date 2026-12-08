@@ -1,12 +1,7 @@
 {
   "recordedAt": "2026-12-02T10:24:32Z",
   "source": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items",
-  "bbox": [
-    -66.195,
-    18.358,
-    -65.995,
-    18.558
-  ],
+  "bbox": [-66.195, 18.358, -65.995, 18.558],
   "response": {
     "type": "FeatureCollection",
     "features": [
@@ -28,10 +23,7 @@
         "id": "2d43ad93-ac00-4df9-864b-4393ddf0de48",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.069333,
-            18.40955
-          ]
+          "coordinates": [-66.069333, 18.40955]
         }
       },
       {
@@ -52,10 +44,7 @@
         "id": "3f0b92ba-9c2e-4f71-a554-7f980f565575",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.118472,
-            18.409028
-          ]
+          "coordinates": [-66.118472, 18.409028]
         }
       },
       {
@@ -76,10 +65,7 @@
         "id": "5c883922-4971-41da-b35c-e688bdc64a44",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.075556,
-            18.409167
-          ]
+          "coordinates": [-66.075556, 18.409167]
         }
       },
       {
@@ -100,10 +86,7 @@
         "id": "6130b37e-7efd-4594-ad9d-a5901a2592e2",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.103361,
-            18.415528
-          ]
+          "coordinates": [-66.103361, 18.415528]
         }
       },
       {
@@ -124,10 +107,7 @@
         "id": "6e6f157a-12c3-4aee-b696-fa50870f590e",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.1235552995025,
-            18.4145976537577
-          ]
+          "coordinates": [-66.1235552995025, 18.4145976537577]
         }
       },
       {
@@ -148,10 +128,7 @@
         "id": "740f4ddb-e6e9-47f3-8894-a80bc16ef220",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.075556,
-            18.409167
-          ]
+          "coordinates": [-66.075556, 18.409167]
         }
       },
       {
@@ -172,10 +149,7 @@
         "id": "778fca28-b2eb-4216-8235-88823143df1d",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.1235552995025,
-            18.4145976537577
-          ]
+          "coordinates": [-66.1235552995025, 18.4145976537577]
         }
       },
       {
@@ -196,10 +170,7 @@
         "id": "7edacf68-fce0-42a9-8200-6230fd697bae",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.0562769483879,
-            18.394670426646
-          ]
+          "coordinates": [-66.0562769483879, 18.394670426646]
         }
       },
       {
@@ -220,10 +191,7 @@
         "id": "a0e799a4-9eaa-4709-a366-5fbfcf8a339e",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.103361,
-            18.415528
-          ]
+          "coordinates": [-66.103361, 18.415528]
         }
       },
       {
@@ -244,10 +212,7 @@
         "id": "ab5457b6-fa05-4b90-a30e-f7c6a384a02e",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.118472,
-            18.409028
-          ]
+          "coordinates": [-66.118472, 18.409028]
         }
       },
       {
@@ -268,10 +233,7 @@
         "id": "bf7345e3-57c9-4ee8-b779-b1938d31d7d3",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.1160552057405,
-            18.4201918145402
-          ]
+          "coordinates": [-66.1160552057405, 18.4201918145402]
         }
       },
       {
@@ -292,10 +254,7 @@
         "id": "ca9bd029-c3a7-4cdc-8637-a10cded0a85d",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.069333,
-            18.40955
-          ]
+          "coordinates": [-66.069333, 18.40955]
         }
       },
       {
@@ -316,10 +275,7 @@
         "id": "dac6a3e6-0082-4eb4-bf4c-60f88cde07fe",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.1160552057405,
-            18.4201918145402
-          ]
+          "coordinates": [-66.1160552057405, 18.4201918145402]
         }
       },
       {
@@ -340,10 +296,7 @@
         "id": "ea0045fb-f836-4589-b028-e7d9a82fc647",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.118472,
-            18.409028
-          ]
+          "coordinates": [-66.118472, 18.409028]
         }
       },
       {
@@ -364,10 +317,7 @@
         "id": "fbbe1090-cfa9-4ef1-a94f-50d9f461965b",
         "geometry": {
           "type": "Point",
-          "coordinates": [
-            -66.1235552995025,
-            18.4145976537577
-          ]
+          "coordinates": [-66.1235552995025, 18.4145976537577]
         }
       }
     ],

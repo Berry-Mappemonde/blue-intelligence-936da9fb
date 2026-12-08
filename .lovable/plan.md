@@ -37,16 +37,16 @@ Cloud stores versioned light GeoJSON snapshots and cache envelopes, not a MongoD
 
 ### Partner access
 
-| Partner | Access | Contract |
-|---|---|---|
-| USGS Water Data | `usgs-proxy` | Keep USGS_API_KEY server-only despite public CORS; validate collections/bbox/parameters, bounded pagination, approval status; 00060 ft³/s × 0.0283168 to m³/s, 00065 feet × 0.3048 to metres. |
-| EarthScope FDSN | Browser-direct public GET if current CORS verified | Station metadata only; no claim it supplies GNSS daily positions. |
-| EarthScope/GAGE GNSS | `gnss-relay` | Verify actual daily-position endpoint, units/frame/time and coverage; no substitute deformation values. |
-| USGS Earthquakes | Browser-direct public GeoJSON GET if CORS verified | Bounded time/bbox; no retired IRIS event service. |
-| HydroShare | Browser-direct public read if CORS verified | Verify supported subject/spatial filters; explicit bounded paging and resource links. Relay if CORS requires. |
-| FieldKit | `fieldkit-relay` | Verify current public station/series endpoints; associate FloodNet station 332 with gauge 01376562 only if metadata confirms; preserve both series and their differing measurements. |
-| SciX/ADS | `scix-relay` | ADS_API_TOKEN server-only; top five papers, title/author/year/bibcode/DOI, source deep links; empty results are valid. |
-| MATLAB | Client-generated reproducible `.m` + public-repo link | Same public inputs, selected place, units, time window and conversions; no credentials in script/URL, USGS key via getenv; Open in MATLAB Online requires a committed public file. |
+| Partner              | Access                                                | Contract                                                                                                                                                                                      |
+| -------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| USGS Water Data      | `usgs-proxy`                                          | Keep USGS_API_KEY server-only despite public CORS; validate collections/bbox/parameters, bounded pagination, approval status; 00060 ft³/s × 0.0283168 to m³/s, 00065 feet × 0.3048 to metres. |
+| EarthScope FDSN      | Browser-direct public GET if current CORS verified    | Station metadata only; no claim it supplies GNSS daily positions.                                                                                                                             |
+| EarthScope/GAGE GNSS | `gnss-relay`                                          | Verify actual daily-position endpoint, units/frame/time and coverage; no substitute deformation values.                                                                                       |
+| USGS Earthquakes     | Browser-direct public GeoJSON GET if CORS verified    | Bounded time/bbox; no retired IRIS event service.                                                                                                                                             |
+| HydroShare           | Browser-direct public read if CORS verified           | Verify supported subject/spatial filters; explicit bounded paging and resource links. Relay if CORS requires.                                                                                 |
+| FieldKit             | `fieldkit-relay`                                      | Verify current public station/series endpoints; associate FloodNet station 332 with gauge 01376562 only if metadata confirms; preserve both series and their differing measurements.          |
+| SciX/ADS             | `scix-relay`                                          | ADS_API_TOKEN server-only; top five papers, title/author/year/bibcode/DOI, source deep links; empty results are valid.                                                                        |
+| MATLAB               | Client-generated reproducible `.m` + public-repo link | Same public inputs, selected place, units, time window and conversions; no credentials in script/URL, USGS key via getenv; Open in MATLAB Online requires a committed public file.            |
 
 Provider contracts/CORS/coverage remain unverified gates.
 

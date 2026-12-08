@@ -2,16 +2,27 @@ import { cycloneLatLngCopies, groupCycloneFeatures, unwrapCycloneCoords } from "
 
 describe("cycloneTracks antimeridian", () => {
   test("unwraps 179 → −179 into 179 → 181", () => {
-    expect(unwrapCycloneCoords([
-      [170, -15], [179, -16], [-179, -17], [-170, -18],
-    ])).toEqual([
-      [170, -15], [179, -16], [181, -17], [190, -18],
+    expect(
+      unwrapCycloneCoords([
+        [170, -15],
+        [179, -16],
+        [-179, -17],
+        [-170, -18],
+      ]),
+    ).toEqual([
+      [170, -15],
+      [179, -16],
+      [181, -17],
+      [190, -18],
     ]);
   });
 
   test("keeps one continuous polyline, never a cut at 180°", () => {
     const copies = cycloneLatLngCopies([
-      [170, -15], [179, -16], [-179, -17], [-170, -18],
+      [170, -15],
+      [179, -16],
+      [-179, -17],
+      [-170, -18],
     ]);
     expect(copies).toHaveLength(3);
     const [base, plus, minus] = copies;
@@ -27,12 +38,31 @@ describe("cycloneTracks antimeridian", () => {
 
   test("rejoins split sid parts then unwraps to 170 → 190", () => {
     const groups = groupCycloneFeatures([
-      { properties: { sid: "A", name: "TEST" }, geometry: { coordinates: [[170, -15], [179, -16]] } },
-      { properties: { sid: "A" }, geometry: { coordinates: [[-179, -17], [-170, -18]] } },
+      {
+        properties: { sid: "A", name: "TEST" },
+        geometry: {
+          coordinates: [
+            [170, -15],
+            [179, -16],
+          ],
+        },
+      },
+      {
+        properties: { sid: "A" },
+        geometry: {
+          coordinates: [
+            [-179, -17],
+            [-170, -18],
+          ],
+        },
+      },
     ]);
     expect(groups).toHaveLength(1);
     expect(unwrapCycloneCoords(groups[0].coords)).toEqual([
-      [170, -15], [179, -16], [181, -17], [190, -18],
+      [170, -15],
+      [179, -16],
+      [181, -17],
+      [190, -18],
     ]);
   });
 });

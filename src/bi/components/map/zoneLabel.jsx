@@ -33,7 +33,8 @@ export function zoneSubtitle(z) {
 
 export function zoneSearchHaystack(z) {
   if (!z) return "";
-  return [
-    z.label, z.name, z.geoname, z.sovereign, z.qualifier, z.iso2, z.sov_iso2,
-  ].filter(Boolean).join(" ").toLowerCase();
+  return [z.label, z.name, z.geoname, z.sovereign, z.qualifier, z.iso2, z.sov_iso2]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
 }

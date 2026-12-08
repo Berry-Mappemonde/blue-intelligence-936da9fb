@@ -24,10 +24,16 @@ export function startSaltCompute(input) {
       return;
     }
     try {
-      const worker = new Worker(new URL("./workers/saltIntrusion.worker.ts", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./workers/saltIntrusion.worker.ts", import.meta.url), {
+        type: "module",
+      });
       worker.onmessage = (event) => {
         worker.terminate();
-        event.data?.ok ? resolve(event.data.result) : reject(new Error(event.data?.error ?? "COMPUTE_FAILED"));
+        if (event.data?.ok) {
+          resolve(event.data.result);
+        } else {
+          reject(new Error(event.data?.error ?? "COMPUTE_FAILED"));
+        }
       };
       worker.onerror = () => {
         worker.terminate();

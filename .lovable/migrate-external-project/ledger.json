@@ -1,93 +1,93 @@
 [
- {
-  "capability": "frontend map app (React/Leaflet/MapLibre, 7 modes)",
-  "source": "frontend/src",
-  "outcome": "migrate",
-  "status": "verified",
-  "next_action": "none; preview loads 4463 projects from live service"
- },
- {
-  "capability": "Python FastAPI backend (~207 routes, pipelines, swarm, AI agents)",
-  "source": "backend/",
-  "outcome": "keep external",
-  "status": "preserved",
-  "next_action": "keep hosted at blueintelligence.online; app proxies /api/* to it"
- },
- {
-  "capability": "MongoDB database",
-  "source": "MONGO_URL",
-  "outcome": "keep external (confirmed by user)",
-  "status": "preserved",
-  "next_action": "No database import. Implement read-only Lovable Cloud-backed relays after approval; upstream VPS and CORS remain untouched."
- },
- {
-  "capability": "auth",
-  "source": "admin key via ?admin=<key>, X-Admin-Key header",
-  "outcome": "preserve",
-  "status": "preserved",
-  "next_action": "Outside the read-only Blue Intelligence scope: do not request an admin key or relay administrative mutations."
- },
- {
-  "capability": "user accounts",
-  "source": "none detected",
-  "outcome": "n/a",
-  "status": "verified",
-  "next_action": "none"
- },
- {
-  "capability": "AI providers (Nemotron, OpenRouter, Anthropic...)",
-  "source": "backend",
-  "outcome": "keep external",
-  "status": "preserved",
-  "next_action": "none"
- },
- {
-  "capability": "Seamap basemap style",
-  "source": "REACT_APP_SEAMAP_STYLE_URL",
-  "outcome": "preserve",
-  "status": "preserved",
-  "next_action": "none"
- },
- {
-  "capability": "frontend jest tests",
-  "source": "src/**/__tests__",
-  "outcome": "migrate",
-  "status": "verified",
-  "next_action": "none; 19 vitest files (86 tests) ported under src/bi/**/__tests__ and passing"
- },
- {
-  "capability": "cutover",
-  "source": "separate Lovable app subdomain; upstream DNS stays unchanged",
-  "outcome": "pending",
-  "status": "pending",
-  "next_action": "Publish the Lovable app on its own domain when verified. Never repoint or modify the upstream domain."
- },
- {
-  "capability": "SEO metadata (canonical, verification, JSON-LD)",
-  "source": "frontend/public/index.html",
-  "outcome": "migrate",
-  "status": "verified",
-  "next_action": "none; canonical + google-site-verification + og:site_name/locale/url + JSON-LD now in route head, checked in the live page"
- },
- {
-  "capability": "read-only relay policy and climatology cache",
-  "source": "src/lib/upstream-proxy.server.ts; user clarification 2026-12-02",
-  "outcome": "replace compatibility forwarding with Cloud-backed read-only adapters",
-  "status": "pending approval",
-  "next_action": "Existing proxy allows write methods and has no 0.25-degree rounding or 30-day application cache. Cloud is not enabled."
- },
- {
-  "capability": "Blue Intelligence partner cards, AI brief and MATLAB export",
-  "source": "project product knowledge",
-  "outcome": "build after investigation approval",
-  "status": "pending approval",
-  "next_action": "Implement the ordered plan; verify provider contracts and secure credential availability before live verification."
- },
- {
-  "capability": "fresh import audit and preview verification",
-  "source": "original ZIP; current working tree; local preview",
-  "outcome": "investigate",
-  "status": "verified",
-  "next_action": "2026-12-02: archive safety inspection passed, automatic build log OK, 20 test files / 87 tests passed, desktop marina search and source popup verified. Mobile layout and popup contrast need fixes."
- }
+  {
+    "capability": "frontend map app (React/Leaflet/MapLibre, 7 modes)",
+    "source": "frontend/src",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "none; preview loads 4463 projects from live service"
+  },
+  {
+    "capability": "Python FastAPI backend (~207 routes, pipelines, swarm, AI agents)",
+    "source": "backend/",
+    "outcome": "keep external",
+    "status": "preserved",
+    "next_action": "keep hosted at blueintelligence.online; app proxies /api/* to it"
+  },
+  {
+    "capability": "MongoDB database",
+    "source": "MONGO_URL",
+    "outcome": "keep external (confirmed by user)",
+    "status": "preserved",
+    "next_action": "No database import. Implement read-only Lovable Cloud-backed relays after approval; upstream VPS and CORS remain untouched."
+  },
+  {
+    "capability": "auth",
+    "source": "admin key via ?admin=<key>, X-Admin-Key header",
+    "outcome": "preserve",
+    "status": "preserved",
+    "next_action": "Outside the read-only Blue Intelligence scope: do not request an admin key or relay administrative mutations."
+  },
+  {
+    "capability": "user accounts",
+    "source": "none detected",
+    "outcome": "n/a",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "AI providers (Nemotron, OpenRouter, Anthropic...)",
+    "source": "backend",
+    "outcome": "keep external",
+    "status": "preserved",
+    "next_action": "none"
+  },
+  {
+    "capability": "Seamap basemap style",
+    "source": "REACT_APP_SEAMAP_STYLE_URL",
+    "outcome": "preserve",
+    "status": "preserved",
+    "next_action": "none"
+  },
+  {
+    "capability": "frontend jest tests",
+    "source": "src/**/__tests__",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "none; 19 vitest files (86 tests) ported under src/bi/**/__tests__ and passing"
+  },
+  {
+    "capability": "cutover",
+    "source": "separate Lovable app subdomain; upstream DNS stays unchanged",
+    "outcome": "pending",
+    "status": "pending",
+    "next_action": "Publish the Lovable app on its own domain when verified. Never repoint or modify the upstream domain."
+  },
+  {
+    "capability": "SEO metadata (canonical, verification, JSON-LD)",
+    "source": "frontend/public/index.html",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "none; canonical + google-site-verification + og:site_name/locale/url + JSON-LD now in route head, checked in the live page"
+  },
+  {
+    "capability": "read-only relay policy and climatology cache",
+    "source": "src/lib/upstream-proxy.server.ts; user clarification 2026-12-02",
+    "outcome": "replace compatibility forwarding with Cloud-backed read-only adapters",
+    "status": "pending approval",
+    "next_action": "Existing proxy allows write methods and has no 0.25-degree rounding or 30-day application cache. Cloud is not enabled."
+  },
+  {
+    "capability": "Blue Intelligence partner cards, AI brief and MATLAB export",
+    "source": "project product knowledge",
+    "outcome": "build after investigation approval",
+    "status": "pending approval",
+    "next_action": "Implement the ordered plan; verify provider contracts and secure credential availability before live verification."
+  },
+  {
+    "capability": "fresh import audit and preview verification",
+    "source": "original ZIP; current working tree; local preview",
+    "outcome": "investigate",
+    "status": "verified",
+    "next_action": "2026-12-02: archive safety inspection passed, automatic build log OK, 20 test files / 87 tests passed, desktop marina search and source popup verified. Mobile layout and popup contrast need fixes."
+  }
 ]

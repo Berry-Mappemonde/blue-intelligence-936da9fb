@@ -33,13 +33,18 @@ export const PLUMES = {
     favourable: "conditions favourable to HAB",
     notFavourable: "The post-peak anomalies are not both above the baseline.",
     notAssessed: "The indicator was not assessed.",
-    habRule: "Derived indicator, after a discharge peak above the series P90: conditions favourable to HAB when the median chlorophyll anomaly and the median Kd490 anomaly over the next 0–10 days are both greater than zero.",
-    limits: "Satellite imagery is often days to weeks behind a river peak. Each chlorophyll and Kd490 sample shows its UTC pass date and age in whole days. Gaps stay empty. The indicator screens for conditions favourable to HAB only.",
+    habRule:
+      "Derived indicator, after a discharge peak above the series P90: conditions favourable to HAB when the median chlorophyll anomaly and the median Kd490 anomaly over the next 0–10 days are both greater than zero.",
+    limits:
+      "Satellite imagery is often days to weeks behind a river peak. Each chlorophyll and Kd490 sample shows its UTC pass date and age in whole days. Gaps stay empty. The indicator screens for conditions favourable to HAB only.",
     notForNavigation: "Not for navigation",
-    turbidityNote: "Turbidity is a measured USGS observation. It is not an input to the flood threshold or the HAB indicator.",
-    usgsNote: "The USGS relay publishes the latest continuous values. P90 is computed only when one site has at least 10 finite discharge values in that response.",
+    turbidityNote:
+      "Turbidity is a measured USGS observation. It is not an input to the flood threshold or the HAB indicator.",
+    usgsNote:
+      "The USGS relay publishes the latest continuous values. P90 is computed only when one site has at least 10 finite discharge values in that response.",
     fieldkit: "FloodNet / FieldKit",
-    fieldkitOutside: "FloodNet coverage in this app is the New York community network. This place is outside that coverage.",
+    fieldkitOutside:
+      "FloodNet coverage in this app is the New York community network. This place is outside that coverage.",
     fieldkitDepth: "FloodNet depth · sensor 44",
     fieldkitNone: "No FloodNet depth value was returned.",
     hydroshare: "HydroShare",
@@ -60,11 +65,13 @@ export const PLUMES = {
       sentinel_nan: "Sentinel NaN",
       sentinel_fill: "Sentinel fill value",
       non_numeric: "Not a number",
-      series_too_short: "The discharge series has fewer than 10 finite values, so P90 was not computed.",
+      series_too_short:
+        "The discharge series has fewer than 10 finite values, so P90 was not computed.",
       n_too_small: "Refused: n is too small for a confidence interval.",
       zero_variance: "Refused: one series has no variance.",
       fisher_undefined: "Refused: the Fisher interval is undefined for this correlation.",
-      baseline_too_short: "Fewer than 3 finite samples before the peak, so the anomaly was not computed.",
+      baseline_too_short:
+        "Fewer than 3 finite samples before the peak, so the anomaly was not computed.",
       no_flood_peak: "No flood peak, so the post-peak window was not computed.",
       window_empty: "The post-peak window has no finite anomaly.",
       anomalies_not_both_positive: "The two median anomalies are not both greater than zero.",
@@ -91,7 +98,8 @@ export const PLUMES = {
     noDischarge: "Aucune observation USGS 00060 n’a été renvoyée pour un seul site.",
     noTurbidity: "Aucune observation USGS 63680 n’a été renvoyée pour un seul site.",
     noSatellite: "Aucun échantillon satellite n’a été renvoyé.",
-    partialWindow: "Seul le dernier passage a été renvoyé. Les jours manquants n’ont pas été comblés.",
+    partialWindow:
+      "Seul le dernier passage a été renvoyé. Les jours manquants n’ont pas été comblés.",
     outsideSector: "Ce point est hors des secteurs Kd490 VIIRS S-NPP enregistrés.",
     p90: "P90 du débit",
     floodPeaks: "Pics de crue (Q > P90)",
@@ -105,13 +113,18 @@ export const PLUMES = {
     favourable: "conditions favorables aux HAB",
     notFavourable: "Les anomalies après le pic ne sont pas toutes deux au-dessus de la référence.",
     notAssessed: "L’indicateur n’a pas été évalué.",
-    habRule: "Indicateur dérivé, après un pic de débit au-dessus du P90 de la série : conditions favorables aux HAB lorsque la médiane de l’anomalie de chlorophylle et la médiane de l’anomalie de Kd490 sur les 0 à 10 jours suivants sont toutes deux supérieures à zéro.",
-    limits: "L’imagerie satellite a souvent plusieurs jours à plusieurs semaines de retard sur un pic de crue. Chaque échantillon de chlorophylle et de Kd490 affiche sa date de passage UTC et son âge en jours entiers. Les lacunes restent vides. L’indicateur repère uniquement les conditions favorables aux HAB.",
+    habRule:
+      "Indicateur dérivé, après un pic de débit au-dessus du P90 de la série : conditions favorables aux HAB lorsque la médiane de l’anomalie de chlorophylle et la médiane de l’anomalie de Kd490 sur les 0 à 10 jours suivants sont toutes deux supérieures à zéro.",
+    limits:
+      "L’imagerie satellite a souvent plusieurs jours à plusieurs semaines de retard sur un pic de crue. Chaque échantillon de chlorophylle et de Kd490 affiche sa date de passage UTC et son âge en jours entiers. Les lacunes restent vides. L’indicateur repère uniquement les conditions favorables aux HAB.",
     notForNavigation: "Ne pas utiliser pour la navigation",
-    turbidityNote: "La turbidité est une observation USGS mesurée. Elle n’entre pas dans le seuil de crue ni dans l’indicateur HAB.",
-    usgsNote: "Le relais USGS publie les dernières valeurs continues. Le P90 n’est calculé que lorsqu’un site a au moins 10 débits finis dans cette réponse.",
+    turbidityNote:
+      "La turbidité est une observation USGS mesurée. Elle n’entre pas dans le seuil de crue ni dans l’indicateur HAB.",
+    usgsNote:
+      "Le relais USGS publie les dernières valeurs continues. Le P90 n’est calculé que lorsqu’un site a au moins 10 débits finis dans cette réponse.",
     fieldkit: "FloodNet / FieldKit",
-    fieldkitOutside: "La couverture FloodNet de cette application est le réseau communautaire de New York. Ce lieu est en dehors de cette couverture.",
+    fieldkitOutside:
+      "La couverture FloodNet de cette application est le réseau communautaire de New York. Ce lieu est en dehors de cette couverture.",
     fieldkitDepth: "Profondeur FloodNet · capteur 44",
     fieldkitNone: "Aucune profondeur FloodNet n’a été renvoyée.",
     hydroshare: "HydroShare",
@@ -132,14 +145,17 @@ export const PLUMES = {
       sentinel_nan: "Sentinelle NaN",
       sentinel_fill: "Sentinelle de remplissage",
       non_numeric: "Pas un nombre",
-      series_too_short: "La série de débit a moins de 10 valeurs finies, donc le P90 n’a pas été calculé.",
+      series_too_short:
+        "La série de débit a moins de 10 valeurs finies, donc le P90 n’a pas été calculé.",
       n_too_small: "Refusé : n est trop petit pour un intervalle de confiance.",
       zero_variance: "Refusé : une série n’a pas de variance.",
       fisher_undefined: "Refusé : l’intervalle de Fisher n’est pas défini pour cette corrélation.",
-      baseline_too_short: "Moins de 3 échantillons finis avant le pic, donc l’anomalie n’a pas été calculée.",
+      baseline_too_short:
+        "Moins de 3 échantillons finis avant le pic, donc l’anomalie n’a pas été calculée.",
       no_flood_peak: "Pas de pic de crue, donc la fenêtre après le pic n’a pas été calculée.",
       window_empty: "La fenêtre après le pic n’a pas d’anomalie finie.",
-      anomalies_not_both_positive: "Les deux médianes d’anomalie ne sont pas toutes deux supérieures à zéro.",
+      anomalies_not_both_positive:
+        "Les deux médianes d’anomalie ne sont pas toutes deux supérieures à zéro.",
       missing_time: "L’heure du pic n’a pas pu être lue.",
       window_unavailable: "La fenêtre temporelle n’a pas été renvoyée.",
     },

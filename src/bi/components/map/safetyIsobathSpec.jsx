@@ -14,11 +14,7 @@ export function safetyIsobathLayers(meters = DEFAULT_SAFETY_M) {
       type: "fill",
       source: "seascape-vector",
       "source-layer": "depare",
-      filter: [
-        "all",
-        ["has", "drval1"],
-        ["<", ["to-number", ["get", "drval1"]], m],
-      ],
+      filter: ["all", ["has", "drval1"], ["<", ["to-number", ["get", "drval1"]], m]],
       paint: {
         "fill-color": "#b45309",
         "fill-opacity": 0.28,

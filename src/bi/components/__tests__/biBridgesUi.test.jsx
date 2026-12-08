@@ -32,7 +32,11 @@ describe("BI coastal card bridges", () => {
     for (const label of Object.values(labels)) {
       const tab = within(screen.getByTestId("mode-switch")).getByRole("button", { name: label });
       expect(tab.querySelector("svg")).not.toBeNull();
-      expect(within(tab).getByText(label).classList.contains(label === "Marinas" ? "inline" : "lg:inline")).toBe(true);
+      expect(
+        within(tab)
+          .getByText(label)
+          .classList.contains(label === "Marinas" ? "inline" : "lg:inline"),
+      ).toBe(true);
     }
     rerender(<Header {...props} mode="science" />);
     expect(screen.getByText("Marinas").classList.contains("lg:inline")).toBe(true);
@@ -40,18 +44,38 @@ describe("BI coastal card bridges", () => {
 
   it("opens a coastal card using the science item's real coordinates", () => {
     const onOpenPlaceAt = vi.fn();
-    render(<SciencePanel t={t} lang="en" onOpenPlaceAt={onOpenPlaceAt} science={{ features: [
-      {
-        geometry: { type: "Point", coordinates: [-66.1, 18.5] },
-        properties: { id: "wmo-6903024", name: "Argo 6903024", source: "argo", kind: "argo_float" },
-      },
-      { geometry: null, properties: { id: "missing", name: "Missing coordinates" } },
-    ] }} />);
+    render(
+      <SciencePanel
+        t={t}
+        lang="en"
+        onOpenPlaceAt={onOpenPlaceAt}
+        science={{
+          features: [
+            {
+              geometry: { type: "Point", coordinates: [-66.1, 18.5] },
+              properties: {
+                id: "wmo-6903024",
+                name: "Argo 6903024",
+                source: "argo",
+                kind: "argo_float",
+              },
+            },
+            { geometry: null, properties: { id: "missing", name: "Missing coordinates" } },
+          ],
+        }}
+      />,
+    );
     expect(screen.getByTestId("science-filter-all").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Open coastal card here" }));
-    expect(onOpenPlaceAt).toHaveBeenCalledWith(expect.objectContaining({
-      id: "science:wmo-6903024", bridgeKind: "science", type: "port", lat: 18.5, lon: -66.1,
-    }));
+    expect(onOpenPlaceAt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "science:wmo-6903024",
+        bridgeKind: "science",
+        type: "port",
+        lat: 18.5,
+        lon: -66.1,
+      }),
+    );
   });
 
   it("uses the map's EMODnet state keys for all three quick toggles", () => {
@@ -68,11 +92,29 @@ describe("BI coastal card bridges", () => {
   });
 
   it("shows the nearest harbormaster's published VHF, phone, and source", () => {
-    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
-    render(<CaptainView place={{ lat: 18.4598, lon: -66.0876, capitaineries: [
-      { lat: 18.46, lon: -66.25, name: "Far Port Control" },
-      { lat: 18.4632, lon: -66.0912, name: "San Juan Harbormaster", vhf: "16", phone: "+1-787-729-6800", source: "NOAA" },
-    ] }} />);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {})),
+    );
+    render(
+      <CaptainView
+        place={{
+          lat: 18.4598,
+          lon: -66.0876,
+          capitaineries: [
+            { lat: 18.46, lon: -66.25, name: "Far Port Control" },
+            {
+              lat: 18.4632,
+              lon: -66.0912,
+              name: "San Juan Harbormaster",
+              vhf: "16",
+              phone: "+1-787-729-6800",
+              source: "NOAA",
+            },
+          ],
+        }}
+      />,
+    );
     const card = within(screen.getByTestId("captain-harbormaster"));
     expect(card.getByRole("heading", { name: "Nearby Harbormaster (≤ 5 km)" })).toBeTruthy();
     expect(card.getByText(/San Juan Harbormaster · 0\.54 km/)).toBeTruthy();

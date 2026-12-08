@@ -5,7 +5,8 @@ import { getSiteOrigin } from "@/lib/site-origin.functions";
 
 export const Route = createFileRoute("/about")({
   loader: () => getSiteOrigin(),
-  head: ({ loaderData }) => loaderData?.origin ? infoHead("about", loaderData.origin) : infoHead("about"),
+  head: ({ loaderData }) =>
+    loaderData?.origin ? infoHead("about", loaderData.origin) : infoHead("about"),
   component: function AboutPage() {
     return <InfoPage pageId="about" />;
   },

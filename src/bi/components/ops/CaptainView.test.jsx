@@ -32,8 +32,13 @@ describe("Captain view", () => {
       ),
     );
     const office = {
-      ...place, name: "Harbour office", confidence_level: "O2", canal_vhf: "16",
-      telephone: "+1 555 0100", opening_hours: "08:00–16:00", has_clearance_desk: false,
+      ...place,
+      name: "Harbour office",
+      confidence_level: "O2",
+      canal_vhf: "16",
+      telephone: "+1 555 0100",
+      opening_hours: "08:00–16:00",
+      has_clearance_desk: false,
     };
     render(<CaptainView place={place} lang="en" capitaineries={[office]} />);
     expect(screen.getByTestId("captain-harbormaster")).toHaveTextContent("BI V3 · O2");
@@ -68,23 +73,31 @@ describe("Captain view", () => {
       const url = String(input);
       assertSedimentUpstream(url);
       if (url.startsWith("https://marine-api.open-meteo.com/")) {
-        return new Response(read("open-meteo-marine-44065.json"), { headers: { "content-type": "application/json" } });
+        return new Response(read("open-meteo-marine-44065.json"), {
+          headers: { "content-type": "application/json" },
+        });
       }
       if (url.includes("/latest-continuous/")) {
-        return new Response(read("usgs-nyc-turbidity-latest.json"), { headers: { "content-type": "application/json" } });
+        return new Response(read("usgs-nyc-turbidity-latest.json"), {
+          headers: { "content-type": "application/json" },
+        });
       }
       if (url.includes("/monitoring-locations/")) {
         const payload = JSON.parse(read("usgs-turbidity-location-names.json"));
         return Response.json(payload.response ?? payload);
       }
       const station = /realtime2\/(\d{5})\.(txt|spec|adcp|ocean)$/.exec(new URL(url).pathname);
-      const file = station ? `ndbc-${station[1]}-${station[2] === "txt" ? "realtime2" : station[2]}.txt` : "";
+      const file = station
+        ? `ndbc-${station[1]}-${station[2] === "txt" ? "realtime2" : station[2]}.txt`
+        : "";
       if (file && existsSync(`src/lib/fixtures/${file}`)) {
         return new Response(read(file), { headers: { "content-type": "text/plain" } });
       }
       return new Response("not published", { status: 404 });
     };
-    const relay = createSedimentRelay(createMemoryRelayStore(), recorded, () => Date.parse("2026-12-04T03:00:00Z"));
+    const relay = createSedimentRelay(createMemoryRelayStore(), recorded, () =>
+      Date.parse("2026-12-04T03:00:00Z"),
+    );
     const coops = {
       requested: { lat: 40.544, lon: -74.133 },
       sampled: { lat: 40.5, lon: -74.1 },
@@ -93,23 +106,38 @@ describe("Captain view", () => {
       waterLevel: { timeUtc: "2026-12-04T01:48:00.000Z", valueM: 0.3, valueReason: null },
       datums: { mhhwM: 1.5, mllwM: 0, gtM: 1.4, units: "meters", reason: null },
       trend: null,
-      predictions: [{ timeUtc: "2026-12-04T01:48:00.000Z", heightM: 0.4, heightReason: null, kind: "L" }],
+      predictions: [
+        { timeUtc: "2026-12-04T01:48:00.000Z", heightM: 0.4, heightReason: null, kind: "L" },
+      ],
     };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url) => {
         const href = String(url);
-        if (href.includes("/api/sediment-budget")) return relay(new Request(`https://app.test${href}`));
+        if (href.includes("/api/sediment-budget"))
+          return relay(new Request(`https://app.test${href}`));
         if (href.includes("/api/coops")) return Response.json(coops);
         return new Response("no", { status: 404 });
       }),
     );
-    render(<CaptainView place={{ lat: 40.544, lon: -74.133, name: "New York" }} preset="nyc" lang="en" />);
-    expect(screen.getByTestId("ops-not-for-navigation").textContent).toContain("Not for navigation");
-    expect(screen.getByTestId("captain-demo-label").textContent).toContain("Demo user input — Leopard 46");
+    render(
+      <CaptainView
+        place={{ lat: 40.544, lon: -74.133, name: "New York" }}
+        preset="nyc"
+        lang="en"
+      />,
+    );
+    expect(screen.getByTestId("ops-not-for-navigation").textContent).toContain(
+      "Not for navigation",
+    );
+    expect(screen.getByTestId("captain-demo-label").textContent).toContain(
+      "Demo user input — Leopard 46",
+    );
     const wave = await screen.findByTestId("swell-latest-empty");
     expect(wave.getAttribute("data-tag")).toBe("absent");
-    expect(wave.textContent).toBe("The buoy's latest report (Fri 4 Dec, 02:10 UTC) has no wave values.");
+    expect(wave.textContent).toBe(
+      "The buoy's latest report (Fri 4 Dec, 02:10 UTC) has no wave values.",
+    );
     expect(screen.queryByTestId("swell-wave-height")).toBeNull();
     expect(screen.getByTestId("captain-swell").textContent).not.toContain("0.8");
     expect(screen.getByTestId("anchor-wind").textContent).toContain("8");
@@ -132,7 +160,13 @@ describe("Captain view", () => {
     expect(screen.getByTestId("anchor-radius").textContent).toContain("25");
     expect(screen.getByTestId("anchor-radius").textContent).not.toContain("1.35");
     cleanup();
-    render(<CaptainView place={{ lat: 40.544, lon: -74.133, name: "New York" }} preset="nyc" lang="fr" />);
+    render(
+      <CaptainView
+        place={{ lat: 40.544, lon: -74.133, name: "New York" }}
+        preset="nyc"
+        lang="fr"
+      />,
+    );
     expect((await screen.findByTestId("ops-not-for-navigation")).textContent).toContain(
       "Ne pas utiliser pour la navigation",
     );
@@ -146,12 +180,19 @@ describe("Captain view", () => {
   });
 
   it("collapses absent tide and clearance facts into one line instead of 'Absent · Absent' rows", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 503 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("no", { status: 503 })),
+    );
     render(<CaptainView place={place} lang="en" />);
     const line = await screen.findByTestId("captain-facts-absent");
-    expect(line.textContent).toBe("No value: Tide at clearance time · Negative surge · Under-keel clearance.");
+    expect(line.textContent).toBe(
+      "No value: Tide at clearance time · Negative surge · Under-keel clearance.",
+    );
     expect(screen.getByTestId("captain-fact-captain:ukc").getAttribute("data-tag")).toBe("absent");
-    expect(screen.getByTestId("captain-fact-captain:draft").getAttribute("data-tag")).toBe("user_input");
+    expect(screen.getByTestId("captain-fact-captain:draft").getAttribute("data-tag")).toBe(
+      "user_input",
+    );
     expect(screen.getByTestId("captain-view").textContent).not.toContain("Absent · Absent");
     cleanup();
     render(<CaptainView place={place} lang="fr" />);

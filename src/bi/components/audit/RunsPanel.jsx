@@ -38,12 +38,19 @@ export default function RunsPanel({ t, lang, mode, catalog, onReuse }) {
       const rows = await load();
       if (alive && rows) setItems(rows);
     }, 8000);
-    return () => { alive = false; clearInterval(i); };
+    return () => {
+      alive = false;
+      clearInterval(i);
+    };
   }, [load]);
 
   const open = async (row) => {
     const id = row.id || row._id;
-    if (openId === id) { setOpenId(null); setDetail(null); return; }
+    if (openId === id) {
+      setOpenId(null);
+      setDetail(null);
+      return;
+    }
     setOpenId(id);
     setSameOpen(false);
     const chosen = row.params?.rules?.chosen || row.chosen;
@@ -85,15 +92,29 @@ export default function RunsPanel({ t, lang, mode, catalog, onReuse }) {
                   onClick={() => open(row)}
                   className={`cursor-pointer hover:bg-raised/50 ${openId === id ? "bg-accent/10" : ""}`}
                 >
-                  <td className="px-3 py-1.5 font-mono text-[10px] text-slate-300 max-w-[140px] truncate">{id}</td>
-                  <td className="px-3 py-1.5 font-mono text-[10px] text-slate-400">{(row.created_at || "").slice(0, 19)}</td>
-                  <td className="px-3 py-1.5 font-mono text-[10px] text-slate-300">{row.state || "—"}</td>
-                  <td className="px-3 py-1.5 font-mono text-[10px] text-accent">{row.profile || row.params?.rules?.profile || "—"}</td>
-                  <td className="px-3 py-1.5 font-mono text-[10px] text-slate-400">{hash8(row.hash || row.hash8 || row.params?.rules?.hash)}</td>
+                  <td className="px-3 py-1.5 font-mono text-[10px] text-slate-300 max-w-[140px] truncate">
+                    {id}
+                  </td>
+                  <td className="px-3 py-1.5 font-mono text-[10px] text-slate-400">
+                    {(row.created_at || "").slice(0, 19)}
+                  </td>
+                  <td className="px-3 py-1.5 font-mono text-[10px] text-slate-300">
+                    {row.state || "—"}
+                  </td>
+                  <td className="px-3 py-1.5 font-mono text-[10px] text-accent">
+                    {row.profile || row.params?.rules?.profile || "—"}
+                  </td>
+                  <td className="px-3 py-1.5 font-mono text-[10px] text-slate-400">
+                    {hash8(row.hash || row.hash8 || row.params?.rules?.hash)}
+                  </td>
                   {mode === "projects" && (
                     <td className="px-3 py-1.5">
                       {id && id !== "v1" && (row.mode || row.kind) !== "import" && (
-                        <JournalDownloadButton t={t} runId={id} testId="download-run-journal-runs" />
+                        <JournalDownloadButton
+                          t={t}
+                          runId={id}
+                          testId="download-run-journal-runs"
+                        />
                       )}
                     </td>
                   )}
@@ -101,15 +122,27 @@ export default function RunsPanel({ t, lang, mode, catalog, onReuse }) {
               );
             })}
             {items.length === 0 && (
-              <tr><td colSpan={mode === "projects" ? 6 : 5} className="px-3 py-4 font-mono text-[10px] text-slate-500">{ready ? t("runsEmpty") : "…"}</td></tr>
+              <tr>
+                <td
+                  colSpan={mode === "projects" ? 6 : 5}
+                  className="px-3 py-4 font-mono text-[10px] text-slate-500"
+                >
+                  {ready ? t("runsEmpty") : "…"}
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
       </div>
 
       {detail && (
-        <div className="border border-line bg-raised/30 p-3 space-y-2" data-testid="run-rules-detail">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent/80">{t("runRulesTitle")}</p>
+        <div
+          className="border border-line bg-raised/30 p-3 space-y-2"
+          data-testid="run-rules-detail"
+        >
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent/80">
+            {t("runRulesTitle")}
+          </p>
           {mode === "projects" && (
             <JournalDownloadButton t={t} runId={detail.id} testId="download-run-journal-runs" />
           )}
@@ -119,13 +152,20 @@ export default function RunsPanel({ t, lang, mode, catalog, onReuse }) {
           {split.diffs.map((row) => {
             const rule = (catalog?.rules || []).find((r) => r.id === row.id);
             return (
-              <div key={row.id} className="px-2 py-1.5 bg-accent/10 border border-accent/30 rounded-sm">
+              <div
+                key={row.id}
+                className="px-2 py-1.5 bg-accent/10 border border-accent/30 rounded-sm"
+              >
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] text-slate-200 flex-1">{rule ? loc(rule.title, lang) : row.id}</span>
+                  <span className="font-mono text-[10px] text-slate-200 flex-1">
+                    {rule ? loc(rule.title, lang) : row.id}
+                  </span>
                   <span className="font-mono text-[9px] px-1.5 py-0.5 border border-line text-slate-400">
                     {sourceLabel(row.source, t)}
                   </span>
-                  <span className="font-mono text-[10px] text-accent">{String(row.value)} {row.unit || ""}</span>
+                  <span className="font-mono text-[10px] text-accent">
+                    {String(row.value)} {row.unit || ""}
+                  </span>
                 </div>
               </div>
             );
@@ -137,27 +177,37 @@ export default function RunsPanel({ t, lang, mode, catalog, onReuse }) {
                 className="font-mono text-[10px] text-slate-500 hover:text-accent"
                 onClick={() => setSameOpen((o) => !o)}
               >
-                {t("runRulesSameCdc").replace("{n}", String(split.same.length))} {sameOpen ? "▾" : "▸"}
+                {t("runRulesSameCdc").replace("{n}", String(split.same.length))}{" "}
+                {sameOpen ? "▾" : "▸"}
               </button>
-              {sameOpen && split.same.map((row) => {
-                const rule = (catalog?.rules || []).find((r) => r.id === row.id);
-                return (
-                  <div key={row.id} className="flex items-center gap-2 px-2 py-1">
-                    <span className="font-mono text-[10px] text-slate-400 flex-1">{rule ? loc(rule.title, lang) : row.id}</span>
-                    <span className="font-mono text-[9px] text-slate-500">{sourceLabel(row.source, t)}</span>
-                    <span className="font-mono text-[10px] text-slate-400">{String(row.value)}</span>
-                  </div>
-                );
-              })}
+              {sameOpen &&
+                split.same.map((row) => {
+                  const rule = (catalog?.rules || []).find((r) => r.id === row.id);
+                  return (
+                    <div key={row.id} className="flex items-center gap-2 px-2 py-1">
+                      <span className="font-mono text-[10px] text-slate-400 flex-1">
+                        {rule ? loc(rule.title, lang) : row.id}
+                      </span>
+                      <span className="font-mono text-[9px] text-slate-500">
+                        {sourceLabel(row.source, t)}
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {String(row.value)}
+                      </span>
+                    </div>
+                  );
+                })}
             </div>
           )}
           <button
             type="button"
             data-testid="run-reuse-rules"
-            onClick={() => onReuse({
-              profile: detail.profile || "cdc_default",
-              values: valuesFromChosen(detail.chosen),
-            })}
+            onClick={() =>
+              onReuse({
+                profile: detail.profile || "cdc_default",
+                values: valuesFromChosen(detail.chosen),
+              })
+            }
             className="w-full py-1.5 text-xs font-semibold border border-accent/50 text-accent rounded-sm hover:bg-accent/10"
           >
             {t("runReuseRules")}

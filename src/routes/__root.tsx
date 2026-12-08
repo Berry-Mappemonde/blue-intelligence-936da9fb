@@ -34,7 +34,11 @@ const JSON_LD = JSON.stringify({
       "@type": "WebApplication",
       "@id": "/#webapp",
       name: "Blue Intelligence by Berry-Mappemonde",
-      alternateName: ["Blue Intelligence", "Blue Intelligence — Landfall Ledger", "Blue Intelligence maritime Berry-Mappemonde"],
+      alternateName: [
+        "Blue Intelligence",
+        "Blue Intelligence — Landfall Ledger",
+        "Blue Intelligence maritime Berry-Mappemonde",
+      ],
       url: `${SITE_ORIGIN}/`,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
@@ -116,16 +120,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Blue Intelligence by Berry-Mappemonde — Landfall Ledger" },
-      { name: "description", content: "Blue Intelligence by Berry-Mappemonde — Landfall Ledger edition: open maritime data for places, water, geodesy and historical climatology." },
+      {
+        name: "description",
+        content:
+          "Blue Intelligence by Berry-Mappemonde — Landfall Ledger edition: open maritime data for places, water, geodesy and historical climatology.",
+      },
       { name: "theme-color", content: "#020617" },
       { name: "google-site-verification", content: "5QUxdIp_P9JBi-wgFUnp_1efTPnnVDYKQhIp6kTMyeA" },
       { property: "og:title", content: "Blue Intelligence by Berry-Mappemonde — Landfall Ledger" },
-      { property: "og:description", content: "Blue Intelligence by Berry-Mappemonde — Landfall Ledger edition: open maritime data for places, water, geodesy and historical climatology." },
+      {
+        property: "og:description",
+        content:
+          "Blue Intelligence by Berry-Mappemonde — Landfall Ledger edition: open maritime data for places, water, geodesy and historical climatology.",
+      },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Blue Intelligence — Landfall Ledger" },
       { property: "og:locale", content: "en_US" },
       { name: "twitter:card", content: "summary_large_image" },
-          ],
+    ],
     links: [
       {
         rel: "stylesheet",

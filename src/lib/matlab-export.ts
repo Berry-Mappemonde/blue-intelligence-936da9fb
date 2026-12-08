@@ -3,15 +3,26 @@ import { fieldkitRelayPath, scixRelayPath } from "./ai-brief-ledger";
 import { SITE_ORIGIN } from "./site-config";
 import { waterBbox } from "./usgs-water";
 import { OKADA85_MATLAB } from "./okada85-matlab";
-import { BLASER_2010_SUBDUCTION_REVERSE, EARTH_RADIUS_KM, GRAVITY_MPS2, SCREENING_DIP_SAMPLES, SCREENING_STRIKE_SAMPLES, SHEAR_MODULUS_PA, WELLS_COPPERSMITH_1994_REVERSE } from "./tsunami-physics";
+import {
+  BLASER_2010_SUBDUCTION_REVERSE,
+  EARTH_RADIUS_KM,
+  GRAVITY_MPS2,
+  SCREENING_DIP_SAMPLES,
+  SCREENING_STRIKE_SAMPLES,
+  SHEAR_MODULUS_PA,
+  WELLS_COPPERSMITH_1994_REVERSE,
+} from "./tsunami-physics";
 
-export const MATLAB_ONLINE_URL = "https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m";
+export const MATLAB_ONLINE_URL =
+  "https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m";
 export const FT3S_TO_M3S = 0.0283168;
 export const FT_TO_M = 0.3048;
-export const OKADA85_MATLAB_ONLINE_URL = "https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/okada85.m";
+export const OKADA85_MATLAB_ONLINE_URL =
+  "https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/okada85.m";
 const RELAY_HOST = "lovable.blueintelligence.online";
 export const TSUNAMI_SECTION = "%% Tsunami screening (not an official warning)";
-export const TSUNAMI_LIMITS = "Screening indicator, not a full PTHA. Okada gives seafloor displacement, not coastal run-up. Not an official warning: official products are NOAA NTWC / PTWC and NWS (CARIBE-EWS). Not for navigation.";
+export const TSUNAMI_LIMITS =
+  "Screening indicator, not a full PTHA. Okada gives seafloor displacement, not coastal run-up. Not an official warning: official products are NOAA NTWC / PTWC and NWS (CARIBE-EWS). Not for navigation.";
 export const TSUNAMI_REFERENCES = [
   "USGS Slab2 - Hayes et al. (2018), doi:10.5066/F7PV6JNV",
   "NOAA ETOPO 2022, doi:10.25921/fd45-gt74",
@@ -44,10 +55,39 @@ export interface MatlabTsunamiInput {
   mode: "hindcast" | "what-if";
   Mw: number;
   relation: "blaser" | "wells-coppersmith";
-  fault: { lat: number; lon: number; strikeDeg: number; dipDeg: number; rakeDeg: number; centroidDepthKm: number; lengthKm: number; widthKm: number; slipM: number; momentNm: number; waterDepthM: number | null; source: string };
+  fault: {
+    lat: number;
+    lon: number;
+    strikeDeg: number;
+    dipDeg: number;
+    rakeDeg: number;
+    centroidDepthKm: number;
+    lengthKm: number;
+    widthKm: number;
+    slipM: number;
+    momentNm: number;
+    waterDepthM: number | null;
+    source: string;
+  };
   site: { lat: number; lon: number };
-  result: { eta0M: number; travelMinutes: number | null; sourceDepthM: number | null; hRefM: number; shoalingFactor: number | null; distanceKm: number; spreadingFactor: number; offshoreAmplitudeM: number | null };
-  benchmark: { id: number; year: number | null; month: number | null; day: number | null; validity: number | null; maxRunupM: number | null } | null;
+  result: {
+    eta0M: number;
+    travelMinutes: number | null;
+    sourceDepthM: number | null;
+    hRefM: number;
+    shoalingFactor: number | null;
+    distanceKm: number;
+    spreadingFactor: number;
+    offshoreAmplitudeM: number | null;
+  };
+  benchmark: {
+    id: number;
+    year: number | null;
+    month: number | null;
+    day: number | null;
+    validity: number | null;
+    maxRunupM: number | null;
+  } | null;
   usgsEventId?: string | null;
 }
 
@@ -57,66 +97,101 @@ export function matlabNumber(value: number): string {
   return text === "-0" ? "0" : text;
 }
 export function matlabString(value: string): string {
-  const clean = value.replace(/[^\p{L}\p{N} .,'’():/+_-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+  const clean = value
+    .replace(/[^\p{L}\p{N} .,'’():/+_-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
   return `'${clean.replace(/'/g, "''")}'`;
 }
 export function matlabRelayPath(path: string): string {
-  if (!/^\/api\/(?:scix|fieldkit)\?[A-Za-z0-9._~%+&=-]+$/.test(path)) throw new Error("Unsafe MATLAB path");
+  if (!/^\/api\/(?:scix|fieldkit)\?[A-Za-z0-9._~%+&=-]+$/.test(path))
+    throw new Error("Unsafe MATLAB path");
   return `"${path}"`;
 }
 function floodnetLines(input: MatlabScriptInput): string[] {
   const path = fieldkitRelayPath(input.place, input.preset);
-  if (!path) return ["% This place is outside the New York FloodNet coverage used by Blue Intelligence."];
-  return [
-    `fieldkitUrl = relay + ${matlabRelayPath(path)};`,
-    "fieldkit = webread(fieldkitUrl);",
-  ];
+  if (!path)
+    return ["% This place is outside the New York FloodNet coverage used by Blue Intelligence."];
+  return [`fieldkitUrl = relay + ${matlabRelayPath(path)};`, "fieldkit = webread(fieldkitUrl);"];
 }
 export function matlabUrlHosts(script: string): string[] {
   const hosts: string[] = [];
   for (const match of script.matchAll(/https?:\/\/[^\s"'%)]+/g)) {
-    try { hosts.push(new URL(match[0]).hostname.toLowerCase()); } catch { hosts.push("invalid"); }
+    try {
+      hosts.push(new URL(match[0]).hostname.toLowerCase());
+    } catch {
+      hosts.push("invalid");
+    }
   }
   return hosts;
 }
-const FORBIDDEN_MATLAB = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])|LOVABLE_API_KEY|NVIDIA_API_KEY|NVIDIA_NIM_MODEL|Bearer\s|api_key=|token=|sk-[A-Za-z0-9]/i;
+const FORBIDDEN_MATLAB =
+  /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])|LOVABLE_API_KEY|NVIDIA_API_KEY|NVIDIA_NIM_MODEL|Bearer\s|api_key=|token=|sk-[A-Za-z0-9]/i;
 function tsunamiPartIsSafe(script: string): boolean {
   if (!script.includes(TSUNAMI_SECTION)) return true;
   const webreads = [...script.matchAll(/webread\(([^)]*)\)/g)].map((m) => m[1] ?? "");
-  const tsunamiReads = webreads.filter((arg) => arg.includes("tsunami") || arg.includes("usgs-quake"));
-  return script.includes(TSUNAMI_LIMITS)
-    && TSUNAMI_REFERENCES.every((ref) => script.includes(ref))
-    && script.trimEnd().endsWith(OKADA85_MATLAB.trimEnd())
-    && tsunamiReads.every((arg) => /^relay \+ "\/api\/(?:ncei-tsunamis\?runupsFor=\d+|usgs-quake\?eventid=[a-z0-9]+)"$/.test(arg.trim()));
+  const tsunamiReads = webreads.filter(
+    (arg) => arg.includes("tsunami") || arg.includes("usgs-quake"),
+  );
+  return (
+    script.includes(TSUNAMI_LIMITS) &&
+    TSUNAMI_REFERENCES.every((ref) => script.includes(ref)) &&
+    script.trimEnd().endsWith(OKADA85_MATLAB.trimEnd()) &&
+    tsunamiReads.every((arg) =>
+      /^relay \+ "\/api\/(?:ncei-tsunamis\?runupsFor=\d+|usgs-quake\?eventid=[a-z0-9]+)"$/.test(
+        arg.trim(),
+      ),
+    )
+  );
 }
 /** Standalone tsunami export: only the relay host, no secrets, the limits text and the shipped okada85. */
 export function tsunamiScriptIsRelayOnly(script: string): boolean {
   const hosts = matlabUrlHosts(script);
-  return hosts.length > 0 && hosts.every((host) => host === RELAY_HOST) && script.includes(SITE_ORIGIN) && script.includes("Not for navigation.")
-    && script.includes("Blue Intelligence") && script.includes(TSUNAMI_SECTION) && !script.includes("getenv(") && !FORBIDDEN_MATLAB.test(script) && tsunamiPartIsSafe(script);
+  return (
+    hosts.length > 0 &&
+    hosts.every((host) => host === RELAY_HOST) &&
+    script.includes(SITE_ORIGIN) &&
+    script.includes("Not for navigation.") &&
+    script.includes("Blue Intelligence") &&
+    script.includes(TSUNAMI_SECTION) &&
+    !script.includes("getenv(") &&
+    !FORBIDDEN_MATLAB.test(script) &&
+    tsunamiPartIsSafe(script)
+  );
 }
 export function matlabScriptIsRelayOnly(script: string): boolean {
   const hosts = matlabUrlHosts(script);
   const forbidden = FORBIDDEN_MATLAB;
-  return hosts.length > 0
-    && hosts.every((host) => host === RELAY_HOST)
-    && tsunamiPartIsSafe(script)
-    && script.includes(`${SITE_ORIGIN}`)
-    && script.includes('getenv("USGS_API_KEY")')
-    && script.includes("Not for navigation.")
-    && script.includes("Blue Intelligence")
-    && script.includes("%% Place")
-    && script.includes("%% Climatology and depth relay")
-    && script.includes("%% USGS Water Data")
-    && script.includes(String(FT3S_TO_M3S))
-    && script.includes(String(FT_TO_M))
-    && !forbidden.test(script);
+  return (
+    hosts.length > 0 &&
+    hosts.every((host) => host === RELAY_HOST) &&
+    tsunamiPartIsSafe(script) &&
+    script.includes(`${SITE_ORIGIN}`) &&
+    script.includes('getenv("USGS_API_KEY")') &&
+    script.includes("Not for navigation.") &&
+    script.includes("Blue Intelligence") &&
+    script.includes("%% Place") &&
+    script.includes("%% Climatology and depth relay") &&
+    script.includes("%% USGS Water Data") &&
+    script.includes(String(FT3S_TO_M3S)) &&
+    script.includes(String(FT_TO_M)) &&
+    !forbidden.test(script)
+  );
 }
 
 export function buildMatlabScript(input: MatlabScriptInput): string {
-  if (!Number.isInteger(input.month) || input.month < 1 || input.month > 12) throw new Error("Invalid month");
-  if (!Number.isFinite(input.place.lat) || !Number.isFinite(input.place.lon) || Math.abs(input.place.lat) > 90 || Math.abs(input.place.lon) > 180) throw new Error("Invalid coordinates");
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generatedAt)) throw new Error("Invalid generation date");
+  if (!Number.isInteger(input.month) || input.month < 1 || input.month > 12)
+    throw new Error("Invalid month");
+  if (
+    !Number.isFinite(input.place.lat) ||
+    !Number.isFinite(input.place.lon) ||
+    Math.abs(input.place.lat) > 90 ||
+    Math.abs(input.place.lon) > 180
+  )
+    throw new Error("Invalid coordinates");
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generatedAt))
+    throw new Error("Invalid generation date");
   const [west, south, east, north] = waterBbox(input.place.lat, input.place.lon);
   const facts = input.facts.slice(0, 32);
   const lines = [
@@ -204,14 +279,34 @@ export function buildMatlabScript(input: MatlabScriptInput): string {
 }
 
 export const DEMO_MATLAB_INPUT: MatlabScriptInput = {
-  place: { id: "demo-san-juan", type: "port", name: "San Juan Harbor", lat: 18.4655, lon: -66.1057 },
+  place: {
+    id: "demo-san-juan",
+    type: "port",
+    name: "San Juan Harbor",
+    lat: 18.4655,
+    lon: -66.1057,
+  },
   preset: "world",
   month: 1,
   generatedAt: "2026-12-02T00:00:00.000Z",
   onLand: null,
   facts: [
-    { id: "fact:latitude", sourceId: "place", label: "Exact latitude", value: 18.4655, unit: "deg", status: "observed" },
-    { id: "fact:longitude", sourceId: "place", label: "Exact longitude", value: -66.1057, unit: "deg", status: "observed" },
+    {
+      id: "fact:latitude",
+      sourceId: "place",
+      label: "Exact latitude",
+      value: 18.4655,
+      unit: "deg",
+      status: "observed",
+    },
+    {
+      id: "fact:longitude",
+      sourceId: "place",
+      label: "Exact longitude",
+      value: -66.1057,
+      unit: "deg",
+      status: "observed",
+    },
   ],
 };
 export const demoMatlabScript = () => buildMatlabScript(DEMO_MATLAB_INPUT);
@@ -227,7 +322,11 @@ export function matlabPlaceSlug(value: string, max = 60): string {
     .replace(/đ/gi, "d")
     .replace(/ß/g, "ss")
     .toLowerCase();
-  return folded.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, max).replace(/-+$/g, "");
+  return folded
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, max)
+    .replace(/-+$/g, "");
 }
 export function matlabDownloadName(place: { id?: string; name?: string }): string {
   const fromName = matlabPlaceSlug(place.name ?? "");
@@ -247,21 +346,56 @@ export function downloadMatlabScript(script: string, filename: string, doc: Docu
   URL.revokeObjectURL(url);
 }
 
-const mNum = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? "NaN" : matlabNumber(value);
+const mNum = (value: number | null | undefined) =>
+  value == null || !Number.isFinite(value) ? "NaN" : matlabNumber(value);
 function validTsunami(t: MatlabTsunamiInput): boolean {
-  const f = t.fault, r = t.result;
-  const required = [t.Mw, f.lat, f.lon, f.strikeDeg, f.dipDeg, f.rakeDeg, f.centroidDepthKm, f.lengthKm, f.widthKm, f.slipM, f.momentNm, t.site.lat, t.site.lon, r.eta0M, r.hRefM, r.distanceKm, r.spreadingFactor];
-  return required.every(Number.isFinite) && Math.abs(f.lat) <= 90 && Math.abs(f.lon) <= 180 && Math.abs(t.site.lat) <= 90 && Math.abs(t.site.lon) <= 180
-    && r.hRefM > 0 && f.lengthKm > 0 && f.widthKm > 0 && (t.relation === "blaser" || t.relation === "wells-coppersmith")
-    && (!t.benchmark || Number.isInteger(t.benchmark.id)) && (t.usgsEventId == null || /^[a-z]{2,10}[0-9a-z]{4,20}$/.test(t.usgsEventId));
+  const f = t.fault,
+    r = t.result;
+  const required = [
+    t.Mw,
+    f.lat,
+    f.lon,
+    f.strikeDeg,
+    f.dipDeg,
+    f.rakeDeg,
+    f.centroidDepthKm,
+    f.lengthKm,
+    f.widthKm,
+    f.slipM,
+    f.momentNm,
+    t.site.lat,
+    t.site.lon,
+    r.eta0M,
+    r.hRefM,
+    r.distanceKm,
+    r.spreadingFactor,
+  ];
+  return (
+    required.every(Number.isFinite) &&
+    Math.abs(f.lat) <= 90 &&
+    Math.abs(f.lon) <= 180 &&
+    Math.abs(t.site.lat) <= 90 &&
+    Math.abs(t.site.lon) <= 180 &&
+    r.hRefM > 0 &&
+    f.lengthKm > 0 &&
+    f.widthKm > 0 &&
+    (t.relation === "blaser" || t.relation === "wells-coppersmith") &&
+    (!t.benchmark || Number.isInteger(t.benchmark.id)) &&
+    (t.usgsEventId == null || /^[a-z]{2,10}[0-9a-z]{4,20}$/.test(t.usgsEventId))
+  );
 }
 
 /** The tsunami section: engine numbers verbatim, then an independent base-MATLAB recomputation. */
 export function tsunamiLines(t: MatlabTsunamiInput): string[] {
   if (!validTsunami(t)) throw new Error("Invalid tsunami scenario");
-  const f = t.fault, r = t.result, c = t.relation === "blaser" ? BLASER_2010_SUBDUCTION_REVERSE : WELLS_COPPERSMITH_1994_REVERSE;
-  const relationName = t.relation === "blaser" ? "Blaser et al. (2010) subduction reverse" : "Wells and Coppersmith (1994) reverse";
-  const topDepthKm = f.centroidDepthKm - Math.sin(f.dipDeg * Math.PI / 180) * f.widthKm / 2;
+  const f = t.fault,
+    r = t.result,
+    c = t.relation === "blaser" ? BLASER_2010_SUBDUCTION_REVERSE : WELLS_COPPERSMITH_1994_REVERSE;
+  const relationName =
+    t.relation === "blaser"
+      ? "Blaser et al. (2010) subduction reverse"
+      : "Wells and Coppersmith (1994) reverse";
+  const topDepthKm = f.centroidDepthKm - (Math.sin((f.dipDeg * Math.PI) / 180) * f.widthKm) / 2;
   const waterDepthM = f.waterDepthM ?? r.sourceDepthM;
   const b = t.benchmark;
   return [
@@ -303,15 +437,21 @@ export function tsunamiLines(t: MatlabTsunamiInput): string[] {
     `engineSpreading = ${mNum(r.spreadingFactor)};`,
     `engineShoaling = ${mNum(r.shoalingFactor)};`,
     `engineCoastalEstimate_m = ${mNum(r.offshoreAmplitudeM)};`,
-    ...(b ? [
-      "% NCEI benchmark (NOAA NCEI Global Historical Tsunami Database)",
-      `benchmarkId = ${b.id};`,
-      `benchmarkDate = [${mNum(b.year)}, ${mNum(b.month)}, ${mNum(b.day)}]; % year, month, day`,
-      `benchmarkValidity = ${mNum(b.validity)}; % NCEI validity code (-1 erroneous ... 4 definite)`,
-      `benchmarkMaxRunup_m = ${mNum(b.maxRunupM)}; % NCEI maximum water height`,
-      `% Optional, same-origin relay only: nceiRunups = webread(relay + "/api/ncei-tsunamis?runupsFor=${b.id}");`,
-    ] : ["% No NCEI benchmark is active for this scenario."]),
-    ...(t.usgsEventId ? [`% Optional, same-origin relay only: quake = webread(relay + "/api/usgs-quake?eventid=${t.usgsEventId}");`] : []),
+    ...(b
+      ? [
+          "% NCEI benchmark (NOAA NCEI Global Historical Tsunami Database)",
+          `benchmarkId = ${b.id};`,
+          `benchmarkDate = [${mNum(b.year)}, ${mNum(b.month)}, ${mNum(b.day)}]; % year, month, day`,
+          `benchmarkValidity = ${mNum(b.validity)}; % NCEI validity code (-1 erroneous ... 4 definite)`,
+          `benchmarkMaxRunup_m = ${mNum(b.maxRunupM)}; % NCEI maximum water height`,
+          `% Optional, same-origin relay only: nceiRunups = webread(relay + "/api/ncei-tsunamis?runupsFor=${b.id}");`,
+        ]
+      : ["% No NCEI benchmark is active for this scenario."]),
+    ...(t.usgsEventId
+      ? [
+          `% Optional, same-origin relay only: quake = webread(relay + "/api/usgs-quake?eventid=${t.usgsEventId}");`,
+        ]
+      : []),
     "",
     "%% Tsunami recomputation in base MATLAB",
     "M0_Nm = 10^(1.5 * Mw + 9.1);",
@@ -360,8 +500,13 @@ export function tsunamiLines(t: MatlabTsunamiInput): string[] {
 }
 
 /** Standalone `<place>-okada85.m`: tsunami section plus the shipped okada85 local function. */
-export function buildTsunamiMatlabScript(input: { place: { id: string; name: string; lat: number; lon: number }; generatedAt: string; tsunami: MatlabTsunamiInput }): string {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generatedAt)) throw new Error("Invalid generation date");
+export function buildTsunamiMatlabScript(input: {
+  place: { id: string; name: string; lat: number; lon: number };
+  generatedAt: string;
+  tsunami: MatlabTsunamiInput;
+}): string {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generatedAt))
+    throw new Error("Invalid generation date");
   const script = [
     "% Blue Intelligence - tsunami screening export",
     `% Generated: ${input.generatedAt}`,

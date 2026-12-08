@@ -60,14 +60,18 @@ function portKeepScore(feature: PlaceFeature): number {
 function unionUrls(left: PlaceFeature, right: PlaceFeature): string[] {
   const urls = [left, right].flatMap((feature) => {
     const value = feature.properties["source_urls"];
-    return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.length > 0) : [];
+    return Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string" && item.length > 0)
+      : [];
   });
   return [...new Set(urls)];
 }
 
 /** Keeps the richer record and copies source URLs plus the alias's published name. */
 function mergePorts(primary: PlaceFeature, secondary: PlaceFeature): PlaceFeature {
-  const alias = aliasById.get(String(primary.properties["id"])) ?? aliasById.get(String(secondary.properties["id"]));
+  const alias =
+    aliasById.get(String(primary.properties["id"])) ??
+    aliasById.get(String(secondary.properties["id"]));
   const sourceUrls = unionUrls(primary, secondary);
   const properties: Record<string, unknown> = { ...primary.properties };
   if (sourceUrls.length > 0) properties["source_urls"] = sourceUrls;
@@ -92,7 +96,9 @@ export function dedupePortFeatures(features: PlaceFeature[]): PlaceFeature[] {
     const currentScore = portKeepScore(current);
     const nextId = String(feature.properties["id"] ?? "");
     const currentId = String(current.properties["id"] ?? "");
-    const featureWins = nextScore > currentScore || (nextScore === currentScore && nextId.localeCompare(currentId) < 0);
+    const featureWins =
+      nextScore > currentScore ||
+      (nextScore === currentScore && nextId.localeCompare(currentId) < 0);
     chosen.set(key, featureWins ? mergePorts(feature, current) : mergePorts(current, feature));
   }
   return [...chosen.values()];

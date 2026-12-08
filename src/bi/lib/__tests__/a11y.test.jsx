@@ -1,4 +1,10 @@
-import { applyDocumentLang, installInputModality, isEscapeKey, restoreFocus, zoneRowTestId } from "../a11y";
+import {
+  applyDocumentLang,
+  installInputModality,
+  isEscapeKey,
+  restoreFocus,
+  zoneRowTestId,
+} from "../a11y";
 
 describe("applyDocumentLang", () => {
   test("mirrors the UI language on <html lang>, en by default", () => {
@@ -38,8 +44,12 @@ describe("installInputModality", () => {
     const listeners = {};
     const doc = {
       documentElement: { dataset: {} },
-      addEventListener: (type, fn) => { listeners[type] = fn; },
-      removeEventListener: (type) => { delete listeners[type]; },
+      addEventListener: (type, fn) => {
+        listeners[type] = fn;
+      },
+      removeEventListener: (type) => {
+        delete listeners[type];
+      },
     };
     const off = installInputModality(doc);
     listeners.pointerdown();

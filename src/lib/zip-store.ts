@@ -213,7 +213,8 @@ export function parseStoredZip(bytes: Uint8Array): ParsedZip {
   let cursor = cdOffset;
   const cdEnd = cdOffset + cdSize;
   for (let index = 0; index < records; index += 1) {
-    if (readU32(bytes, cursor) !== CENTRAL_SIGNATURE) throw new Error("ZIP central header signature mismatch");
+    if (readU32(bytes, cursor) !== CENTRAL_SIGNATURE)
+      throw new Error("ZIP central header signature mismatch");
     const flags = readU16(bytes, cursor + 8);
     const method = readU16(bytes, cursor + 10);
     const dosTime = readU16(bytes, cursor + 12);
@@ -234,7 +235,8 @@ export function parseStoredZip(bytes: Uint8Array): ParsedZip {
     if ((flags & 0x0008) !== 0) throw new Error(`ZIP entry uses a data descriptor: ${path}`);
     if (method !== METHOD_STORED) throw new Error(`ZIP entry is not stored: ${path}`);
     if (compressedSize !== uncompressedSize) throw new Error(`ZIP stored sizes differ: ${path}`);
-    if (readU32(bytes, localOffset) !== LOCAL_SIGNATURE) throw new Error(`ZIP local signature mismatch: ${path}`);
+    if (readU32(bytes, localOffset) !== LOCAL_SIGNATURE)
+      throw new Error(`ZIP local signature mismatch: ${path}`);
     const localFlags = readU16(bytes, localOffset + 6);
     const localMethod = readU16(bytes, localOffset + 8);
     const localTime = readU16(bytes, localOffset + 10);

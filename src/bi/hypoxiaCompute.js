@@ -22,7 +22,9 @@ export function startHypoxiaCompute(input) {
     }
     let worker;
     try {
-      worker = new Worker(new URL("./workers/hypoxiaScreening.worker.ts", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./workers/hypoxiaScreening.worker.ts", import.meta.url), {
+        type: "module",
+      });
     } catch {
       const id = setTimeout(() => inline(input, resolve, reject), 0);
       cancel = () => {

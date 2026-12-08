@@ -271,7 +271,8 @@ export default function CompoundFlood({
       ) : null}
       {load.bundle ? (
         <p className="font-mono text-m-fg2" data-testid="m1-sampled">
-          {s.sampled}: {formatDegrees(load.bundle.sampled.lat)}°, {formatDegrees(load.bundle.sampled.lon)}°
+          {s.sampled}: {formatDegrees(load.bundle.sampled.lat)}°,{" "}
+          {formatDegrees(load.bundle.sampled.lon)}°
           {load.bundle.station ? ` · ${s.station} ${load.bundle.station.id}` : ` · ${s.noStation}`}
         </p>
       ) : null}

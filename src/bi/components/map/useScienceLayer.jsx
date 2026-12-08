@@ -2,11 +2,12 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { circleOpts, POPUP_OPTS } from "./points";
 
-const esc = (value) => String(value ?? "")
-  .replace(/&/g, "&amp;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;");
+const esc = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 const COLOR = "#a78bfa";
 
@@ -25,7 +26,11 @@ const doiHref = (doi) => (String(doi).startsWith("http") ? doi : `https://doi.or
 
 function popupHtml(p, t, { isArgo, isCruise }) {
   const displayName = p.name || t(isCruise ? "scienceUnnamedCruise" : "scienceUnnamed");
-  const kindLabel = isArgo ? t("scienceArgoFloat") : isCruise ? t("scienceCruise") : t("scienceDataset");
+  const kindLabel = isArgo
+    ? t("scienceArgoFloat")
+    : isCruise
+      ? t("scienceCruise")
+      : t("scienceDataset");
   const srcLabel = SOURCE_LABELS[p.source] || p.source || "";
   const providerRow = p.provider
     ? `<div style="font-size:12px;margin-top:6px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("scienceProvider"))}</span>
@@ -36,7 +41,11 @@ function popupHtml(p, t, { isArgo, isCruise }) {
     : "";
   const doiRow = p.doi
     ? `<div style="font-size:11px;margin-top:6px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("scienceDoi"))}</span>
-        <a href="${esc(doiHref(p.doi))}" target="_blank" rel="noreferrer" style="color:${COLOR};text-decoration:none;">${esc(String(p.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//, "").slice(0, 48))}</a></div>`
+        <a href="${esc(doiHref(p.doi))}" target="_blank" rel="noreferrer" style="color:${COLOR};text-decoration:none;">${esc(
+          String(p.doi)
+            .replace(/^https?:\/\/(dx\.)?doi\.org\//, "")
+            .slice(0, 48),
+        )}</a></div>`
     : "";
   const argoRows = isArgo
     ? `<div style="font-size:12px;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap;">
@@ -49,12 +58,13 @@ function popupHtml(p, t, { isArgo, isCruise }) {
   const cruiseRows = isCruise
     ? `<div style="font-size:12px;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap;">
         ${p.ship ? `<span><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("scienceShip"))}</span> <span style="color:#e2e8f0;font-family:'JetBrains Mono',monospace;">${esc(p.ship)}</span></span>` : ""}
-        ${(p.start || p.end) ? `<span><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("scienceCruiseDates"))}</span> <span style="color:#e2e8f0;">${esc([p.start, p.end].filter(Boolean).join(" → "))}</span></span>` : ""}
+        ${p.start || p.end ? `<span><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("scienceCruiseDates"))}</span> <span style="color:#e2e8f0;">${esc([p.start, p.end].filter(Boolean).join(" → "))}</span></span>` : ""}
       </div>`
     : "";
-  const dateChip = !isArgo && !isCruise && p.date
-    ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#94a3b8;border:1px solid #33415555;padding:2px 6px;border-radius:2px;">${esc(String(p.date).slice(0, 10))}</span>`
-    : "";
+  const dateChip =
+    !isArgo && !isCruise && p.date
+      ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#94a3b8;border:1px solid #33415555;padding:2px 6px;border-radius:2px;">${esc(String(p.date).slice(0, 10))}</span>`
+      : "";
   const portalBtn = p.url
     ? `<a href="${esc(p.url)}" target="_blank" rel="noreferrer" data-testid="popup-science-portal"
          style="font-size:10px;font-weight:600;color:#fff;background:rgba(167,139,250,0.18);border:1px solid rgba(167,139,250,0.45);border-radius:2px;padding:3px 10px;text-decoration:none;">
@@ -100,7 +110,12 @@ function applyFilter(markers, tracks, group, tracksLayer, sourceFilter) {
  * shows / hides already-built layers (no clear+rebuild).
  */
 export default function useScienceLayer({
-  mapObj, clusterRef, tracksLayerRef, markersById, science, tRef,
+  mapObj,
+  clusterRef,
+  tracksLayerRef,
+  markersById,
+  science,
+  tRef,
   sourceFilter = "all",
 }) {
   const sigRef = useRef("");
@@ -136,19 +151,30 @@ export default function useScienceLayer({
           .map(([ln, lt]) => [lt, ln]);
         if (latlngs.length < 2) return;
         const line = L.polyline(latlngs, {
-          color: COLOR, weight: 2.5, opacity: 0.85, pane: "science-tracks",
+          color: COLOR,
+          weight: 2.5,
+          opacity: 0.85,
+          pane: "science-tracks",
         });
         line._biSource = src;
-        line.bindPopup(() => popupHtml(p, tRef.current, { isArgo: false, isCruise: true }), popupOpts);
+        line.bindPopup(
+          () => popupHtml(p, tRef.current, { isArgo: false, isCruise: true }),
+          popupOpts,
+        );
         tracks.push(line);
         if (markersById?.current) markersById.current.set(p.id, line);
         return;
       }
       const [lon, lat] = f.geometry?.coordinates || [0, 0];
       const fill = isArgo ? 0.25 : isCruise ? 0.45 : 0.85;
-      const m = L.circleMarker([lat, lon], circleOpts(COLOR, {
-        zoom, fillOpacity: fill, renderer,
-      }));
+      const m = L.circleMarker(
+        [lat, lon],
+        circleOpts(COLOR, {
+          zoom,
+          fillOpacity: fill,
+          renderer,
+        }),
+      );
       m._biSource = src;
       m.bindPopup(() => popupHtml(p, tRef.current, { isArgo, isCruise }), popupOpts);
       if (markersById?.current) markersById.current.set(p.id, m);
@@ -163,6 +189,12 @@ export default function useScienceLayer({
     const cluster = clusterRef.current;
     const tracksLayer = tracksLayerRef && tracksLayerRef.current;
     if (!cluster) return;
-    applyFilter(builtRef.current.markers, builtRef.current.tracks, cluster, tracksLayer, sourceFilter);
+    applyFilter(
+      builtRef.current.markers,
+      builtRef.current.tracks,
+      cluster,
+      tracksLayer,
+      sourceFilter,
+    );
   }, [sourceFilter, clusterRef, tracksLayerRef]);
 }

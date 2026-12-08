@@ -66,7 +66,8 @@ const reasons = {
     "ambiguous-discharge": "Plusieurs séries de débit partagent l’heure la plus récente",
     "power-missing": "La puissance des vagues est indisponible",
     "no-station-within-range": "Aucune bouée autorisée dans le plafond de sélection de 250 km",
-    "discharge-unit-unsupported": "L’unité de débit ne se convertit pas en mètres cubes par seconde",
+    "discharge-unit-unsupported":
+      "L’unité de débit ne se convertit pas en mètres cubes par seconde",
     "ambiguous-ssc": "Plusieurs séries de MES partagent l’heure la plus récente",
     "turbidity-missing": "La turbidité n’a pas été mesurée",
     "ssc-unit-unsupported": "L’unité de MES n’est pas mg/L",
@@ -119,7 +120,8 @@ export const captainV2Strings = {
     specEmptyBecause: "No wave values from the spectrum file",
     notReported: "Not reported in this row",
     colon: ": ",
-    powerNeedsBoth: "Wave power is not derived: it needs both the wave height and the period from the same report.",
+    powerNeedsBoth:
+      "Wave power is not derived: it needs both the wave height and the period from the same report.",
     steepnessWords: {
       VERY_STEEP: "Very steep",
       STEEP: "Steep",
@@ -130,7 +132,8 @@ export const captainV2Strings = {
     timeUnknown: "time not given",
     distance: "Distance",
     gauge: "Gauge",
-    nearestGaugeNote: "Selected gauge: nearest site in this relay snapshot with a turbidity series. A site that published a numeric turbidity is preferred.",
+    nearestGaugeNote:
+      "Selected gauge: nearest site in this relay snapshot with a turbidity series. A site that published a numeric turbidity is preferred.",
     proxy: "Unitless turbidity × discharge proxy",
     flux: "Sediment flux from measured SSC",
     ssc: "Measured SSC",
@@ -174,7 +177,8 @@ export const captainV2Strings = {
     steepness: "Cambrure des vagues (catégorie NDBC)",
     specWaveHeight: "Hauteur significative (fichier de spectre)",
     derivedPower: "Puissance des vagues dérivée",
-    periodNote: "La puissance utilise la période dominante ci-dessus comme Te. Aucune autre période n’est substituée.",
+    periodNote:
+      "La puissance utilise la période dominante ci-dessus comme Te. Aucune autre période n’est substituée.",
     station: "Bouée",
     stationDistance: "à {km} km, la bouée la plus proche lue par l’application",
     swellUnavailable: "Aucune lecture de bouée",
@@ -184,11 +188,13 @@ export const captainV2Strings = {
     latestEmptyAt: "Le dernier relevé de la bouée ({time}) ne contient aucune valeur de vagues.",
     latestEmptyBecause: "Aucune valeur de vagues dans le dernier relevé de la bouée",
     specEmpty: "La dernière ligne du fichier de spectre ne contient aucune valeur de vagues.",
-    specEmptyAt: "La dernière ligne du fichier de spectre ({time}) ne contient aucune valeur de vagues.",
+    specEmptyAt:
+      "La dernière ligne du fichier de spectre ({time}) ne contient aucune valeur de vagues.",
     specEmptyBecause: "Aucune valeur de vagues dans le fichier de spectre",
     notReported: "Non transmis dans cette ligne",
     colon: " : ",
-    powerNeedsBoth: "La puissance des vagues n’est pas dérivée : il faut la hauteur et la période du même relevé.",
+    powerNeedsBoth:
+      "La puissance des vagues n’est pas dérivée : il faut la hauteur et la période du même relevé.",
     steepnessWords: {
       VERY_STEEP: "Très cambrée",
       STEEP: "Cambrée",
@@ -199,7 +205,8 @@ export const captainV2Strings = {
     timeUnknown: "heure non indiquée",
     distance: "Distance",
     gauge: "Jauge",
-    nearestGaugeNote: "Jauge retenue : le site le plus proche de cet instantané qui a une série de turbidité. Un site qui a publié une turbidité numérique est préféré.",
+    nearestGaugeNote:
+      "Jauge retenue : le site le plus proche de cet instantané qui a une série de turbidité. Un site qui a publié une turbidité numérique est préféré.",
     proxy: "Proxy sans unité : turbidité × débit",
     flux: "Flux sédimentaire à partir d’une MES mesurée",
     ssc: "MES mesurée",
@@ -222,7 +229,8 @@ export const captainV2Strings = {
     ratioShowsBoth: "Les deux courants sont affichés. Ils ne sont pas mélangés.",
     angleDelta: "Plus petit angle entre le vent et le courant utilisé pour le rapport",
     rode: "Longueur de ligne de mouillage",
-    rodeHint: "Entrée utilisateur. Le rayon d’évitage affiché ici est cette longueur. Il n’est pas divisé par la profondeur.",
+    rodeHint:
+      "Entrée utilisateur. Le rayon d’évitage affiché ici est cette longueur. Il n’est pas divisé par la profondeur.",
     swingRadius: "Rayon d’évitage",
     notDepth: "Ni une profondeur, ni un pied de pilote.",
     etopoNotUsed: "ETOPO n’est pas utilisé.",

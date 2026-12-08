@@ -44,11 +44,11 @@ EMODnet depth (`/api/depth`) keeps four decimal degrees. Rounding depth to 0.25 
 
 Audited product periods, kept per product rather than replaced by one global label:
 
-| Product | Period |
-| --- | --- |
-| Wind | 1994–2020 |
-| Waves | 1993–2019 |
-| Currents | 1993–2016 |
+| Product          | Period       |
+| ---------------- | ------------ |
+| Wind             | 1994–2020    |
+| Waves            | 1993–2019    |
+| Currents         | 1993–2016    |
 | IBTrACS cyclones | 1980–present |
 
 USGS discharge (00060) in cubic feet per second is shown in cubic metres per second using × 0.0283168. Gage height (00065) and tidal elevation (62620) in feet are shown in metres using × 0.3048. The raw value and unit stay available. An observation older than 7 days is stale. A missing time is unknown, not fresh.
@@ -69,21 +69,21 @@ A screening indicator, **not an official warning** and not a full PTHA. Official
 
 ## Data sources and licences
 
-| Source | How it is used | Licence / credit |
-| --- | --- | --- |
-| USGS water and USGS earthquakes | Read-only relay | United States government work, public domain |
-| Copernicus Marine | Climatology products | Generated using E.U. Copernicus Marine Service Information |
-| IBTrACS v04r01, NOAA NCEI | Cyclone tracks | NOAA NCEI |
-| EarthScope | FDSN station metadata and GNSS web services | EarthScope attribution. Rates are computed in Blue Intelligence |
-| CUAHSI HydroShare | At most 3 pages of 50, then a local coverage filter | Authors, dates and links kept. A DOI is shown only when the resource is published. Upstream spatial search is disabled, so a resource without coverage is labeled a regional keyword match |
-| FieldKit / FloodNet | New York community sensors. Station 332 links to USGS `01376562` only when that station's metadata confirms the tidal source | CARE: collective benefit, authority to control, responsibility, ethics. Observations stay attributed to FloodNet and New York communities |
-| SciX / NASA ADS | At most the papers the relay returns for the place | Optional server secret `ADS_API_TOKEN`. Paper titles are untrusted text |
-| EMODnet bathymetry | `/api/depth`, shown when `on_land` is false | Reliable mainly in Europe. Not for navigation |
-| USGS Slab2 | Tsunami fault geometry | doi:10.5066/F7PV6JNV, public domain |
-| NOAA ETOPO 2022 | Water depth and travel time | doi:10.25921/fd45-gt74, public domain |
-| NOAA NCEI Global Historical Tsunami Database | Tsunami hindcasts and record | doi:10.7289/V5PN93H7, public domain |
-| NOAA NTWC / PTWC, NWS API, NDBC DART | Official bulletins (as issued) and buoys | Public domain |
-| NEAMTHM18 | Europe/Mediterranean tsunami hazard | Basili et al. (2018), INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0 |
+| Source                                       | How it is used                                                                                                               | Licence / credit                                                                                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| USGS water and USGS earthquakes              | Read-only relay                                                                                                              | United States government work, public domain                                                                                                                                               |
+| Copernicus Marine                            | Climatology products                                                                                                         | Generated using E.U. Copernicus Marine Service Information                                                                                                                                 |
+| IBTrACS v04r01, NOAA NCEI                    | Cyclone tracks                                                                                                               | NOAA NCEI                                                                                                                                                                                  |
+| EarthScope                                   | FDSN station metadata and GNSS web services                                                                                  | EarthScope attribution. Rates are computed in Blue Intelligence                                                                                                                            |
+| CUAHSI HydroShare                            | At most 3 pages of 50, then a local coverage filter                                                                          | Authors, dates and links kept. A DOI is shown only when the resource is published. Upstream spatial search is disabled, so a resource without coverage is labeled a regional keyword match |
+| FieldKit / FloodNet                          | New York community sensors. Station 332 links to USGS `01376562` only when that station's metadata confirms the tidal source | CARE: collective benefit, authority to control, responsibility, ethics. Observations stay attributed to FloodNet and New York communities                                                  |
+| SciX / NASA ADS                              | At most the papers the relay returns for the place                                                                           | Optional server secret `ADS_API_TOKEN`. Paper titles are untrusted text                                                                                                                    |
+| EMODnet bathymetry                           | `/api/depth`, shown when `on_land` is false                                                                                  | Reliable mainly in Europe. Not for navigation                                                                                                                                              |
+| USGS Slab2                                   | Tsunami fault geometry                                                                                                       | doi:10.5066/F7PV6JNV, public domain                                                                                                                                                        |
+| NOAA ETOPO 2022                              | Water depth and travel time                                                                                                  | doi:10.25921/fd45-gt74, public domain                                                                                                                                                      |
+| NOAA NCEI Global Historical Tsunami Database | Tsunami hindcasts and record                                                                                                 | doi:10.7289/V5PN93H7, public domain                                                                                                                                                        |
+| NOAA NTWC / PTWC, NWS API, NDBC DART         | Official bulletins (as issued) and buoys                                                                                     | Public domain                                                                                                                                                                              |
+| NEAMTHM18                                    | Europe/Mediterranean tsunami hazard                                                                                          | Basili et al. (2018), INGV / TSUMAPS-NEAM, doi:10.13127/tsunami/neamthm18, CC BY 4.0                                                                                                       |
 
 The project source is [MIT](LICENSE). Cite it with [CITATION.cff](CITATION.cff).
 

@@ -3,12 +3,19 @@ import { describe, expect, it, vi } from "vitest";
 import { createMemoryRelayStore } from "./relay-store";
 import { assertSedimentUpstream, NDBC_SEDIMENT_MAX_KM } from "./bi-relay-policy";
 import { createSedimentRelay } from "./sediment-relay.server";
-import { ndbcRealtimeUrl, openMeteoMarineUrl, usgsLakeTurbidityUrl, usgsLocationNamesUrl, usgsNycTurbidityUrl } from "./sediment-urls";
+import {
+  ndbcRealtimeUrl,
+  openMeteoMarineUrl,
+  usgsLakeTurbidityUrl,
+  usgsLocationNamesUrl,
+  usgsNycTurbidityUrl,
+} from "./sediment-urls";
 import { haversineKm } from "./geo-seismic";
 
 const app = "https://app.test";
 const read = (name: string) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
-const jsonText = (name: string) => new Response(read(name), { headers: { "content-type": "application/json" } });
+const jsonText = (name: string) =>
+  new Response(read(name), { headers: { "content-type": "application/json" } });
 
 function recordedFetch(calls: string[]) {
   return async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -17,25 +24,42 @@ function recordedFetch(calls: string[]) {
     const url = String(input);
     calls.push(url);
     assertSedimentUpstream(url);
-    if (url.startsWith("https://marine-api.open-meteo.com/")) return jsonText("open-meteo-marine-44065.json");
+    if (url.startsWith("https://marine-api.open-meteo.com/"))
+      return jsonText("open-meteo-marine-44065.json");
     if (url.includes("/latest-continuous/")) {
-      return jsonText(url.includes("USGS-50048570") ? "usgs-lascasas-turbidity-latest.json" : "usgs-nyc-turbidity-latest.json");
+      return jsonText(
+        url.includes("USGS-50048570")
+          ? "usgs-lascasas-turbidity-latest.json"
+          : "usgs-nyc-turbidity-latest.json",
+      );
     }
     if (url.includes("/monitoring-locations/")) {
-      const payload = JSON.parse(read(url.includes("50048570") ? "usgs-pr-monitoring-locations.json" : "usgs-turbidity-location-names.json")) as { response?: unknown };
+      const payload = JSON.parse(
+        read(
+          url.includes("50048570")
+            ? "usgs-pr-monitoring-locations.json"
+            : "usgs-turbidity-location-names.json",
+        ),
+      ) as { response?: unknown };
       return Response.json(payload.response ?? payload);
     }
     const station = /realtime2\/(\d{5})\.(txt|spec|adcp|ocean)$/.exec(new URL(url).pathname);
     const id = station?.[1];
     const suffix = station?.[2];
     const file = `ndbc-${id}-${suffix === "txt" ? "realtime2" : suffix}.txt`;
-    if (id && suffix && existsSync(`src/lib/fixtures/${file}`)) return new Response(read(file), { headers: { "content-type": "text/plain" } });
+    if (id && suffix && existsSync(`src/lib/fixtures/${file}`))
+      return new Response(read(file), { headers: { "content-type": "text/plain" } });
     return new Response("not published", { status: 404 });
   };
 }
 
 function relay(fetcher: typeof fetch, timeoutMs = 8_000) {
-  return createSedimentRelay(createMemoryRelayStore(), fetcher, () => Date.parse("2026-12-04T03:00:00Z"), timeoutMs);
+  return createSedimentRelay(
+    createMemoryRelayStore(),
+    fetcher,
+    () => Date.parse("2026-12-04T03:00:00Z"),
+    timeoutMs,
+  );
 }
 
 async function bodyOf(response: Response) {
@@ -61,7 +85,8 @@ describe("sediment relay", () => {
       "https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?f=json&parameter_code=00060,63680,80154&bbox=-74,40,-73,41&limit=100",
       openMeteoMarineUrl(40.544, -74.133).replace("forecast_days=2", "forecast_days=1"),
     ];
-    for (const url of rejected) expect(() => assertSedimentUpstream(url)).toThrow(/allowlisted|not allowlisted|Sediment/);
+    for (const url of rejected)
+      expect(() => assertSedimentUpstream(url)).toThrow(/allowlisted|not allowlisted|Sediment/);
     expect(NDBC_SEDIMENT_MAX_KM).toBe(250);
   });
 
@@ -77,7 +102,9 @@ describe("sediment relay", () => {
       const response = await api(new Request(target));
       expect(response.status).toBe(400);
     }
-    const posted = await api(new Request(`${app}/api/sediment-budget?lat=40.544&lon=-74.133`, { method: "POST" }));
+    const posted = await api(
+      new Request(`${app}/api/sediment-budget?lat=40.544&lon=-74.133`, { method: "POST" }),
+    );
     expect(posted.status).toBe(405);
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -85,12 +112,29 @@ describe("sediment relay", () => {
   it("serves the NYC bbox and buoy 44065, with MM left null", async () => {
     const calls: string[] = [];
     const api = relay(recordedFetch(calls) as typeof fetch);
-    const response = await api(new Request(`${app}/api/sediment-budget?lat=40.544&lon=-74.133&preset=world`));
+    const response = await api(
+      new Request(`${app}/api/sediment-budget?lat=40.544&lon=-74.133&preset=world`),
+    );
     expect(response.status).toBe(200);
     const body = await bodyOf(response);
-    const ndbc = body["ndbc"] as { station: { id: string; distanceKm: number }; latest: { waveHeightM: { value: number | null; raw: string } } };
-    const usgs = body["usgs"] as { region: string; gauges: { siteId: string; proxy: number | null; fluxTPerDay: number | null; name: string | null }[]; partial: boolean };
-    const marine = body["marine"] as { sampled: { lat: number; lon: number }; current: { currentSpeedMps: number; time: string } };
+    const ndbc = body["ndbc"] as {
+      station: { id: string; distanceKm: number };
+      latest: { waveHeightM: { value: number | null; raw: string } };
+    };
+    const usgs = body["usgs"] as {
+      region: string;
+      gauges: {
+        siteId: string;
+        proxy: number | null;
+        fluxTPerDay: number | null;
+        name: string | null;
+      }[];
+      partial: boolean;
+    };
+    const marine = body["marine"] as {
+      sampled: { lat: number; lon: number };
+      current: { currentSpeedMps: number; time: string };
+    };
     expect(body["query"]).toMatchObject({ preset: "world" });
     expect(ndbc.station.id).toBe("44065");
     expect(ndbc.latest.waveHeightM).toMatchObject({ value: null, raw: "MM" });
@@ -113,7 +157,9 @@ describe("sediment relay", () => {
     expect(usgs.gauges).not.toHaveLength(138);
     expect(JSON.stringify(body)).not.toContain("70 series");
     const fetched = calls.length;
-    const again = await api(new Request(`${app}/api/sediment-budget?lat=40.544&lon=-74.133&preset=nyc`));
+    const again = await api(
+      new Request(`${app}/api/sediment-budget?lat=40.544&lon=-74.133&preset=nyc`),
+    );
     expect((await again.json()).cache.hit).toBe(true);
     expect(calls).toHaveLength(fetched);
   });
@@ -121,13 +167,36 @@ describe("sediment relay", () => {
   it("uses buoy 41053 and the lake site for San Juan, not a farther buoy", async () => {
     const calls: string[] = [];
     const api = relay(recordedFetch(calls) as typeof fetch);
-    const response = await api(new Request(`${app}/api/sediment-budget?lat=18.4655&lon=-66.1057&preset=pr-usvi`));
+    const response = await api(
+      new Request(`${app}/api/sediment-budget?lat=18.4655&lon=-66.1057&preset=pr-usvi`),
+    );
     expect(response.status).toBe(200);
     const body = await bodyOf(response);
-    const ndbc = body["ndbc"] as { station: { id: string }; adcp: { speedMps: number | null }; swell: { heightM: { value: number | null } }; buoyTurbidity: { turbidity: { value: number | null; raw: string } } };
-    const usgs = body["usgs"] as { region: string; limitation: string; gauges: { siteId: string; name: string | null; coastal: boolean | null; turbidityValue: number | null; proxy: number | null; fluxReason: string | null; proxyReason: string | null }[] };
-    const locations = JSON.parse(read("usgs-pr-monitoring-locations.json")) as { response: { features: { properties: { id: string; monitoring_location_name: string } }[] } };
-    const recordedName = locations.response.features.find((feature) => feature.properties.id === "USGS-50048570")?.properties.monitoring_location_name;
+    const ndbc = body["ndbc"] as {
+      station: { id: string };
+      adcp: { speedMps: number | null };
+      swell: { heightM: { value: number | null } };
+      buoyTurbidity: { turbidity: { value: number | null; raw: string } };
+    };
+    const usgs = body["usgs"] as {
+      region: string;
+      limitation: string;
+      gauges: {
+        siteId: string;
+        name: string | null;
+        coastal: boolean | null;
+        turbidityValue: number | null;
+        proxy: number | null;
+        fluxReason: string | null;
+        proxyReason: string | null;
+      }[];
+    };
+    const locations = JSON.parse(read("usgs-pr-monitoring-locations.json")) as {
+      response: { features: { properties: { id: string; monitoring_location_name: string } }[] };
+    };
+    const recordedName = locations.response.features.find(
+      (feature) => feature.properties.id === "USGS-50048570",
+    )?.properties.monitoring_location_name;
     expect(ndbc.station.id).toBe("41053");
     expect(ndbc.adcp.speedMps).toBe(0.14);
     expect(ndbc.swell.heightM.value).toBeNull();
@@ -135,13 +204,25 @@ describe("sediment relay", () => {
     expect(usgs.region).toBe("pr-lake");
     expect(usgs.limitation).toBe("pr-lake-not-coastal");
     expect(usgs.gauges).toHaveLength(1);
-    expect(usgs.gauges[0]).toMatchObject({ siteId: "USGS-50048570", name: recordedName, coastal: false, turbidityValue: 28.8, proxy: null, proxyReason: "discharge-not-measured", fluxReason: "ssc-not-in-realtime" });
+    expect(usgs.gauges[0]).toMatchObject({
+      siteId: "USGS-50048570",
+      name: recordedName,
+      coastal: false,
+      turbidityValue: 28.8,
+      proxy: null,
+      proxyReason: "discharge-not-measured",
+      fluxReason: "ssc-not-in-realtime",
+    });
     expect(calls.some((url) => url.includes("44065") || url.includes("41043."))).toBe(false);
     expect(calls.some((url) => url.includes("monitoring_location_id=USGS-50048570"))).toBe(true);
-    const station = JSON.parse(read("ndbc-sediment-stations.json")) as { stations: { id: string; lat: number; lon: number }[] };
+    const station = JSON.parse(read("ndbc-sediment-stations.json")) as {
+      stations: { id: string; lat: number; lon: number }[];
+    };
     const buoy = station.stations.find((item) => item.id === "41053");
     expect(ndbc.station.id).toBe("41053");
-    expect(haversineKm(18.4655, -66.1057, buoy?.lat ?? 0, buoy?.lon ?? 0)).toBeLessThan(haversineKm(18.4655, -66.1057, 21.083, -64.853));
+    expect(haversineKm(18.4655, -66.1057, buoy?.lat ?? 0, buoy?.lon ?? 0)).toBeLessThan(
+      haversineKm(18.4655, -66.1057, 21.083, -64.853),
+    );
   });
 
   it("does not fetch a buoy or a turbidity preset for Paris", async () => {
@@ -161,7 +242,11 @@ describe("sediment relay", () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       calls.push(url);
-      if (url.includes("marine-api")) return new Response(null, { status: 302, headers: { location: "https://evil.example/next" } });
+      if (url.includes("marine-api"))
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://evil.example/next" },
+        });
       return recordedFetch([])(input, init);
     });
     const api = relay(fetcher as unknown as typeof fetch);
@@ -181,9 +266,14 @@ describe("sediment relay", () => {
   });
 
   it("times out instead of waiting on a hung upstream", async () => {
-    const fetcher = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise((_resolve, reject) => {
-      init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
-    }));
+    const fetcher = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+        }),
+    );
     const api = relay(fetcher as unknown as typeof fetch, 20);
     const response = await api(new Request(`${app}/api/sediment-budget?lat=48.856&lon=2.352`));
     expect(response.status).toBe(504);

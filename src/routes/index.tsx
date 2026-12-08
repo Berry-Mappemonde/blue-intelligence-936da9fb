@@ -19,7 +19,10 @@ export const Route = createFileRoute("/")({
         content:
           "Blue Intelligence by Berry-Mappemonde: sourced maritime OSINT, ports, marinas, protected areas and historical climatology.",
       },
-      { property: "og:title", content: "Blue Intelligence by Berry-Mappemonde — Landfall Ledger · OSINT maritime" },
+      {
+        property: "og:title",
+        content: "Blue Intelligence by Berry-Mappemonde — Landfall Ledger · OSINT maritime",
+      },
       {
         property: "og:description",
         content:
@@ -39,7 +42,11 @@ export const Route = createFileRoute("/")({
 });
 
 function Loading() {
-  return <div className="flex min-h-screen items-center justify-center bg-abyss text-m-fg2">Blue Intelligence…</div>;
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-abyss text-m-fg2">
+      Blue Intelligence…
+    </div>
+  );
 }
 
 function Index() {

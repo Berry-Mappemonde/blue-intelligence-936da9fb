@@ -18,11 +18,15 @@ describe("info pages navigation", () => {
     render(<InfoPage pageId="methods" />);
     for (const lang of ["en", "fr"]) {
       if (lang === "fr") fireEvent.click(screen.getByRole("button", { name: "fr" }));
-      const nav = screen.getByRole("navigation", { name: lang === "fr" ? "Modules scientifiques" : "Science modules" });
+      const nav = screen.getByRole("navigation", {
+        name: lang === "fr" ? "Modules scientifiques" : "Science modules",
+      });
       const links = [...nav.querySelectorAll("a")];
       const eoAnchors = ["#copernicus-eo", "#nasa-eo"];
       expect(links.filter((link) => !eoAnchors.includes(link.hash))).toHaveLength(13);
-      expect(links.filter((link) => eoAnchors.includes(link.hash)).map((link) => link.hash)).toEqual(eoAnchors);
+      expect(
+        links.filter((link) => eoAnchors.includes(link.hash)).map((link) => link.hash),
+      ).toEqual(eoAnchors);
       for (const link of links) {
         const target = document.getElementById(link.hash.slice(1));
         expect(target?.querySelector("h2")).toHaveTextContent(link.getAttribute("aria-label"));
@@ -37,7 +41,9 @@ describe("info pages navigation", () => {
     expect(document.documentElement.lang).toBe("en");
     expect(document.title).toBe("About — Blue Intelligence");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("About");
-    expect(screen.getByRole("link", { name: "clementfilisetti@berrymappemonde.org" })).toHaveAttribute("href", "mailto:clementfilisetti@berrymappemonde.org");
+    expect(
+      screen.getByRole("link", { name: "clementfilisetti@berrymappemonde.org" }),
+    ).toHaveAttribute("href", "mailto:clementfilisetti@berrymappemonde.org");
     expect(screen.getAllByRole("link", { name: "Methods" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: "Data & licences" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: "AI disclosure" }).length).toBeGreaterThan(0);
@@ -56,17 +62,40 @@ describe("info pages navigation", () => {
     expect(document.body.textContent).toContain("NVIDIA NIM");
     expect(document.body.textContent).toContain("google/gemini-3.8-flash");
     expect(document.body.textContent).toMatch(/fail-closed/);
-    expect(document.body.textContent).toContain("https://integrate.api.nvidia.com/v1/chat/completions");
+    expect(document.body.textContent).toContain(
+      "https://integrate.api.nvidia.com/v1/chat/completions",
+    );
     cleanup();
 
-    render(<Header lang="en" setLang={() => undefined} view="map" setView={() => undefined} showSettings={false} setShowSettings={() => undefined} status={{}} t={makeT("en")} basemap="dark" setBasemap={() => undefined} mode="science" setMode={() => undefined} mapRun={null} onSelectMapRun={() => undefined} />);
+    render(
+      <Header
+        lang="en"
+        setLang={() => undefined}
+        view="map"
+        setView={() => undefined}
+        showSettings={false}
+        setShowSettings={() => undefined}
+        status={{}}
+        t={makeT("en")}
+        basemap="dark"
+        setBasemap={() => undefined}
+        mode="science"
+        setMode={() => undefined}
+        mapRun={null}
+        onSelectMapRun={() => undefined}
+      />,
+    );
     expect(screen.getByTestId("lang-toggle-en")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("lang-toggle-fr").textContent).toBe("FR");
     render(<SettingsPanel lang="en" t={makeT("en")} />);
     expect(screen.getByTestId("site-menu-footer").querySelector('a[href="/about"]')).toBeTruthy();
     expect(screen.getByTestId("site-menu-footer").querySelector('a[href="/methods"]')).toBeTruthy();
-    expect(screen.getByTestId("site-menu-footer").querySelector('a[href="/data-licences"]')).toBeTruthy();
-    expect(screen.getByTestId("site-menu-footer").querySelector('a[href="/ai-disclosure"]')).toBeTruthy();
+    expect(
+      screen.getByTestId("site-menu-footer").querySelector('a[href="/data-licences"]'),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId("site-menu-footer").querySelector('a[href="/ai-disclosure"]'),
+    ).toBeTruthy();
     cleanup();
 
     render(<SiteFooter lang="fr" />);

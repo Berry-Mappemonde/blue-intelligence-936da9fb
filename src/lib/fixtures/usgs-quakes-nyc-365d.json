@@ -1,1 +1,13 @@
-{"type":"FeatureCollection","metadata":{"generated":1796209567000,"url":"https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=2.5&latitude=40.544&longitude=-74.133&maxradiuskm=150&starttime=2025-12-02&orderby=time&limit=100","title":"USGS Earthquakes","status":200,"api":"2.8.4","limit":100,"offset":1},"features":[]}
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "generated": 1796209567000,
+    "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=2.5&latitude=40.544&longitude=-74.133&maxradiuskm=150&starttime=2025-12-02&orderby=time&limit=100",
+    "title": "USGS Earthquakes",
+    "status": 200,
+    "api": "2.8.4",
+    "limit": 100,
+    "offset": 1
+  },
+  "features": []
+}

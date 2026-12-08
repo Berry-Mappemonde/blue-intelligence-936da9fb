@@ -38,7 +38,11 @@ export function normalizeFieldKitRequest(request: Request): FieldKitQuery {
   const station = Number(raw);
   // Server-chosen allowlist: only the FloodNet station the app displays is relayed.
   if (station !== FIELDKIT_ACTIVE_STATION)
-    throw new PartnerError("STATION_NOT_ALLOWED", 403, "FieldKit station is not relayed by Blue Intelligence");
+    throw new PartnerError(
+      "STATION_NOT_ALLOWED",
+      403,
+      "FieldKit station is not relayed by Blue Intelligence",
+    );
   return { station, key: `fieldkit:v1:card:${station}` };
 }
 
