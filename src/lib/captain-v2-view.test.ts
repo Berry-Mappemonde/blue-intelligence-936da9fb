@@ -116,6 +116,35 @@ describe("captain v2 snapshots from the sediment relay", () => {
     expect(JSON.stringify(cards.anchor)).not.toContain('"depthM"');
   });
 
+  it("picks 41053 for Road Town and passes the row times and distance through without filling MM", async () => {
+    const cards = captainV2FromSediment(await relayBody(18.425766, -64.6230914, "pr-usvi"));
+    expect(cards.swell.stationId).toBe("41053");
+    // 41043 is ~296 km away, outside the 250 km cap, so 41053 (~156 km) is the nearest allowlisted buoy.
+    expect(cards.swell.stationDistanceKm).toBeCloseTo(155.8, 1);
+    expect(cards.swell.latestTime).toBe("2026-12-04T02:00:00.000Z");
+    expect(cards.swell.specTime).toBe("2026-12-04T01:00:00.000Z");
+    expect(cards.swell.waveHeightM).toBeNull();
+    expect(cards.swell.periodS).toBeNull();
+    // The older 01:10 realtime row has WVHT 1.3; it must not leak into the latest-row slot.
+    expect(cards.swell.waveHeightReason).toBe("ndbc-missing");
+    expect(cards.swell.specWaveHeightM).toBe(1.3);
+    expect(cards.swell.powerKwPerM).toBeNull();
+  });
+
+  it("leaves times and distance null when the relay omits them", () => {
+    const cards = captainV2FromSediment({
+      ndbc: {
+        ok: true,
+        station: { id: "41053", name: "San Juan, PR", distanceKm: "far" },
+        latest: { time: "not a time" },
+        swell: null,
+      },
+    });
+    expect(cards.swell.stationDistanceKm).toBeNull();
+    expect(cards.swell.latestTime).toBeNull();
+    expect(cards.swell.specTime).toBeNull();
+  });
+
   it("derives wave power only from the named Hs and Te and drops sentinels", () => {
     const cards = captainV2FromSediment({
       etopoUsed: false,

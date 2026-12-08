@@ -9,6 +9,12 @@ const SENTINEL_VALUES = new Set([-999, -9999, -99999, -999999]);
 export interface SwellCardSnapshot {
   stationId: string | null;
   stationName: string | null;
+  /** Distance from the place to the selected buoy, as the relay computed it. */
+  stationDistanceKm: number | null;
+  /** UTC time of the realtime (.txt) row the wave height and period come from. */
+  latestTime: string | null;
+  /** UTC time of the spectrum (.spec) row the swell fields come from. */
+  specTime: string | null;
   waveHeightM: number | null;
   waveHeightReason: string | null;
   periodS: number | null;
@@ -75,9 +81,11 @@ interface MeasuredNode {
 interface StationNode {
   id?: unknown;
   name?: unknown;
+  distanceKm?: unknown;
 }
 
 interface LatestNode {
+  time?: unknown;
   waveHeightM?: unknown;
   dominantPeriodS?: unknown;
   windSpeedMps?: unknown;
@@ -85,6 +93,7 @@ interface LatestNode {
 }
 
 interface SwellNode {
+  time?: unknown;
   heightM?: unknown;
   periodS?: unknown;
   steepness?: unknown;
@@ -201,6 +210,12 @@ function readMeasured(
   return { value: parsed.value, reason: null, raw };
 }
 
+/** An ISO time string that parses, or null. Never a guessed time. */
+function isoTime(value: unknown): string | null {
+  const raw = text(value);
+  return raw && Number.isFinite(Date.parse(raw)) ? raw : null;
+}
+
 function failureCode(block: Coded | null, fallback: string): string {
   if (!block) return fallback;
   return text(block.code) ?? text(block.reason) ?? fallback;
@@ -210,6 +225,9 @@ function absentSwell(reason: string): SwellCardSnapshot {
   return {
     stationId: null,
     stationName: null,
+    stationDistanceKm: null,
+    latestTime: null,
+    specTime: null,
     waveHeightM: null,
     waveHeightReason: reason,
     periodS: null,
@@ -286,9 +304,13 @@ function mapSwell(ndbcRaw: unknown, fallback: string): SwellCardSnapshot {
   const spec = readMeasured(swellBlock?.significantHeightM, swellReason);
   const powerKwPerM = waveEnergyFluxKwPerM(wave.value, period.value);
   const stationId = text(station?.id);
+  const distance = finiteNumber(station?.distanceKm);
   return {
     stationId: stationId && /^[0-9]{5}$/.test(stationId) ? stationId : null,
     stationName: text(station?.name),
+    stationDistanceKm: distance.value != null && distance.value >= 0 ? distance.value : null,
+    latestTime: latest ? isoTime(latest.time) : null,
+    specTime: swellBlock ? isoTime(swellBlock.time) : null,
     waveHeightM: wave.value,
     waveHeightReason: wave.reason,
     periodS: period.value,
