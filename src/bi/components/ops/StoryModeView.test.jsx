@@ -140,3 +140,12 @@ describe("Story Mode prints the clearance record for a reader", () => {
     },
   );
 });
+
+describe("formatCheckedDate accepts ISO dates only", () => {
+  it("never turns loose text into a date", () => {
+    expect(formatCheckedDate("port 5", "en")).toBeNull();
+    expect(formatCheckedDate("May 2001", "en")).toBeNull();
+    expect(formatCheckedDate("2026-08-26T10:50:39Z", "en")).toBe("26 Aug 2026");
+    expect(formatCheckedDate("2026-08-26", "fr")).toBe("26 août 2026");
+  });
+});
