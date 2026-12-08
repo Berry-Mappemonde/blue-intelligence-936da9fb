@@ -36,6 +36,8 @@ export const PLACE_STRINGS = {
     placeView: "Place view",
     ports: "Ports of entry",
     portsCount: "{n} ports",
+    portsTagline: "Every number has a source. If we don’t know, we say so.",
+    startHere: "Start here:",
     exports: "Exports & brief",
     unnamed: { port: "Unnamed port", marina: "Unnamed marina", mpa: "Unnamed protected area" },
   },
@@ -76,6 +78,8 @@ export const PLACE_STRINGS = {
     placeView: "Vue du lieu",
     ports: "Ports d’entrée",
     portsCount: "{n} ports",
+    portsTagline: "Chaque chiffre a une source. Quand on ne sait pas, on le dit.",
+    startHere: "Commencer ici :",
     exports: "Exports et résumé",
     unnamed: { port: "Port sans nom", marina: "Marina sans nom", mpa: "Aire protégée sans nom" },
   },
@@ -115,3 +119,19 @@ export function snapshotDetails(snapshot, s) {
 /** The source had no name, so the place's name fell back to its OpenStreetMap id ("way/525035692"). */
 export const isUnnamed = (place) =>
   place.name === place.id && /^(node|way|relation)\//.test(place.id);
+
+/** Demo ports offered above the list: short label + how to find them by name. */
+export const FEATURED_PORTS = [
+  { label: "Road Town", match: /^road town\b/i },
+  { label: "Port Zante", match: /^port zante\b/i },
+];
+
+/** The featured ports present in this list, in FEATURED_PORTS order; missing ones are skipped. */
+export function featuredPorts(features) {
+  const out = [];
+  for (const { label, match } of FEATURED_PORTS) {
+    const f = features.find((x) => match.test(String(x?.properties?.name ?? "")));
+    if (f) out.push({ label, feature: f });
+  }
+  return out;
+}
