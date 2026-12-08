@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   Globe2,
   MapPin,
@@ -9,6 +9,8 @@ import {
   Waves,
   AlertTriangle,
   Search,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
@@ -67,14 +69,66 @@ const LandSafetyWatch = lazy(() => import("./ops/LandSafetyWatch"));
 const PortCallView = lazy(() => import("./ops/PortCallView.jsx"));
 
 const icons = { port: Anchor, marina: MapPin, mpa: Shield };
+const ESCALE_CARD = 132;
+const ESCALE_GAP = 8;
+const ESCALE_STEP = ESCALE_CARD + ESCALE_GAP;
+
+function signedOffset(index, center, count) {
+  let delta = (index - center) % count;
+  if (delta > count / 2) delta -= count;
+  if (delta < -count / 2) delta += count;
+  return delta;
+}
+
+function useFlagMedia(query) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return undefined;
+    const media = window.matchMedia(query);
+    const apply = () => setOn(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [query]);
+  return on;
+}
+
 export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
   const s = PLACE_STRINGS[lang];
   const chip = (active) =>
-    `bi-chip shrink-0 h-7 whitespace-nowrap px-2 text-xs ${active ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`;
+    `bi-chip shrink-0 h-7 w-[132px] justify-center overflow-hidden border border-m-line px-2 text-xs leading-7 ${active ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`;
   const worldActive = shell.preset === "world" && !shell.stopId;
+  const narrow = useFlagMedia("(max-width: 767px)");
+  const mid = useFlagMedia("(max-width: 1199px)");
+  const reduced = useFlagMedia("(prefers-reduced-motion: reduce)");
+  const visible = narrow ? 3 : mid ? 5 : 7;
+  const [center, setCenter] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const stopsRef = useRef(stops);
+  stopsRef.current = stops;
+  const stopKey = stops.map((stop) => stop.id).join("|");
+  useEffect(() => {
+    const index = stopsRef.current.findIndex((stop) => stop.id === shell.stopId);
+    if (index >= 0) setCenter(index);
+  }, [shell.stopId, stopKey]);
+  useEffect(() => {
+    if (reduced || held || paused || shell.stopId || stops.length < 2) return undefined;
+    const timer = setInterval(() => {
+      setCenter((index) => (index + 1) % stops.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [reduced, held, paused, shell.stopId, stops.length]);
+  const count = stops.length;
+  const trackWidth = visible * ESCALE_CARD + Math.max(0, visible - 1) * ESCALE_GAP;
+  const step = (direction) => {
+    if (!count) return;
+    setHeld(true);
+    setCenter((index) => (index + direction + count) % count);
+  };
   return (
     <div
-      className="bi-preset-bar flex shrink-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b border-m-line bg-m-shell px-4 py-1 font-ui"
+      className="bi-preset-bar flex shrink-0 items-center gap-1.5 border-b border-m-line bg-m-shell px-4 py-1 font-ui"
       role="group"
       aria-label={t?.("routeLayer")}
     >
@@ -82,28 +136,66 @@ export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
         variant="ghost"
         aria-pressed={worldActive}
         onClick={onWorld ?? (() => shell.choosePreset("world"))}
-        className={chip(worldActive)}
+        className={`bi-chip shrink-0 h-7 whitespace-nowrap px-2 text-xs ${worldActive ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`}
       >
         <Globe2 className="size-4" aria-hidden="true" />
         {PRESETS.world[lang]}
       </Button>
-      {stops.map((stop) => {
-        const active = shell.stopId === stop.id;
-        return (
-          <Button
-            key={stop.id}
-            variant="ghost"
-            aria-pressed={active}
-            onClick={() => onStop(stop.id)}
-            className={chip(active)}
-            title={stop.fullName}
-          >
-            {stop.name}
-          </Button>
-        );
-      })}
+      <div
+        className="bi-escale-carousel flex min-w-0 flex-1 items-center justify-center gap-1.5"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
+        }}
+      >
+        <button
+          type="button"
+          className="nav-icon-btn shrink-0"
+          aria-label={t?.("routePrevStop") ?? "Previous stop"}
+          onClick={() => step(-1)}
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </button>
+        <div className="bi-escale-track" style={{ width: trackWidth }}>
+          {stops.map((stop, index) => {
+            const active = shell.stopId === stop.id;
+            const offset = count ? signedOffset(index, center, count) : 0;
+            return (
+              <Button
+                key={stop.id}
+                variant="ghost"
+                aria-pressed={active}
+                onClick={() => {
+                  setHeld(true);
+                  setCenter(index);
+                  onStop(stop.id);
+                }}
+                className={`bi-escale-card absolute top-0 left-1/2 ${chip(active)}`}
+                style={{ transform: `translateX(calc(-50% + ${offset * ESCALE_STEP}px))` }}
+                title={stop.fullName}
+              >
+                <span className="block truncate">{stop.name}</span>
+              </Button>
+            );
+          })}
+          <div className="bi-escale-window" aria-hidden="true" />
+        </div>
+        <button
+          type="button"
+          className="nav-icon-btn shrink-0"
+          aria-label={t?.("routeNextStop") ?? "Next stop"}
+          onClick={() => step(1)}
+        >
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </button>
+      </div>
       {shell.placeError && (
-        <span role="alert" className="inline-flex items-center gap-1.5 text-xs text-m-danger-fg">
+        <span
+          role="alert"
+          className="inline-flex shrink-0 items-center gap-1.5 text-xs text-m-danger-fg"
+        >
           {s.unavailable}
           <Button
             variant="ghost"

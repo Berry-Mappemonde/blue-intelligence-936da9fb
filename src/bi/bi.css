@@ -564,16 +564,10 @@ button {
   }
 }
 
-/* Wordmark: the two attribution lines are shown whole or not at all. The pair
-   hides only when the row left of the nav cannot hold all ~218px of it, so a
-   line is never cut. Container query on the brand column; the title never gives way. */
+/* Wordmark: the title and the two attribution lines stay whole on the left.
+   The controls wrap in the remaining space instead of covering them. */
 .brand {
-  container-type: inline-size;
-}
-@container (max-width: 219px) {
-  .brand-sub {
-    display: none;
-  }
+  width: max-content;
 }
 
 /* ---- Controls ---- */
@@ -1337,6 +1331,51 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
 .bi-preset-bar {
   scrollbar-width: none;
 }
+.bi-escale-track {
+  position: relative;
+  height: 28px;
+  max-width: 100%;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+.bi-escale-card {
+  transition: transform 420ms var(--m-ease);
+}
+.bi-escale-window {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  width: 132px;
+  height: 28px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  border: 1px solid #38bdf8;
+  border-radius: 6px;
+  background: rgb(56 189 248 / 0.16);
+}
+.bi-escale-window::before,
+.bi-escale-window::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 12px;
+  height: 3px;
+  transform: translateX(-50%);
+  background: rgb(var(--m-shell));
+}
+.bi-escale-window::before {
+  top: -1px;
+}
+.bi-escale-window::after {
+  bottom: -1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bi-escale-card {
+    transition: none;
+  }
+}
 .bi-place-card {
   width: 350px;
   max-width: 35vw;
@@ -1348,20 +1387,9 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
 .bi-sheet-handle {
   display: none;
 }
-/* Header: wordmark + tools on the first row, the mode switch under them;
-   on wider screens the three groups share a row. */
-.bi-header {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "brand tools" "nav nav";
-}
+/* Header: the wordmark stays on the left. Controls wrap inside the remaining row. */
 .bi-header > .brand {
-  grid-area: brand;
-}
-.bi-header > .bi-nav {
-  grid-area: nav;
-}
-.bi-header > .bi-tools {
-  grid-area: tools;
+  flex: none;
 }
 .bi-nav {
   max-width: 100%;
@@ -1390,16 +1418,11 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
   }
 }
 @media (min-width: 1200px) {
-  /* AGU26 pill: one-row tabs */
-  .bi-header {
-    grid-template-columns: minmax(112px, 1fr) minmax(0, auto) auto;
-    grid-template-areas: "brand nav tools";
+  .bi-nav {
+    overflow: visible;
   }
   .bi-tools {
     gap: 4px;
-  }
-  .bi-nav {
-    overflow: visible;
   }
   /* Wordmark: reclaim the outer inset so the two attribution lines fit the row. */
   .bi-header {

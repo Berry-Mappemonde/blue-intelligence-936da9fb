@@ -63,14 +63,12 @@ export default function Header({
   onToggleShowReview,
 }) {
   return (
-    <header className="bi-header shrink-0 grid grid-cols-[minmax(0,1fr)] items-center gap-2 px-4 py-2 border-b border-m-line bg-m-shell z-[1200] font-ui text-[13px] whitespace-nowrap">
-      <div className="brand flex flex-col items-start justify-center min-w-0 flex-1">
-        {/* Wordmark only (no invented logo): the two attribution lines stack in a
-            22px block that sits inside the existing 28px row, so the header never
-            grows. Nothing truncates; the pair hides only when the row left of the
-            nav is too narrow to hold it whole (.brand-sub container query). */}
+    <header className="bi-header shrink-0 flex items-center gap-2 px-4 py-2 border-b border-m-line bg-m-shell z-[1200] font-ui text-[13px]">
+      <div className="brand flex shrink-0 flex-col items-start justify-center">
+        {/* Wordmark only (no invented logo): the two attribution lines stack beside
+            the title and stay whole on the left. */}
         <h1
-          className="m-0 flex items-center gap-0.5 min-w-0 max-w-full whitespace-nowrap"
+          className="m-0 flex shrink-0 items-center gap-0.5 whitespace-nowrap"
           title={t("subtitle")}
         >
           <span className="shrink-0 text-[14px] leading-7 font-semibold text-m-fg">
@@ -96,138 +94,143 @@ export default function Header({
           </span>
         )}
       </div>
-      <nav className="bi-nav flex items-center gap-2 min-w-0" aria-label={t("modeSwitchTitle")}>
-        {/* "Runs ›" — the run shown on the map, Projects only. Always rendered, in
+      <div className="bi-controls flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2">
+        <nav
+          className="bi-nav flex flex-wrap items-center justify-center gap-2 min-w-0"
+          aria-label={t("modeSwitchTitle")}
+        >
+          {/* "Runs ›" — the run shown on the map, Projects only. Always rendered, in
             its own group, so the header keeps the same width on every tab:
             outside Projects it is invisible and inert (no empty box, no focus). */}
-        <span
-          data-testid="run-selector-slot"
-          className={mode === "projects" ? "nav-group" : "nav-group invisible max-md:hidden"}
-          aria-hidden={mode === "projects" ? undefined : true}
-          inert={mode === "projects" ? undefined : true}
-        >
-          <RunSelector
-            mode={mode}
-            enabled={mode === "projects"}
-            mapRun={mapRun}
-            t={t}
-            onSelect={(run) => {
-              onSelectMapRun(run);
-              setView("map");
-            }}
-          />
-        </span>
-        {/* Seven-mode switch — projects / marinas / capitaineries / formalities / amp / science / climatology */}
-        <div className="nav-group" title={t("modeSwitchTitle")} data-testid="mode-switch">
-          {MODES.map(({ id, testId, Icon, labelKey }) => (
-            <button
-              key={id}
-              type="button"
-              data-testid={testId}
-              onClick={() => setMode(id)}
-              className="nav-tab"
-              aria-current={mode === id ? "true" : undefined}
-              aria-label={t(id === "climatology" ? "modeClimatologyFull" : labelKey)}
-              title={id === "climatology" ? t("modeClimatologyFull") : t(labelKey)}
-            >
-              <Icon {...ICON} />{" "}
-              <span className={mode === id ? "inline" : "hidden lg:inline"}>
-                {t(id === "climatology" ? "modeClimatologyFull" : labelKey)}
-              </span>
-            </button>
-          ))}
-        </div>
-        {/* Visitors only ever have the map: the one-tab group shows for admins,
+          <span
+            data-testid="run-selector-slot"
+            className={mode === "projects" ? "nav-group" : "nav-group invisible max-md:hidden"}
+            aria-hidden={mode === "projects" ? undefined : true}
+            inert={mode === "projects" ? undefined : true}
+          >
+            <RunSelector
+              mode={mode}
+              enabled={mode === "projects"}
+              mapRun={mapRun}
+              t={t}
+              onSelect={(run) => {
+                onSelectMapRun(run);
+                setView("map");
+              }}
+            />
+          </span>
+          {/* Seven-mode switch — projects / marinas / capitaineries / formalities / amp / science / climatology */}
+          <div className="nav-group" title={t("modeSwitchTitle")} data-testid="mode-switch">
+            {MODES.map(({ id, testId, Icon, labelKey }) => (
+              <button
+                key={id}
+                type="button"
+                data-testid={testId}
+                onClick={() => setMode(id)}
+                className="nav-tab"
+                aria-current={mode === id ? "true" : undefined}
+                aria-label={t(id === "climatology" ? "modeClimatologyFull" : labelKey)}
+                title={id === "climatology" ? t("modeClimatologyFull") : t(labelKey)}
+              >
+                <Icon {...ICON} />{" "}
+                <span className={mode === id ? "inline" : "hidden lg:inline"}>
+                  {t(id === "climatology" ? "modeClimatologyFull" : labelKey)}
+                </span>
+              </button>
+            ))}
+          </div>
+          {/* Visitors only ever have the map: the one-tab group shows for admins,
             who can switch to the review view. */}
-        <div className={isAdmin ? "nav-group" : "nav-group hidden"}>
-          <button
-            type="button"
-            data-testid="view-toggle-map"
-            onClick={() => setView("map")}
-            className="nav-tab"
-            aria-current={view === "map" ? "true" : undefined}
+          <div className={isAdmin ? "nav-group" : "nav-group hidden"}>
+            <button
+              type="button"
+              data-testid="view-toggle-map"
+              onClick={() => setView("map")}
+              className="nav-tab"
+              aria-current={view === "map" ? "true" : undefined}
+            >
+              <MapIcon {...ICON} /> {t("map")}
+            </button>
+          </div>
+        </nav>
+        <div className="bi-tools flex flex-wrap items-center justify-center gap-2">
+          <a
+            href={HELLOASSO_MEMBERSHIP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="membership-cta"
+            title={t("membershipCtaTooltip")}
+            aria-label={t("membershipCta")}
+            className="nav-tab border border-line rounded-md text-bio hover:text-bio"
           >
-            <MapIcon {...ICON} /> {t("map")}
-          </button>
-        </div>
-      </nav>
-      <div className="bi-tools flex items-center gap-2 justify-end">
-        <a
-          href={HELLOASSO_MEMBERSHIP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="membership-cta"
-          title={t("membershipCtaTooltip")}
-          aria-label={t("membershipCta")}
-          className="nav-tab border border-line rounded-md text-bio hover:text-bio"
-        >
-          <UserPlus {...ICON} />
-          <span className="hidden min-[1280px]:inline">{t("membershipCtaShort")}</span>
-        </a>
-        {/* AGU26 showcase vote — external, opens in a new tab. Icon only below
+            <UserPlus {...ICON} />
+            <span className="hidden min-[1280px]:inline">{t("membershipCtaShort")}</span>
+          </a>
+          {/* AGU26 showcase vote — external, opens in a new tab. Icon only below
             sm: so the header never wraps; icon + label from sm: up. */}
-        <a
-          href="https://hackagu26.lovable.app/showcase"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="agu26-like-link"
-          title={t("agu26LikeTooltip")}
-          aria-label={t("agu26Like")}
-          className="nav-tab bi-agu26-link border border-line rounded-md"
-        >
-          <Heart {...ICON} aria-hidden="true" />
-          <span className="hidden min-[1440px]:inline">{t("agu26Like")}</span>
-        </a>
-        <div className="nav-group m-num" role="group" aria-label="Language">
+          <a
+            href="https://hackagu26.lovable.app/showcase"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="agu26-like-link"
+            title={t("agu26LikeTooltip")}
+            aria-label={t("agu26Like")}
+            className="nav-tab bi-agu26-link border border-line rounded-md"
+          >
+            <Heart {...ICON} aria-hidden="true" />
+            <span className="hidden min-[1440px]:inline">{t("agu26Like")}</span>
+          </a>
+          <div className="nav-group m-num" role="group" aria-label="Language">
+            <button
+              type="button"
+              data-testid="lang-toggle-en"
+              onClick={() => setLang("en")}
+              className="nav-tab !px-2"
+              aria-pressed={lang === "en"}
+              lang="en"
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              data-testid="lang-toggle-fr"
+              onClick={() => setLang("fr")}
+              className="nav-tab !px-2"
+              aria-pressed={lang === "fr"}
+              lang="fr"
+            >
+              FR
+            </button>
+          </div>
+          {isAdmin && mode !== "science" && mode !== "climatology" && (
+            <button
+              type="button"
+              data-testid="map-show-review"
+              onClick={() => onToggleShowReview && onToggleShowReview(!showReview)}
+              className={reviewToggleClass(showReview)}
+              aria-pressed={showReview}
+              title={t("reviewShowReview")}
+            >
+              <Eye {...ICON} />
+              <span className={reviewToggleLabelClass(showReview)}>{t("reviewShowReview")}</span>
+            </button>
+          )}
+          <BasemapMenu basemap={basemap} setBasemap={setBasemap} t={t} iconProps={ICON} />
           <button
             type="button"
-            data-testid="lang-toggle-en"
-            onClick={() => setLang("en")}
-            className="nav-tab !px-2"
-            aria-pressed={lang === "en"}
-            lang="en"
+            id="bi-map-layers-toggle"
+            data-testid="settings-toggle-btn"
+            onClick={() => setShowSettings(!showSettings)}
+            className="nav-icon-btn bi-layers-toggle"
+            aria-expanded={showSettings}
+            aria-controls={showSettings ? "bi-map-layers" : undefined}
+            title={t("mapLayersTitle")}
+            aria-label={t("mapLayersTitle")}
           >
-            EN
-          </button>
-          <button
-            type="button"
-            data-testid="lang-toggle-fr"
-            onClick={() => setLang("fr")}
-            className="nav-tab !px-2"
-            aria-pressed={lang === "fr"}
-            lang="fr"
-          >
-            FR
+            <Layers {...ICON} aria-hidden="true" />
+            <span className="hidden sm:inline">{t("mapLayersTitle")}</span>
           </button>
         </div>
-        {isAdmin && mode !== "science" && mode !== "climatology" && (
-          <button
-            type="button"
-            data-testid="map-show-review"
-            onClick={() => onToggleShowReview && onToggleShowReview(!showReview)}
-            className={reviewToggleClass(showReview)}
-            aria-pressed={showReview}
-            title={t("reviewShowReview")}
-          >
-            <Eye {...ICON} />
-            <span className={reviewToggleLabelClass(showReview)}>{t("reviewShowReview")}</span>
-          </button>
-        )}
-        <BasemapMenu basemap={basemap} setBasemap={setBasemap} t={t} iconProps={ICON} />
-        <button
-          type="button"
-          id="bi-map-layers-toggle"
-          data-testid="settings-toggle-btn"
-          onClick={() => setShowSettings(!showSettings)}
-          className="nav-icon-btn bi-layers-toggle"
-          aria-expanded={showSettings}
-          aria-controls={showSettings ? "bi-map-layers" : undefined}
-          title={t("mapLayersTitle")}
-          aria-label={t("mapLayersTitle")}
-        >
-          <Layers {...ICON} aria-hidden="true" />
-          <span className="hidden sm:inline">{t("mapLayersTitle")}</span>
-        </button>
       </div>
     </header>
   );
