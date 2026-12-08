@@ -103,7 +103,7 @@ const aboutFr: PageCopy = {
       paragraphs: [
         "Blue Intelligence est développé par Clément Filisetti pour l’Association Berry-Mappemonde.",
         "Contact : clementfilisetti@berrymappemonde.org.",
-        "Financement : aucun financement extérieur (No external funding).",
+        "Financement : aucun financement extérieur.",
         "Le code source est publié sous la licence open source MIT.",
       ],
       links: aboutEn.sections[0]?.links ?? [],
@@ -393,11 +393,12 @@ const aiEn: PageCopy = {
       ],
     },
     {
-      heading: "Weaknesses",
+      heading: "Weaknesses and biases",
       paragraphs: [
         "The brief can still be wrong if the ledger itself is incomplete. It is not peer-reviewed and it is not for navigation.",
         "English bias: the model and the fact labels are stronger in English. The French rendering is a fixed template around those labels.",
         "Unit conversion risk: the guardrail blocks a swapped unit, but a reader can still misread metres and feet. The card’s raw value remains the check.",
+        `Source coverage is uneven. EMODnet depth is reliable mainly in Europe. GNSS vertical velocity is computed only when the series spans at least ${MIN_SPAN_YEARS} years and contains at least ${MIN_EPOCHS} epochs; the one-sigma value is a white-noise formal uncertainty of a linear fit with no seasonal model and no offsets, so the true uncertainty is larger. Upstream spatial search is disabled for CUAHSI HydroShare, so a resource without coverage is labeled a regional keyword match, and a DOI is shown only when HydroShare marks the resource as published.`,
       ],
     },
     {
@@ -433,11 +434,12 @@ const aiFr: PageCopy = {
       ],
     },
     {
-      heading: "Faiblesses",
+      heading: "Faiblesses et biais",
       paragraphs: [
         "Le résumé peut rester faux si le registre lui-même est incomplet. Il n’est pas relu par des pairs et ce n’est pas fait pour naviguer.",
         "Biais anglais : le modèle et les libellés de faits sont plus solides en anglais. Le rendu français est un modèle de phrase fixe autour de ces libellés.",
         "Risque de conversion d’unités : le garde-fou bloque une unité échangée, mais une lecture peut encore confondre mètres et pieds. La valeur brute de la fiche reste la vérification.",
+        `La couverture des sources est inégale. La profondeur EMODnet est fiable surtout en Europe. La vitesse verticale GNSS n’est calculée que si la série couvre au moins ${MIN_SPAN_YEARS} ans et contient au moins ${MIN_EPOCHS} époques ; le un-sigma est une incertitude formelle de bruit blanc d’une droite sans modèle saisonnier ni sauts, donc l’incertitude réelle est plus grande. La recherche spatiale amont est désactivée pour CUAHSI HydroShare : une ressource sans emprise est étiquetée comme correspondance régionale par mot-clé, et un DOI n’est montré que si HydroShare marque la ressource comme publiée.`,
       ],
     },
     {
