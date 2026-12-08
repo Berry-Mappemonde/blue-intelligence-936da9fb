@@ -13,7 +13,11 @@ export interface UpstreamBody {
   text: string;
 }
 
-export async function portCallGet(
+/** Single bounded retry for transient 5xx errors on idempotent GET calls. */
+const PORT_CALL_RETRY_5XX = true;
+const PORT_CALL_RETRY_DELAY_MS = 250;
+
+async function portCallGetOnce(
   fetcher: Fetcher,
   url: string,
   signal: AbortSignal,
@@ -47,6 +51,20 @@ export async function portCallGet(
   const text = await response.text();
   if (text.length > maxBytes) throw new PartnerError("PARSE_FAILURE", 502, "Upstream response too large");
   return { status: response.status, text };
+}
+
+export async function portCallGet(
+  fetcher: Fetcher,
+  url: string,
+  signal: AbortSignal,
+  maxBytes: number,
+): Promise<UpstreamBody> {
+  const first = await portCallGetOnce(fetcher, url, signal, maxBytes);
+  if (!PORT_CALL_RETRY_5XX || first.status < 500 || first.status > 599) return first;
+  if (signal.aborted) throw new PartnerError("TIMEOUT", 504, "Upstream request timed out");
+  await new Promise((resolve) => setTimeout(resolve, PORT_CALL_RETRY_DELAY_MS));
+  if (signal.aborted) throw new PartnerError("TIMEOUT", 504, "Upstream request timed out");
+  return portCallGetOnce(fetcher, url, signal, maxBytes);
 }
 
 export interface PortCallRelayConfig<Q extends { key: string }> {
