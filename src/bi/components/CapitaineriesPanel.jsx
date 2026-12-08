@@ -1,5 +1,14 @@
 import Legend from "./Legend";
-import { ChevronRight, Radio, ExternalLink, MapPin, Search } from "lucide-react";
+import {
+  ChevronRight,
+  Radio,
+  ExternalLink,
+  MapPin,
+  Search,
+  Mail,
+  Clock,
+  ShieldCheck,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatCapitainerieSource } from "../lib/capitainerieSource";
 import { phoneQueryMatches } from "../lib/phoneMatch";
@@ -24,6 +33,9 @@ export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefres
         String(p.telephone || "")
           .toLowerCase()
           .includes(q) ||
+        String(p.email || "")
+          .toLowerCase()
+          .includes(q) ||
         phoneQueryMatches(query, p.telephone)
       );
     });
@@ -33,6 +45,14 @@ export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefres
   const truncated = filtered.length > LIST_CAP;
   const withContact = features.filter(
     (f) => f.properties?.telephone || f.properties?.canal_vhf,
+  ).length;
+  const withV3 = features.filter(
+    (f) =>
+      f.properties?.email ||
+      f.properties?.opening_hours ||
+      f.properties?.has_clearance_desk != null ||
+      f.properties?.confidence_level ||
+      f.properties?.official_evidence,
   ).length;
 
   return (
@@ -88,6 +108,17 @@ export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefres
               </span>
               <span className="ml-auto shrink-0 text-right text-m-fg3 m-num">{withContact}</span>
             </div>
+            <div className="flex items-center gap-2">
+              <span
+                className="w-3 h-3 rounded-full shrink-0 opacity-50"
+                style={{ background: COLOR }}
+              />
+              <span className="text-[12px] leading-4 text-m-fg2">
+                {t("capitainerieConfidenceLevel")} / {t("capitainerieEmail")} /{" "}
+                {t("capitainerieOpeningHours")}
+              </span>
+              <span className="ml-auto shrink-0 text-right text-m-fg3 m-num">{withV3}</span>
+            </div>
           </div>
         </Legend>
       </div>
@@ -120,6 +151,12 @@ export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefres
         {visible.map((f) => {
           const p = f.properties || {};
           const [lon, lat] = f.geometry?.coordinates || [0, 0];
+          const hasV3 =
+            p.email ||
+            p.opening_hours ||
+            p.has_clearance_desk != null ||
+            p.confidence_level ||
+            p.official_evidence;
           return (
             <button
               key={p.id || p.osm_id || p.shom_id || p.noaa_id}
@@ -142,6 +179,52 @@ export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefres
                           .join(" · ")
                       : p.osm_id || `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`}
                   </div>
+                  {hasV3 && (
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px] leading-4 text-m-fg3">
+                      {p.email && (
+                        <span className="flex items-center gap-1" title={t("capitainerieEmail")}>
+                          <Mail size={10} className="shrink-0" aria-hidden="true" />
+                          <span className="truncate max-w-[140px]">{p.email}</span>
+                        </span>
+                      )}
+                      {p.opening_hours && (
+                        <span
+                          className="flex items-center gap-1"
+                          title={t("capitainerieOpeningHours")}
+                        >
+                          <Clock size={10} className="shrink-0" aria-hidden="true" />
+                          <span className="truncate max-w-[140px]">{p.opening_hours}</span>
+                        </span>
+                      )}
+                      {p.has_clearance_desk != null && (
+                        <span
+                          className="flex items-center gap-1"
+                          title={t("capitainerieHasClearanceDesk")}
+                        >
+                          <ShieldCheck size={10} className="shrink-0" aria-hidden="true" />
+                          <span>{p.has_clearance_desk ? t("yes") : t("no")}</span>
+                        </span>
+                      )}
+                      {p.confidence_level && (
+                        <span
+                          className="flex items-center gap-1"
+                          title={t("capitainerieConfidenceLevel")}
+                        >
+                          <span className="px-1.5 py-0.5 text-[10px] font-mono bg-m-line-strong rounded">
+                            {p.confidence_level}
+                          </span>
+                        </span>
+                      )}
+                      {p.official_evidence && (
+                        <span
+                          className="flex items-center gap-1"
+                          title={t("capitainerieOfficialEvidence")}
+                        >
+                          <ExternalLink size={10} className="shrink-0" aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <div className="flex items-center gap-1.5 mt-1.5">
                     <span className="text-[12px] leading-4 text-m-fg3">
                       {formatCapitainerieSource(p.source, t)}

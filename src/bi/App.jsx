@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "./api";
+import { loadCapitaineriesV3 } from "./lib/capitainerieV3Fields";
 import { buildWorldMarinasQueryUrl, toBridgedPlace } from "@/lib/bi-bridges";
 import { MARINA_V3_KEYS } from "@/lib/bi-certified";
 import { defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
@@ -510,13 +511,15 @@ export default function App() {
         : run?.id
           ? await api.get(`/capitaineries/runs/${run.id}/geojson`)
           : await api.get("/capitaineries");
-      setCapitaineries(data);
+      // Merge curated Caribbean/expedition offices when live coverage is empty or sparse
+      const merged = await loadCapitaineriesV3(data?.features || []);
+      setCapitaineries(merged);
       if (run?.id) {
-        const n = data?.features?.length || 0;
+        const n = merged?.features?.length || 0;
         const key = `capitaineries:${run.id}:${n}`;
         if (n && lastFitKeyRef.current !== key) {
           lastFitKeyRef.current = key;
-          const points = latLngsFromFc(data);
+          const points = latLngsFromFc(merged);
           if (points.length) setFitRunBounds({ ts: Date.now(), points });
         }
       }
