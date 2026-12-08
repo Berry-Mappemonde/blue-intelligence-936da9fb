@@ -45,8 +45,9 @@ describe("place sections write the ledger", () => {
     expect(shell).toContain("<ClimatologyLedgerSync");
     expect(shell).toContain("point={climate.data}");
     const clearance = readFileSync("src/bi/components/ClearanceSection.jsx", "utf8");
-    expect(clearance).toContain("clearanceLedgerFacts");
     expect(clearance).toContain("<SectionLedgerSync");
+    const shared = readFileSync("src/bi/components/clearanceShared.js", "utf8");
+    expect(shared).toContain("clearanceLedgerFacts");
   });
 
   it("Clearance writes sourced links and never the rejected or unavailable values", async () => {

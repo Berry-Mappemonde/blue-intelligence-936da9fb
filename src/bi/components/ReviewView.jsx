@@ -89,6 +89,9 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
   }, [filter]);
 
   const current = queue[index] || null;
+  const hasCurrent = current != null;
+  const currentId = current?.id;
+  const currentSourceRunId = current?.source_run_id;
   const effectiveRunId = kind === "eez" ? "published" : runId;
 
   const persistIfDirty = useCallback(async () => {
@@ -191,8 +194,8 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
   }, [comment]);
 
   useEffect(() => {
-    currentIdRef.current = current?.id || null;
-    if (!current) {
+    currentIdRef.current = currentId || null;
+    if (!hasCurrent) {
       setFiche(null);
       setComment("");
       setSavedAt(null);
@@ -206,13 +209,13 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
     setLoading(true);
     (async () => {
       try {
-        const params = { kind, run_id: effectiveRunId, id: current.id };
+        const params = { kind, run_id: effectiveRunId, id: currentId };
         if (
-          current.source_run_id &&
-          current.source_run_id !== effectiveRunId &&
+          currentSourceRunId &&
+          currentSourceRunId !== effectiveRunId &&
           effectiveRunId !== "published"
         ) {
-          params.content_run_id = current.source_run_id;
+          params.content_run_id = currentSourceRunId;
         }
         const { data } = await api.get("/review/fiche", { params });
         if (cancelled) return;
@@ -232,7 +235,7 @@ export default function ReviewView({ t, lang, mode, onMapDirty }) {
     return () => {
       cancelled = true;
     };
-  }, [kind, effectiveRunId, current?.id, current?.source_run_id, ficheTick]);
+  }, [kind, effectiveRunId, hasCurrent, currentId, currentSourceRunId, ficheTick]);
 
   const go = useCallback(
     async (delta) => {

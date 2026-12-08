@@ -13,6 +13,7 @@ import AccordionSection from "../../AccordionSection";
 import { portCallCopy } from "../../i18n/ops/port-call";
 
 import { CertifiedClearance, MarinaDetails, OfficeDetails } from "../CertifiedFields";
+import { reasonText } from "./portCallShared";
 
 function formatKm(lang, value) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
@@ -21,20 +22,6 @@ function formatKm(lang, value) {
 
 function formatSeconds(lang, value) {
   return `${new Intl.NumberFormat(lang === "fr" ? "fr" : "en", { maximumFractionDigits: 3 }).format(value)} s`;
-}
-
-export function reasonText(copy, reason) {
-  if (!reason) return "";
-  if (copy.reasons?.[reason]) return copy.reasons[reason];
-  // A relay error status (http_502, http_429…) is not a sentence: say what it means.
-  const status = /^http_(\d{3})$/i.exec(String(reason).trim());
-  if (status) {
-    const template = copy.reasons?.http_status;
-    if (template) return template.replace("{status}", status[1]);
-    // Fallback if i18n key is missing (should not happen, but safe guard)
-    return `The source is not answering right now (error ${status[1]}). Try again in a few minutes.`;
-  }
-  return String(reason);
 }
 
 function fishingText(copy, reason) {

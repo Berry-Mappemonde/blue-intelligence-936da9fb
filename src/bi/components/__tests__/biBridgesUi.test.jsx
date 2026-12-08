@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Header from "../Header";
 import SciencePanel from "../SciencePanel";
-import { DEFAULT_SCIENCE_WMS } from "../MapLayersSidebar";
+import { DEFAULT_SCIENCE_WMS } from "../mapLayersShared";
 import CaptainView from "../ops/CaptainView";
 
 vi.mock("@/components/SiteMenu", () => ({ SiteMenu: () => null }));

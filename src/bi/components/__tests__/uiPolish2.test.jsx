@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { makeT } from "../../i18n";
-import MarinasPanel, { byNamedFirst } from "../MarinasPanel";
+import MarinasPanel from "../MarinasPanel";
+import { byNamedFirst } from "../marinasShared";
 import { DEFAULT_CLIMO_FILTERS, readInitialClimoFilters } from "../../lib/climoDefaults";
 import { selectMarinas } from "@/lib/marina-snapshot";
 import { SiteFooter } from "@/components/SiteMenu";

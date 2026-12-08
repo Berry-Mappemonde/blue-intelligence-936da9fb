@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import L from "leaflet";
 import api from "../../api";
 import { escH, LFP_COLORS } from "./constants";
@@ -76,15 +76,18 @@ export default function useAmpLayer({
   const lastKeyRef = useRef("");
   const rawRef = useRef(null);
 
-  const paint = (data) => {
-    const layer = ampLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
-    if (ampLayersById?.current) ampLayersById.current.clear();
-    const feats = (data?.features || []).filter((f) => matchesLfp(f, lfpFilter));
-    if (feats.length) layer.addData({ ...data, features: feats });
-    if (onSites) onSites(data);
-  };
+  const paint = useCallback(
+    (data) => {
+      const layer = ampLayerRef.current;
+      if (!layer) return;
+      layer.clearLayers();
+      if (ampLayersById?.current) ampLayersById.current.clear();
+      const feats = (data?.features || []).filter((f) => matchesLfp(f, lfpFilter));
+      if (feats.length) layer.addData({ ...data, features: feats });
+      if (onSites) onSites(data);
+    },
+    [ampLayerRef, ampLayersById, lfpFilter, onSites],
+  );
 
   useEffect(() => {
     const map = mapObj.current;
@@ -164,6 +167,7 @@ export default function useAmpLayer({
     lfpFilter,
     visible,
     snapshotData,
+    paint,
   ]);
 
   useEffect(() => {

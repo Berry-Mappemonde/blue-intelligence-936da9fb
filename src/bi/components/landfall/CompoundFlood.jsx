@@ -156,27 +156,29 @@ export default function CompoundFlood({
     gev: null,
   });
 
+  const lat = place.lat;
+  const lon = place.lon;
   useEffect(() => {
+    const point = { lat, lon };
     const controller = new AbortController();
     setLoad({ status: "loading", bundle: null, gnss: null, usgs: null, floodnet: null, gev: null });
     const series = Array.isArray(annualMaxima)
       ? annualMaxima.filter((value) => typeof value === "number")
       : null;
     Promise.all([
-      fetch(
-        `/api/coops?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`,
-        { signal: controller.signal },
-      )
+      fetch(`/api/coops?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`, {
+        signal: controller.signal,
+      })
         .then(async (response) => (response.ok ? response.json() : null))
         .catch(() => null),
-      loadGnss(place, controller.signal).catch(() => null),
-      loadUsgs(place, controller.signal).catch(() => ({
+      loadGnss(point, controller.signal).catch(() => null),
+      loadUsgs(point, controller.signal).catch(() => ({
         available: false,
         parameter: null,
         valueM: null,
         unit: null,
       })),
-      loadFloodNet(place, preset, controller.signal).catch(() => ({
+      loadFloodNet(point, preset, controller.signal).catch(() => ({
         covered: false,
         depthM: null,
         unit: null,
@@ -199,7 +201,7 @@ export default function CompoundFlood({
           });
       });
     return () => controller.abort();
-  }, [place.lat, place.lon, preset, revision, annualMaxima]);
+  }, [lat, lon, preset, revision, annualMaxima]);
 
   const facts = useMemo(
     () =>

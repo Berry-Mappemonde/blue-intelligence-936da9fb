@@ -1,5 +1,6 @@
 import { ExternalLink, Loader2 } from "lucide-react";
-import { ProjectDetails, publishedText } from "./CertifiedFields";
+import { ProjectDetails } from "./CertifiedFields";
+import { publishedText } from "./certifiedFieldsShared";
 
 // Per-project donate buttons were removed; membership happens via the HelloAsso
 // CTA in the header (Berry-Mappemonde association).

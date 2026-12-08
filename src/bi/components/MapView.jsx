@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 
 import {
@@ -858,13 +858,13 @@ function MapDock({ t }) {
   const [active, setActive] = useState(null);
   const dockRef = useRef(null);
   const timer = useRef(null);
-  const cancelClose = () => {
+  const cancelClose = useCallback(() => {
     clearTimeout(timer.current);
-  };
-  const scheduleClose = () => {
+  }, []);
+  const scheduleClose = useCallback(() => {
     cancelClose();
     timer.current = setTimeout(() => setActive(null), 150);
-  };
+  }, [cancelClose]);
   const open = (item) => {
     cancelClose();
     setActive(item);
@@ -885,7 +885,7 @@ function MapDock({ t }) {
       attrib?.removeEventListener("mouseenter", cancelClose);
       attrib?.removeEventListener("mouseleave", scheduleClose);
     };
-  }, [active]);
+  }, [active, cancelClose, scheduleClose]);
 
   useEffect(() => {
     if (!active) return undefined;

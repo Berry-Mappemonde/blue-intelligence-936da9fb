@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { navigationText } from "../i18n/landfall/navigation";
+import { NAV_BANNER_TEST_ID } from "./navBannerShared";
 
 /**
  * The only "not for navigation" banner.
@@ -8,17 +9,6 @@ import { navigationText } from "../i18n/landfall/navigation";
  * panel must keep its historical id. Captain and expedition views use the
  * primary id; retired view ids are listed in RETIRED_NAV_BANNER_TEST_IDS.
  */
-export const NAV_BANNER_TEST_ID = "ops-not-for-navigation";
-
-export const RETIRED_NAV_BANNER_TEST_IDS = [
-  "captain-not-for-nav",
-  "ops-nav-banner",
-  "not-for-navigation-captain",
-  "not-for-navigation-expedition",
-  "ops-nav-banner-captain",
-  "ops-nav-banner-expedition",
-];
-
 export default function NotForNavigationBanner({
   lang,
   testId = NAV_BANNER_TEST_ID,

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ExternalLink, RefreshCw, Waves } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useRelay, statusOf, ERR } from "./SeismicGeodesy";
+import { ERR, statusOf, useRelay } from "./seismicShared";
 import { labelValidity, empiricalExceedance } from "@/lib/ncei-tsunami";
 import {
   studyBox,
@@ -27,10 +27,11 @@ import {
   tsunamiMatlabDownloadName,
 } from "@/lib/matlab-export";
 import { setTsunamiPanelState } from "@/lib/tsunami-export-state";
-import { OfficialBulletins, DartBuoys, Neamthm18, showsNeamthm18 } from "./TsunamiLive";
+import { DartBuoys, Neamthm18, OfficialBulletins } from "./TsunamiLive";
+import { showsNeamthm18 } from "./tsunamiLiveShared";
 import { loadSidecarsOnce, loadGridsOnce, startScreening } from "../tsunamiAssets";
 
-export const THRESHOLDS_M = [0.1, 0.3, 0.5, 1, 2, 3, 5];
+import { THRESHOLDS_M } from "./tsunamiThresholds";
 const PERIODS = [50, 100];
 const SOURCE_STEP = 16;
 const CATALOGUE_START = "1900-01-01";
@@ -888,8 +889,9 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
     covered && usgsEvent ? `/api/usgs-quake?eventid=${encodeURIComponent(usgsEvent.id)}` : null,
   );
 
+  const hasSelected = selected != null;
   const hind = useMemo(() => {
-    if (!covered || !grids.data || !selected) return null;
+    if (!covered || !grids.data || !hasSelected) return null;
     const { slab2, etopo } = grids.data;
     if (nceiEvent) {
       if (nceiEvent.latitude == null || nceiEvent.longitude == null) return { reason: s.noPos };
@@ -917,8 +919,7 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
   }, [
     covered,
     grids.data,
-    selected?.kind,
-    selected?.id,
+    hasSelected,
     nceiEvent,
     usgsEvent,
     detail.data,
