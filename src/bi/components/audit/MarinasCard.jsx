@@ -20,6 +20,7 @@ export default function MarinasCard({
   const extra = () => (rulesPayload ? rulesPayload() : {});
 
   useEffect(() => {
+    const polls = pollRefs.current;
     let alive = true;
     const check = async () => {
       try {
@@ -37,10 +38,10 @@ export default function MarinasCard({
       }
     };
     check();
-    pollRefs.current.all = setInterval(check, 3000);
+    polls.all = setInterval(check, 3000);
     return () => {
       alive = false;
-      clearInterval(pollRefs.current.all);
+      clearInterval(polls.all);
     };
   }, []);
 

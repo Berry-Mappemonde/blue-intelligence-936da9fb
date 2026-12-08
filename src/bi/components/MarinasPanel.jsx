@@ -27,7 +27,7 @@ export default function MarinasPanel({
   isLoading = false,
   error = false,
 }) {
-  const features = marinas?.features || [];
+  const features = useMemo(() => marinas?.features || [], [marinas]);
   // Named marinas first (A–Z), unnamed OpenStreetMap entries after them.
   const sorted = useMemo(() => {
     const live = new Set(liveMarinas?.features);

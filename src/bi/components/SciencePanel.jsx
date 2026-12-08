@@ -43,7 +43,7 @@ export default function SciencePanel({
   const [query, setQuery] = useState("");
   const [pilot, setPilot] = useState(null);
   const setSourceFilter = onSourceFilter || (() => {});
-  const upstream = science?.features || [];
+  const upstream = useMemo(() => science?.features || [], [science]);
   const needsPilot =
     sourceFilter === "sentinel-pilot" &&
     !loading &&
@@ -79,7 +79,10 @@ export default function SciencePanel({
     return () => controller.abort();
   }, [needsPilot, pilot]);
 
-  const features = needsPilot && pilot?.length ? [...upstream, ...pilot] : upstream;
+  const features = useMemo(
+    () => (needsPilot && pilot?.length ? [...upstream, ...pilot] : upstream),
+    [needsPilot, pilot, upstream],
+  );
   const unavailable = error && !loading && features.length === 0 && !(needsPilot && pilot === null);
 
   const filtered = useMemo(() => {

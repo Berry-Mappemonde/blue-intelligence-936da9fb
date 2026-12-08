@@ -66,7 +66,7 @@ export default function FormalitiesPanel({
     }
   }, [selectedZone]);
 
-  const items = zones?.items || [];
+  const items = useMemo(() => zones?.items || [], [zones]);
   const summary = zones?.summary || {};
   const byStatus = summary.by_status || {};
   const generatedCount = (byStatus.ia || 0) + (byStatus.ia_sans_source || 0);

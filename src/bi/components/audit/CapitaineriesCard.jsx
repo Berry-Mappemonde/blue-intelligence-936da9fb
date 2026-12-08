@@ -13,6 +13,7 @@ export default function CapitaineriesCard({ t, rulesPayload }) {
   const extra = () => (rulesPayload ? rulesPayload() : {});
 
   useEffect(() => {
+    const polls = pollRefs.current;
     let alive = true;
     const check = async () => {
       try {
@@ -28,10 +29,10 @@ export default function CapitaineriesCard({ t, rulesPayload }) {
       }
     };
     check();
-    pollRefs.current.all = setInterval(check, 3000);
+    polls.all = setInterval(check, 3000);
     return () => {
       alive = false;
-      clearInterval(pollRefs.current.all);
+      clearInterval(polls.all);
     };
   }, []);
 

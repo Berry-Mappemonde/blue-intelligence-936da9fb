@@ -925,7 +925,7 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
     detail.error,
     relation,
     s,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
+  ]);
   const hindState = useScenario(hind?.fault ?? null, place, grids.data?.etopo, hRef);
 
   // What-if: default position follows the selected event until the user enters one.
