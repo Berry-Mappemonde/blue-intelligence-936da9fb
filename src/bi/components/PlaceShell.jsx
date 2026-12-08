@@ -270,12 +270,12 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
           <p className="mb-3 flex flex-wrap items-baseline gap-x-2 text-[12px] leading-4 text-m-fg3">
             <span>{s.startHere}</span>
             {featured.map(({ label, feature }, i) => (
-              <span key={feature.properties.id} className="inline-flex items-baseline gap-x-2">
+              <span key={label} className="inline-flex items-baseline gap-x-2">
                 {i > 0 && <span aria-hidden="true">·</span>}
                 <button
                   type="button"
                   onClick={() => onSelect(feature)}
-                  className="font-medium text-m-fg underline underline-offset-2 decoration-m-line hover:decoration-current rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
+                  className="font-medium text-m-fg underline underline-offset-2 decoration-m-fg3 hover:decoration-current rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
                 >
                   {label}
                 </button>

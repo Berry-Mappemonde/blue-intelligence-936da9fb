@@ -46,4 +46,42 @@ describe("first screen", () => {
     expect(screen.getByTestId("ports-tagline").textContent).toBe(PLACE_STRINGS.fr.portsTagline);
     expect(screen.queryByText(PLACE_STRINGS.fr.startHere)).toBeNull();
   });
+
+  it("prefers the known id over a name match", () => {
+    const decoy = port("x", "Road Town Ferry Terminal");
+    const real = port("eaae5788-f777-4041-90bb-370360eefaa4", "Port of Road Town");
+    expect(featuredPorts([decoy, real])[0].feature).toBe(real);
+  });
+
+  it("copes with an empty list, missing properties and errors", () => {
+    expect(featuredPorts([])).toEqual([]);
+    expect(featuredPorts([{ type: "Feature" }, port("a", "Road Town Jetty")])).toHaveLength(1);
+    const { unmount } = render(
+      <PortPlaceList data={data([])} status="ok" onSelect={() => {}} lang="en" />,
+    );
+    expect(screen.queryByText(PLACE_STRINGS.en.startHere)).toBeNull();
+    unmount();
+    render(
+      <PortPlaceList
+        data={data([port("a", "Road Town Jetty")])}
+        status="error"
+        onSelect={() => {}}
+        lang="en"
+      />,
+    );
+    expect(screen.queryByText(PLACE_STRINGS.en.startHere)).toBeNull();
+  });
+
+  it("shows the start-here line in French", () => {
+    render(
+      <PortPlaceList
+        data={data([port("b", "Port Zante Marina")])}
+        status="ok"
+        onSelect={() => {}}
+        lang="fr"
+      />,
+    );
+    expect(screen.getByText(PLACE_STRINGS.fr.startHere)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Port Zante" })).toBeTruthy();
+  });
 });

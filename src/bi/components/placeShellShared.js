@@ -120,18 +120,27 @@ export function snapshotDetails(snapshot, s) {
 export const isUnnamed = (place) =>
   place.name === place.id && /^(node|way|relation)\//.test(place.id);
 
-/** Demo ports offered above the list: short label + how to find them by name. */
+/**
+ * Demo ports offered above the list. Matched by id first (stable across the
+ * bundled and live lists), then by name, so a renamed or re-keyed port still shows.
+ */
 export const FEATURED_PORTS = [
-  { label: "Road Town", match: /^road town\b/i },
-  { label: "Port Zante", match: /^port zante\b/i },
+  { label: "Road Town", id: "eaae5788-f777-4041-90bb-370360eefaa4", match: /^road town\b/i },
+  { label: "Port Zante", id: "be435370-311d-4be6-b5c3-b72a19aeb70c", match: /^port zante\b/i },
 ];
 
 /** The featured ports present in this list, in FEATURED_PORTS order; missing ones are skipped. */
 export function featuredPorts(features) {
   const out = [];
-  for (const { label, match } of FEATURED_PORTS) {
-    const f = features.find((x) => match.test(String(x?.properties?.name ?? "")));
-    if (f) out.push({ label, feature: f });
+  const used = new Set();
+  for (const { label, id, match } of FEATURED_PORTS) {
+    const f =
+      features.find((x) => String(x?.properties?.id) === id) ??
+      features.find((x) => match.test(String(x?.properties?.name ?? "")));
+    if (f && !used.has(f)) {
+      used.add(f);
+      out.push({ label, feature: f });
+    }
   }
   return out;
 }
