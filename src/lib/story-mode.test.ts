@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SCIENTIFIC_LIMIT } from "./marine-heatwave";
 import type { LedgerFact } from "./landfall-ledger";
 import { clearanceLedgerFacts, climatologyLedgerFacts, depthLedgerFacts } from "./section-ledger";
+import { formatCheckedDate, sourceLinkLabel } from "./source-label";
 import {
   formatExact,
   poolCount,
@@ -223,12 +224,23 @@ function roadTownFacts(): StoryFact[] {
   ]);
 }
 
-/** Every digit run must come from a cited fact: strings are removed verbatim, numbers must equal a cited value. */
-function inventedNumbers(sentence: StorySentence, facts: StoryFact[]): string[] {
+/**
+ * Every digit run must come from a cited fact: strings are removed verbatim
+ * (or as their display form: link label, reader date), numbers must equal a
+ * cited value. The display forms are tested against the fact values below.
+ */
+function inventedNumbers(sentence: StorySentence, facts: StoryFact[], lang: "en" | "fr" = "en") {
   const cited = facts.filter((fact) => sentence.factIds.includes(fact.factId));
   let body = sentence.text.replace(/\s*(\[[^\]]+\]\s*)+$/, "");
-  for (const fact of cited)
-    if (typeof fact.value === "string") body = body.split(fact.value).join(" ");
+  for (const fact of cited) {
+    if (typeof fact.value !== "string") continue;
+    const shown = [
+      fact.value,
+      sourceLinkLabel(fact.value, lang),
+      formatCheckedDate(fact.value, lang),
+    ];
+    for (const form of shown) if (form) body = body.split(form).join(" ");
+  }
   const allowed = new Set<number>();
   for (const fact of cited) {
     if (typeof fact.value === "number") allowed.add(fact.value);
@@ -274,13 +286,13 @@ describe("renderStory for a port of entry (Road Town)", () => {
     const fr = renderStory(facts, "fr")
       .map((sentence) => sentence.text)
       .join("\n");
-    expect(en).toContain("The clearance record was last checked on 2026-08-26T10:50:39Z.");
+    expect(en).toContain("The clearance record was last checked on 26 Aug 2026.");
     expect(fr).toContain(
-      "La fiche de formalités a été vérifiée pour la dernière fois le 2026-08-26T10:50:39Z.",
+      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026.",
     );
-    expect(en).toContain(
-      "Official port sources: https://bviports.org/, https://www.bvicustoms.gov.vg/.",
-    );
+    expect(en).toContain("Official port sources: bviports.org, bvicustoms.gov.vg.");
+    expect(fr).toContain("Sources officielles du port : bviports.org, bvicustoms.gov.vg.");
+    expect(`${en}\n${fr}`).not.toMatch(/https?:\/\/|T10:50:39Z/);
     expect(en).toContain("No water depth here: EMODnet says the point is on land.");
     expect(fr).toContain("Pas de profondeur d’eau ici : selon EMODnet, le point est à terre.");
     expect(en).toContain(
@@ -295,7 +307,7 @@ describe("renderStory for a port of entry (Road Town)", () => {
   it("never prints a number that is not in a cited fact", () => {
     for (const lang of ["en", "fr"] as const) {
       for (const sentence of renderStory(facts, lang)) {
-        expect(inventedNumbers(sentence, facts), sentence.text).toEqual([]);
+        expect(inventedNumbers(sentence, facts, lang), sentence.text).toEqual([]);
       }
     }
     const decoy = facts.map((fact) =>
@@ -356,5 +368,131 @@ describe("renderStory for a port of entry (Road Town)", () => {
       "EMODnet water depth is 18.2 m. [depth:emodnet]",
       "Copernicus Marine indicative depth is 6.4 m ± 1.2, not for navigation. [depth:cmems-sdb]",
     ]);
+  });
+});
+
+describe("Story Mode reads the clearance logbook like the Clearance section", () => {
+  const NEWS =
+    "https://gov.vg/news/bvi-ports-authority-announces-temporary-closure-road-town-jetty-building-essential-health-and";
+  const CHECKED = "2026-08-26T10:50:39Z";
+  const facts = (portUrls: string[], extractedAt: string) =>
+    toStory(
+      clearanceLedgerFacts({
+        portUrls,
+        entryState: "absent",
+        entryUrls: [],
+        extractedAt,
+        properties: null,
+      }),
+    );
+  const MONTHS_EN = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+
+  it("prints the last-checked date for the reader, read from the fact value", () => {
+    const ledger = facts([NEWS], CHECKED);
+    const before = structuredClone(ledger);
+    const [en] = renderStory(ledger, "en");
+    const [fr] = renderStory(ledger, "fr");
+    expect(en?.text).toBe(
+      "The clearance record was last checked on 26 Aug 2026. [clearance:checked]",
+    );
+    expect(fr?.text).toBe(
+      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. [clearance:checked]",
+    );
+    // Display only: the ledger fact keeps the raw timestamp.
+    expect(ledger).toEqual(before);
+    expect(ledger.find((fact) => fact.factId === "clearance:checked")?.value).toBe(CHECKED);
+
+    // The shown date follows the fact: change the timestamp, the sentence changes with it.
+    for (const at of ["2025-03-01T23:59:00Z", "2024-12-31T00:00:00Z"]) {
+      const day = new Date(at);
+      const shown = `${day.getUTCDate()} ${MONTHS_EN[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
+      const [sentence] = renderStory(facts([NEWS], at), "en");
+      expect(sentence?.text).toBe(
+        `The clearance record was last checked on ${shown}. [clearance:checked]`,
+      );
+      expect(renderStory(facts([NEWS], at), "fr")[0]?.text).toContain(
+        `le ${formatCheckedDate(at, "fr")}.`,
+      );
+    }
+    expect(formatCheckedDate("2025-03-01T23:59:00Z", "fr")).toBe("1 mars 2025");
+  });
+
+  it("shows each official source as a labelled link whose href is the fact value", () => {
+    const ledger = facts([NEWS], CHECKED);
+    const en = renderStory(ledger, "en")[1];
+    const fr = renderStory(ledger, "fr")[1];
+    expect(en?.text).toBe("Official port source: gov.vg · news notice. [clearance:port:0]");
+    expect(fr?.text).toBe("Source officielle du port : gov.vg · communiqué. [clearance:port:0]");
+    for (const [sentence, lang] of [
+      [en, "en"],
+      [fr, "fr"],
+    ] as const) {
+      const links = (sentence?.parts ?? []).filter((part) => part.type === "link");
+      expect(links).toEqual([
+        {
+          type: "link",
+          href: NEWS,
+          label: sourceLinkLabel(NEWS, lang),
+          factId: "clearance:port:0",
+        },
+      ]);
+      // The parts read exactly as the plain text, citation included.
+      expect(
+        sentence?.parts?.map((part) => (part.type === "link" ? part.label : part.text)).join(""),
+      ).toBe(sentence?.text);
+      expect(sentence?.text).not.toContain("http");
+    }
+  });
+
+  it("takes every link label and href from its own fact, in fact order", () => {
+    const urls = [
+      "https://www.bvicustoms.gov.vg/entry-requirements",
+      "https://gov.vg/sites/default/files/DECLARATION-FOR-YACHTS-FORM.pdf",
+      "https://bviports.org/",
+    ];
+    const ledger = facts(urls, CHECKED);
+    const sentence = renderStory(ledger, "en").find((item) =>
+      item.factIds.includes("clearance:port:0"),
+    );
+    const links = (sentence?.parts ?? []).flatMap((part) => (part.type === "link" ? [part] : []));
+    expect(links.map((link) => link.factId)).toEqual([
+      "clearance:port:0",
+      "clearance:port:1",
+      "clearance:port:2",
+    ]);
+    for (const link of links) {
+      const fact = ledger.find((item) => item.factId === link.factId);
+      expect(link.href).toBe(fact?.value);
+      // The label's host is the URL's own host: nothing else is printed.
+      expect(new URL(link.href).hostname.endsWith(link.label.split(" · ")[0] ?? "")).toBe(true);
+    }
+    expect(links.map((link) => link.label)).toEqual([
+      "bvicustoms.gov.vg · entry requirements",
+      "gov.vg · DECLARATION-FOR-YACHTS-FORM.pdf",
+      "bviports.org",
+    ]);
+    expect(sentence?.text).toBe(
+      "Official port sources: bvicustoms.gov.vg · entry requirements, gov.vg · DECLARATION-FOR-YACHTS-FORM.pdf, bviports.org. [clearance:port:0] [clearance:port:1] [clearance:port:2]",
+    );
+  });
+
+  it("leaves sentences without links as plain text", () => {
+    for (const sentence of renderStory(roadTownFacts(), "en")) {
+      const hasLinks = sentence.factIds.some((id) => /^clearance:(port|entry):\d+$/.test(id));
+      expect(sentence.parts !== undefined).toBe(hasLinks);
+    }
   });
 });

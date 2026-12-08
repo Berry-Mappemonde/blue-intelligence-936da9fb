@@ -1,5 +1,8 @@
 import { clearanceLedgerFacts } from "@/lib/section-ledger";
 import { hostOf } from "./hostOf";
+import { formatCheckedDate, sourceLinkLabel } from "@/lib/source-label";
+
+export { formatCheckedDate };
 
 export const CLEARANCE_STRINGS = {
   en: {
@@ -14,8 +17,6 @@ export const CLEARANCE_STRINGS = {
     error: "Entry requirements for this country could not be loaded.",
     hidden: (n) =>
       `${n} other ${n === 1 ? "link" : "links"} hidden: not an official page about arriving.`,
-    newsNotice: "news notice",
-    webPage: "web page",
   },
   fr: {
     title: "Formalités",
@@ -31,15 +32,8 @@ export const CLEARANCE_STRINGS = {
       n === 1
         ? "1 autre lien masqué : pas une page officielle sur l’arrivée."
         : `${n} autres liens masqués : pas des pages officielles sur l’arrivée.`,
-    newsNotice: "communiqué",
-    webPage: "page web",
   },
 };
-
-const DOC_EXT = /\.(pdf|docx?|xlsx?|csv|odt|rtf)$/i;
-const NEWS_PATH =
-  /(^|[/_-])(news|press|media-centre|media-center|notices?|announcements?|actualites?|communiques?|noticias)([/_-]|$)|\/\d{4}\/\d{1,2}\//i;
-const SHORT_SLUG = /^[a-z][a-z0-9]*(?:[-_][a-z0-9]+){0,3}$/i;
 
 /** The source's own title when the data has one, else null. Never built from the URL. */
 export function realTitleOf(rec) {
@@ -48,48 +42,12 @@ export function realTitleOf(rec) {
 }
 
 /**
- * The link's title. A real title from the data wins. Otherwise the host plus
- * a short label taken from the address, never an invented title:
- * "gov.kn · DECLARATION-FOR-YACHTS-FORM.pdf" for a document,
- * "gov.vg · news notice" for a news item (its slug is usually a cut-off
- * headline), "gov.uk · entry requirements" for a short page name,
- * "gov.vg · web page" for anything longer, and the bare host for a home page.
+ * The link's title. A real title from the data wins. Otherwise a short label
+ * built from the address only (src/lib/source-label.ts), never an invented
+ * title: "gov.vg · news notice", "gov.uk · entry requirements", "gov.vg".
  */
 export function titleOf(rec, lang = "en") {
-  const real = realTitleOf(rec);
-  if (real) return real;
-  const c = CLEARANCE_STRINGS[lang] || CLEARANCE_STRINGS.en;
-  const host = hostOf(rec?.url);
-  let path;
-  try {
-    path = decodeURIComponent(new URL(rec.url).pathname);
-  } catch (_) {
-    return host;
-  }
-  const leaf = path.split("/").filter(Boolean).pop() || "";
-  if (!leaf) return host;
-  let label;
-  if (DOC_EXT.test(leaf)) label = leaf;
-  else if (NEWS_PATH.test(path)) label = c.newsNotice;
-  else {
-    const slug = leaf.replace(/\.\w+$/, "");
-    label =
-      SHORT_SLUG.test(slug) && slug.length <= 40
-        ? slug.replace(/[-_]+/g, " ").toLowerCase()
-        : c.webPage;
-  }
-  return `${host} · ${label}`;
-}
-
-export function formatCheckedDate(iso, lang) {
-  const t = Date.parse(iso || "");
-  if (!Number.isFinite(t)) return null;
-  return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(t));
+  return realTitleOf(rec) || sourceLinkLabel(rec?.url, lang);
 }
 
 /** Port sources from the snapshot: plain URLs or {url, title} records, http(s) only, no duplicates. */

@@ -1,5 +1,6 @@
 // Deterministic logbook sentences. No network and no language-model call.
 import { DEPTH_ON_LAND_VALUE } from "./section-ledger";
+import { formatCheckedDate, sourceLinkLabel } from "./source-label";
 
 export const OLYMPIC_POOL_M3 = 2500;
 export const FT3S_TO_M3S = 0.0283168;
@@ -13,9 +14,16 @@ export interface StoryFact {
   uncertainty?: number | null;
 }
 
+/** A piece of a sentence: plain text, or a link whose href is a fact value. */
+export type StoryPart =
+  { type: "text"; text: string } | { type: "link"; href: string; label: string; factId: string };
+
 export interface StorySentence {
+  /** The whole sentence as plain text (link parts appear as their labels). */
   text: string;
   factIds: string[];
+  /** Present only when the sentence carries links; joined, it reads exactly as `text`. */
+  parts?: StoryPart[];
 }
 
 type Lang = "en" | "fr";
@@ -256,11 +264,23 @@ function linkSentence(
 ): StorySentence | null {
   if (links.length === 0) return null;
   const lead = links.length === 1 ? one : many;
-  const list = links.map((fact) => formatExact(fact.value)).join(", ");
-  return citeAll(
-    lang === "fr" ? `${lead.fr} : ${list}.` : `${lead.en}: ${list}.`,
-    links.map((fact) => fact.factId),
-  );
+  const parts: StoryPart[] = [
+    { type: "text", text: lang === "fr" ? `${lead.fr} : ` : `${lead.en}: ` },
+  ];
+  links.forEach((fact, index) => {
+    if (index > 0) parts.push({ type: "text", text: ", " });
+    const url = formatExact(fact.value);
+    // Display only: the href is the fact value untouched, the label is read from it.
+    parts.push(
+      /^https?:\/\//i.test(url)
+        ? { type: "link", href: url, label: sourceLinkLabel(url, lang), factId: fact.factId }
+        : { type: "text", text: url },
+    );
+  });
+  const factIds = links.map((fact) => fact.factId);
+  parts.push({ type: "text", text: `. ${factIds.map((id) => `[${id}]`).join(" ")}` });
+  const text = parts.map((part) => (part.type === "link" ? part.label : part.text)).join("");
+  return { text, factIds, parts };
 }
 
 function clearanceSentences(byId: Map<string, StoryFact>, lang: Lang): StorySentence[] {
@@ -268,7 +288,8 @@ function clearanceSentences(byId: Map<string, StoryFact>, lang: Lang): StorySent
   const out: (StorySentence | null)[] = [];
   const checked = byId.get("clearance:checked");
   if (checked && hasValue(checked)) {
-    const at = formatExact(checked.value);
+    // Display only: "26 Aug 2026" / "26 août 2026" read from the stored UTC timestamp.
+    const at = formatCheckedDate(checked.value, lang) ?? formatExact(checked.value);
     out.push(
       cite(
         lang === "fr"

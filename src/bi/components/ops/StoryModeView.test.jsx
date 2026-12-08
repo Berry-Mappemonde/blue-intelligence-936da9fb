@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
 import { clearanceLedgerFacts } from "@/lib/section-ledger";
 import { ClimatologyLedgerSync, DepthLedgerSync, SectionLedgerSync } from "../sectionLedger";
+import { formatCheckedDate, sourceLinkLabel } from "@/lib/source-label";
 import StoryModeView from "./StoryModeView";
 
 const place = {
@@ -54,7 +55,7 @@ describe("Story Mode on the Road Town card", () => {
     await waitFor(() => expect(screen.queryByTestId("story-empty")).toBeNull());
     const text = screen.getAllByTestId("story-sentence").map((node) => node.textContent);
     expect(text).toContain(
-      "The clearance record was last checked on 2026-08-26T10:50:39Z. [clearance:checked]",
+      "The clearance record was last checked on 26 Aug 2026. [clearance:checked]",
     );
     expect(text).toContain(
       "No water depth here: EMODnet says the point is on land. [depth:emodnet]",
@@ -77,4 +78,65 @@ describe("Story Mode on the Road Town card", () => {
       "Climatologie du vent (Copernicus Marine) : vitesse la plus probable 17 kn ; direction la plus probable 80 deg. [climatology:wind-speed] [climatology:wind-direction]",
     );
   });
+});
+
+const NEWS =
+  "https://gov.vg/news/bvi-ports-authority-announces-temporary-closure-road-town-jetty-building-essential-health-and";
+const CHECKED = "2026-08-26T10:50:39Z";
+
+// The live Road Town record: one gov.vg news notice as the port source.
+function LiveRoadTown({ lang }) {
+  return (
+    <LandfallLedgerProvider place={place}>
+      <SectionLedgerSync
+        moduleId="clearance"
+        facts={clearanceLedgerFacts({
+          portUrls: [NEWS],
+          entryState: "absent",
+          entryUrls: [],
+          extractedAt: CHECKED,
+          properties: null,
+        })}
+      />
+      <StoryModeView lang={lang} />
+    </LandfallLedgerProvider>
+  );
+}
+
+describe("Story Mode prints the clearance record for a reader", () => {
+  it.each([
+    [
+      "en",
+      "The clearance record was last checked on 26 Aug 2026. [clearance:checked]",
+      "Official port source: gov.vg · news notice. [clearance:port:0]",
+    ],
+    [
+      "fr",
+      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. [clearance:checked]",
+      "Source officielle du port : gov.vg · communiqué. [clearance:port:0]",
+    ],
+  ])(
+    "in %s: a readable date and a real link, no raw URL or timestamp",
+    async (lang, date, port) => {
+      render(<LiveRoadTown lang={lang} />);
+      await waitFor(() => expect(screen.queryByTestId("story-empty")).toBeNull());
+      const sentences = screen.getAllByTestId("story-sentence");
+      expect(sentences.slice(0, 2).map((node) => node.textContent)).toEqual([date, port]);
+
+      const [link, ...others] = screen.getAllByTestId("story-link");
+      expect(others).toEqual([]);
+      expect(link.tagName).toBe("A");
+      expect(link.getAttribute("href")).toBe(NEWS);
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")?.split(" ")).toContain("noopener");
+      expect(link.textContent).toBe(sourceLinkLabel(NEWS, lang));
+      expect(link.getAttribute("data-fact-id")).toBe("clearance:port:0");
+      expect(sentences[1].getAttribute("data-fact-ids")).toBe("clearance:port:0");
+
+      const section = screen.getByTestId("story-mode").textContent;
+      expect(section).not.toContain("https://");
+      expect(section).not.toContain(CHECKED);
+      expect(section).toContain(formatCheckedDate(CHECKED, lang));
+    },
+  );
 });

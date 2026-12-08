@@ -1,8 +1,2 @@
-/** Hostname without a leading www. Invalid URLs: "string" → String(url), "empty" → url || "". */
-export function hostOf(url, invalid = "string") {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch (_) {
-    return invalid === "empty" ? url || "" : String(url);
-  }
-}
+/** Hostname without a leading www. Shared with Story Mode: see src/lib/source-label.ts. */
+export { hostOf } from "@/lib/source-label";
