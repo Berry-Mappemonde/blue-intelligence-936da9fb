@@ -30,6 +30,7 @@ import { ClimatologyLedgerSync, DepthLedgerSync } from "./sectionLedger";
 import { MarinaDetails, OfficeDetails } from "./CertifiedFields";
 import {
   PLACE_STRINGS,
+  featuredPorts,
   isUnnamed,
   snapshotDetails,
   snapshotSummary,
@@ -241,6 +242,7 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
   const [query, setQuery] = useState("");
   const s = PLACE_STRINGS[lang];
   const ports = useMemo(() => [...data.features].sort(byName(lang)), [data.features, lang]);
+  const featured = useMemo(() => featuredPorts(data.features), [data.features]);
   return (
     <aside className="w-[360px] max-w-full flex flex-col min-h-0 border-r border-m-line bg-m-shell text-m-fg font-ui">
       <div className="px-4 pt-4 pb-3 border-b border-m-line">
@@ -258,6 +260,29 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
             </span>
           )}
         </div>
+        <p
+          className="mb-2 text-[13px] leading-5 text-m-fg2 [text-wrap:balance]"
+          data-testid="ports-tagline"
+        >
+          {s.portsTagline}
+        </p>
+        {status === "ok" && featured.length > 0 && (
+          <p className="mb-3 flex flex-wrap items-baseline gap-x-2 text-[12px] leading-4 text-m-fg3">
+            <span>{s.startHere}</span>
+            {featured.map(({ label, feature }, i) => (
+              <span key={label} className="inline-flex items-baseline gap-x-2">
+                {i > 0 && <span aria-hidden="true">·</span>}
+                <button
+                  type="button"
+                  onClick={() => onSelect(feature)}
+                  className="font-medium text-m-fg underline underline-offset-2 decoration-m-fg3 hover:decoration-current rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
+                >
+                  {label}
+                </button>
+              </span>
+            ))}
+          </p>
+        )}
         <PlaceSnapshotNotice snapshot={data.snapshot} lang={lang} onRetry={onRetry} />
         <div className="relative">
           <Search
