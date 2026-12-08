@@ -21,18 +21,11 @@ export default function NotForNavModal({ t, open, onAccept }) {
         className="m-enter max-w-md w-full bg-m-overlay border border-m-line-strong rounded-xl p-5 text-m-fg"
         style={{ boxShadow: "var(--m-shadow-float)" }}
       >
-        <h2
-          id="not-for-nav-title"
-          className="text-[15px] leading-5 font-medium text-m-fg"
-        >
+        <h2 id="not-for-nav-title" className="text-[15px] leading-5 font-medium text-m-fg">
           {t("notForNavTitle")}
         </h2>
-        <p className="mt-3 text-[13px] leading-[18px] text-m-fg2">
-          {t("notForNavBody")}
-        </p>
-        <p className="mt-2 text-[12px] leading-4 text-m-fg3">
-          {t("notForNavModalHint")}
-        </p>
+        <p className="mt-3 text-[13px] leading-[18px] text-m-fg2">{t("notForNavBody")}</p>
+        <p className="mt-2 text-[12px] leading-4 text-m-fg3">{t("notForNavModalHint")}</p>
         <label className="mt-4 flex items-start gap-2 text-[13px] leading-[18px] text-m-fg">
           <input
             type="checkbox"
@@ -50,7 +43,9 @@ export default function NotForNavModal({ t, open, onAccept }) {
             data-testid="not-for-nav-accept"
             className="m-btn m-btn-primary w-full"
             disabled={!acked}
-            onClick={() => { if (acked) onAccept(); }}
+            onClick={() => {
+              if (acked) onAccept();
+            }}
           >
             {t("notForNavAccept")}
           </button>

@@ -18,7 +18,8 @@ export const saltIntrusionStrings = {
     temperature: "Water temperature (00010)",
     wells: "Groundwater level (72019)",
     salinity: "Practical salinity",
-    method: "PSS-78 (UNESCO 1983), evaluated at 25°C and 0 dbar because USGS 00095 is specific conductance at 25°C. In-situ temperature is shown beside it and is not substituted into the conductivity ratio.",
+    method:
+      "PSS-78 (UNESCO 1983), evaluated at 25°C and 0 dbar because USGS 00095 is specific conductance at 25°C. In-situ temperature is shown beside it and is not substituted into the conductivity ratio.",
     outsideRange: "Outside the PSS-78 validity range (2 to 42).",
     simultaneous: "Same timestamp as conductance",
     notSimultaneous: "Temperature timestamp differs from conductance",
@@ -26,7 +27,8 @@ export const saltIntrusionStrings = {
     evaluation: "Evaluation temperature",
     ghybenTitle: "Ghyben-Herzberg interface",
     ghybenCaveat: "Sharp static interface. It overestimates the interface depth near the shore.",
-    densityAssumption: "Density assumption: fresh water 1000 kg/m³ and seawater 1025 kg/m³, so the interface is 40 × the freshwater head. These densities are assumptions, not measurements at this place.",
+    densityAssumption:
+      "Density assumption: fresh water 1000 kg/m³ and seawater 1025 kg/m³, so the interface is 40 × the freshwater head. These densities are assumptions, not measurements at this place.",
     head: "Freshwater head above the marine datum",
     interfaceDepth: "Interface depth",
     depthRaw: "Reported level",
@@ -50,9 +52,11 @@ export const saltIntrusionStrings = {
     r2: "r²",
     pairs: "Paired observations",
     saltFront: "Salt-front distance",
-    saltFrontLimit: "No salt-front distance in kilometres unless at least two gauges on the same estuary have a sourced channel coordinate.",
+    saltFrontLimit:
+      "No salt-front distance in kilometres unless at least two gauges on the same estuary have a sourced channel coordinate.",
     threshold: "Salinity threshold (assumption slider)",
-    hansen: "Hansen & Rattray (1966) is cited as a classification framework. It is not calibrated: this place has no estuary geometry.",
+    hansen:
+      "Hansen & Rattray (1966) is cited as a classification framework. It is not calibrated: this place has no estuary geometry.",
     excluded: "Not requested",
     exportMatlab: "Download salt_intrusion.m",
     exportConductance: "Download conductance CSV",
@@ -109,21 +113,25 @@ export const saltIntrusionStrings = {
     temperature: "Température de l’eau (00010)",
     wells: "Niveau d’eau souterraine (72019)",
     salinity: "Salinité pratique",
-    method: "PSS-78 (UNESCO 1983), évaluée à 25 °C et 0 dbar car le code USGS 00095 est une conductivité spécifique à 25 °C. La température in situ est affichée à côté et n’est pas substituée dans le rapport de conductivité.",
+    method:
+      "PSS-78 (UNESCO 1983), évaluée à 25 °C et 0 dbar car le code USGS 00095 est une conductivité spécifique à 25 °C. La température in situ est affichée à côté et n’est pas substituée dans le rapport de conductivité.",
     outsideRange: "Hors du domaine de validité PSS-78 (2 à 42).",
     simultaneous: "Même horodatage que la conductivité",
     notSimultaneous: "L’horodatage de la température diffère de la conductivité",
     inSitu: "Température in situ",
     evaluation: "Température d’évaluation",
     ghybenTitle: "Interface de Ghyben-Herzberg",
-    ghybenCaveat: "Interface statique abrupte. Elle surestime la profondeur de l’interface près du rivage.",
-    densityAssumption: "Hypothèse de densité : eau douce 1000 kg/m³ et eau de mer 1025 kg/m³, donc l’interface vaut 40 × la charge d’eau douce. Ces densités sont des hypothèses, pas des mesures en ce lieu.",
+    ghybenCaveat:
+      "Interface statique abrupte. Elle surestime la profondeur de l’interface près du rivage.",
+    densityAssumption:
+      "Hypothèse de densité : eau douce 1000 kg/m³ et eau de mer 1025 kg/m³, donc l’interface vaut 40 × la charge d’eau douce. Ces densités sont des hypothèses, pas des mesures en ce lieu.",
     head: "Charge d’eau douce au-dessus du zéro marin",
     interfaceDepth: "Profondeur de l’interface",
     depthRaw: "Niveau rapporté",
     unitConversion: "Conversion d’unité (pied international = 0,3048 m)",
     altitude: "Altitude du sol",
-    altitudeUnitMissing: "La source n’indique pas l’unité d’altitude, donc la charge n’est pas calculée.",
+    altitudeUnitMissing:
+      "La source n’indique pas l’unité d’altitude, donc la charge n’est pas calculée.",
     datum: "Référence verticale",
     coops: "Zéro marin CO-OPS",
     waterLevel: "Niveau d’eau",
@@ -141,9 +149,11 @@ export const saltIntrusionStrings = {
     r2: "r²",
     pairs: "Observations appariées",
     saltFront: "Distance du front salé",
-    saltFrontLimit: "Pas de distance de front salé en kilomètres sans au moins deux jauges sur le même estuaire et une coordonnée de chenal fournie par la source.",
+    saltFrontLimit:
+      "Pas de distance de front salé en kilomètres sans au moins deux jauges sur le même estuaire et une coordonnée de chenal fournie par la source.",
     threshold: "Seuil de salinité (curseur d’hypothèse)",
-    hansen: "Hansen et Rattray (1966) sont cités comme cadre de classification. Ce n’est pas calibré : ce lieu n’a pas de géométrie d’estuaire.",
+    hansen:
+      "Hansen et Rattray (1966) sont cités comme cadre de classification. Ce n’est pas calibré : ce lieu n’a pas de géométrie d’estuaire.",
     excluded: "Non demandé",
     exportMatlab: "Télécharger salt_intrusion.m",
     exportConductance: "Télécharger le CSV de conductivité",

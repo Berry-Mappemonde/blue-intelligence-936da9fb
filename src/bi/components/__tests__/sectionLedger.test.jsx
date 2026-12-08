@@ -8,7 +8,10 @@ import { ClimatologyLedgerSync, DepthLedgerSync } from "../sectionLedger";
 import api from "../../api";
 
 vi.mock("../../api", () => ({ default: { get: vi.fn() } }));
-afterEach(() => { cleanup(); vi.mocked(api.get).mockReset(); });
+afterEach(() => {
+  cleanup();
+  vi.mocked(api.get).mockReset();
+});
 
 function Probe() {
   const ledger = useLandfallLedger();
@@ -52,7 +55,10 @@ describe("place sections write the ledger", () => {
       name: "British Virgin Islands",
       sources_td: [
         { url: "https://dictionary.cambridge.org/dictionary/english/official", title: null },
-        { url: "https://www.gov.uk/foreign-travel-advice/british-virgin-islands/entry-requirements", title: null },
+        {
+          url: "https://www.gov.uk/foreign-travel-advice/british-virgin-islands/entry-requirements",
+          title: null,
+        },
       ],
     };
     const properties = {
@@ -60,7 +66,10 @@ describe("place sections write the ledger", () => {
       zone_name: "British Virgin Islands",
       mrgid: 8433,
       extracted_at: "2026-08-26T10:00:00Z",
-      source_urls: ["https://bvi.gov.vg/ports", "https://dictionary.cambridge.org/dictionary/english/official"],
+      source_urls: [
+        "https://bvi.gov.vg/ports",
+        "https://dictionary.cambridge.org/dictionary/english/official",
+      ],
       formalities_details: { fees: { amount: 40 } },
       value_provenance: { formalities_details: { fees: "unavailable" } },
       decoy_fee: 999,
@@ -74,20 +83,48 @@ describe("place sections write the ledger", () => {
     });
     const settled = JSON.parse(screen.getByTestId("ledger-probe").textContent || "[]");
     expect(sourcedLedgerProblems(settled, { properties, fiche })).toEqual([]);
-    expect(settled.some((fact) => fact.value === "https://bvi.gov.vg/ports" && fact.source.id === "port-official-sources")).toBe(true);
-    expect(settled.some((fact) => fact.value === "https://www.gov.uk/foreign-travel-advice/british-virgin-islands/entry-requirements" && fact.source.id === "country-entry-requirements")).toBe(true);
-    expect(settled.some((fact) => String(fact.value).includes("dictionary.cambridge") || fact.value === 40 || fact.value === 999)).toBe(false);
-    expect(settled.find((fact) => fact.factId === "clearance:checked")?.source.id).toBe("port-extracted-at");
+    expect(
+      settled.some(
+        (fact) =>
+          fact.value === "https://bvi.gov.vg/ports" && fact.source.id === "port-official-sources",
+      ),
+    ).toBe(true);
+    expect(
+      settled.some(
+        (fact) =>
+          fact.value ===
+            "https://www.gov.uk/foreign-travel-advice/british-virgin-islands/entry-requirements" &&
+          fact.source.id === "country-entry-requirements",
+      ),
+    ).toBe(true);
+    expect(
+      settled.some(
+        (fact) =>
+          String(fact.value).includes("dictionary.cambridge") ||
+          fact.value === 40 ||
+          fact.value === 999,
+      ),
+    ).toBe(false);
+    expect(settled.find((fact) => fact.factId === "clearance:checked")?.source.id).toBe(
+      "port-extracted-at",
+    );
     expect(facts.length).toBeGreaterThan(0);
   });
 
   it("Clearance writes no-data entries when the port and the zone sheet have no official page", async () => {
     vi.mocked(api.get).mockRejectedValue(new Error("down"));
-    mount(<ClearanceSection props={{ mrgid: 8433, zone_name: "Anguilla", source_urls: [] }} lang="en" />);
+    mount(
+      <ClearanceSection
+        props={{ mrgid: 8433, zone_name: "Anguilla", source_urls: [] }}
+        lang="en"
+      />,
+    );
     const facts = await writtenFacts();
     await waitFor(() => {
       const latest = JSON.parse(screen.getByTestId("ledger-probe").textContent || "[]");
-      expect(latest.some((fact) => fact.value === "no data from Country entry requirements")).toBe(true);
+      expect(latest.some((fact) => fact.value === "no data from Country entry requirements")).toBe(
+        true,
+      );
     });
     const settled = JSON.parse(screen.getByTestId("ledger-probe").textContent || "[]");
     expect(settled.map((fact) => fact.value).sort()).toEqual([
@@ -100,23 +137,29 @@ describe("place sections write the ledger", () => {
 
   it("the depth section writes EMODnet and refuses a land value", async () => {
     const payload = { depth_m: 4, on_land: true };
-    mount(<DepthLedgerSync {...{
-      depthStatus: "ok",
-      depth: payload,
-      placeLat: 18.4,
-      placeLon: -66.1,
-      cmemsRequested: false,
-      cmemsStatus: "idle",
-      cmems: null,
-    }} />);
+    mount(
+      <DepthLedgerSync
+        {...{
+          depthStatus: "ok",
+          depth: payload,
+          placeLat: 18.4,
+          placeLon: -66.1,
+          cmemsRequested: false,
+          cmemsStatus: "idle",
+          cmems: null,
+        }}
+      />,
+    );
     const facts = await writtenFacts();
-    expect(facts).toEqual([expect.objectContaining({
-      moduleId: "depth",
-      factId: "depth:emodnet",
-      value: "on land: no water depth at this point",
-      kind: "unavailable",
-      source: expect.objectContaining({ id: "emodnet-bathymetry", labelEn: "EMODnet" }),
-    })]);
+    expect(facts).toEqual([
+      expect.objectContaining({
+        moduleId: "depth",
+        factId: "depth:emodnet",
+        value: "on land: no water depth at this point",
+        kind: "unavailable",
+        source: expect.objectContaining({ id: "emodnet-bathymetry", labelEn: "EMODnet" }),
+      }),
+    ]);
     expect(sourcedLedgerProblems(facts, payload)).toEqual([]);
   });
 

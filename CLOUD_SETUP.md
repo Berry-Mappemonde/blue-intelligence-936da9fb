@@ -7,10 +7,10 @@ If `SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY` is missing, or Cloud returns an
 
 Accept this draft to create the staged additive, private application tables:
 
-| Table | Columns |
-| --- | --- |
-| `public.bi_relay_entries` | `cache_key text PRIMARY KEY`, `body jsonb NOT NULL`, `expires_at timestamptz NOT NULL` |
-| `public.bi_snapshots` | `id text PRIMARY KEY`, `snapshot_key text NOT NULL`, `body jsonb NOT NULL`, `expires_at timestamptz NOT NULL` |
+| Table                     | Columns                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `public.bi_relay_entries` | `cache_key text PRIMARY KEY`, `body jsonb NOT NULL`, `expires_at timestamptz NOT NULL`                        |
+| `public.bi_snapshots`     | `id text PRIMARY KEY`, `snapshot_key text NOT NULL`, `body jsonb NOT NULL`, `expires_at timestamptz NOT NULL` |
 
 Grant all table privileges to `service_role` only in the same migration,
 then enable RLS on both tables; do not grant browser roles access or add public
@@ -47,12 +47,12 @@ VPS/CORS/DNS modifications were performed in this draft.
 
 In the Lovable project, open **Secrets** and add the server-side values for the providers you use.
 
-| Provider | Secret names |
-| --- | --- |
+| Provider                        | Secret names                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------- |
 | Copernicus Data Space Ecosystem | `CDSE_CLIENT_ID` and `CDSE_CLIENT_SECRET`, or `CDSE_USERNAME` and `CDSE_PASSWORD` |
-| Copernicus Marine | `CMEMS_USERNAME` and `CMEMS_PASSWORD` |
-| NASA Earthdata | `EARTHDATA_TOKEN`, or `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` |
-| NASA APIs | `NASA_API_KEY` |
-| NASA FIRMS | `FIRMS_MAP_KEY` |
+| Copernicus Marine               | `CMEMS_USERNAME` and `CMEMS_PASSWORD`                                             |
+| NASA Earthdata                  | `EARTHDATA_TOKEN`, or `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD`               |
+| NASA APIs                       | `NASA_API_KEY`                                                                    |
+| NASA FIRMS                      | `FIRMS_MAP_KEY`                                                                   |
 
 The CMEMS point relay and the public CMEMS and NASA GIBS map tiles use public endpoints. Keep provider credentials in Lovable Secrets and leave the `VITE_*` namespace for public settings.

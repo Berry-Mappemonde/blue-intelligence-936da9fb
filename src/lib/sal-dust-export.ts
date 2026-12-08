@@ -27,62 +27,104 @@ export interface CsvMeta {
 
 export function buildAeronetCsv(rows: readonly AeronetDailyRow[], meta: CsvMeta): string {
   const header = [
-    "site", "date", "raw_date", "nominal_time", "aod_440nm", "aod_reason", "angstrom_440_870", "angstrom_reason",
-    "episode", "episode_reason", "latitude", "longitude", "elevation_m", "quality_level", "outside_window",
-    "source_url", "retrieved_at",
+    "site",
+    "date",
+    "raw_date",
+    "nominal_time",
+    "aod_440nm",
+    "aod_reason",
+    "angstrom_440_870",
+    "angstrom_reason",
+    "episode",
+    "episode_reason",
+    "latitude",
+    "longitude",
+    "elevation_m",
+    "quality_level",
+    "outside_window",
+    "source_url",
+    "retrieved_at",
   ];
   const lines = [csvLine(header)];
   for (const row of rows) {
     const classified = classifyDustDay(row.aod440, row.angstrom440_870);
-    lines.push(csvLine([
-      row.site,
-      row.date,
-      row.rawDate,
-      row.nominalTime,
-      row.aod440,
-      row.aod440Reason,
-      row.angstrom440_870,
-      row.angstromReason,
-      classified.episode == null ? null : classified.episode,
-      classified.reason,
-      row.latitude,
-      row.longitude,
-      row.elevationM,
-      row.qualityLevel,
-      row.outsideRequestedWindow,
-      meta.sourceUrl,
-      meta.retrievedAt,
-    ]));
+    lines.push(
+      csvLine([
+        row.site,
+        row.date,
+        row.rawDate,
+        row.nominalTime,
+        row.aod440,
+        row.aod440Reason,
+        row.angstrom440_870,
+        row.angstromReason,
+        classified.episode == null ? null : classified.episode,
+        classified.reason,
+        row.latitude,
+        row.longitude,
+        row.elevationM,
+        row.qualityLevel,
+        row.outsideRequestedWindow,
+        meta.sourceUrl,
+        meta.retrievedAt,
+      ]),
+    );
   }
   return `${lines.join("\n")}\n`;
 }
 
-export function buildCamsCsv(hours: readonly CamsHour[], meta: CsvMeta, units: { dust: string | null; pm2_5: string | null; pm10: string | null; aerosol_optical_depth: string | null }): string {
+export function buildCamsCsv(
+  hours: readonly CamsHour[],
+  meta: CsvMeta,
+  units: {
+    dust: string | null;
+    pm2_5: string | null;
+    pm10: string | null;
+    aerosol_optical_depth: string | null;
+  },
+): string {
   const header = [
-    "time_utc", "raw_time", "dust_ug_m3", "dust_reason", "pm2_5_ug_m3", "pm2_5_reason", "pm10_ug_m3", "pm10_reason",
-    "aod_550", "aod_reason", "role", "dust_unit", "pm2_5_unit", "pm10_unit", "aod_unit", "source_url", "retrieved_at",
+    "time_utc",
+    "raw_time",
+    "dust_ug_m3",
+    "dust_reason",
+    "pm2_5_ug_m3",
+    "pm2_5_reason",
+    "pm10_ug_m3",
+    "pm10_reason",
+    "aod_550",
+    "aod_reason",
+    "role",
+    "dust_unit",
+    "pm2_5_unit",
+    "pm10_unit",
+    "aod_unit",
+    "source_url",
+    "retrieved_at",
   ];
   const lines = [csvLine(header)];
   for (const hour of hours) {
-    lines.push(csvLine([
-      hour.timeUtc,
-      hour.rawTime,
-      hour.dustUgM3,
-      hour.dustReason,
-      hour.pm2_5UgM3,
-      hour.pm25Reason,
-      hour.pm10UgM3,
-      hour.pm10Reason,
-      hour.aod550,
-      hour.aodReason,
-      hour.role,
-      units.dust,
-      units.pm2_5,
-      units.pm10,
-      units.aerosol_optical_depth,
-      meta.sourceUrl,
-      meta.retrievedAt,
-    ]));
+    lines.push(
+      csvLine([
+        hour.timeUtc,
+        hour.rawTime,
+        hour.dustUgM3,
+        hour.dustReason,
+        hour.pm2_5UgM3,
+        hour.pm25Reason,
+        hour.pm10UgM3,
+        hour.pm10Reason,
+        hour.aod550,
+        hour.aodReason,
+        hour.role,
+        units.dust,
+        units.pm2_5,
+        units.pm10,
+        units.aerosol_optical_depth,
+        meta.sourceUrl,
+        meta.retrievedAt,
+      ]),
+    );
   }
   return `${lines.join("\n")}\n`;
 }

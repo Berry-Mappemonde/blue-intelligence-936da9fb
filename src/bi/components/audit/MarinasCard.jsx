@@ -4,7 +4,13 @@ import api from "../../api";
 import { invalidateRuns } from "../../lib/runCache";
 import LaunchScope from "./LaunchScope";
 
-export default function MarinasCard({ t, showAnchorages, setShowAnchorages, anchoragesCount, rulesPayload }) {
+export default function MarinasCard({
+  t,
+  showAnchorages,
+  setShowAnchorages,
+  anchoragesCount,
+  rulesPayload,
+}) {
   const [scope, setScope] = useState("test");
   const [buildStatus, setBuildStatus] = useState(null);
   const [anchStatus, setAnchStatus] = useState(null);
@@ -26,11 +32,16 @@ export default function MarinasCard({ t, showAnchorages, setShowAnchorages, anch
         setBuildStatus(b.data);
         setAnchStatus(a.data);
         setBatchStatus(e.data);
-      } catch (_) { /* transient */ }
+      } catch (_) {
+        /* transient */
+      }
     };
     check();
     pollRefs.current.all = setInterval(check, 3000);
-    return () => { alive = false; clearInterval(pollRefs.current.all); };
+    return () => {
+      alive = false;
+      clearInterval(pollRefs.current.all);
+    };
   }, []);
 
   const running = !!(buildStatus?.running || batchStatus?.running || anchStatus?.running);
@@ -48,8 +59,11 @@ export default function MarinasCard({ t, showAnchorages, setShowAnchorages, anch
         ...extra(),
       });
       invalidateRuns("marinas");
-    } catch (e) { alert(e.response?.data?.detail || e.message); }
-    finally { setTimeout(() => setStarting(false), 800); }
+    } catch (e) {
+      alert(e.response?.data?.detail || e.message);
+    } finally {
+      setTimeout(() => setStarting(false), 800);
+    }
   };
 
   const stop = async () => {
@@ -57,7 +71,9 @@ export default function MarinasCard({ t, showAnchorages, setShowAnchorages, anch
       if (buildStatus?.running) await api.post("/marinas/build/cancel");
       if (batchStatus?.running) await api.post("/marinas/enrich-batch/cancel");
       if (anchStatus?.running) await api.post("/anchorages/build/cancel");
-    } catch (e) { console.warn("marina stop failed", e); }
+    } catch (e) {
+      console.warn("marina stop failed", e);
+    }
   };
 
   const hint = scope === "test" ? t("launchMarinasTestHint") : t("launchMarinasFullHint");
@@ -65,9 +81,13 @@ export default function MarinasCard({ t, showAnchorages, setShowAnchorages, anch
   return (
     <div className="space-y-3" data-testid="marinas-launch">
       <LaunchScope
-        t={t} scope={scope} setScope={setScope}
-        onLaunch={launch} onStop={stop}
-        running={running} busy={starting}
+        t={t}
+        scope={scope}
+        setScope={setScope}
+        onLaunch={launch}
+        onStop={stop}
+        running={running}
+        busy={starting}
         hint={hint}
         launchLabel={t("launchRun")}
         launchTestId="audit-marinas-scan-btn"
@@ -84,7 +104,8 @@ export default function MarinasCard({ t, showAnchorages, setShowAnchorages, anch
       )}
       {buildStatus?.summary && !buildStatus.running && (
         <p className="text-[9px] font-mono text-slate-500">
-          ✓ +{buildStatus.summary.inserted ?? 0} · ~{buildStatus.summary.updated ?? 0} · OSM {buildStatus.summary.fetched_raw ?? 0}
+          ✓ +{buildStatus.summary.inserted ?? 0} · ~{buildStatus.summary.updated ?? 0} · OSM{" "}
+          {buildStatus.summary.fetched_raw ?? 0}
         </p>
       )}
       <label
@@ -98,7 +119,10 @@ export default function MarinasCard({ t, showAnchorages, setShowAnchorages, anch
           className="accent-teal-400"
         />
         <span className="flex-1">{t("anchoragesToggle")}</span>
-        <span className="font-mono text-[10px] uppercase tracking-widest text-teal-300/80" data-testid="anchorages-count">
+        <span
+          className="font-mono text-[10px] uppercase tracking-widest text-teal-300/80"
+          data-testid="anchorages-count"
+        >
           ⚓ {anchoragesCount ?? 0}
         </span>
       </label>

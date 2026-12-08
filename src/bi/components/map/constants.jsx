@@ -2,18 +2,28 @@
 
 export const TILE_URLS = {
   dark: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-  light: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  light:
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
 };
 
 export const FALLBACK_COLORS = {
-  "MPA": "#00f0ff", "Conservation": "#39ff14", "Research": "#c084fc",
-  "Fisheries": "#fbbf24", "Policy & Advocacy": "#f472b6", "Pollution": "#ff4a4a",
-  "Coastal & Habitat": "#34d399", "Education": "#60a5fa", "Other": "#94a3b8",
+  MPA: "#00f0ff",
+  Conservation: "#39ff14",
+  Research: "#c084fc",
+  Fisheries: "#fbbf24",
+  "Policy & Advocacy": "#f472b6",
+  Pollution: "#ff4a4a",
+  "Coastal & Habitat": "#34d399",
+  Education: "#60a5fa",
+  Other: "#94a3b8",
 };
 
 // Formalities mode = world EEZ choropleth + PoE markers.
 export const ZONE_COLORS = {
-  non_generee: "#64748b", ia: "#fbbf24", ia_sans_source: "#fbbf24", erreur: "#ff4a4a",
+  non_generee: "#64748b",
+  ia: "#fbbf24",
+  ia_sans_source: "#fbbf24",
+  erreur: "#ff4a4a",
 };
 
 /** ProtectedSeas fishing-protection level (LFP 0–5). */
@@ -51,12 +61,26 @@ export const ZONE_SELECTED_MAX_ZOOM = 9;
 export const zoneStyle = (status, selected = false, zoom = null) => {
   const s = status || "non_generee";
   if (selected && zoom != null && zoom > ZONE_SELECTED_MAX_ZOOM) {
-    return { color: ZONE_SELECTED_COLOR, weight: 1.5, opacity: 0, fillColor: ZONE_SELECTED_COLOR, fillOpacity: 0, dashArray: null };
+    return {
+      color: ZONE_SELECTED_COLOR,
+      weight: 1.5,
+      opacity: 0,
+      fillColor: ZONE_SELECTED_COLOR,
+      fillOpacity: 0,
+      dashArray: null,
+    };
   }
   if (selected) {
     // Fill only: the amber outline is a separate exterior-ring line (selectedOutlineRings),
     // so interior holes (land cut-outs around islands) get no zigzag stroke.
-    return { color: ZONE_SELECTED_COLOR, weight: 1.5, opacity: 0, fillColor: ZONE_SELECTED_COLOR, fillOpacity: 0.03, dashArray: null };
+    return {
+      color: ZONE_SELECTED_COLOR,
+      weight: 1.5,
+      opacity: 0,
+      fillColor: ZONE_SELECTED_COLOR,
+      fillOpacity: 0.03,
+      dashArray: null,
+    };
   }
   const generated = s === "ia" || s === "ia_sans_source";
   const erreur = s === "erreur";
@@ -79,14 +103,23 @@ export const zoneStyle = (status, selected = false, zoom = null) => {
 export function selectedOutlineRings(geometry) {
   if (!geometry) return [];
   const toLatLng = (ring) => (ring || []).map(([lng, lat]) => [lat, lng]);
-  if (geometry.type === "Polygon") return geometry.coordinates?.length ? [toLatLng(geometry.coordinates[0])] : [];
+  if (geometry.type === "Polygon")
+    return geometry.coordinates?.length ? [toLatLng(geometry.coordinates[0])] : [];
   if (geometry.type === "MultiPolygon") {
-    return (geometry.coordinates || []).filter((poly) => poly?.length).map((poly) => toLatLng(poly[0]));
+    return (geometry.coordinates || [])
+      .filter((poly) => poly?.length)
+      .map((poly) => toLatLng(poly[0]));
   }
-  if (geometry.type === "GeometryCollection") return (geometry.geometries || []).flatMap(selectedOutlineRings);
+  if (geometry.type === "GeometryCollection")
+    return (geometry.geometries || []).flatMap(selectedOutlineRings);
   return [];
 }
-export const SELECTED_OUTLINE_STYLE = { color: ZONE_SELECTED_COLOR, weight: 1.5, opacity: 0.95, interactive: false };
+export const SELECTED_OUTLINE_STYLE = {
+  color: ZONE_SELECTED_COLOR,
+  weight: 1.5,
+  opacity: 0.95,
+  interactive: false,
+};
 
 export const flagEmoji = (iso2) => {
   if (!iso2 || iso2.length !== 2) return "🌐";
@@ -95,16 +128,20 @@ export const flagEmoji = (iso2) => {
 };
 
 /** HTML escape for any content injected into Leaflet popups. */
-export const escH = (s) => String(s ?? "")
-  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+export const escH = (s) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 // Neutral route styling that reads on both dark and light basemaps.
 // Two-layer stroke (dark casing + light main) gives contrast in every context.
 // Toned down to a hairline in fg-3 with a dark casing: visible on both basemaps,
 // never louder than the data layers.
-export const ROUTE_MAIN_COLOR = "#8f8f8f";     // fg-3
-export const ROUTE_CASING_COLOR = "#121212";   // dark casing for contrast on the light map
+export const ROUTE_MAIN_COLOR = "#8f8f8f"; // fg-3
+export const ROUTE_CASING_COLOR = "#121212"; // dark casing for contrast on the light map
 export const ROUTE_MAIN_WEIGHT = 1.5;
 export const ROUTE_CASING_WEIGHT = 3;
 export const ESCALE_FILL = "#ededed";

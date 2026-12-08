@@ -15,4 +15,5 @@ export default function CardShell({ title, icon, borderCls, children }) {
   );
 }
 
-export const smallInput = "w-full bg-raised border border-line rounded-sm px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/50";
+export const smallInput =
+  "w-full bg-raised border border-line rounded-sm px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/50";

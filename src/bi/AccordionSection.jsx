@@ -32,38 +32,54 @@ export default function AccordionSection({
 
   const badge =
     sourceBadge ||
-  (freshnessBadge ? (lang === "fr" ? `Fraîcheur : ${freshnessBadge}` : `Freshness: ${freshnessBadge}`) : null);
+    (freshnessBadge
+      ? lang === "fr"
+        ? `Fraîcheur : ${freshnessBadge}`
+        : `Freshness: ${freshnessBadge}`
+      : null);
 
   return (
-  <section className="border border-m-line rounded-md overflow-hidden bg-m-shell/40" data-testid={testId}>
-    <h3 className="m-0">
-    <button
-      type="button"
-      className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-m-fg hover:bg-m-raised/60 min-h-11"
-      aria-expanded={open}
-      aria-controls={`${panelId}-panel`}
-      onClick={toggle}
-      title={hint || undefined}
+    <section
+      className="border border-m-line rounded-md overflow-hidden bg-m-shell/40"
+      data-testid={testId}
     >
-      <ChevronDown className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
-      <span className="flex-1 min-w-0">{title}</span>
-      {badge && <span className="text-[10px] font-normal text-m-fg2 truncate max-w-[45%]">{badge}</span>}
-    </button>
-    </h3>
-    <div
-      id={`${panelId}-panel`}
-      role="region"
-      aria-labelledby={panelId}
-      hidden={!open}
-      className={open ? "px-3 pb-3 pt-0 border-t border-m-line-soft" : "hidden"}
-    >
-      {methodAnchor && (
-        <a href={`/methods#${methodAnchor}`} className="inline-block py-2 text-xs text-m-accent-fg hover:underline">
-          {lang === "fr" ? "Méthodes" : "Methods"} · {methodAnchor === "tsunami" ? "Tsunami" : methodAnchor.toUpperCase()}
-        </a>
-      )}
-      {mounted ? children : null}
-    </div>
-  </section>
+      <h3 className="m-0">
+        <button
+          type="button"
+          className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-m-fg hover:bg-m-raised/60 min-h-11"
+          aria-expanded={open}
+          aria-controls={`${panelId}-panel`}
+          onClick={toggle}
+          title={hint || undefined}
+        >
+          <ChevronDown
+            className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+          <span className="flex-1 min-w-0">{title}</span>
+          {badge && (
+            <span className="text-[10px] font-normal text-m-fg2 truncate max-w-[45%]">{badge}</span>
+          )}
+        </button>
+      </h3>
+      <div
+        id={`${panelId}-panel`}
+        role="region"
+        aria-labelledby={panelId}
+        hidden={!open}
+        className={open ? "px-3 pb-3 pt-0 border-t border-m-line-soft" : "hidden"}
+      >
+        {methodAnchor && (
+          <a
+            href={`/methods#${methodAnchor}`}
+            className="inline-block py-2 text-xs text-m-accent-fg hover:underline"
+          >
+            {lang === "fr" ? "Méthodes" : "Methods"} ·{" "}
+            {methodAnchor === "tsunami" ? "Tsunami" : methodAnchor.toUpperCase()}
+          </a>
+        )}
+        {mounted ? children : null}
+      </div>
+    </section>
   );
 }

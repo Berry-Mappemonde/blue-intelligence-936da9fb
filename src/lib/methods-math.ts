@@ -38,7 +38,14 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "A missing Slab2 node prevents constructing that source. Without local ETOPO depth the source depth is labelled as given. Without a connected ocean path travel time is null. DART observations older than 12 h are stale. NEAMTHM18 gives independent regional context.",
       fr: "Une cellule Slab2 manquante empêche de construire cette source. Sans profondeur ETOPO locale, la profondeur conserve sa référence d’origine. Sans trajet marin continu, le temps est null. Les observations DART de plus de 12 h sont périmées. NEAMTHM18 fournit une référence régionale indépendante.",
     },
-    references: [doi("Okada (1985)", "10.1785/BSSA0750041135"), doi("Wells & Coppersmith (1994)", "10.1785/BSSA0840040974"), doi("Blaser et al. (2010)", "10.1785/0120100111"), doi("USGS Slab2", "10.5066/F7PV6JNV"), etopo, doi("NEAMTHM18", "10.13127/tsunami/neamthm18")],
+    references: [
+      doi("Okada (1985)", "10.1785/BSSA0750041135"),
+      doi("Wells & Coppersmith (1994)", "10.1785/BSSA0840040974"),
+      doi("Blaser et al. (2010)", "10.1785/0120100111"),
+      doi("USGS Slab2", "10.5066/F7PV6JNV"),
+      etopo,
+      doi("NEAMTHM18", "10.13127/tsunami/neamthm18"),
+    ],
   },
   m1: {
     equations: [
@@ -55,7 +62,10 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Fewer than 30 usable annual maxima give SERIES_TOO_SHORT. A failed fit gives FIT_FAILED. Missing GNSS, station projections or tidal datums leave the dependent estimate null. ETOPO_FORBIDDEN excludes terrain elevations as a flood-level input.",
       fr: "Moins de 30 maxima annuels exploitables donnent SERIES_TOO_SHORT. Un échec d’ajustement donne FIT_FAILED. Sans GNSS, projection locale ou référence de marée, l’estimation correspondante reste null. La règle ETOPO_FORBIDDEN exclut les altitudes du terrain du calcul du niveau d’eau.",
     },
-    references: [ar6, doi("Sweet et al. (2018) · NOAA NOS CO-OPS 086", "10.7289/V5/TR-NOS-COOPS-086")],
+    references: [
+      ar6,
+      doi("Sweet et al. (2018) · NOAA NOS CO-OPS 086", "10.7289/V5/TR-NOS-COOPS-086"),
+    ],
   },
   m2: {
     equations: [
@@ -72,7 +82,12 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Without a shelf transect the wind setup and total are unavailable. The sensitivity envelope varies B and the assumed radius. Breaking-wave setup and overland inundation are outside the model.",
       fr: "Sans profil du plateau, la surcote due au vent et le total restent indisponibles. L’enveloppe de sensibilité fait varier B et le rayon supposé. Le modèle exclut le déferlement et l’inondation des terres.",
     },
-    references: [etopo, doi("Holland (1980)", "10.1175/1520-0493(1980)108%3C1212:AAMOTW%3E2.0.CO%3B2"), doi("Wu (1982)", "10.1029/JC087iC12p09704"), { label: "NHC HURDAT2", href: "https://www.nhc.noaa.gov/data/hurdat/" }],
+    references: [
+      etopo,
+      doi("Holland (1980)", "10.1175/1520-0493(1980)108%3C1212:AAMOTW%3E2.0.CO%3B2"),
+      doi("Wu (1982)", "10.1029/JC087iC12p09704"),
+      { label: "NHC HURDAT2", href: "https://www.nhc.noaa.gov/data/hurdat/" },
+    ],
   },
   m3: {
     equations: [
@@ -87,7 +102,11 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "A missing HotSpot on any of the 84 consecutive days leaves DHW null. Virtual-station products require distance ≤ 250 km. Satellite surface temperatures cannot establish mortality.",
       fr: "Toute lacune de HotSpot sur les 84 jours consécutifs laisse les DHW à null. Les produits de station virtuelle exigent une distance ≤ 250 km. La température de surface satellitaire ne permet pas d’établir la mortalité.",
     },
-    references: [doi("Hobday et al. (2016)", "10.1016/j.pocean.2015.12.014"), doi("Hobday et al. (2018)", "10.5670/oceanog.2018.205"), { label: "NOAA Coral Reef Watch", href: "https://coralreefwatch.noaa.gov/" }],
+    references: [
+      doi("Hobday et al. (2016)", "10.1016/j.pocean.2015.12.014"),
+      doi("Hobday et al. (2018)", "10.5670/oceanog.2018.205"),
+      { label: "NOAA Coral Reef Watch", href: "https://coralreefwatch.noaa.gov/" },
+    ],
   },
   m4: {
     equations: [
@@ -103,7 +122,10 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Any missing required forcing node makes that step unresolved and leaves its position unchanged. At α = 0 only current is required. With no seeds the fraction is null. Arrival gives neither stranded mass nor a beaching forecast.",
       fr: "Un nœud de forçage requis manquant rend le pas indéterminé (unresolved) et laisse la position inchangée. Pour α = 0 seul le courant est requis. Sans particule, la fraction reste null. L’arrivée ne mesure ni la masse échouée ni la probabilité d’échouage sur une plage.",
     },
-    references: [doi("Wang & Hu (2016) · AFAI", "10.1016/j.rse.2016.04.019"), { label: "Open-Meteo Marine", href: "https://open-meteo.com/en/docs/marine-weather-api" }],
+    references: [
+      doi("Wang & Hu (2016) · AFAI", "10.1016/j.rse.2016.04.019"),
+      { label: "Open-Meteo Marine", href: "https://open-meteo.com/en/docs/marine-weather-api" },
+    ],
   },
   m5: {
     equations: [
@@ -120,7 +142,11 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Discard ambiguous UTC days with multiple valid samples instead of averaging within the day. Zero variance makes r null, and |r| = 1 leaves the Fisher interval null. A missing peak or baseline prevents assessment of HAB conditions.",
       fr: "Écarter les jours UTC comportant plusieurs observations valides, sans effectuer de moyenne intrajournalière. Une variance nulle rend r indisponible et |r| = 1 laisse l’intervalle de Fisher à null. Un pic ou une référence manquants empêchent l’évaluation des conditions d’efflorescence.",
     },
-    references: [doi("Hyndman & Fan (1996)", "10.1080/00031305.1996.10473566"), { label: "USGS Water Data", href: "https://waterdata.usgs.gov/" }, { label: "NOAA CoastWatch", href: "https://coastwatch.noaa.gov/" }],
+    references: [
+      doi("Hyndman & Fan (1996)", "10.1080/00031305.1996.10473566"),
+      { label: "USGS Water Data", href: "https://waterdata.usgs.gov/" },
+      { label: "NOAA CoastWatch", href: "https://coastwatch.noaa.gov/" },
+    ],
   },
   m6: {
     equations: ["measured < computed < user_input", "rank(x) = 1 + count(xⱼ > x)"],
@@ -132,7 +158,13 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Reject sentinels such as −999, MM, NaN and empty values. An unknown timestamp cannot establish staleness. Both modules must be present for a cited pathway: surge–river flow, heat–hypoxia, plume–hypoxia, sargassum decay–hypoxia or surge–intrusion. The synthesis produces no weighted score.",
       fr: "Écarter les sentinelles telles que −999, MM, NaN et les valeurs vides. Une date inconnue ne permet pas d’établir la péremption. Chaque mécanisme cité exige la présence des deux modules associés : surcote–débit, chaleur–hypoxie, panache–hypoxie, décomposition des sargasses–hypoxie ou surcote–intrusion. La synthèse ne calcule aucun score pondéré.",
     },
-    references: [doi("Moftakhari et al. (2017)", "10.1073/pnas.1620325114"), doi("Breitburg et al. (2018)", "10.1126/science.aam7240"), doi("Rabalais et al. (2010)", "10.5194/bg-7-585-2010"), doi("van Tussenbroek et al. (2017)", "10.1016/j.marpolbul.2017.06.057"), doi("Barlow & Reichard (2010)", "10.1007/s10040-009-0514-3")],
+    references: [
+      doi("Moftakhari et al. (2017)", "10.1073/pnas.1620325114"),
+      doi("Breitburg et al. (2018)", "10.1126/science.aam7240"),
+      doi("Rabalais et al. (2010)", "10.5194/bg-7-585-2010"),
+      doi("van Tussenbroek et al. (2017)", "10.1016/j.marpolbul.2017.06.057"),
+      doi("Barlow & Reichard (2010)", "10.1007/s10040-009-0514-3"),
+    ],
   },
   m7: {
     equations: [
@@ -151,7 +183,10 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Flag S outside [2, 42]. Reject nonpositive conductance. The interface requires h > 0 on a verified MSL datum link between well metadata and NOAA CO-OPS. Otherwise z is null. Constant discharge prevents fitting. Locating a front requires gauges in the same estuary bracketing the chosen salinity.",
       fr: "Signaler S hors de [2, 42]. Rejeter la conductivité non positive. L’interface exige h > 0 et un rattachement vérifié au niveau moyen de la mer entre les métadonnées du puits et NOAA CO-OPS. Sinon z reste null. Un débit constant empêche la régression. La localisation du front exige des stations du même estuaire encadrant la salinité choisie.",
     },
-    references: [doi("UNESCO (1983) · Technical Papers in Marine Science 44", "10.25607/OBP-1450"), { label: "NOAA CO-OPS", href: "https://tidesandcurrents.noaa.gov/" }],
+    references: [
+      doi("UNESCO (1983) · Technical Papers in Marine Science 44", "10.25607/OBP-1450"),
+      { label: "NOAA CO-OPS", href: "https://tidesandcurrents.noaa.gov/" },
+    ],
   },
   m8: {
     equations: [
@@ -166,7 +201,13 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Without measured SSC, load stays null. Turbidity supplies only the separate proxy Π. CERC requires the user’s breaker angle αb, wave power and a finite K. Shoreline change stays null.",
       fr: "Sans SSC mesurée, la charge reste null. La turbidité alimente uniquement l’indicateur distinct Π. Le calcul CERC exige l’angle de déferlement αb saisi, la puissance des vagues et un K fini. Le déplacement du trait de côte reste null.",
     },
-    references: [{ label: "USACE · Coastal Engineering Manual", href: "https://www.publications.usace.army.mil/USACE-Publications/Engineer-Manuals/" }, { label: "NOAA NDBC", href: "https://www.ndbc.noaa.gov/" }],
+    references: [
+      {
+        label: "USACE · Coastal Engineering Manual",
+        href: "https://www.publications.usace.army.mil/USACE-Publications/Engineer-Manuals/",
+      },
+      { label: "NOAA NDBC", href: "https://www.ndbc.noaa.gov/" },
+    ],
   },
   m9: {
     equations: [
@@ -195,7 +236,11 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Missing optical inputs leave the episode unclassified. Flux stays null until the concentration is available and the user sets a finite, nonnegative vd. Missing dust mass gives no iron estimate.",
       fr: "Des entrées optiques manquantes empêchent la classification. Le flux reste null jusqu’à obtention de la concentration et saisie d’une vitesse vd finie, positive ou nulle. Sans masse de poussière, le fer reste indisponible.",
     },
-    references: [doi("Kim et al. (2011)", "10.5194/acp-11-10733-2011"), doi("Duce & Tindale (1991)", "10.4319/lo.1991.36.8.1715"), doi("Jickells et al. (2005)", "10.1126/science.1105959")],
+    references: [
+      doi("Kim et al. (2011)", "10.5194/acp-11-10733-2011"),
+      doi("Duce & Tindale (1991)", "10.4319/lo.1991.36.8.1715"),
+      doi("Jickells et al. (2005)", "10.1126/science.1105959"),
+    ],
   },
   m11: {
     equations: [
@@ -210,10 +255,19 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Quay elevation and its named datum are mandatory. A missing datum tie, HAT, anomaly, GNSS or AR6 slice leaves freeboard null. ETOPO_FORBIDDEN excludes relief grids for port access. This result gives no channel depth or under-keel clearance.",
       fr: "La cote de quai et son référentiel nommé sont obligatoires. Sans rattachement vertical, HAT, anomalie, GNSS ou projection AR6, le franc-bord reste null. ETOPO_FORBIDDEN exclut les grilles de relief pour l’accès portuaire. Ce calcul ne fournit ni profondeur de chenal ni marge sous quille.",
     },
-    references: [ar6, { label: "NOAA CO-OPS · Datums", href: "https://tidesandcurrents.noaa.gov/datum_options.html" }],
+    references: [
+      ar6,
+      {
+        label: "NOAA CO-OPS · Datums",
+        href: "https://tidesandcurrents.noaa.gov/datum_options.html",
+      },
+    ],
   },
   m12: {
-    equations: ["ZIP method = 0 (STORE)", "CRC-32/IEEE 802.3: polyᵣ = 0xEDB88320, init = xorout = 0xFFFFFFFF"],
+    equations: [
+      "ZIP method = 0 (STORE)",
+      "CRC-32/IEEE 802.3: polyᵣ = 0xEDB88320, init = xorout = 0xFFFFFFFF",
+    ],
     parameters: {
       en: "Identical place, ledger and generation timestamp produce identical uncompressed ZIP bytes. The exporter verifies the exact ordered file manifest, sizes, file contents and CRC-32 of every entry after reading the archive back.",
       fr: "Un lieu, un registre et un horodatage de génération identiques produisent les mêmes octets ZIP sans compression. Après relecture, l’exportateur vérifie le manifeste ordonné exact, les tailles, les contenus et le CRC-32 de chaque entrée.",
@@ -222,7 +276,12 @@ const specs: Record<MethodAnchor, MethodSpec> = {
       en: "Absent and sentinel values leave empty CSV cells. Keep user input and per-row licences identifiable. Reject archive mismatches. Copy only recorded source DOIs. Exporting does not mint a DOI.",
       fr: "Les données absentes et sentinelles laissent les cellules CSV vides. Les saisies et licences par ligne restent identifiables. Toute incohérence de l’archive est rejetée. Seuls les DOI des sources consignées sont repris. L’export n’attribue aucun DOI.",
     },
-    references: [{ label: "PKWARE · ZIP APPNOTE", href: "https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT" }],
+    references: [
+      {
+        label: "PKWARE · ZIP APPNOTE",
+        href: "https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT",
+      },
+    ],
   },
 };
 

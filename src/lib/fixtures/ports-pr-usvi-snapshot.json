@@ -21,10 +21,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -63.0948151,
-          18.1993278
-        ]
+        "coordinates": [-63.0948151, 18.1993278]
       },
       "properties": {
         "id": "290f4bbc-dfc2-4b0c-b7e3-7eb40b524467",
@@ -35,26 +32,16 @@
         "zone_name": "Anguilla",
         "city": "Sandy Ground",
         "validated": true,
-        "source_urls": [
-          "https://www.gov.uk/foreign-travel-advice/anguilla/entry-requirements"
-        ],
+        "source_urls": ["https://www.gov.uk/foreign-travel-advice/anguilla/entry-requirements"],
         "extracted_at": "2026-08-26T10:43:01Z",
-        "source_bbox": [
-          -63.0948151,
-          18.1993278,
-          -63.0948151,
-          18.1993278
-        ]
+        "source_bbox": [-63.0948151, 18.1993278, -63.0948151, 18.1993278]
       }
     },
     {
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -62.6567813,
-          17.2451375
-        ]
+        "coordinates": [-62.6567813, 17.2451375]
       },
       "properties": {
         "id": "3b0e372f-ac80-4d85-8c14-9b4d8481dcaa",
@@ -69,22 +56,14 @@
           "https://www.sknis.gov.kn/2021/02/11/immigration-officers-sport-new-uniforms-as-department-moulds-its-identity/"
         ],
         "extracted_at": "2026-08-26T12:23:14Z",
-        "source_bbox": [
-          -62.6567813,
-          17.2451375,
-          -62.6567813,
-          17.2451375
-        ]
+        "source_bbox": [-62.6567813, 17.2451375, -62.6567813, 17.2451375]
       }
     },
     {
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -62.6224629,
-          17.1091037
-        ]
+        "coordinates": [-62.6224629, 17.1091037]
       },
       "properties": {
         "id": "999cc983-267b-4d92-9f7a-a314454d1d9c",
@@ -99,22 +78,14 @@
           "https://www.sknis.gov.kn/2021/02/11/immigration-officers-sport-new-uniforms-as-department-moulds-its-identity/"
         ],
         "extracted_at": "2026-08-26T12:23:19Z",
-        "source_bbox": [
-          -62.6224629,
-          17.1091037,
-          -62.6224629,
-          17.1091037
-        ]
+        "source_bbox": [-62.6224629, 17.1091037, -62.6224629, 17.1091037]
       }
     },
     {
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -64.7033916,
-          18.3875292
-        ]
+        "coordinates": [-64.7033916, 18.3875292]
       },
       "properties": {
         "id": "bb9f7386-5861-42c2-980d-03f8cda3d433",
@@ -131,22 +102,14 @@
           "https://bviports.org/about/facilities"
         ],
         "extracted_at": "2026-08-26T10:50:44Z",
-        "source_bbox": [
-          -64.7033916,
-          18.3875292,
-          -64.7033916,
-          18.3875292
-        ]
+        "source_bbox": [-64.7033916, 18.3875292, -64.7033916, 18.3875292]
       }
     },
     {
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -62.7246007,
-          17.2925949
-        ]
+        "coordinates": [-62.7246007, 17.2925949]
       },
       "properties": {
         "id": "be435370-311d-4be6-b5c3-b72a19aeb70c",
@@ -161,22 +124,14 @@
           "https://www.sknis.gov.kn/2021/02/11/immigration-officers-sport-new-uniforms-as-department-moulds-its-identity/"
         ],
         "extracted_at": "2026-08-26T12:23:13Z",
-        "source_bbox": [
-          -62.7246007,
-          17.2925949,
-          -62.7246007,
-          17.2925949
-        ]
+        "source_bbox": [-62.7246007, 17.2925949, -62.7246007, 17.2925949]
       }
     },
     {
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -64.7388412,
-          18.4365934
-        ]
+        "coordinates": [-64.7388412, 18.4365934]
       },
       "properties": {
         "id": "c4158db1-4c2a-40b6-962c-295cca96fe37",
@@ -192,22 +147,14 @@
           "https://bviports.org/about/facilities"
         ],
         "extracted_at": "2026-08-26T10:50:50Z",
-        "source_bbox": [
-          -64.7388412,
-          18.4365934,
-          -64.7388412,
-          18.4365934
-        ]
+        "source_bbox": [-64.7388412, 18.4365934, -64.7388412, 18.4365934]
       }
     },
     {
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -62.6304273,
-          17.1388286
-        ]
+        "coordinates": [-62.6304273, 17.1388286]
       },
       "properties": {
         "id": "c566eaa0-2787-4bf4-ba64-e1f41fa06808",
@@ -222,22 +169,14 @@
           "https://www.sknis.gov.kn/2021/02/11/immigration-officers-sport-new-uniforms-as-department-moulds-its-identity/"
         ],
         "extracted_at": "2026-08-26T12:23:16Z",
-        "source_bbox": [
-          -62.6304273,
-          17.1388286,
-          -62.6304273,
-          17.1388286
-        ]
+        "source_bbox": [-62.6304273, 17.1388286, -62.6304273, 17.1388286]
       }
     },
     {
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -67.16458333333334,
-          18.45663888888889
-        ]
+        "coordinates": [-67.16458333333334, 18.45663888888889]
       },
       "properties": {
         "id": "cbp-101-3:puerto-rico:aguadilla",
@@ -253,10 +192,7 @@
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
         "source_bbox": [
-          -67.16458333333334,
-          18.45663888888889,
-          -67.16458333333334,
-          18.45663888888889
+          -67.16458333333334, 18.45663888888889, -67.16458333333334, 18.45663888888889
         ],
         "geocode_source": "NOAA CO-OPS station 9759412 Aguadilla",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9759412 Aguadilla (PR), latitude 18.45663888888889, longitude -67.16458333333334, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9759412.json.",
@@ -270,10 +206,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -65.6311111,
-          18.3352778
-        ]
+        "coordinates": [-65.6311111, 18.3352778]
       },
       "properties": {
         "id": "cbp-101-3:puerto-rico:fajardo",
@@ -288,12 +221,7 @@
           "https://tidesandcurrents.noaa.gov/stationhome.html?id=9753216"
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
-        "source_bbox": [
-          -65.6311111,
-          18.3352778,
-          -65.6311111,
-          18.3352778
-        ],
+        "source_bbox": [-65.6311111, 18.3352778, -65.6311111, 18.3352778],
         "geocode_source": "NOAA CO-OPS station 9753216 Fajardo",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9753216 Fajardo (PR), latitude 18.3352778, longitude -65.6311111, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9753216.json.",
         "cbp_list": "ports-of-entry",
@@ -305,10 +233,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -66.90679931640625,
-          17.95800018310547
-        ]
+        "coordinates": [-66.90679931640625, 17.95800018310547]
       },
       "properties": {
         "id": "cbp-101-3:puerto-rico:guanica",
@@ -324,10 +249,7 @@
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
         "source_bbox": [
-          -66.90679931640625,
-          17.95800018310547,
-          -66.90679931640625,
-          17.95800018310547
+          -66.90679931640625, 17.95800018310547, -66.90679931640625, 17.95800018310547
         ],
         "geocode_source": "NOAA CO-OPS station 9758627 Guanica",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9758627 Guanica (PR), latitude 17.95800018310547, longitude -66.90679931640625, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9758627.json.",
@@ -340,10 +262,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -65.82738288579006,
-          18.149685624684874
-        ]
+        "coordinates": [-65.82738288579006, 18.149685624684874]
       },
       "properties": {
         "id": "cbp-101-3:puerto-rico:humacao",
@@ -359,10 +278,7 @@
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
         "source_bbox": [
-          -65.82738288579006,
-          18.149685624684874,
-          -65.82738288579006,
-          18.149685624684874
+          -65.82738288579006, 18.149685624684874, -65.82738288579006, 18.149685624684874
         ],
         "geocode_source": "USGS GNIS populated place 1611101 Humacao (first published point)",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 1611101 Humacao (PR, Humacao), latitude 18.149685624684874, longitude -65.82738288579006, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D1611101&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. NOAA CO-OPS has no tide-prediction station named Humacao. This is the official populated-place point, not a surveyed berth.",
@@ -376,10 +292,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -66.18349829305164,
-          17.9521922606916
-        ]
+        "coordinates": [-66.18349829305164, 17.9521922606916]
       },
       "properties": {
         "id": "cbp-101-3:puerto-rico:jobos",
@@ -394,12 +307,7 @@
           "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D1611738&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
-        "source_bbox": [
-          -66.18349829305164,
-          17.9521922606916,
-          -66.18349829305164,
-          17.9521922606916
-        ],
+        "source_bbox": [-66.18349829305164, 17.9521922606916, -66.18349829305164, 17.9521922606916],
         "geocode_source": "USGS GNIS populated place 1611738 Puerto de Jobos (first published point)",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 1611738 Puerto de Jobos (PR, Guayama), latitude 17.9521922606916, longitude -66.18349829305164, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D1611738&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The populated place is Puerto de Jobos. NOAA station Central Aguirre was not used because that is a different name. The point is not a surveyed berth.",
         "cbp_list": "ports-of-entry",
@@ -412,10 +320,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -67.16244444444445,
-          18.21883333333333
-        ]
+        "coordinates": [-67.16244444444445, 18.21883333333333]
       },
       "properties": {
         "id": "cbp-101-3:puerto-rico:mayaguez",
@@ -431,10 +336,7 @@
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
         "source_bbox": [
-          -67.16244444444445,
-          18.21883333333333,
-          -67.16244444444445,
-          18.21883333333333
+          -67.16244444444445, 18.21883333333333, -67.16244444444445, 18.21883333333333
         ],
         "geocode_source": "NOAA CO-OPS station 9759394 Mayaguez",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9759394 Mayaguez (PR), latitude 18.21883333333333, longitude -67.16244444444445, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9759394.json.",
@@ -448,10 +350,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -66.61990356445312,
-          17.969600677490234
-        ]
+        "coordinates": [-66.61990356445312, 17.969600677490234]
       },
       "properties": {
         "id": "cbp-101-3:puerto-rico:ponce",
@@ -467,10 +366,7 @@
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
         "source_bbox": [
-          -66.61990356445312,
-          17.969600677490234,
-          -66.61990356445312,
-          17.969600677490234
+          -66.61990356445312, 17.969600677490234, -66.61990356445312, 17.969600677490234
         ],
         "geocode_source": "NOAA CO-OPS station 9757487 Ponce",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9757487 Ponce (PR), latitude 17.969600677490234, longitude -66.61990356445312, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9757487.json.",
@@ -484,10 +380,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -66.11641666666667,
-          18.45894444444445
-        ]
+        "coordinates": [-66.11641666666667, 18.45894444444445]
       },
       "properties": {
         "id": "cbp-101-3:puerto-rico:san-juan",
@@ -503,10 +396,7 @@
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
         "source_bbox": [
-          -66.11641666666667,
-          18.45894444444445,
-          -66.11641666666667,
-          18.45894444444445
+          -66.11641666666667, 18.45894444444445, -66.11641666666667, 18.45894444444445
         ],
         "geocode_source": "NOAA CO-OPS station 9755371 SAN JUAN",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9755371 SAN JUAN (PR), latitude 18.45894444444445, longitude -66.11641666666667, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9755371.json.",
@@ -520,10 +410,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -64.9258056,
-          18.3305833
-        ]
+        "coordinates": [-64.9258056, 18.3305833]
       },
       "properties": {
         "id": "cbp-101-3:virgin-islands-u-s:charlotte-amalie-st-thomas",
@@ -538,12 +425,7 @@
           "https://tidesandcurrents.noaa.gov/stationhome.html?id=9751639"
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
-        "source_bbox": [
-          -64.9258056,
-          18.3305833,
-          -64.9258056,
-          18.3305833
-        ],
+        "source_bbox": [-64.9258056, 18.3305833, -64.9258056, 18.3305833],
         "geocode_source": "NOAA CO-OPS station 9751639 CHARLOTTE AMALIE, ST. THOMAS ISLAND",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751639 CHARLOTTE AMALIE, ST. THOMAS ISLAND (VI), latitude 18.3305833, longitude -64.9258056, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751639.json.",
         "cbp_list": "ports-of-entry",
@@ -555,10 +437,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -64.69838888888889,
-          17.74769444444445
-        ]
+        "coordinates": [-64.69838888888889, 17.74769444444445]
       },
       "properties": {
         "id": "cbp-101-3:virgin-islands-u-s:christiansted-st-croix",
@@ -574,10 +453,7 @@
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
         "source_bbox": [
-          -64.69838888888889,
-          17.74769444444445,
-          -64.69838888888889,
-          17.74769444444445
+          -64.69838888888889, 17.74769444444445, -64.69838888888889, 17.74769444444445
         ],
         "geocode_source": "NOAA CO-OPS station 9751364 Christiansted Harbor, St Croix",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751364 Christiansted Harbor, St Croix (VI), latitude 17.74769444444445, longitude -64.69838888888889, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751364.json.",
@@ -590,10 +466,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -64.7166976928711,
-          18.34830093383789
-        ]
+        "coordinates": [-64.7166976928711, 18.34830093383789]
       },
       "properties": {
         "id": "cbp-101-3:virgin-islands-u-s:coral-bay-st-john",
@@ -608,12 +481,7 @@
           "https://tidesandcurrents.noaa.gov/stationhome.html?id=9751373"
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
-        "source_bbox": [
-          -64.7166976928711,
-          18.34830093383789,
-          -64.7166976928711,
-          18.34830093383789
-        ],
+        "source_bbox": [-64.7166976928711, 18.34830093383789, -64.7166976928711, 18.34830093383789],
         "geocode_source": "NOAA CO-OPS station 9751373 Coral Harbor, St. Johns",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751373 Coral Harbor, St. Johns (VI), latitude 18.34830093383789, longitude -64.7166976928711, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751373.json. The station name is Coral Harbor, St. Johns. The CFR port name is Coral Bay, St. John. The station coordinates are used as published.",
         "cbp_list": "ports-of-entry",
@@ -625,10 +493,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -64.79409790039062,
-          18.33289909362793
-        ]
+        "coordinates": [-64.79409790039062, 18.33289909362793]
       },
       "properties": {
         "id": "cbp-101-3:virgin-islands-u-s:cruz-bay-st-john",
@@ -644,10 +509,7 @@
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
         "source_bbox": [
-          -64.79409790039062,
-          18.33289909362793,
-          -64.79409790039062,
-          18.33289909362793
+          -64.79409790039062, 18.33289909362793, -64.79409790039062, 18.33289909362793
         ],
         "geocode_source": "NOAA CO-OPS station 9751472 Cruz Bay, St. John",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751472 Cruz Bay, St. John (PR), latitude 18.33289909362793, longitude -64.79409790039062, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751472.json. The NOAA station record lists state PR while the station name is Cruz Bay, St. John. The CFR port is in the U.S. Virgin Islands. The station coordinates are used as published.",
@@ -660,10 +522,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -64.8833,
-          17.7133
-        ]
+        "coordinates": [-64.8833, 17.7133]
       },
       "properties": {
         "id": "cbp-101-3:virgin-islands-u-s:frederiksted-st-croix",
@@ -678,12 +537,7 @@
           "https://tidesandcurrents.noaa.gov/stationhome.html?id=9751584"
         ],
         "extracted_at": "2026-12-01T00:00:00Z",
-        "source_bbox": [
-          -64.8833,
-          17.7133,
-          -64.8833,
-          17.7133
-        ],
+        "source_bbox": [-64.8833, 17.7133, -64.8833, 17.7133],
         "geocode_source": "NOAA CO-OPS station 9751584 Fredericksted, St. Croix",
         "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 9751584 Fredericksted, St. Croix (VI), latitude 17.7133, longitude -64.8833, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/9751584.json. NOAA spells the station Fredericksted. The CFR spelling Frederiksted is kept as the port name. The station coordinates are used as published.",
         "cbp_list": "ports-of-entry",
@@ -695,10 +549,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -64.6230914,
-          18.425766
-        ]
+        "coordinates": [-64.6230914, 18.425766]
       },
       "properties": {
         "id": "eaae5788-f777-4041-90bb-370360eefaa4",
@@ -714,12 +565,7 @@
           "https://bviports.org/about/facilities"
         ],
         "extracted_at": "2026-08-26T10:50:39Z",
-        "source_bbox": [
-          -64.6230914,
-          18.425766,
-          -64.6230914,
-          18.425766
-        ]
+        "source_bbox": [-64.6230914, 18.425766, -64.6230914, 18.425766]
       }
     }
   ]

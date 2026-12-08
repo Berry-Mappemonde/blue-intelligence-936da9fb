@@ -1,1 +1,435 @@
-{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[-73.7467,42.65]},"properties":{"id":"cbp-101-3:new-york:albany","name":"Albany","lat":42.65,"lon":-73.7467,"zone_name":"New York","city":"Albany","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://tidesandcurrents.noaa.gov/stationhome.html?id=8518995"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-73.7467,42.65,-73.7467,42.65],"geocode_source":"NOAA CO-OPS station 8518995 ALBANY","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 8518995 ALBANY (NY), latitude 42.65, longitude -73.7467, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518995.json.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-75.91773322062892,44.33589245776598]},"properties":{"id":"cbp-101-3:new-york:alexandria-bay","name":"Alexandria Bay","lat":44.33589245776598,"lon":-75.91773322062892,"zone_name":"New York","city":"Alexandria Bay","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D942309&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-75.91773322062892,44.33589245776598,-75.91773322062892,44.33589245776598],"geocode_source":"USGS GNIS populated place 942309 Alexandria Bay (first published point)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 942309 Alexandria Bay (NY, Jefferson), latitude 44.33589245776598, longitude -75.91773322062892, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D942309&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable","limits":"Including territory described in E.O. 10042, Mar. 10, 1949 (14 FR 1155)."}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-78.87837205890786,42.886455271698914]},"properties":{"id":"cbp-101-3:new-york:buffalo-niagara-falls","name":"Buffalo-Niagara Falls","lat":42.886455271698914,"lon":-78.87837205890786,"zone_name":"New York","city":"Buffalo-Niagara Falls","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D973345&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-78.87837205890786,42.886455271698914,-78.87837205890786,42.886455271698914],"geocode_source":"USGS GNIS populated place 973345 Buffalo (first of 3 published points)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 3 published points of USGS National Map GNIS populated place 973345 Buffalo (NY, Erie), latitude 42.886455271698914, longitude -78.87837205890786, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D973345&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The plotted point is the first published point of the Buffalo populated place. It is not a midpoint with Niagara Falls, and it is not a surveyed berth.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable","limits":"T.D. 56512."}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-76.33300303969276,44.12783870335229]},"properties":{"id":"cbp-101-3:new-york:cape-vincent","name":"Cape Vincent","lat":44.12783870335229,"lon":-76.33300303969276,"zone_name":"New York","city":"Cape Vincent","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D945801&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-76.33300303969276,44.12783870335229,-76.33300303969276,44.12783870335229],"geocode_source":"USGS GNIS populated place 945801 Cape Vincent (first of 2 published points)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 945801 Cape Vincent (NY, Jefferson), latitude 44.12783870335229, longitude -76.33300303969276, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D945801&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-73.44652665437842,44.986436369786475]},"properties":{"id":"cbp-101-3:new-york:champlain-rouses-point","name":"Champlain-Rouses Point","lat":44.986436369786475,"lon":-73.44652665437842,"zone_name":"New York","city":"Champlain-Rouses Point","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946361&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-73.44652665437842,44.986436369786475,-73.44652665437842,44.986436369786475],"geocode_source":"USGS GNIS populated place 946361 Champlain (first published point)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 946361 Champlain (NY, Clinton), latitude 44.986436369786475, longitude -73.44652665437842, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946361&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The plotted point is the first published point of the Champlain populated place, the first place named in the CFR port. It is not the Rouses Point populated place and not a surveyed berth.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable","limits":"Including territory described in T.D. 67-68."}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-76.08577826796693,44.239499833516824]},"properties":{"id":"cbp-101-3:new-york:clayton","name":"Clayton","lat":44.239499833516824,"lon":-76.08577826796693,"zone_name":"New York","city":"Clayton","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946809&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-76.08577826796693,44.239499833516824,-76.08577826796693,44.239499833516824],"geocode_source":"USGS GNIS populated place 946809 Clayton (first published point)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 946809 Clayton (NY, Jefferson), latitude 44.239499833516824, longitude -76.08577826796693, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946809&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-74.89186703056455,44.928113903013575]},"properties":{"id":"cbp-101-3:new-york:massena","name":"Massena","lat":44.928113903013575,"lon":-74.89186703056455,"zone_name":"New York","city":"Massena","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976634&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-74.89186703056455,44.928113903013575,-74.89186703056455,44.928113903013575],"geocode_source":"USGS GNIS populated place 976634 Massena (first of 2 published points)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 976634 Massena (NY, St. Lawrence), latitude 44.928113903013575, longitude -74.89186703056455, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976634&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable","limits":"T.D. 54834."}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-74.01416778564453,40.70055389404297]},"properties":{"id":"cbp-101-3:new-york:new-york","name":"New York","lat":40.70055389404297,"lon":-74.01416778564453,"zone_name":"New York","city":"New York","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://tidesandcurrents.noaa.gov/stationhome.html?id=8518750"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-74.01416778564453,40.70055389404297,-74.01416778564453,40.70055389404297],"geocode_source":"NOAA CO-OPS station 8518750 NEW YORK (The Battery)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 8518750 NEW YORK (The Battery) (NY), latitude 40.70055389404297, longitude -74.01416778564453, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750.json. This is the 19 CFR 101.3(b)(1) port New York, marked in the CFR as a drawback office. The point is the Battery tide station, not a city centroid.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable","limits":"Including territory described in E.O. 4205, Apr. 15, 1925 (T.D. 40809).","drawback_office":true}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-74.1333,40.69]},"properties":{"id":"cbp-101-3:new-york:new-york-newark","name":"New York/Newark","lat":40.69,"lon":-74.1333,"zone_name":"New York","city":"New York/Newark","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://tidesandcurrents.noaa.gov/stationhome.html?id=8530884"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-74.1333,40.69,-74.1333,40.69],"geocode_source":"NOAA CO-OPS station 8530884 Port Newark Terminal","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 8530884 Port Newark Terminal (NJ), latitude 40.69, longitude -74.1333, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8530884.json. 19 CFR 101.3(b)(2) lists the service port New York/Newark under New York and under New Jersey. The plotted point is the NOAA station Port Newark Terminal, whose station record is in New Jersey.","cbp_list":"service-ports","mrgid":"unavailable","licence":"unavailable"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-75.48633860807917,44.694238038151305]},"properties":{"id":"cbp-101-3:new-york:ogdensburg","name":"Ogdensburg","lat":44.694238038151305,"lon":-75.48633860807917,"zone_name":"New York","city":"Ogdensburg","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976759&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-75.48633860807917,44.694238038151305,-75.48633860807917,44.694238038151305],"geocode_source":"USGS GNIS populated place 976759 Ogdensburg (first of 2 published points)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 976759 Ogdensburg (NY, St. Lawrence), latitude 44.694238038151305, longitude -75.48633860807917, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976759&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-76.51049974453029,43.45535477626694]},"properties":{"id":"cbp-101-3:new-york:oswego","name":"Oswego","lat":43.45535477626694,"lon":-76.51049974453029,"zone_name":"New York","city":"Oswego","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D959525&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-76.51049974453029,43.45535477626694,-76.51049974453029,43.45535477626694],"geocode_source":"USGS GNIS populated place 959525 Oswego (first of 2 published points)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 959525 Oswego (NY, Oswego), latitude 43.45535477626694, longitude -76.51049974453029, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D959525&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-77.61555957658115,43.15479307507241]},"properties":{"id":"cbp-101-3:new-york:rochester","name":"Rochester","lat":43.15479307507241,"lon":-77.61555957658115,"zone_name":"New York","city":"Rochester","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D962684&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-77.61555957658115,43.15479307507241,-77.61555957658115,43.15479307507241],"geocode_source":"USGS GNIS populated place 962684 Rochester (first of 4 published points)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 4 published points of USGS National Map GNIS populated place 962684 Rochester (NY, Monroe), latitude 43.15479307507241, longitude -77.61555957658115, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D962684&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-76.98913808468356,43.271740922019426]},"properties":{"id":"cbp-101-3:new-york:sodus-point","name":"Sodus Point","lat":43.271740922019426,"lon":-76.98913808468356,"zone_name":"New York","city":"Sodus Point","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D965624&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-76.98913808468356,43.271740922019426,-76.98913808468356,43.271740922019426],"geocode_source":"USGS GNIS populated place 965624 Sodus Point (first published point)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 965624 Sodus Point (NY, Wayne), latitude 43.271740922019426, longitude -76.98913808468356, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D965624&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-76.14742669495037,43.04813071756665]},"properties":{"id":"cbp-101-3:new-york:syracuse","name":"Syracuse","lat":43.04813071756665,"lon":-76.14742669495037,"zone_name":"New York","city":"Syracuse","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D966966&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-76.14742669495037,43.04813071756665,-76.14742669495037,43.04813071756665],"geocode_source":"USGS GNIS populated place 966966 Syracuse (first of 3 published points)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 3 published points of USGS National Map GNIS populated place 966966 Syracuse (NY, Onondaga), latitude 43.04813071756665, longitude -76.14742669495037, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D966966&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-74.30825204241619,44.991441537204814]},"properties":{"id":"cbp-101-3:new-york:trout-river","name":"Trout River","lat":44.991441537204814,"lon":-74.30825204241619,"zone_name":"New York","city":"Trout River","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D967897&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-74.30825204241619,44.991441537204814,-74.30825204241619,44.991441537204814],"geocode_source":"USGS GNIS populated place 967897 Trout River (first published point)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 967897 Trout River (NY, Franklin), latitude 44.991441537204814, longitude -74.30825204241619, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D967897&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable","limits":"Consolidated port includes Chateaugay and Fort Covington, T.D. 83-253."}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-75.2326661029431,43.10091176312186]},"properties":{"id":"cbp-101-3:new-york:utica","name":"Utica","lat":43.10091176312186,"lon":-75.2326661029431,"zone_name":"New York","city":"Utica","validated":true,"source_urls":["https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3","https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D968324&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"],"extracted_at":"2026-12-01T00:00:00Z","source_bbox":[-75.2326661029431,43.10091176312186,-75.2326661029431,43.10091176312186],"geocode_source":"USGS GNIS populated place 968324 Utica (first of 3 published points)","geocode_note":"19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 3 published points of USGS National Map GNIS populated place 968324 Utica (NY, Oneida), latitude 43.10091176312186, longitude -75.2326661029431, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D968324&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.","cbp_list":"ports-of-entry","mrgid":"unavailable","licence":"unavailable"}}],"snapshot":{"version":"places-v1","generatedAt":"2026-12-06T18:00:00.000Z","source":"Blue Intelligence published data; US CBP ports of entry from 19 CFR 101.3 (eCFR version 2026-12-01)","preset":"nyc","placeType":"port","total":16,"returned":16,"truncated":false,"bytes":22379,"storageScope":"bundled","sourceUrl":"https://lovable.blueintelligence.online/api/place-snapshot?preset=nyc&type=port"}}
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-73.7467, 42.65] },
+      "properties": {
+        "id": "cbp-101-3:new-york:albany",
+        "name": "Albany",
+        "lat": 42.65,
+        "lon": -73.7467,
+        "zone_name": "New York",
+        "city": "Albany",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://tidesandcurrents.noaa.gov/stationhome.html?id=8518995"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [-73.7467, 42.65, -73.7467, 42.65],
+        "geocode_source": "NOAA CO-OPS station 8518995 ALBANY",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 8518995 ALBANY (NY), latitude 42.65, longitude -73.7467, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518995.json.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-75.91773322062892, 44.33589245776598] },
+      "properties": {
+        "id": "cbp-101-3:new-york:alexandria-bay",
+        "name": "Alexandria Bay",
+        "lat": 44.33589245776598,
+        "lon": -75.91773322062892,
+        "zone_name": "New York",
+        "city": "Alexandria Bay",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D942309&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -75.91773322062892, 44.33589245776598, -75.91773322062892, 44.33589245776598
+        ],
+        "geocode_source": "USGS GNIS populated place 942309 Alexandria Bay (first published point)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 942309 Alexandria Bay (NY, Jefferson), latitude 44.33589245776598, longitude -75.91773322062892, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D942309&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable",
+        "limits": "Including territory described in E.O. 10042, Mar. 10, 1949 (14 FR 1155)."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-78.87837205890786, 42.886455271698914] },
+      "properties": {
+        "id": "cbp-101-3:new-york:buffalo-niagara-falls",
+        "name": "Buffalo-Niagara Falls",
+        "lat": 42.886455271698914,
+        "lon": -78.87837205890786,
+        "zone_name": "New York",
+        "city": "Buffalo-Niagara Falls",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D973345&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -78.87837205890786, 42.886455271698914, -78.87837205890786, 42.886455271698914
+        ],
+        "geocode_source": "USGS GNIS populated place 973345 Buffalo (first of 3 published points)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 3 published points of USGS National Map GNIS populated place 973345 Buffalo (NY, Erie), latitude 42.886455271698914, longitude -78.87837205890786, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D973345&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The plotted point is the first published point of the Buffalo populated place. It is not a midpoint with Niagara Falls, and it is not a surveyed berth.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable",
+        "limits": "T.D. 56512."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-76.33300303969276, 44.12783870335229] },
+      "properties": {
+        "id": "cbp-101-3:new-york:cape-vincent",
+        "name": "Cape Vincent",
+        "lat": 44.12783870335229,
+        "lon": -76.33300303969276,
+        "zone_name": "New York",
+        "city": "Cape Vincent",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D945801&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -76.33300303969276, 44.12783870335229, -76.33300303969276, 44.12783870335229
+        ],
+        "geocode_source": "USGS GNIS populated place 945801 Cape Vincent (first of 2 published points)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 945801 Cape Vincent (NY, Jefferson), latitude 44.12783870335229, longitude -76.33300303969276, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D945801&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-73.44652665437842, 44.986436369786475] },
+      "properties": {
+        "id": "cbp-101-3:new-york:champlain-rouses-point",
+        "name": "Champlain-Rouses Point",
+        "lat": 44.986436369786475,
+        "lon": -73.44652665437842,
+        "zone_name": "New York",
+        "city": "Champlain-Rouses Point",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946361&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -73.44652665437842, 44.986436369786475, -73.44652665437842, 44.986436369786475
+        ],
+        "geocode_source": "USGS GNIS populated place 946361 Champlain (first published point)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 946361 Champlain (NY, Clinton), latitude 44.986436369786475, longitude -73.44652665437842, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946361&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The plotted point is the first published point of the Champlain populated place, the first place named in the CFR port. It is not the Rouses Point populated place and not a surveyed berth.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable",
+        "limits": "Including territory described in T.D. 67-68."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-76.08577826796693, 44.239499833516824] },
+      "properties": {
+        "id": "cbp-101-3:new-york:clayton",
+        "name": "Clayton",
+        "lat": 44.239499833516824,
+        "lon": -76.08577826796693,
+        "zone_name": "New York",
+        "city": "Clayton",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946809&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -76.08577826796693, 44.239499833516824, -76.08577826796693, 44.239499833516824
+        ],
+        "geocode_source": "USGS GNIS populated place 946809 Clayton (first published point)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 946809 Clayton (NY, Jefferson), latitude 44.239499833516824, longitude -76.08577826796693, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D946809&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-74.89186703056455, 44.928113903013575] },
+      "properties": {
+        "id": "cbp-101-3:new-york:massena",
+        "name": "Massena",
+        "lat": 44.928113903013575,
+        "lon": -74.89186703056455,
+        "zone_name": "New York",
+        "city": "Massena",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976634&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -74.89186703056455, 44.928113903013575, -74.89186703056455, 44.928113903013575
+        ],
+        "geocode_source": "USGS GNIS populated place 976634 Massena (first of 2 published points)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 976634 Massena (NY, St. Lawrence), latitude 44.928113903013575, longitude -74.89186703056455, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976634&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable",
+        "limits": "T.D. 54834."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-74.01416778564453, 40.70055389404297] },
+      "properties": {
+        "id": "cbp-101-3:new-york:new-york",
+        "name": "New York",
+        "lat": 40.70055389404297,
+        "lon": -74.01416778564453,
+        "zone_name": "New York",
+        "city": "New York",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://tidesandcurrents.noaa.gov/stationhome.html?id=8518750"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -74.01416778564453, 40.70055389404297, -74.01416778564453, 40.70055389404297
+        ],
+        "geocode_source": "NOAA CO-OPS station 8518750 NEW YORK (The Battery)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 8518750 NEW YORK (The Battery) (NY), latitude 40.70055389404297, longitude -74.01416778564453, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750.json. This is the 19 CFR 101.3(b)(1) port New York, marked in the CFR as a drawback office. The point is the Battery tide station, not a city centroid.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable",
+        "limits": "Including territory described in E.O. 4205, Apr. 15, 1925 (T.D. 40809).",
+        "drawback_office": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-74.1333, 40.69] },
+      "properties": {
+        "id": "cbp-101-3:new-york:new-york-newark",
+        "name": "New York/Newark",
+        "lat": 40.69,
+        "lon": -74.1333,
+        "zone_name": "New York",
+        "city": "New York/Newark",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://tidesandcurrents.noaa.gov/stationhome.html?id=8530884"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [-74.1333, 40.69, -74.1333, 40.69],
+        "geocode_source": "NOAA CO-OPS station 8530884 Port Newark Terminal",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is NOAA CO-OPS tide-prediction station 8530884 Port Newark Terminal (NJ), latitude 40.69, longitude -74.1333, copied from https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions. Station record: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8530884.json. 19 CFR 101.3(b)(2) lists the service port New York/Newark under New York and under New Jersey. The plotted point is the NOAA station Port Newark Terminal, whose station record is in New Jersey.",
+        "cbp_list": "service-ports",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-75.48633860807917, 44.694238038151305] },
+      "properties": {
+        "id": "cbp-101-3:new-york:ogdensburg",
+        "name": "Ogdensburg",
+        "lat": 44.694238038151305,
+        "lon": -75.48633860807917,
+        "zone_name": "New York",
+        "city": "Ogdensburg",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976759&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -75.48633860807917, 44.694238038151305, -75.48633860807917, 44.694238038151305
+        ],
+        "geocode_source": "USGS GNIS populated place 976759 Ogdensburg (first of 2 published points)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 976759 Ogdensburg (NY, St. Lawrence), latitude 44.694238038151305, longitude -75.48633860807917, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D976759&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-76.51049974453029, 43.45535477626694] },
+      "properties": {
+        "id": "cbp-101-3:new-york:oswego",
+        "name": "Oswego",
+        "lat": 43.45535477626694,
+        "lon": -76.51049974453029,
+        "zone_name": "New York",
+        "city": "Oswego",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D959525&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -76.51049974453029, 43.45535477626694, -76.51049974453029, 43.45535477626694
+        ],
+        "geocode_source": "USGS GNIS populated place 959525 Oswego (first of 2 published points)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 2 published points of USGS National Map GNIS populated place 959525 Oswego (NY, Oswego), latitude 43.45535477626694, longitude -76.51049974453029, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D959525&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-77.61555957658115, 43.15479307507241] },
+      "properties": {
+        "id": "cbp-101-3:new-york:rochester",
+        "name": "Rochester",
+        "lat": 43.15479307507241,
+        "lon": -77.61555957658115,
+        "zone_name": "New York",
+        "city": "Rochester",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D962684&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -77.61555957658115, 43.15479307507241, -77.61555957658115, 43.15479307507241
+        ],
+        "geocode_source": "USGS GNIS populated place 962684 Rochester (first of 4 published points)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 4 published points of USGS National Map GNIS populated place 962684 Rochester (NY, Monroe), latitude 43.15479307507241, longitude -77.61555957658115, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D962684&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-76.98913808468356, 43.271740922019426] },
+      "properties": {
+        "id": "cbp-101-3:new-york:sodus-point",
+        "name": "Sodus Point",
+        "lat": 43.271740922019426,
+        "lon": -76.98913808468356,
+        "zone_name": "New York",
+        "city": "Sodus Point",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D965624&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -76.98913808468356, 43.271740922019426, -76.98913808468356, 43.271740922019426
+        ],
+        "geocode_source": "USGS GNIS populated place 965624 Sodus Point (first published point)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 965624 Sodus Point (NY, Wayne), latitude 43.271740922019426, longitude -76.98913808468356, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D965624&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-76.14742669495037, 43.04813071756665] },
+      "properties": {
+        "id": "cbp-101-3:new-york:syracuse",
+        "name": "Syracuse",
+        "lat": 43.04813071756665,
+        "lon": -76.14742669495037,
+        "zone_name": "New York",
+        "city": "Syracuse",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D966966&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -76.14742669495037, 43.04813071756665, -76.14742669495037, 43.04813071756665
+        ],
+        "geocode_source": "USGS GNIS populated place 966966 Syracuse (first of 3 published points)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 3 published points of USGS National Map GNIS populated place 966966 Syracuse (NY, Onondaga), latitude 43.04813071756665, longitude -76.14742669495037, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D966966&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-74.30825204241619, 44.991441537204814] },
+      "properties": {
+        "id": "cbp-101-3:new-york:trout-river",
+        "name": "Trout River",
+        "lat": 44.991441537204814,
+        "lon": -74.30825204241619,
+        "zone_name": "New York",
+        "city": "Trout River",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D967897&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [
+          -74.30825204241619, 44.991441537204814, -74.30825204241619, 44.991441537204814
+        ],
+        "geocode_source": "USGS GNIS populated place 967897 Trout River (first published point)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first published point of USGS National Map GNIS populated place 967897 Trout River (NY, Franklin), latitude 44.991441537204814, longitude -74.30825204241619, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D967897&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable",
+        "limits": "Consolidated port includes Chateaugay and Fort Covington, T.D. 83-253."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-75.2326661029431, 43.10091176312186] },
+      "properties": {
+        "id": "cbp-101-3:new-york:utica",
+        "name": "Utica",
+        "lat": 43.10091176312186,
+        "lon": -75.2326661029431,
+        "zone_name": "New York",
+        "city": "Utica",
+        "validated": true,
+        "source_urls": [
+          "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3",
+          "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D968324&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json"
+        ],
+        "extracted_at": "2026-12-01T00:00:00Z",
+        "source_bbox": [-75.2326661029431, 43.10091176312186, -75.2326661029431, 43.10091176312186],
+        "geocode_source": "USGS GNIS populated place 968324 Utica (first of 3 published points)",
+        "geocode_note": "19 CFR 101.3 does not publish coordinates. Retrieved 2026-12-06. Plotted point is the first of 3 published points of USGS National Map GNIS populated place 968324 Utica (NY, Oneida), latitude 43.10091176312186, longitude -75.2326661029431, from https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3/query?where=gaz_id%3D968324&outFields=gaz_id%2Cgaz_name%2Cstate_alpha%2Ccounty_name&returnGeometry=true&outSR=4326&f=json. The first published geometry point is used. Later points are not averaged.",
+        "cbp_list": "ports-of-entry",
+        "mrgid": "unavailable",
+        "licence": "unavailable"
+      }
+    }
+  ],
+  "snapshot": {
+    "version": "places-v1",
+    "generatedAt": "2026-12-06T18:00:00.000Z",
+    "source": "Blue Intelligence published data; US CBP ports of entry from 19 CFR 101.3 (eCFR version 2026-12-01)",
+    "preset": "nyc",
+    "placeType": "port",
+    "total": 16,
+    "returned": 16,
+    "truncated": false,
+    "bytes": 22379,
+    "storageScope": "bundled",
+    "sourceUrl": "https://lovable.blueintelligence.online/api/place-snapshot?preset=nyc&type=port"
+  }
+}

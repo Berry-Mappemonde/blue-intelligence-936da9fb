@@ -59,17 +59,26 @@ afterEach(() => {
 
 it("shows the pass date, the favourable phrase, and no toxin alert", async () => {
   vi.stubGlobal("Worker", undefined);
-  const features = formula.discharge.map((row) => feature(row.value, row.time, "USGS-50049100", [-66.1, 18.46]));
+  const features = formula.discharge.map((row) =>
+    feature(row.value, row.time, "USGS-50049100", [-66.1, 18.46]),
+  );
   features.push(feature(9999, "2024-01-10T12:00:00Z", "USGS-50049310", [-65.5, 18.1]));
-  vi.stubGlobal("fetch", vi.fn(async (url) => {
-    const target = String(url);
-    if (target.includes("/api/coastwatch-chl")) return Response.json(coastBody(formula.chlorophyll, formula.kd490));
-    if (target.includes("/api/usgs-proxy")) return Response.json(usgsBody(features));
-    if (target.includes("/api/hydroshare")) return Response.json({ coverageTotal: 2, regionalTotal: 1, items: [], regional: [] });
-    return Response.json({ error: { code: "UPSTREAM_OUTAGE" } }, { status: 502 });
-  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/coastwatch-chl"))
+        return Response.json(coastBody(formula.chlorophyll, formula.kd490));
+      if (target.includes("/api/usgs-proxy")) return Response.json(usgsBody(features));
+      if (target.includes("/api/hydroshare"))
+        return Response.json({ coverageTotal: 2, regionalTotal: 1, items: [], regional: [] });
+      return Response.json({ error: { code: "UPSTREAM_OUTAGE" } }, { status: 502 });
+    }),
+  );
   const view = render(<RiverPlumes place={place} preset="pr-usvi" lang="en" />);
-  await waitFor(() => expect(view.getByTestId("hab-indicator").textContent).toBe("conditions favourable to HAB"));
+  await waitFor(() =>
+    expect(view.getByTestId("hab-indicator").textContent).toBe("conditions favourable to HAB"),
+  );
   expect(view.getByTestId("hab-indicator").dataset.state).toBe("favourable");
   expect(view.getByTestId("chl-sample-latest").textContent).toContain("2024-01-21T12:00:00Z");
   expect(view.getByTestId("plume-chl-anomaly").textContent).toContain("2024-01-20T12:00:00Z");
@@ -85,18 +94,28 @@ it("shows the pass date, the favourable phrase, and no toxin alert", async () =>
 
 it("uses the French phrase and does not call the short series favourable", async () => {
   vi.stubGlobal("Worker", undefined);
-  vi.stubGlobal("fetch", vi.fn(async (url) => {
-    const target = String(url);
-    if (target.includes("/api/coastwatch-chl")) return Response.json(coastBody(formula.chlorophyll.slice(0, 1), formula.kd490.slice(0, 1)));
-    if (target.includes("/api/usgs-proxy")) return Response.json(usgsBody([feature(4, "2024-01-01T12:00:00Z", "USGS-50049100", [-66.1, 18.46])]));
-    if (target.includes("/api/hydroshare")) return Response.json({ coverageTotal: 0, regionalTotal: 0, items: [], regional: [] });
-    return Response.json({ error: { code: "UPSTREAM_OUTAGE" } }, { status: 502 });
-  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/coastwatch-chl"))
+        return Response.json(coastBody(formula.chlorophyll.slice(0, 1), formula.kd490.slice(0, 1)));
+      if (target.includes("/api/usgs-proxy"))
+        return Response.json(
+          usgsBody([feature(4, "2024-01-01T12:00:00Z", "USGS-50049100", [-66.1, 18.46])]),
+        );
+      if (target.includes("/api/hydroshare"))
+        return Response.json({ coverageTotal: 0, regionalTotal: 0, items: [], regional: [] });
+      return Response.json({ error: { code: "UPSTREAM_OUTAGE" } }, { status: 502 });
+    }),
+  );
   const view = render(<RiverPlumes place={place} preset="pr-usvi" lang="fr" />);
   await waitFor(() => expect(view.getByTestId("plume-p90").textContent).toContain("moins de 10"));
   expect(view.getByTestId("hab-indicator").textContent).toBe("L’indicateur n’a pas été évalué.");
   expect(view.getByTestId("hab-indicator").textContent).not.toBe("conditions favorables aux HAB");
-  expect(view.getByTestId("plume-not-for-navigation").textContent).toBe("Ne pas utiliser pour la navigation");
+  expect(view.getByTestId("plume-not-for-navigation").textContent).toBe(
+    "Ne pas utiliser pour la navigation",
+  );
   expect(view.container.textContent).not.toMatch(/toxin alert|alerte aux toxines/i);
 });
 
@@ -111,9 +130,17 @@ it("keeps the favourable phrase in both languages and never says toxin alert", (
 });
 
 it("puts the navigation banner on Captain and Expedition views", () => {
-  expect(render(<OpsViewShell viewId="captain" lang="en" />).getByTestId("ops-not-for-navigation").textContent).toBe("Not for navigation");
+  expect(
+    render(<OpsViewShell viewId="captain" lang="en" />).getByTestId("ops-not-for-navigation")
+      .textContent,
+  ).toBe("Not for navigation");
   cleanup();
-  expect(render(<OpsViewShell viewId="expedition" lang="fr" />).getByTestId("ops-not-for-navigation").textContent).toBe("Ne pas utiliser pour la navigation");
+  expect(
+    render(<OpsViewShell viewId="expedition" lang="fr" />).getByTestId("ops-not-for-navigation")
+      .textContent,
+  ).toBe("Ne pas utiliser pour la navigation");
   cleanup();
-  expect(render(<OpsViewShell viewId="shore" lang="en" />).queryByTestId("ops-not-for-navigation")).toBeNull();
+  expect(
+    render(<OpsViewShell viewId="shore" lang="en" />).queryByTestId("ops-not-for-navigation"),
+  ).toBeNull();
 });

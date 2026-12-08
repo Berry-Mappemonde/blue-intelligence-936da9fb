@@ -58,10 +58,9 @@ it("prefetches the active preset after projects settle and reuses the result in 
 it("starts Marinas on demand and cancels the old preset's scheduled prefetch", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("requestIdleCallback", undefined);
-  const { result, rerender } = renderHook(
-    ({ mode }) => usePlaces(setMode, mode, true),
-    { initialProps: { mode: "projects" } },
-  );
+  const { result, rerender } = renderHook(({ mode }) => usePlaces(setMode, mode, true), {
+    initialProps: { mode: "projects" },
+  });
   act(() => vi.advanceTimersByTime(200));
   search.preset = "pr-usvi";
   rerender({ mode: "marinas" });
@@ -80,7 +79,8 @@ it("starts Marinas on demand and cancels the old preset's scheduled prefetch", a
 
 it("backs off for 500 ms then 1000 ms and uses a recovered live response", async () => {
   vi.useFakeTimers();
-  get.mockRejectedValueOnce(new Error("Network disconnected"))
+  get
+    .mockRejectedValueOnce(new Error("Network disconnected"))
     .mockRejectedValueOnce({ response: { status: 503 } });
   const { result } = renderHook(() => usePlaces(setMode, "marinas", false));
   await act(() => vi.advanceTimersByTimeAsync(499));
@@ -101,37 +101,49 @@ it("backs off for 500 ms then 1000 ms and uses a recovered live response", async
 it.each([
   ["port", "formalities", "ok", nyPorts],
   ["mpa", "amp", "ok", nyProtectedAreas],
-])("shows the bundled New York %s snapshot while the live one keeps failing", async (type, mode, state, bundled) => {
-  vi.useFakeTimers();
-  search.preset = "ny-floodnet";
-  get.mockRejectedValue(new Error("Relay offline"));
-  fetch.mockResolvedValue(Response.json(bundled));
-  const { result } = renderHook(() => usePlaces(setMode, mode, false));
-  await act(() => vi.advanceTimersByTimeAsync(BUNDLED_AFTER_MS - 1));
-  expect(result.current.states[type]).toBe("loading");
-  expect(fetch).not.toHaveBeenCalled();
-  await act(() => vi.advanceTimersByTimeAsync(1));
-  expect(fetch).toHaveBeenCalledWith(`/data/places-v1/ny-floodnet/${type}.json`, { signal: expect.any(AbortSignal) });
-  expect(result.current.snapshots[type].snapshot.liveLoading).toBe(true);
-  expect(result.current.states[type]).toBe(state);
-  await act(() => vi.advanceTimersByTimeAsync(1500));
-  expect(requested()).toEqual(Array(3).fill(snapshotParams("nyc", type)));
-  expect(fetch).toHaveBeenCalledTimes(1);
-  expect(result.current.snapshots[type]).toEqual(bundled);
-  expect(result.current.states[type]).toBe(state);
-});
+])(
+  "shows the bundled New York %s snapshot while the live one keeps failing",
+  async (type, mode, state, bundled) => {
+    vi.useFakeTimers();
+    search.preset = "ny-floodnet";
+    get.mockRejectedValue(new Error("Relay offline"));
+    fetch.mockResolvedValue(Response.json(bundled));
+    const { result } = renderHook(() => usePlaces(setMode, mode, false));
+    await act(() => vi.advanceTimersByTimeAsync(BUNDLED_AFTER_MS - 1));
+    expect(result.current.states[type]).toBe("loading");
+    expect(fetch).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(fetch).toHaveBeenCalledWith(`/data/places-v1/ny-floodnet/${type}.json`, {
+      signal: expect.any(AbortSignal),
+    });
+    expect(result.current.snapshots[type].snapshot.liveLoading).toBe(true);
+    expect(result.current.states[type]).toBe(state);
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(requested()).toEqual(Array(3).fill(snapshotParams("nyc", type)));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(result.current.snapshots[type]).toEqual(bundled);
+    expect(result.current.states[type]).toBe(state);
+  },
+);
 
 it("swaps the live snapshot in when it arrives after the bundled copy", async () => {
   vi.useFakeTimers();
   search.preset = "ny-floodnet";
   const live = { ...nyPorts, snapshot: { ...nyPorts.snapshot, storageScope: "shared" } };
   let answer;
-  get.mockReturnValue(new Promise(resolve => { answer = resolve; }));
+  get.mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
   fetch.mockResolvedValue(Response.json(nyPorts));
   const { result } = renderHook(() => usePlaces(setMode, "formalities", false));
   await act(() => vi.advanceTimersByTimeAsync(BUNDLED_AFTER_MS));
   expect(result.current.snapshots.port.features).toEqual(nyPorts.features);
-  expect(result.current.snapshots.port.snapshot).toEqual({ ...nyPorts.snapshot, liveLoading: true });
+  expect(result.current.snapshots.port.snapshot).toEqual({
+    ...nyPorts.snapshot,
+    liveLoading: true,
+  });
   expect(result.current.states.port).toBe("ok");
   await act(async () => answer({ data: live }));
   expect(result.current.snapshots.port).toBe(live);
@@ -142,8 +154,16 @@ it("does not let a late bundled copy replace a live answer", async () => {
   vi.useFakeTimers();
   search.preset = "ny-floodnet";
   let answer, bundledAnswer;
-  get.mockReturnValue(new Promise(resolve => { answer = resolve; }));
-  fetch.mockReturnValue(new Promise(resolve => { bundledAnswer = resolve; }));
+  get.mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  fetch.mockReturnValue(
+    new Promise((resolve) => {
+      bundledAnswer = resolve;
+    }),
+  );
   const { result } = renderHook(() => usePlaces(setMode, "formalities", false));
   await act(() => vi.advanceTimersByTimeAsync(BUNDLED_AFTER_MS));
   expect(fetch).toHaveBeenCalledTimes(1);

@@ -60,7 +60,10 @@ export function usgsLakeTurbidityUrl(): string {
 export function usgsLocationNamesUrl(ids: readonly string[]): string | null {
   const unique = [...new Set(ids.filter((id) => /^USGS-\d{1,20}$/.test(id)))].sort();
   if (!unique.length) return null;
-  const filter = `id IN (${unique.slice(0, 20).map((id) => `'${id}'`).join(",")})`;
+  const filter = `id IN (${unique
+    .slice(0, 20)
+    .map((id) => `'${id}'`)
+    .join(",")})`;
   const params = new URLSearchParams({
     f: "json",
     limit: "20",

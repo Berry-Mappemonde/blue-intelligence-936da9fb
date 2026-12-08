@@ -69,13 +69,19 @@ describe("FAIR bundle panel", () => {
         <Seed facts={fixture.facts} lang="en" />
       </LandfallLedgerProvider>,
     );
-    expect(await screen.findByTestId("fair-absent-m1:gev")).toHaveTextContent("No return level is computed.");
+    expect(await screen.findByTestId("fair-absent-m1:gev")).toHaveTextContent(
+      "No return level is computed.",
+    );
     expect(screen.getByTestId("fair-not-for-nav").textContent).toContain("Not for navigation");
     expect(screen.getByTestId("fair-doi-note").textContent).toContain("not a DOI mint");
     expect(screen.getByTestId("fair-demo-captain:draft").textContent).toBe(DEMO_USER_INPUT_EN);
-    expect(screen.getByTestId("fair-fact-fact:sentinel-stage").textContent).toContain("Sentinel removed");
+    expect(screen.getByTestId("fair-fact-fact:sentinel-stage").textContent).toContain(
+      "Sentinel removed",
+    );
     expect(screen.getByTestId("fair-value-fact:sentinel-stage").textContent).toBe("absent");
-    expect(screen.getByTestId("fair-absent-fact:sentinel-stage").textContent).toContain("not interpolated");
+    expect(screen.getByTestId("fair-absent-fact:sentinel-stage").textContent).toContain(
+      "not interpolated",
+    );
     const blob = vi.fn();
     vi.spyOn(URL, "createObjectURL").mockImplementation((value) => {
       blob.mockReturnValue(value);
@@ -87,23 +93,31 @@ describe("FAIR bundle panel", () => {
     const filename = screen.getByTestId("fair-filename").textContent ?? "";
     expect(filename).toContain("landfall-fair-san-juan-");
     const created = URL.createObjectURL.mock.calls[0]?.[0];
-    const bytes = new Uint8Array(await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsArrayBuffer(created);
-    }));
+    const bytes = new Uint8Array(
+      await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(created);
+      }),
+    );
     const zip = parseStoredZip(bytes);
     const paper = zip.entries.find((entry) => entry.path === "paper.qmd");
-    expect(new TextDecoder().decode(paper?.data ?? new Uint8Array())).toContain("A bundle is not a DOI mint.");
+    expect(new TextDecoder().decode(paper?.data ?? new Uint8Array())).toContain(
+      "A bundle is not a DOI mint.",
+    );
     cleanup();
     render(
       <LandfallLedgerProvider place={{ type: place.type, id: `${place.id}-fr` }}>
         <Seed facts={fixture.facts} lang="fr" />
       </LandfallLedgerProvider>,
     );
-    expect(await screen.findByTestId("fair-not-for-nav")).toHaveTextContent("Ne pas utiliser pour la navigation");
-    expect(screen.getByTestId("fair-doi-note").textContent).toContain("n'est pas une attribution de DOI");
+    expect(await screen.findByTestId("fair-not-for-nav")).toHaveTextContent(
+      "Ne pas utiliser pour la navigation",
+    );
+    expect(screen.getByTestId("fair-doi-note").textContent).toContain(
+      "n'est pas une attribution de DOI",
+    );
     expect(screen.getByTestId("fair-demo-captain:draft").textContent).toBe(DEMO_USER_INPUT_FR);
     expect(screen.getByTestId("fair-absent-m1:gev").textContent).toContain("n'est calculé");
   });

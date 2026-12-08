@@ -23,11 +23,16 @@ export default function CapitaineriesCard({ t, rulesPayload }) {
         if (!alive) return;
         setBuildStatus(b.data);
         setBatchStatus(e.data);
-      } catch (_) { /* transient */ }
+      } catch (_) {
+        /* transient */
+      }
     };
     check();
     pollRefs.current.all = setInterval(check, 3000);
-    return () => { alive = false; clearInterval(pollRefs.current.all); };
+    return () => {
+      alive = false;
+      clearInterval(pollRefs.current.all);
+    };
   }, []);
 
   const running = !!(buildStatus?.running || batchStatus?.running);
@@ -44,15 +49,20 @@ export default function CapitaineriesCard({ t, rulesPayload }) {
         ...extra(),
       });
       invalidateRuns("capitaineries");
-    } catch (e) { alert(e.response?.data?.detail || e.message); }
-    finally { setTimeout(() => setStarting(false), 800); }
+    } catch (e) {
+      alert(e.response?.data?.detail || e.message);
+    } finally {
+      setTimeout(() => setStarting(false), 800);
+    }
   };
 
   const stop = async () => {
     try {
       if (buildStatus?.running) await api.post("/capitaineries/build/cancel");
       if (batchStatus?.running) await api.post("/capitaineries/enrich-batch/cancel");
-    } catch (e) { console.warn("capitaineries stop failed", e); }
+    } catch (e) {
+      console.warn("capitaineries stop failed", e);
+    }
   };
 
   const shom = buildStatus?.summary?.shom || {};
@@ -61,9 +71,13 @@ export default function CapitaineriesCard({ t, rulesPayload }) {
   return (
     <div className="space-y-3" data-testid="capitaineries-launch">
       <LaunchScope
-        t={t} scope={scope} setScope={setScope}
-        onLaunch={launch} onStop={stop}
-        running={running} busy={starting}
+        t={t}
+        scope={scope}
+        setScope={setScope}
+        onLaunch={launch}
+        onStop={stop}
+        running={running}
+        busy={starting}
         hint={scope === "test" ? t("launchOfficesTestHint") : t("launchOfficesFullHint")}
         launchLabel={t("launchRun")}
         launchTestId="audit-capitaineries-scan-btn"
@@ -79,13 +93,18 @@ export default function CapitaineriesCard({ t, rulesPayload }) {
         </p>
       )}
       {buildStatus?.summary && !buildStatus.running && (
-        <p className="text-[9px] font-mono text-slate-500" data-testid="audit-capitaineries-summary">
+        <p
+          className="text-[9px] font-mono text-slate-500"
+          data-testid="audit-capitaineries-summary"
+        >
           ✓ OSM +{buildStatus.summary.inserted ?? 0} · ~{buildStatus.summary.updated ?? 0}
           {" · "}SHOM +{shom.inserted ?? 0} · NOAA +{noaa.inserted ?? 0}
         </p>
       )}
       {buildStatus?.error && !buildStatus.running && (
-        <p className="text-[9px] font-mono text-alert">✗ {String(buildStatus.error).slice(0, 90)}</p>
+        <p className="text-[9px] font-mono text-alert">
+          ✗ {String(buildStatus.error).slice(0, 90)}
+        </p>
       )}
     </div>
   );

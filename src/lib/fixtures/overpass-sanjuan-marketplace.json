@@ -6,76 +6,74 @@
     "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
   },
   "elements": [
-
-{
-  "type": "node",
-  "id": 4560131420,
-  "lat": 18.4683478,
-  "lon": -66.1196093,
-  "tags": {
-    "addr:city": "San Juan",
-    "addr:postcode": "00901",
-    "addr:state": "PR",
-    "addr:street": "Calle de Norzagaray",
-    "amenity": "marketplace",
-    "name": "Mercado Agrícola Natural Viejo San Juan",
-    "opening_hours": "Sa 08:00-14:00",
-    "website": "https://www.facebook.com/mercadovsj"
-  }
-},
-{
-  "type": "node",
-  "id": 4904921740,
-  "lat": 18.4522826,
-  "lon": -66.0764807,
-  "tags": {
-    "addr:city": "San Juan",
-    "addr:postcode": "00907",
-    "addr:state": "PR",
-    "addr:street": "Calle Colomer",
-    "amenity": "marketplace",
-    "description": "Sells local fruits and vegetables. ",
-    "name": "El Jibarito"
-  }
-},
-{
-  "type": "node",
-  "id": 13109174858,
-  "lat": 18.4664852,
-  "lon": -66.1155041,
-  "tags": {
-    "amenity": "marketplace",
-    "name": "Luna Market"
-  }
-},
-{
-  "type": "way",
-  "id": 259331270,
-  "center": {
-    "lat": 18.4504995,
-    "lon": -66.0704571
-  },
-  "tags": {
-    "amenity": "marketplace",
-    "building": "yes",
-    "building:levels": "3",
-    "common_name": "La Placita",
-    "name": "Plaza de Mercado",
-    "wikidata": "Q108809465"
-  }
-},
-{
-  "type": "way",
-  "id": 534259856,
-  "center": {
-    "lat": 18.4397173,
-    "lon": -66.1231553
-  },
-  "tags": {
-    "amenity": "marketplace",
-    "name": "Centro de Distribución WIC"
-  }
-}
-
+    {
+      "type": "node",
+      "id": 4560131420,
+      "lat": 18.4683478,
+      "lon": -66.1196093,
+      "tags": {
+        "addr:city": "San Juan",
+        "addr:postcode": "00901",
+        "addr:state": "PR",
+        "addr:street": "Calle de Norzagaray",
+        "amenity": "marketplace",
+        "name": "Mercado Agrícola Natural Viejo San Juan",
+        "opening_hours": "Sa 08:00-14:00",
+        "website": "https://www.facebook.com/mercadovsj"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4904921740,
+      "lat": 18.4522826,
+      "lon": -66.0764807,
+      "tags": {
+        "addr:city": "San Juan",
+        "addr:postcode": "00907",
+        "addr:state": "PR",
+        "addr:street": "Calle Colomer",
+        "amenity": "marketplace",
+        "description": "Sells local fruits and vegetables. ",
+        "name": "El Jibarito"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13109174858,
+      "lat": 18.4664852,
+      "lon": -66.1155041,
+      "tags": {
+        "amenity": "marketplace",
+        "name": "Luna Market"
+      }
+    },
+    {
+      "type": "way",
+      "id": 259331270,
+      "center": {
+        "lat": 18.4504995,
+        "lon": -66.0704571
+      },
+      "tags": {
+        "amenity": "marketplace",
+        "building": "yes",
+        "building:levels": "3",
+        "common_name": "La Placita",
+        "name": "Plaza de Mercado",
+        "wikidata": "Q108809465"
+      }
+    },
+    {
+      "type": "way",
+      "id": 534259856,
+      "center": {
+        "lat": 18.4397173,
+        "lon": -66.1231553
+      },
+      "tags": {
+        "amenity": "marketplace",
+        "name": "Centro de Distribución WIC"
+      }
+    }
   ]
 }

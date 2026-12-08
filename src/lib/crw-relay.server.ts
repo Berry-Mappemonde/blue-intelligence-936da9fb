@@ -37,7 +37,11 @@ function outsideBody(query: CrwQuery): Record<string, unknown> {
   };
 }
 
-async function run(query: CrwQuery, fetcher: Fetcher, signal: AbortSignal): Promise<Record<string, unknown>> {
+async function run(
+  query: CrwQuery,
+  fetcher: Fetcher,
+  signal: AbortSignal,
+): Promise<Record<string, unknown>> {
   if (query.reason !== "ok" || !query.stationId) return outsideBody(query);
   const station = CRW_STATIONS[query.stationId];
   const fileUrl = crwStationFileUrl(query.stationId);
@@ -71,16 +75,18 @@ async function run(query: CrwQuery, fetcher: Fetcher, signal: AbortSignal): Prom
     noteEn: note.en,
     noteFr: note.fr,
   };
-  const coralTemp = gridResult.status === "fulfilled"
-    ? { ...coralBase, ...parseCoralTempCsv(gridResult.value.text) }
-    : {
-        ...coralBase,
-        time: null,
-        lat: null,
-        lon: null,
-        sst: null,
-        reason: gridResult.reason instanceof PartnerError ? gridResult.reason.code : "UPSTREAM_OUTAGE",
-      };
+  const coralTemp =
+    gridResult.status === "fulfilled"
+      ? { ...coralBase, ...parseCoralTempCsv(gridResult.value.text) }
+      : {
+          ...coralBase,
+          time: null,
+          lat: null,
+          lon: null,
+          sst: null,
+          reason:
+            gridResult.reason instanceof PartnerError ? gridResult.reason.code : "UPSTREAM_OUTAGE",
+        };
   return {
     available: true,
     reason: null,
@@ -102,7 +108,11 @@ async function run(query: CrwQuery, fetcher: Fetcher, signal: AbortSignal): Prom
   };
 }
 
-export function createCrwRelay(store: RelayStore, fetcher: Fetcher = fetch, now: () => number = Date.now) {
+export function createCrwRelay(
+  store: RelayStore,
+  fetcher: Fetcher = fetch,
+  now: () => number = Date.now,
+) {
   return createPartnerRelay(
     {
       source: "NOAA CRW",

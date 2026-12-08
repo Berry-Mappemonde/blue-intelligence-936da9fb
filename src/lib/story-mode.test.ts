@@ -3,11 +3,18 @@ import { describe, expect, it } from "vitest";
 import { SCIENTIFIC_LIMIT } from "./marine-heatwave";
 import type { LedgerFact } from "./landfall-ledger";
 import { clearanceLedgerFacts, climatologyLedgerFacts, depthLedgerFacts } from "./section-ledger";
-import { formatExact, poolCount, renderStory, type StoryFact, type StorySentence } from "./story-mode";
+import {
+  formatExact,
+  poolCount,
+  renderStory,
+  type StoryFact,
+  type StorySentence,
+} from "./story-mode";
 
 function languageKeys(source: string): { en: string[]; fr: string[] } {
-  const match = source.match(/en:\s*\{([\s\S]*?)\n  \},\n  fr:\s*\{([\s\S]*?)\n  \},/);
-  const keys = (body: string) => [...body.matchAll(/\n    ([A-Za-z][A-Za-z0-9]*):/g)].map((item) => item[1] ?? "");
+  const match = source.match(/en:\s*\{([\s\S]*?)\n {2}\},\n {2}fr:\s*\{([\s\S]*?)\n {2}\},/);
+  const keys = (body: string) =>
+    [...body.matchAll(/\n {4}([A-Za-z][A-Za-z0-9]*):/g)].map((item) => item[1] ?? "");
   return { en: keys(match?.[1] ?? ""), fr: keys(match?.[2] ?? "") };
 }
 
@@ -45,7 +52,8 @@ function assertEverySentenceIsCited(sentences: StorySentence[], facts: StoryFact
     const body = sentence.text.replace(/\s*\[[^\]]+\]\s*$/, "");
     const tokens = body.match(/-?\d+(?:[.,]\d+)*(?:[ \u00A0]\d{3})*/g) ?? [];
     const allowed = allowedNumbers(sentence, facts);
-    for (const token of tokens) expect(allowed.has(canonical(token)), `${token} in ${sentence.text}`).toBe(true);
+    for (const token of tokens)
+      expect(allowed.has(canonical(token)), `${token} in ${sentence.text}`).toBe(true);
   }
 }
 
@@ -76,7 +84,9 @@ describe("renderStory", () => {
       "fact:m3-dhw",
       "fact:m3-mhw-category",
     ]);
-    expect(english.some((sentence) => sentence.factIds.includes("fact:quake-magnitude"))).toBe(false);
+    expect(english.some((sentence) => sentence.factIds.includes("fact:quake-magnitude"))).toBe(
+      false,
+    );
     expect(english.some((sentence) => sentence.text.includes("4.2"))).toBe(false);
     const discharge = english.find((sentence) => sentence.factIds[0] === "fact:discharge");
     const dischargeFr = french.find((sentence) => sentence.factIds[0] === "fact:discharge");
@@ -87,14 +97,24 @@ describe("renderStory", () => {
     expect(dischargeFr?.text).toContain("12.5");
     expect(dischargeFr?.text).toContain("2,500 m³");
     expect(dischargeFr?.text).toContain("2 500 m³");
-    expect(english.find((sentence) => sentence.factIds[0] === "fact:m3-dhw")?.text).toContain("13.9029");
-    expect(english.find((sentence) => sentence.factIds[0] === "fact:m3-mhw-category")?.text).toContain("Severe");
-    expect(french.find((sentence) => sentence.factIds[0] === "fact:m3-mhw-category")?.text).toContain("Sévère");
-    expect(readFileSync("src/lib/story-mode.ts", "utf8")).not.toMatch(/fetch\(|openai|LOVABLE_API|anthropic/i);
+    expect(english.find((sentence) => sentence.factIds[0] === "fact:m3-dhw")?.text).toContain(
+      "13.9029",
+    );
+    expect(
+      english.find((sentence) => sentence.factIds[0] === "fact:m3-mhw-category")?.text,
+    ).toContain("Severe");
+    expect(
+      french.find((sentence) => sentence.factIds[0] === "fact:m3-mhw-category")?.text,
+    ).toContain("Sévère");
+    expect(readFileSync("src/lib/story-mode.ts", "utf8")).not.toMatch(
+      /fetch\(|openai|LOVABLE_API|anthropic/i,
+    );
   });
 
   it("keeps the raw discharge beside the pool analogy for cubic feet per second", () => {
-    const facts: StoryFact[] = [{ factId: "fact:discharge", value: 346, unit: "ft³/s", kind: "measured" }];
+    const facts: StoryFact[] = [
+      { factId: "fact:discharge", value: 346, unit: "ft³/s", kind: "measured" },
+    ];
     const english = renderStory(facts, "en")[0];
     const french = renderStory(facts, "fr")[0];
     expect(english?.text).toContain("346");
@@ -105,14 +125,19 @@ describe("renderStory", () => {
   });
 
   it("omits absent topics and does not invent a number for an unavailable discharge", () => {
-    const missing: StoryFact[] = [{ factId: "fact:discharge", value: null, unit: "m³/s", kind: "unavailable" }];
+    const missing: StoryFact[] = [
+      { factId: "fact:discharge", value: null, unit: "m³/s", kind: "unavailable" },
+    ];
     const sentence = renderStory(missing, "en")[0];
     const sentenceFr = renderStory(missing, "fr")[0];
     expect(sentence?.factIds).toEqual(["fact:discharge"]);
     expect(sentence?.text).not.toMatch(/\d/);
     expect(sentenceFr?.text).not.toMatch(/\d/);
     expect(sentence?.text).not.toContain("2,500");
-    const depthOnly = renderStory([{ factId: "fact:etopo-depth", value: 10, unit: "m", kind: "measured" }], "en");
+    const depthOnly = renderStory(
+      [{ factId: "fact:etopo-depth", value: 10, unit: "m", kind: "measured" }],
+      "en",
+    );
     expect(depthOnly).toHaveLength(1);
     expect(depthOnly[0]?.text).not.toMatch(/trench|discharge|earthquake|heatwave|DHW/i);
     const latestMissing: StoryFact[] = [
@@ -129,7 +154,10 @@ describe("renderStory", () => {
     ];
     expect(renderStory(raw, "en")[0]?.text).toContain("9");
     expect(renderStory(raw, "en")[0]?.text).not.toContain(" 1 m");
-    const fallback = renderStory([{ factId: "fact:discharge-raw", value: 2, unit: "m³/s", kind: "measured" }], "en");
+    const fallback = renderStory(
+      [{ factId: "fact:discharge-raw", value: 2, unit: "m³/s", kind: "measured" }],
+      "en",
+    );
     expect(fallback[0]?.factIds).toEqual(["fact:discharge-raw"]);
     expect(renderStory([], "en")).toEqual([]);
     expect(renderStory([], "fr")).toEqual([]);
@@ -151,14 +179,26 @@ const ROAD_TOWN_CLIMATE = {
   kind: "climatology",
   month: 12,
   relay: { sampled: { lat: 18.5, lon: -64.5 } },
-  wind_atlas: { stat: "rose", most_likely: { speed_knots: 17, dir_deg: 80 }, calm_pct: 1.5, gale_pct: 0.3, sample_count: 744 },
+  wind_atlas: {
+    stat: "rose",
+    most_likely: { speed_knots: 17, dir_deg: 80 },
+    calm_pct: 1.5,
+    gale_pct: 0.3,
+    sample_count: 744,
+  },
   wave: { stat: "mean", hs_p50_m: 1.3, hs_p90_m: 2.1, period_s: 7.4, dir_deg: 65 },
   current: { speed_knots: 0.35, direction_to_deg: 285 },
   cyclone: { tracks_in_month: 0 },
 };
 
 function toStory(facts: LedgerFact[]): StoryFact[] {
-  return facts.map((fact) => ({ factId: fact.factId, value: fact.value, unit: fact.unit, kind: fact.kind, uncertainty: fact.uncertainty ?? null }));
+  return facts.map((fact) => ({
+    factId: fact.factId,
+    value: fact.value,
+    unit: fact.unit,
+    kind: fact.kind,
+    uncertainty: fact.uncertainty ?? null,
+  }));
 }
 
 function roadTownFacts(): StoryFact[] {
@@ -187,7 +227,8 @@ function roadTownFacts(): StoryFact[] {
 function inventedNumbers(sentence: StorySentence, facts: StoryFact[]): string[] {
   const cited = facts.filter((fact) => sentence.factIds.includes(fact.factId));
   let body = sentence.text.replace(/\s*(\[[^\]]+\]\s*)+$/, "");
-  for (const fact of cited) if (typeof fact.value === "string") body = body.split(fact.value).join(" ");
+  for (const fact of cited)
+    if (typeof fact.value === "string") body = body.split(fact.value).join(" ");
   const allowed = new Set<number>();
   for (const fact of cited) {
     if (typeof fact.value === "number") allowed.add(fact.value);
@@ -211,21 +252,40 @@ describe("renderStory for a port of entry (Road Town)", () => {
         }
       }
       const cited = new Set(story.flatMap((sentence) => sentence.factIds));
-      for (const id of ["clearance:checked", "clearance:port:0", "clearance:entry:none", "depth:emodnet", "climatology:wind-speed", "climatology:wave-hs-p50", "climatology:current-speed", "climatology:cyclone-tracks"]) {
+      for (const id of [
+        "clearance:checked",
+        "clearance:port:0",
+        "clearance:entry:none",
+        "depth:emodnet",
+        "climatology:wind-speed",
+        "climatology:wave-hs-p50",
+        "climatology:current-speed",
+        "climatology:cyclone-tracks",
+      ]) {
         expect(cited.has(id), id).toBe(true);
       }
     }
   });
 
   it("copies values verbatim and states the on-land depth as a gap", () => {
-    const en = renderStory(facts, "en").map((sentence) => sentence.text).join("\n");
-    const fr = renderStory(facts, "fr").map((sentence) => sentence.text).join("\n");
+    const en = renderStory(facts, "en")
+      .map((sentence) => sentence.text)
+      .join("\n");
+    const fr = renderStory(facts, "fr")
+      .map((sentence) => sentence.text)
+      .join("\n");
     expect(en).toContain("The clearance record was last checked on 2026-08-26T10:50:39Z.");
-    expect(fr).toContain("La fiche de formalités a été vérifiée pour la dernière fois le 2026-08-26T10:50:39Z.");
-    expect(en).toContain("Official port sources: https://bviports.org/, https://www.bvicustoms.gov.vg/.");
+    expect(fr).toContain(
+      "La fiche de formalités a été vérifiée pour la dernière fois le 2026-08-26T10:50:39Z.",
+    );
+    expect(en).toContain(
+      "Official port sources: https://bviports.org/, https://www.bvicustoms.gov.vg/.",
+    );
     expect(en).toContain("No water depth here: EMODnet says the point is on land.");
     expect(fr).toContain("Pas de profondeur d’eau ici : selon EMODnet, le point est à terre.");
-    expect(en).toContain("most likely speed 17 kn; most likely direction 80 deg; calm 1.5 %; gale 0.3 %");
+    expect(en).toContain(
+      "most likely speed 17 kn; most likely direction 80 deg; calm 1.5 %; gale 0.3 %",
+    );
     expect(fr).toContain("vitesse la plus probable 17 kn ; direction la plus probable 80 deg");
     expect(en).toContain("0 tracks in the month");
     expect(en).toContain("Official entry sources: no data from the source.");
@@ -238,16 +298,34 @@ describe("renderStory for a port of entry (Road Town)", () => {
         expect(inventedNumbers(sentence, facts), sentence.text).toEqual([]);
       }
     }
-    const decoy = facts.map((fact) => (fact.factId === "climatology:wind-speed" ? { ...fact, value: 17.25 } : fact));
-    const wind = renderStory(decoy, "en").find((sentence) => sentence.factIds.includes("climatology:wind-speed"));
+    const decoy = facts.map((fact) =>
+      fact.factId === "climatology:wind-speed" ? { ...fact, value: 17.25 } : fact,
+    );
+    const wind = renderStory(decoy, "en").find((sentence) =>
+      sentence.factIds.includes("climatology:wind-speed"),
+    );
     expect(wind?.text).toContain("17.25 kn");
     expect(inventedNumbers(wind!, facts)).toEqual(["17.25"]);
   });
 
   it("states every source gap when the relays returned nothing", () => {
     const gaps = toStory([
-      ...clearanceLedgerFacts({ portUrls: [], entryState: "error", entryUrls: [], extractedAt: null, properties: null }),
-      ...(depthLedgerFacts({ depthStatus: "error", depth: null, placeLat: 0, placeLon: 0, cmemsRequested: false, cmemsStatus: "idle", cmems: null }) ?? []),
+      ...clearanceLedgerFacts({
+        portUrls: [],
+        entryState: "error",
+        entryUrls: [],
+        extractedAt: null,
+        properties: null,
+      }),
+      ...(depthLedgerFacts({
+        depthStatus: "error",
+        depth: null,
+        placeLat: 0,
+        placeLon: 0,
+        cmemsRequested: false,
+        cmemsStatus: "idle",
+        cmems: null,
+      }) ?? []),
       ...(climatologyLedgerFacts("error", null) ?? []),
     ]);
     for (const lang of ["en", "fr"] as const) {
@@ -261,15 +339,19 @@ describe("renderStory for a port of entry (Road Town)", () => {
         "climatology:current",
         "climatology:cyclone",
       ]);
-      for (const sentence of story) expect(sentence.text.replace(/\[[^\]]+\]/g, "")).not.toMatch(/\d/);
+      for (const sentence of story)
+        expect(sentence.text.replace(/\[[^\]]+\]/g, "")).not.toMatch(/\d/);
     }
   });
 
   it("reads a sea point's depth and indicative depth with its uncertainty", () => {
-    const story = renderStory([
-      { factId: "depth:emodnet", value: 18.2, unit: "m", kind: "measured" },
-      { factId: "depth:cmems-sdb", value: 6.4, unit: "m", kind: "computed", uncertainty: 1.2 },
-    ], "en");
+    const story = renderStory(
+      [
+        { factId: "depth:emodnet", value: 18.2, unit: "m", kind: "measured" },
+        { factId: "depth:cmems-sdb", value: 6.4, unit: "m", kind: "computed", uncertainty: 1.2 },
+      ],
+      "en",
+    );
     expect(story.map((sentence) => sentence.text)).toEqual([
       "EMODnet water depth is 18.2 m. [depth:emodnet]",
       "Copernicus Marine indicative depth is 6.4 m ± 1.2, not for navigation. [depth:cmems-sdb]",

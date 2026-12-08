@@ -8,7 +8,8 @@ export const SMOC_DOI = "10.48670/moi-00016";
 export const FORCING_STEP_DEG = 0.3;
 export const FORCING_HALF_STEPS = 5;
 export const FORCING_FORECAST_DAYS = 8;
-export const OPEN_METEO_MARINE_ATTRIBUTION = "Open-Meteo Marine, MeteoFrance SMOC currents (Copernicus Marine Service, doi:10.48670/moi-00016)";
+export const OPEN_METEO_MARINE_ATTRIBUTION =
+  "Open-Meteo Marine, MeteoFrance SMOC currents (Copernicus Marine Service, doi:10.48670/moi-00016)";
 export const OPEN_METEO_WIND_ATTRIBUTION = "Open-Meteo Forecast, 10 m wind";
 
 export interface Vec2 {
@@ -56,11 +57,19 @@ export function openMeteoForecastUrl(points: readonly { lat: number; lon: number
   return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=wind_speed_10m,wind_direction_10m&forecast_days=${FORCING_FORECAST_DAYS}&timezone=GMT&wind_speed_unit=ms&timeformat=iso8601`;
 }
 
-export function toMetersPerSecond(value: number, unit: string): { ms: number | null; reason: string | null } {
+export function toMetersPerSecond(
+  value: number,
+  unit: string,
+): { ms: number | null; reason: string | null } {
   const normalized = unit.trim().toLowerCase();
   if (normalized === "m/s" || normalized === "ms") return { ms: value, reason: null };
   if (normalized === "km/h" || normalized === "kmh") return { ms: value / 3.6, reason: null };
-  if (normalized === "kn" || normalized === "kt" || normalized === "knots" || normalized === "knot") {
+  if (
+    normalized === "kn" ||
+    normalized === "kt" ||
+    normalized === "knots" ||
+    normalized === "knot"
+  ) {
     return { ms: value * (1852 / 3600), reason: null };
   }
   if (normalized === "mph") return { ms: value * (1609.344 / 3600), reason: null };
@@ -68,7 +77,11 @@ export function toMetersPerSecond(value: number, unit: string): { ms: number | n
 }
 
 /** 0° is north. `to` follows the flow; `from` is the meteorological direction the wind comes from. */
-export function directionToComponents(speedMs: number, directionDeg: number, sense: "to" | "from"): Vec2 {
+export function directionToComponents(
+  speedMs: number,
+  directionDeg: number,
+  sense: "to" | "from",
+): Vec2 {
   const toward = sense === "from" ? directionDeg + 180 : directionDeg;
   const radians = (toward * Math.PI) / 180;
   return { x: speedMs * Math.sin(radians), y: speedMs * Math.cos(radians) };
@@ -96,7 +109,8 @@ interface OpenMeteoPoint {
 }
 
 function asPoints(payload: unknown): OpenMeteoPoint[] {
-  if (Array.isArray(payload)) return payload.filter((item): item is OpenMeteoPoint => !!item && typeof item === "object");
+  if (Array.isArray(payload))
+    return payload.filter((item): item is OpenMeteoPoint => !!item && typeof item === "object");
   if (!payload || typeof payload !== "object") throw new Error("PARSE_FAILURE");
   if ((payload as OpenMeteoPoint).error === true) throw new Error("PARSE_FAILURE");
   return [payload as OpenMeteoPoint];
@@ -122,28 +136,44 @@ export function parseOpenMeteoVectors(
   for (const point of points) {
     const lat = point.latitude;
     const lon = point.longitude;
-    if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    if (
+      typeof lat !== "number" ||
+      typeof lon !== "number" ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lon)
+    ) {
       throw new Error("PARSE_FAILURE");
     }
     const offset = point.utc_offset_seconds;
     if (typeof offset !== "number" || !Number.isFinite(offset)) throw new Error("PARSE_FAILURE");
     const units = point.hourly_units;
     const hourly = point.hourly;
-    if (!units || typeof units !== "object" || !hourly || typeof hourly !== "object") throw new Error("PARSE_FAILURE");
+    if (!units || typeof units !== "object" || !hourly || typeof hourly !== "object")
+      throw new Error("PARSE_FAILURE");
     const unit = (units as Record<string, unknown>)[speedKey];
     const directionUnit = (units as Record<string, unknown>)[directionKey];
     if (typeof unit !== "string") throw new Error("PARSE_FAILURE");
-    if (directionUnit != null && directionUnit !== "°" && directionUnit !== "deg" && directionUnit !== "degrees") {
+    if (
+      directionUnit != null &&
+      directionUnit !== "°" &&
+      directionUnit !== "deg" &&
+      directionUnit !== "degrees"
+    ) {
       throw new Error("PARSE_FAILURE");
     }
     if (speedUnit == null) speedUnit = unit;
     else if (speedUnit !== unit) throw new Error("PARSE_FAILURE");
     const hourlyRecord = hourly as Record<string, unknown>;
     const rawTimes = hourlyRecord["time"];
-    if (!Array.isArray(rawTimes) || rawTimes.some((stamp) => typeof stamp !== "string")) throw new Error("PARSE_FAILURE");
+    if (!Array.isArray(rawTimes) || rawTimes.some((stamp) => typeof stamp !== "string"))
+      throw new Error("PARSE_FAILURE");
     const isoTimes = rawTimes.map((stamp) => toUtcIso(stamp as string, offset));
     if (times == null) times = isoTimes;
-    else if (times.length !== isoTimes.length || times.some((stamp, index) => stamp !== isoTimes[index])) throw new Error("PARSE_FAILURE");
+    else if (
+      times.length !== isoTimes.length ||
+      times.some((stamp, index) => stamp !== isoTimes[index])
+    )
+      throw new Error("PARSE_FAILURE");
     const speeds = numberArray(hourlyRecord[speedKey], isoTimes.length);
     const directions = numberArray(hourlyRecord[directionKey], isoTimes.length);
     const eastMs: (number | null)[] = [];
@@ -174,7 +204,10 @@ export function parseOpenMeteoVectors(
   return { times, nodes, speedUnit, directionSense: sense, missingSamples };
 }
 
-export function dedupeForcingNodes(field: ForcingField): { field: ForcingField; collapsed: number } {
+export function dedupeForcingNodes(field: ForcingField): {
+  field: ForcingField;
+  collapsed: number;
+} {
   const seen = new Set<string>();
   const nodes: ForcingNode[] = [];
   let collapsed = 0;

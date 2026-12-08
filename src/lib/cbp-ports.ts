@@ -1,7 +1,8 @@
 import fixtureJson from "./fixtures/cbp-port-coordinates.json";
 import { type PlaceFeature } from "./places";
 
-export const ECFR_101_3_URL = "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3";
+export const ECFR_101_3_URL =
+  "https://www.ecfr.gov/current/title-19/chapter-I/part-101/section-101.3";
 const EXTRACTED_AT = "2026-12-01T00:00:00Z";
 
 export interface CbpPlottedPort {
@@ -18,8 +19,9 @@ export interface CbpPlottedPort {
 }
 
 export function plottedCbpPorts(): CbpPlottedPort[] {
-  return fixtureJson.ports.map(port => {
-    if (port.list !== "ports-of-entry" && port.list !== "service-ports") throw new Error(`Invalid CBP list ${port.list}`);
+  return fixtureJson.ports.map((port) => {
+    if (port.list !== "ports-of-entry" && port.list !== "service-ports")
+      throw new Error(`Invalid CBP list ${port.list}`);
     return {
       list: port.list,
       state: port.state,
@@ -35,17 +37,26 @@ export function plottedCbpPorts(): CbpPlottedPort[] {
   });
 }
 
-export function unplottedCbpPorts(): { list: string; state: string; name: string; reason: string }[] {
-  return fixtureJson.unplotted.map(port => ({ ...port }));
+export function unplottedCbpPorts(): {
+  list: string;
+  state: string;
+  name: string;
+  reason: string;
+}[] {
+  return fixtureJson.unplotted.map((port) => ({ ...port }));
 }
 
 export function cbpPortId(state: string, name: string): string {
-  const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = (value: string) =>
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
   return `cbp-101-3:${slug(state)}:${slug(name)}`;
 }
 
 export function officialCbpPortFeatures(): PlaceFeature[] {
-  return plottedCbpPorts().map(port => {
+  return plottedCbpPorts().map((port) => {
     const city = port.name.split(",")[0]?.trim() || port.name;
     const properties: Record<string, unknown> = {
       id: cbpPortId(port.state, port.name),
@@ -76,9 +87,12 @@ export function officialCbpPortFeatures(): PlaceFeature[] {
 }
 
 export function withOfficialCbpPorts(data: unknown): unknown {
-  if (!data || typeof data !== "object" || !("features" in data) || !Array.isArray(data.features)) return data;
+  if (!data || typeof data !== "object" || !("features" in data) || !Array.isArray(data.features))
+    return data;
   const features = data.features as PlaceFeature[];
-  const ids = new Set(features.map(feature => String(feature?.properties?.["id"] ?? "")));
-  const extra = officialCbpPortFeatures().filter(feature => !ids.has(String(feature.properties["id"])));
+  const ids = new Set(features.map((feature) => String(feature?.properties?.["id"] ?? "")));
+  const extra = officialCbpPortFeatures().filter(
+    (feature) => !ids.has(String(feature.properties["id"])),
+  );
   return { ...data, features: [...features, ...extra] };
 }

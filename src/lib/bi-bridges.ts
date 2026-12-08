@@ -74,12 +74,7 @@ export function findNearestHarbormaster(
   return best;
 }
 
-export type BridgeSourceKind =
-  | "capitainerie"
-  | "anchorage"
-  | "science"
-  | "climo"
-  | "eez-port";
+export type BridgeSourceKind = "capitainerie" | "anchorage" | "science" | "climo" | "eez-port";
 
 export interface BridgedPlaceInput {
   kind: BridgeSourceKind;

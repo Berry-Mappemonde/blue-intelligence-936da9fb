@@ -37,7 +37,8 @@ export function parseObservation(value: unknown): { value: number | null; reason
   if (value == null) return { value: null, reason: "missing" };
   if (typeof value === "number") {
     if (!Number.isFinite(value)) return { value: null, reason: "non_finite" };
-    if (value === -999 || value === -9999 || value === -999.9) return { value: null, reason: "sentinel_fill" };
+    if (value === -999 || value === -9999 || value === -999.9)
+      return { value: null, reason: "sentinel_fill" };
     return { value, reason: null };
   }
   if (typeof value === "string") {
@@ -48,7 +49,8 @@ export function parseObservation(value: unknown): { value: number | null; reason
     if (token === "-999" || token === "-999.0" || token === "-9999" || token === "-9999.0") {
       return { value: null, reason: "sentinel_fill" };
     }
-    if (!/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token)) return { value: null, reason: "unrecognized" };
+    if (!/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token))
+      return { value: null, reason: "unrecognized" };
     const parsed = Number(token);
     if (!Number.isFinite(parsed)) return { value: null, reason: "non_finite" };
     if (parsed === -999 || parsed === -9999) return { value: null, reason: "sentinel_fill" };
@@ -58,9 +60,14 @@ export function parseObservation(value: unknown): { value: number | null; reason
 }
 
 export function insideAfaiDomain(lat: number, lon: number): boolean {
-  return Number.isFinite(lat) && Number.isFinite(lon)
-    && lat >= AFAI_DOMAIN.latMin && lat <= AFAI_DOMAIN.latMax
-    && lon >= AFAI_DOMAIN.lonMin && lon <= AFAI_DOMAIN.lonMax;
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    lat >= AFAI_DOMAIN.latMin &&
+    lat <= AFAI_DOMAIN.latMax &&
+    lon >= AFAI_DOMAIN.lonMin &&
+    lon <= AFAI_DOMAIN.lonMax
+  );
 }
 
 export function queryPoint(lat: number, lon: number): { lat: number; lon: number } {
@@ -79,10 +86,22 @@ export function afaiWindow(lat: number, lon: number): AfaiWindow | null {
   let west = lon - AFAI_HALF_DEG;
   let east = lon + AFAI_HALF_DEG;
   let clipped = false;
-  if (south < AFAI_DOMAIN.latMin) { south = AFAI_DOMAIN.latMin; clipped = true; }
-  if (north > AFAI_DOMAIN.latMax) { north = AFAI_DOMAIN.latMax; clipped = true; }
-  if (west < AFAI_DOMAIN.lonMin) { west = AFAI_DOMAIN.lonMin; clipped = true; }
-  if (east > AFAI_DOMAIN.lonMax) { east = AFAI_DOMAIN.lonMax; clipped = true; }
+  if (south < AFAI_DOMAIN.latMin) {
+    south = AFAI_DOMAIN.latMin;
+    clipped = true;
+  }
+  if (north > AFAI_DOMAIN.latMax) {
+    north = AFAI_DOMAIN.latMax;
+    clipped = true;
+  }
+  if (west < AFAI_DOMAIN.lonMin) {
+    west = AFAI_DOMAIN.lonMin;
+    clipped = true;
+  }
+  if (east > AFAI_DOMAIN.lonMax) {
+    east = AFAI_DOMAIN.lonMax;
+    clipped = true;
+  }
   if (!(south < north) || !(west < east)) return null;
   return { south, north, west, east, clipped };
 }
@@ -120,7 +139,13 @@ export function parseAfaiGrid(payload: unknown): { time: string | null; pixels: 
     const stamp = row[timeI];
     const lat = row[latI];
     const lon = row[lonI];
-    if (typeof stamp !== "string" || typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    if (
+      typeof stamp !== "string" ||
+      typeof lat !== "number" ||
+      typeof lon !== "number" ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lon)
+    ) {
       throw new Error("PARSE_FAILURE");
     }
     const parsed = parseObservation(row[afaiI]);
@@ -131,7 +156,11 @@ export function parseAfaiGrid(payload: unknown): { time: string | null; pixels: 
   return { time, pixels };
 }
 
-export function summarizeAfai(pixels: readonly AfaiPixel[]): { pixels: number; missing: number; finite: number } {
+export function summarizeAfai(pixels: readonly AfaiPixel[]): {
+  pixels: number;
+  missing: number;
+  finite: number;
+} {
   let missing = 0;
   let finite = 0;
   for (const pixel of pixels) {
@@ -155,10 +184,17 @@ export interface SeedResult {
 }
 
 /** One particle per AFAI pixel strictly above the threshold. Null pixels are skipped, never filled. */
-export function seedParticles(pixels: readonly AfaiPixel[], threshold: number, maxSeeds = MAX_SEED_PARTICLES): SeedResult {
+export function seedParticles(
+  pixels: readonly AfaiPixel[],
+  threshold: number,
+  maxSeeds = MAX_SEED_PARTICLES,
+): SeedResult {
   if (!Number.isFinite(threshold)) throw new Error("INVALID_THRESHOLD");
   const qualifying = pixels
-    .filter((pixel): pixel is AfaiPixel & { afai: number } => pixel.afai != null && pixel.afai > threshold)
+    .filter(
+      (pixel): pixel is AfaiPixel & { afai: number } =>
+        pixel.afai != null && pixel.afai > threshold,
+    )
     .slice()
     .sort((a, b) => a.lat - b.lat || a.lon - b.lon || a.time.localeCompare(b.time));
   const truncated = qualifying.length > maxSeeds;
@@ -183,25 +219,32 @@ export function seedParticles(pixels: readonly AfaiPixel[], threshold: number, m
   return {
     qualifying: qualifying.length,
     truncated,
-    particles: chosen.map((pixel, index) => ({ id: `p${index}`, lat: pixel.lat, lon: pixel.lon, afai: pixel.afai })),
+    particles: chosen.map((pixel, index) => ({
+      id: `p${index}`,
+      lat: pixel.lat,
+      lon: pixel.lon,
+      afai: pixel.afai,
+    })),
   };
 }
 
 function csvCell(value: string): string {
-  if (/[",\n\r]/u.test(value)) return `"${value.replace(/"/gu, "\"\"")}"`;
+  if (/[",\n\r]/u.test(value)) return `"${value.replace(/"/gu, '""')}"`;
   return value;
 }
 
 export function afaiCsv(pixels: readonly AfaiPixel[]): string {
   const lines = ["time,latitude,longitude,afai,null_reason"];
   for (const pixel of pixels) {
-    lines.push([
-      csvCell(pixel.time),
-      csvCell(String(pixel.lat)),
-      csvCell(String(pixel.lon)),
-      pixel.afai == null ? "NaN" : csvCell(String(pixel.afai)),
-      csvCell(pixel.reason ?? ""),
-    ].join(","));
+    lines.push(
+      [
+        csvCell(pixel.time),
+        csvCell(String(pixel.lat)),
+        csvCell(String(pixel.lon)),
+        pixel.afai == null ? "NaN" : csvCell(String(pixel.afai)),
+        csvCell(pixel.reason ?? ""),
+      ].join(","),
+    );
   }
   return `${lines.join("\n")}\n`;
 }

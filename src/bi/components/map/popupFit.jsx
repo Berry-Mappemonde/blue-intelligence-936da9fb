@@ -56,9 +56,10 @@ export function computePopupFit({
   const minLeft = pad;
   const maxLeft = mapW - pad - width;
   const centered = anchorX - width / 2;
-  const left = maxLeft < minLeft
-    ? Math.max(0, (mapW - width) / 2)
-    : Math.min(Math.max(centered, minLeft), maxLeft);
+  const left =
+    maxLeft < minLeft
+      ? Math.max(0, (mapW - width) / 2)
+      : Math.min(Math.max(centered, minLeft), maxLeft);
 
   const maxTip = Math.max(0, width / 2 - 18);
   const tipShift = Math.max(-maxTip, Math.min(maxTip, anchorX - (left + width / 2)));
@@ -187,7 +188,10 @@ function fitAfterPosition(popup) {
     const chromeH = content ? Math.max(0, popupH - content.offsetHeight) : 28;
     const chromeW = content ? Math.max(0, popupW - content.offsetWidth) : 32;
     const nextMaxH = Math.max(80, fit.maxHeight - chromeH);
-    const nextMaxW = Math.max(80, Math.min(popup.options.maxWidth || fit.maxWidth, fit.maxWidth - chromeW));
+    const nextMaxW = Math.max(
+      80,
+      Math.min(popup.options.maxWidth || fit.maxWidth, fit.maxWidth - chromeW),
+    );
     const contentH = content ? content.offsetHeight : popupH;
     const needRelayout = contentH > nextMaxH + 1 || popupW > fit.maxWidth + 1;
 

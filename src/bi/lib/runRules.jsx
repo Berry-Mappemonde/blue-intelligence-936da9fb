@@ -1,7 +1,13 @@
 /** Console catalogue — labels from GET /api/run-rules, not i18n. */
 
 export const GROUP_ORDER = [
-  "identity", "space", "qualification", "geocode", "reading", "budget", "contracts",
+  "identity",
+  "space",
+  "qualification",
+  "geocode",
+  "reading",
+  "budget",
+  "contracts",
 ];
 
 export const PROFILE_ORDER = ["cdc_default", "strict", "recall"];
@@ -121,10 +127,9 @@ export function valuesFromPreview(preview) {
 export function matchesProfile(catalog, profile, values) {
   if (!catalog || !profile) return false;
   const base = profileBase(catalog, profile);
-  return varyRules(catalog).every((r) => sameValue(
-    coerceValue(r, values[r.id]),
-    coerceValue(r, base[r.id]),
-  ));
+  return varyRules(catalog).every((r) =>
+    sameValue(coerceValue(r, values[r.id]), coerceValue(r, base[r.id])),
+  );
 }
 
 export function matchingProfile(catalog, values) {
@@ -167,12 +172,13 @@ export function differsFromCdc(catalog, chosen) {
 }
 
 export function sourceLabel(source, t) {
-  const key = {
-    catalog: "rulesSourceCatalog",
-    profile: "rulesSourceProfile",
-    settings: "rulesSourceSettings",
-    override: "rulesSourceOverride",
-    loi: "rulesSourceLoi",
-  }[source] || "rulesSourceCatalog";
+  const key =
+    {
+      catalog: "rulesSourceCatalog",
+      profile: "rulesSourceProfile",
+      settings: "rulesSourceSettings",
+      override: "rulesSourceOverride",
+      loi: "rulesSourceLoi",
+    }[source] || "rulesSourceCatalog";
   return t(key);
 }

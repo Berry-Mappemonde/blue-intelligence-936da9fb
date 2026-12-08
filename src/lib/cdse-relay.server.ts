@@ -7,7 +7,12 @@ export const MIN_VALID_WATER_FRACTION = 0.2;
 
 export interface CdseCoastalSummary {
   status: "ok" | "unavailable";
-  reason?: "cloud_cover" | "credentials_not_configured" | "upstream_error" | "upstream_auth_failed" | "no_scene";
+  reason?:
+    | "cloud_cover"
+    | "credentials_not_configured"
+    | "upstream_error"
+    | "upstream_auth_failed"
+    | "no_scene";
   provenanceMode: "live" | "recorded_fixture";
   sentinel2Optical: {
     sceneId: string | null;
@@ -50,16 +55,22 @@ export function evaluateOpticalWaterQuality(input: {
   reason?: "cloud_cover";
   optical: CdseCoastalSummary["sentinel2Optical"];
 } {
-  if (input.validWaterFraction === null || !Number.isFinite(input.validWaterFraction) || input.validWaterFraction < MIN_VALID_WATER_FRACTION || input.validWaterFraction > 1) {
+  if (
+    input.validWaterFraction === null ||
+    !Number.isFinite(input.validWaterFraction) ||
+    input.validWaterFraction < MIN_VALID_WATER_FRACTION ||
+    input.validWaterFraction > 1
+  ) {
     return {
       accepted: false,
       reason: "cloud_cover",
       optical: {
         sceneId: input.sceneId,
         observedAtUtc: input.observedAtUtc,
-        validWaterFraction: input.validWaterFraction !== null && Number.isFinite(input.validWaterFraction)
-          ? Number(input.validWaterFraction.toFixed(3))
-          : null,
+        validWaterFraction:
+          input.validWaterFraction !== null && Number.isFinite(input.validWaterFraction)
+            ? Number(input.validWaterFraction.toFixed(3))
+            : null,
         cloudCoverPct: input.cloudCoverPct,
         ndtiP50: null,
         ndciP50: null,
@@ -87,7 +98,12 @@ interface BandStats {
   percentiles?: Record<string, number>;
 }
 
-async function fetchWaterStats(fetchImpl: typeof fetch, token: string, bbox: number[], observedAtUtc: string) {
+async function fetchWaterStats(
+  fetchImpl: typeof fetch,
+  token: string,
+  bbox: number[],
+  observedAtUtc: string,
+) {
   const observed = Date.parse(observedAtUtc);
   if (!Number.isFinite(observed)) return null;
   const from = new Date(observed - 1000).toISOString();
@@ -97,7 +113,13 @@ async function fetchWaterStats(fetchImpl: typeof fetch, token: string, bbox: num
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       input: { bounds: { bbox }, data: [{ type: "sentinel-2-l2a" }] },
-      aggregation: { timeRange: { from, to }, aggregationInterval: { of: "P1D", lastIntervalBehavior: "SHORTEN" }, width: 400, height: 400, evalscript: SENTINEL2_COASTAL_EVALSCRIPT },
+      aggregation: {
+        timeRange: { from, to },
+        aggregationInterval: { of: "P1D", lastIntervalBehavior: "SHORTEN" },
+        width: 400,
+        height: 400,
+        evalscript: SENTINEL2_COASTAL_EVALSCRIPT,
+      },
       calculations: {
         ndti: { statistics: { default: { percentiles: { k: [50] } } } },
         ndci: { statistics: { default: { percentiles: { k: [50] } } } },
@@ -108,14 +130,22 @@ async function fetchWaterStats(fetchImpl: typeof fetch, token: string, bbox: num
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) return null;
-  const body = await response.json() as {
+  const body = (await response.json()) as {
     data?: Array<{ outputs?: Record<string, { bands?: { B0?: { stats?: BandStats } } }> }>;
   };
   const outputs = body.data?.[0]?.outputs;
   const stats = outputs?.["ndti"]?.bands?.B0?.stats;
   const { sampleCount, noDataCount } = stats ?? {};
-  if (sampleCount == null || noDataCount == null || !Number.isInteger(sampleCount) || !Number.isInteger(noDataCount) ||
-    sampleCount <= 0 || noDataCount < 0 || noDataCount > sampleCount) return null;
+  if (
+    sampleCount == null ||
+    noDataCount == null ||
+    !Number.isInteger(sampleCount) ||
+    !Number.isInteger(noDataCount) ||
+    sampleCount <= 0 ||
+    noDataCount < 0 ||
+    noDataCount > sampleCount
+  )
+    return null;
   const percentile = (id: string, k: string) => {
     const percentiles = outputs?.[id]?.bands?.B0?.stats?.percentiles;
     const value = percentiles?.[k] ?? percentiles?.[String(Number(k))];
@@ -144,7 +174,12 @@ export async function queryCdseCoastalSummary(
   if (auth.ok) {
     try {
       const d = 0.02;
-      const bbox = [Math.max(-180, lon - d), Math.max(-90, lat - d), Math.min(180, lon + d), Math.min(90, lat + d)];
+      const bbox = [
+        Math.max(-180, lon - d),
+        Math.max(-90, lat - d),
+        Math.min(180, lon + d),
+        Math.min(90, lat + d),
+      ];
       const now = new Date();
       const from = new Date(now.getTime() - 10 * 86_400_000).toISOString();
       const to = now.toISOString();
@@ -171,7 +206,11 @@ export async function queryCdseCoastalSummary(
           features?: Array<{
             id?: string;
             collection?: string;
-            properties?: { datetime?: string; "eo:cloud_cover"?: number; "sar:polarizations"?: string[] };
+            properties?: {
+              datetime?: string;
+              "eo:cloud_cover"?: number;
+              "sar:polarizations"?: string[];
+            };
           }>;
         };
         const features = Array.isArray(fc.features) ? fc.features : [];
@@ -179,7 +218,11 @@ export async function queryCdseCoastalSummary(
         const s1 = features.find((f) => f.collection === "sentinel-1-grd");
         const cloud = s2?.properties?.["eo:cloud_cover"] ?? null;
         const observedAtUtc = s2?.properties?.datetime ?? null;
-        const stats = observedAtUtc ? await fetchWaterStats(fetchImpl, auth.accessToken, bbox, observedAtUtc).catch(() => null) : null;
+        const stats = observedAtUtc
+          ? await fetchWaterStats(fetchImpl, auth.accessToken, bbox, observedAtUtc).catch(
+              () => null,
+            )
+          : null;
         const checked = evaluateOpticalWaterQuality({
           validWaterFraction: stats?.validWaterFraction ?? null,
           cloudCoverPct: cloud,
@@ -199,7 +242,8 @@ export async function queryCdseCoastalSummary(
           sentinel1Sar: {
             sceneId: s1?.id ?? null,
             observedAtUtc: s1?.properties?.datetime ?? null,
-            polarization: polarizations.includes("VV") && polarizations.includes("VH") ? "VV+VH" : null,
+            polarization:
+              polarizations.includes("VV") && polarizations.includes("VH") ? "VV+VH" : null,
             allWeatherSurfaceNote: s1
               ? "All-weather C-band SAR pass catalogued (undifferentiated roughness/slick context)."
               : null,

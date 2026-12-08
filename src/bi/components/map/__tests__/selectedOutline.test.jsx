@@ -5,8 +5,19 @@ describe("selected EEZ outline", () => {
     const geometry = {
       type: "Polygon",
       coordinates: [
-        [[-65, 32], [-64, 32], [-64, 33], [-65, 33], [-65, 32]],
-        [[-64.8, 32.3], [-64.7, 32.3], [-64.7, 32.4], [-64.8, 32.3]],
+        [
+          [-65, 32],
+          [-64, 32],
+          [-64, 33],
+          [-65, 33],
+          [-65, 32],
+        ],
+        [
+          [-64.8, 32.3],
+          [-64.7, 32.3],
+          [-64.7, 32.4],
+          [-64.8, 32.3],
+        ],
       ],
     };
     const rings = selectedOutlineRings(geometry);
@@ -16,7 +27,20 @@ describe("selected EEZ outline", () => {
   });
 
   test("MultiPolygon: one exterior ring per part", () => {
-    const part = (x) => [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 0]], [[x + 0.2, 0.2], [x + 0.3, 0.2], [x + 0.2, 0.3], [x + 0.2, 0.2]]];
+    const part = (x) => [
+      [
+        [x, 0],
+        [x + 1, 0],
+        [x + 1, 1],
+        [x, 0],
+      ],
+      [
+        [x + 0.2, 0.2],
+        [x + 0.3, 0.2],
+        [x + 0.2, 0.3],
+        [x + 0.2, 0.2],
+      ],
+    ];
     const rings = selectedOutlineRings({ type: "MultiPolygon", coordinates: [part(0), part(5)] });
     expect(rings).toHaveLength(2);
     expect(rings[1][0]).toEqual([0, 5]);

@@ -28,7 +28,10 @@ interface ProvenanceFile {
 }
 
 function provenanceFile(key: string): ProvenanceFile {
-  const body = JSON.parse(read("sal-dust-provenance.json")) as { retrievedAt: string; files: Record<string, ProvenanceFile> };
+  const body = JSON.parse(read("sal-dust-provenance.json")) as {
+    retrievedAt: string;
+    files: Record<string, ProvenanceFile>;
+  };
   const file = body.files[key];
   if (!file) throw new Error(`missing provenance ${key}`);
   return file;
@@ -51,7 +54,10 @@ describe("Saharan dust formulas", () => {
     expect(classifyDustDay(0.9, 0.21).episode).toBe(false);
     expect(classifyDustDay(null, 0.1)).toEqual({ episode: null, reason: "aod_missing" });
     expect(classifyDustDay(0.5, null)).toEqual({ episode: null, reason: "angstrom_missing" });
-    expect(classifyDustDay(null, null)).toEqual({ episode: null, reason: "aod_and_angstrom_missing" });
+    expect(classifyDustDay(null, null)).toEqual({
+      episode: null,
+      reason: "aod_and_angstrom_missing",
+    });
   });
 
   it("keeps dry deposition proportional to v_d and does not apply the factor-of-ten caveat", () => {
@@ -62,7 +68,10 @@ describe("Saharan dust formulas", () => {
     expect(twice.fluxUgM2S).toBe(2 * (once.fluxUgM2S ?? 0));
     expect(dryDepositionFlux(0, 0.02).fluxUgM2S).toBe(0);
     expect(dryDepositionFlux(0, 0.04).fluxUgM2S).toBe(0);
-    expect(dryDepositionFlux(7.7, null)).toEqual({ fluxUgM2S: null, reason: "vd_assumption_unset" });
+    expect(dryDepositionFlux(7.7, null)).toEqual({
+      fluxUgM2S: null,
+      reason: "vd_assumption_unset",
+    });
     expect(dryDepositionFlux(7.7, Number.NaN).reason).toBe("vd_invalid");
     expect(dryDepositionFlux(7.7, -0.01).reason).toBe("vd_invalid");
     expect(dryDepositionFlux(null, 0.02).reason).toBe("concentration_missing");
@@ -84,8 +93,17 @@ describe("Saharan dust formulas", () => {
     expect(iron.assumption).toBe(true);
     expect(iron.doi).toBe("10.4319/lo.1991.36.8.1715");
     expect(IRON_MASS_FRACTION.fraction).toBe(0.035);
-    expect(ironFromDustMass(null)).toMatchObject({ ironMass: null, assumption: true, reason: "dust_mass_missing" });
-    expect(ironFromDustMass(0)).toMatchObject({ ironMass: 0, assumption: true, fraction: 0.035, reason: null });
+    expect(ironFromDustMass(null)).toMatchObject({
+      ironMass: null,
+      assumption: true,
+      reason: "dust_mass_missing",
+    });
+    expect(ironFromDustMass(0)).toMatchObject({
+      ironMass: 0,
+      assumption: true,
+      fraction: 0.035,
+      reason: null,
+    });
   });
 
   it("turns sentinels into null and leaves a slightly negative Ångström alone", () => {
@@ -121,13 +139,19 @@ describe("Saharan dust formulas", () => {
 describe("recorded AERONET and CAMS snapshots", () => {
   const cape = parseAeronetDaily(read("aeronet-cape-san-juan-2026-nd-l15.txt"), ND);
   const capeScreen = screenSalDust({
-    series: [{
-      id: "cape",
-      site: "Cape_San_Juan",
-      windowStart: ND.start,
-      windowEnd: ND.end,
-      days: cape.rows.map((row) => ({ date: row.date, aod440: row.aod440, angstrom440_870: row.angstrom440_870 })),
-    }],
+    series: [
+      {
+        id: "cape",
+        site: "Cape_San_Juan",
+        windowStart: ND.start,
+        windowEnd: ND.end,
+        days: cape.rows.map((row) => ({
+          date: row.date,
+          aod440: row.aod440,
+          angstrom440_870: row.angstrom440_870,
+        })),
+      },
+    ],
     hours: [],
     vdMPerS: null,
   }).series[0];
@@ -172,24 +196,49 @@ describe("recorded AERONET and CAMS snapshots", () => {
   it("detects the June 2020 Ragged Point retrospective and leaves 3 June unclassified as an episode", () => {
     const retro = parseAeronetDaily(read("aeronet-ragged-point-2020-06-l20.txt"), JUNE);
     const screen = screenSalDust({
-      series: [{
-        id: "retro",
-        site: "Ragged_Point",
-        windowStart: JUNE.start,
-        windowEnd: JUNE.end,
-        days: retro.rows.map((row) => ({ date: row.date, aod440: row.aod440, angstrom440_870: row.angstrom440_870 })),
-      }],
+      series: [
+        {
+          id: "retro",
+          site: "Ragged_Point",
+          windowStart: JUNE.start,
+          windowEnd: JUNE.end,
+          days: retro.rows.map((row) => ({
+            date: row.date,
+            aod440: row.aod440,
+            angstrom440_870: row.angstrom440_870,
+          })),
+        },
+      ],
       hours: [],
       vdMPerS: null,
     }).series[0];
     const day = (date: string) => screen?.days.find((row) => row.date === date);
-    expect(retro.rows[0]).toMatchObject({ latitude: Number("13.165018"), longitude: Number("-59.432035"), elevationM: 40 });
-    expect(day("2020-06-21")).toMatchObject({ aod440: 1.549895, angstrom440_870: 0.078111, episode: true, reason: null });
-    expect(day("2020-06-03")).toMatchObject({ aod440: 0.273932, angstrom440_870: 0.126295, episode: false });
+    expect(retro.rows[0]).toMatchObject({
+      latitude: Number("13.165018"),
+      longitude: Number("-59.432035"),
+      elevationM: 40,
+    });
+    expect(day("2020-06-21")).toMatchObject({
+      aod440: 1.549895,
+      angstrom440_870: 0.078111,
+      episode: true,
+      reason: null,
+    });
+    expect(day("2020-06-03")).toMatchObject({
+      aod440: 0.273932,
+      angstrom440_870: 0.126295,
+      episode: false,
+    });
     expect(day("2020-06-19")?.episode).toBe(true);
     expect(screen?.episodeCount).toBeGreaterThan(0);
-    expect(retro.rows.filter((row) => row.outsideRequestedWindow).map((row) => row.date)).toEqual(["2020-07-01"]);
-    expect(retro.rows.filter((row) => !row.outsideRequestedWindow).every((row) => row.date.startsWith("2020-06"))).toBe(true);
+    expect(retro.rows.filter((row) => row.outsideRequestedWindow).map((row) => row.date)).toEqual([
+      "2020-07-01",
+    ]);
+    expect(
+      retro.rows
+        .filter((row) => !row.outsideRequestedWindow)
+        .every((row) => row.date.startsWith("2020-06")),
+    ).toBe(true);
   });
 
   it("keeps the recorded San Juan CAMS hour at the returned low values", () => {
@@ -209,8 +258,13 @@ describe("recorded AERONET and CAMS snapshots", () => {
     });
     expect(cams.hours.every((row) => row.dustUgM3 === 0)).toBe(true);
     expect(cams.hours.every((row) => (row.aod550 ?? 1) < 0.4)).toBe(true);
-    const labelled = parseCams(JSON.parse(read("cams-aq-sanjuan-2026-12-04.json")), "2026-12-04T02:47:15.000Z");
-    expect(labelled.hours.find((row) => row.rawTime === "2026-12-04T00:00")?.role).toBe("at_or_before_fetch");
+    const labelled = parseCams(
+      JSON.parse(read("cams-aq-sanjuan-2026-12-04.json")),
+      "2026-12-04T02:47:15.000Z",
+    );
+    expect(labelled.hours.find((row) => row.rawTime === "2026-12-04T00:00")?.role).toBe(
+      "at_or_before_fetch",
+    );
     expect(labelled.hours.find((row) => row.rawTime === "2026-12-04T07:00")?.role).toBe("forecast");
   });
 
@@ -219,8 +273,14 @@ describe("recorded AERONET and CAMS snapshots", () => {
   });
 
   it("lists the short Barbados request as an empty table and keeps Ragged Point 2026 rows", () => {
-    const barbados = parseAeronetDaily(read("aeronet-barbados-2026-1101-1204-l15.txt"), { start: "2026-11-01", end: "2026-12-04" });
-    const ragged = parseAeronetDaily(read("aeronet-ragged-point-2026-1101-1204-l15.txt"), { start: "2026-11-01", end: "2026-12-04" });
+    const barbados = parseAeronetDaily(read("aeronet-barbados-2026-1101-1204-l15.txt"), {
+      start: "2026-11-01",
+      end: "2026-12-04",
+    });
+    const ragged = parseAeronetDaily(read("aeronet-ragged-point-2026-1101-1204-l15.txt"), {
+      start: "2026-11-01",
+      end: "2026-12-04",
+    });
     expect(barbados).toMatchObject({ status: "no-data", reason: "no_table", rows: [] });
     expect(ragged.status).toBe("ok");
     expect(ragged.rows.length).toBeGreaterThan(0);
@@ -255,11 +315,24 @@ describe("SAL export artifacts", () => {
     const parguera = parseAeronetDaily(read("aeronet-la-parguera-2026-nd-l15.txt"), ND);
     const retro = parseAeronetDaily(read("aeronet-ragged-point-2020-06-l20.txt"), JUNE);
     const cams = parseCams(JSON.parse(read("cams-aq-sanjuan-2026-12-04.json")), null);
-    const capeCsv = buildAeronetCsv(cape.rows, { sourceUrl: provenanceFile("capeL15").sourceUrl, retrievedAt: stamp });
-    const parCsv = buildAeronetCsv(parguera.rows, { sourceUrl: provenanceFile("pargueraL15").sourceUrl, retrievedAt: stamp });
+    const capeCsv = buildAeronetCsv(cape.rows, {
+      sourceUrl: provenanceFile("capeL15").sourceUrl,
+      retrievedAt: stamp,
+    });
+    const parCsv = buildAeronetCsv(parguera.rows, {
+      sourceUrl: provenanceFile("pargueraL15").sourceUrl,
+      retrievedAt: stamp,
+    });
     const combined = `${capeCsv.trimEnd()}\n${parCsv.trimEnd().split("\n").slice(1).join("\n")}\n`;
-    const camsCsv = buildCamsCsv(cams.hours, { sourceUrl: provenanceFile("camsSanJuan").sourceUrl, retrievedAt: stamp }, cams.units);
-    const retroCsv = buildAeronetCsv(retro.rows, { sourceUrl: provenanceFile("ragged2020").sourceUrl, retrievedAt: stamp });
+    const camsCsv = buildCamsCsv(
+      cams.hours,
+      { sourceUrl: provenanceFile("camsSanJuan").sourceUrl, retrievedAt: stamp },
+      cams.units,
+    );
+    const retroCsv = buildAeronetCsv(retro.rows, {
+      sourceUrl: provenanceFile("ragged2020").sourceUrl,
+      retrievedAt: stamp,
+    });
     expect(readFileSync("matlab/sal_aeronet_daily.csv", "utf8")).toBe(combined);
     expect(readFileSync("matlab/sal_cams_hourly.csv", "utf8")).toBe(camsCsv);
     expect(readFileSync("matlab/sal_aeronet_ragged_point_2020-06_l20.csv", "utf8")).toBe(retroCsv);

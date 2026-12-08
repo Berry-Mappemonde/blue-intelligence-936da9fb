@@ -27,11 +27,16 @@ export default function FormalitiesCard({ t, onPoeRefresh, rulesPayload }) {
         setAutoStatus(auto.data);
         setPoeRuns(runs.data.items || []);
         setActiveIds(runs.data.active_run_ids || []);
-      } catch (_) { /* transient */ }
+      } catch (_) {
+        /* transient */
+      }
     };
     check();
     pollRefs.current.all = setInterval(check, 4000);
-    return () => { alive = false; clearInterval(pollRefs.current.all); };
+    return () => {
+      alive = false;
+      clearInterval(pollRefs.current.all);
+    };
   }, []);
 
   const poeRunning = activeIds.length > 0;
@@ -41,7 +46,12 @@ export default function FormalitiesCard({ t, onPoeRefresh, rulesPayload }) {
     setPoeStarting(true);
     try {
       if (scope === "test") {
-        await api.post("/poe/runs", { variant: "tinyfish", zones: [FRANCE_MRGID], from_scratch: false, ...extra() });
+        await api.post("/poe/runs", {
+          variant: "tinyfish",
+          zones: [FRANCE_MRGID],
+          from_scratch: false,
+          ...extra(),
+        });
       } else {
         await api.post("/poe/runs", { variant: "tinyfish", from_scratch: true, ...extra() });
       }
@@ -49,22 +59,31 @@ export default function FormalitiesCard({ t, onPoeRefresh, rulesPayload }) {
       if (onPoeRefresh) onPoeRefresh();
     } catch (e) {
       alert(e.response?.data?.detail || e.message);
-    } finally { setTimeout(() => setPoeStarting(false), 800); }
+    } finally {
+      setTimeout(() => setPoeStarting(false), 800);
+    }
   };
 
   const stop = async () => {
     const rid = activeIds[0];
     if (!rid) return;
-    try { await api.post(`/poe/runs/${rid}/cancel`); }
-    catch (e) { alert(e.response?.data?.detail || e.message); }
+    try {
+      await api.post(`/poe/runs/${rid}/cancel`);
+    } catch (e) {
+      alert(e.response?.data?.detail || e.message);
+    }
   };
 
   return (
     <div className="space-y-3" data-testid="formalities-launch">
       <LaunchScope
-        t={t} scope={scope} setScope={setScope}
-        onLaunch={launch} onStop={stop}
-        running={poeRunning} busy={poeStarting}
+        t={t}
+        scope={scope}
+        setScope={setScope}
+        onLaunch={launch}
+        onStop={stop}
+        running={poeRunning}
+        busy={poeStarting}
         hint={scope === "test" ? t("launchPoeTestHint") : t("launchPoeFullHint")}
         launchLabel={t("launchRun")}
         launchTestId="poe-run-start-btn"
@@ -81,7 +100,8 @@ export default function FormalitiesCard({ t, onPoeRefresh, rulesPayload }) {
       )}
       <div data-testid="poe-auto-refresh-section">
         <p className="font-mono text-[9px] uppercase tracking-widest text-slate-400">
-          ♻ {t("poeAutoRefreshTitle")} · {autoStatus?.cycle_running ? t("poeAutoCycleRunning") : t("poeAutoActive")}
+          ♻ {t("poeAutoRefreshTitle")} ·{" "}
+          {autoStatus?.cycle_running ? t("poeAutoCycleRunning") : t("poeAutoActive")}
         </p>
       </div>
     </div>

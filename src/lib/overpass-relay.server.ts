@@ -16,7 +16,12 @@ import { interpretOverpass, type OverpassPoi } from "./port-call";
 import { createMemoryRelayStore } from "./relay-store";
 import type { RelayStore } from "./relay-store";
 import { sharedStore, type Fetcher } from "./partner-relay.server";
-import { createPortCallRelay, portCallGet, readPortCallPoint, type UpstreamBody } from "./port-call-http.server";
+import {
+  createPortCallRelay,
+  portCallGet,
+  readPortCallPoint,
+  type UpstreamBody,
+} from "./port-call-http.server";
 
 const MAX_BYTES = 1_000_000;
 
@@ -30,7 +35,8 @@ export interface OverpassQuery {
 export function normalizeOverpassRequest(request: Request): OverpassQuery {
   const point = readPortCallPoint(request, "/api/overpass", ["lat", "lon", "group"]);
   const group = new URL(request.url).searchParams.get("group") ?? "";
-  if (!(group in OVERPASS_GROUPS)) throw new PartnerError("INVALID_INPUT", 400, "Invalid Overpass group");
+  if (!(group in OVERPASS_GROUPS))
+    throw new PartnerError("INVALID_INPUT", 400, "Invalid Overpass group");
   return {
     ...point,
     group: group as OverpassGroup,
@@ -56,7 +62,10 @@ async function readHost(
       throw new PartnerError("TIMEOUT", 504, "Overpass request timed out");
     }
     if (controller.signal.aborted) return { timeout: true };
-    if (error instanceof PartnerError && (error.code === "UPSTREAM_OUTAGE" || error.code === "UPSTREAM_REDIRECT")) {
+    if (
+      error instanceof PartnerError &&
+      (error.code === "UPSTREAM_OUTAGE" || error.code === "UPSTREAM_REDIRECT")
+    ) {
       return { status: 502, text: "" };
     }
     throw error;
@@ -82,9 +91,10 @@ export async function fetchOverpassFamily(
 }> {
   const primaryUrl = overpassInterpreterUrl(OVERPASS_ORIGINS.primary, family, lat, lon);
   const primary = await readHost(fetcher, primaryUrl, signal, OVERPASS_PRIMARY_TIMEOUT_MS);
-  const primaryRead = "timeout" in primary
-    ? { available: false, reason: "timeout", elements: null }
-    : interpretOverpass(primary.status, primary.text);
+  const primaryRead =
+    "timeout" in primary
+      ? { available: false, reason: "timeout", elements: null }
+      : interpretOverpass(primary.status, primary.text);
   if (primaryRead.available) {
     return {
       family,
@@ -97,9 +107,10 @@ export async function fetchOverpassFamily(
   }
   const fallbackUrl = overpassInterpreterUrl(OVERPASS_ORIGINS.fallback, family, lat, lon);
   const fallback = await readHost(fetcher, fallbackUrl, signal, OVERPASS_TIMEOUT_MS);
-  const fallbackRead = "timeout" in fallback
-    ? { available: false, reason: "timeout", elements: null }
-    : interpretOverpass(fallback.status, fallback.text);
+  const fallbackRead =
+    "timeout" in fallback
+      ? { available: false, reason: "timeout", elements: null }
+      : interpretOverpass(fallback.status, fallback.text);
   if (fallbackRead.available) {
     return {
       family,
@@ -120,9 +131,15 @@ export async function fetchOverpassFamily(
   };
 }
 
-async function run(query: OverpassQuery, fetcher: Fetcher, signal: AbortSignal): Promise<Record<string, unknown>> {
+async function run(
+  query: OverpassQuery,
+  fetcher: Fetcher,
+  signal: AbortSignal,
+): Promise<Record<string, unknown>> {
   const families = await Promise.all(
-    OVERPASS_GROUPS[query.group].map((family) => fetchOverpassFamily(family, query.sampled.lat, query.sampled.lon, fetcher, signal)),
+    OVERPASS_GROUPS[query.group].map((family) =>
+      fetchOverpassFamily(family, query.sampled.lat, query.sampled.lon, fetcher, signal),
+    ),
   );
   return {
     group: query.group,
@@ -147,10 +164,14 @@ export function createOverpassRelay(
       run,
       cacheable: (body) => {
         const families = body["families"];
-        return Array.isArray(families) && families.length > 0 && families.every((family) => {
-          const row = family as { available?: boolean };
-          return row.available === true;
-        });
+        return (
+          Array.isArray(families) &&
+          families.length > 0 &&
+          families.every((family) => {
+            const row = family as { available?: boolean };
+            return row.available === true;
+          })
+        );
       },
     },
     store,
@@ -160,4 +181,5 @@ export function createOverpassRelay(
 }
 
 let shared: ReturnType<typeof createOverpassRelay> | undefined;
-export const overpassRelay = (request: Request) => (shared ??= createOverpassRelay(sharedStore()))(request);
+export const overpassRelay = (request: Request) =>
+  (shared ??= createOverpassRelay(sharedStore()))(request);

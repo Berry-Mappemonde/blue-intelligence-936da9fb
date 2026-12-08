@@ -13,7 +13,11 @@ export interface UpstreamBody {
   text: string;
 }
 
-export async function portCallGet(
+/** Single bounded retry for transient 5xx errors on idempotent GET calls. */
+const PORT_CALL_RETRY_5XX = true;
+const PORT_CALL_RETRY_DELAY_MS = 250;
+
+async function portCallGetOnce(
   fetcher: Fetcher,
   url: string,
   signal: AbortSignal,
@@ -43,10 +47,26 @@ export async function portCallGet(
     throw new PartnerError("UPSTREAM_REDIRECT", 502, "Upstream redirect was not followed");
   }
   const declared = Number(response.headers.get("content-length") ?? 0);
-  if (declared > maxBytes) throw new PartnerError("PARSE_FAILURE", 502, "Upstream response too large");
+  if (declared > maxBytes)
+    throw new PartnerError("PARSE_FAILURE", 502, "Upstream response too large");
   const text = await response.text();
-  if (text.length > maxBytes) throw new PartnerError("PARSE_FAILURE", 502, "Upstream response too large");
+  if (text.length > maxBytes)
+    throw new PartnerError("PARSE_FAILURE", 502, "Upstream response too large");
   return { status: response.status, text };
+}
+
+export async function portCallGet(
+  fetcher: Fetcher,
+  url: string,
+  signal: AbortSignal,
+  maxBytes: number,
+): Promise<UpstreamBody> {
+  const first = await portCallGetOnce(fetcher, url, signal, maxBytes);
+  if (!PORT_CALL_RETRY_5XX || first.status < 500 || first.status > 599) return first;
+  if (signal.aborted) throw new PartnerError("TIMEOUT", 504, "Upstream request timed out");
+  await new Promise((resolve) => setTimeout(resolve, PORT_CALL_RETRY_DELAY_MS));
+  if (signal.aborted) throw new PartnerError("TIMEOUT", 504, "Upstream request timed out");
+  return portCallGetOnce(fetcher, url, signal, maxBytes);
 }
 
 export interface PortCallRelayConfig<Q extends { key: string }> {
@@ -98,7 +118,8 @@ export function createPortCallRelay<Q extends { key: string }>(
         throw new PartnerError("CACHE_UNAVAILABLE", 503, "Relay cache is unavailable");
       }
       if (existing && existing.expires > now()) return respond(existing, true, false);
-      if (!budget.take(request, now())) throw new PartnerError("RATE_LIMIT", 429, "Request budget exceeded");
+      if (!budget.take(request, now()))
+        throw new PartnerError("RATE_LIMIT", 429, "Request budget exceeded");
       try {
         let job = pending.get(query.key);
         if (!job) {
@@ -122,7 +143,8 @@ export function createPortCallRelay<Q extends { key: string }>(
               }
               return entry;
             } catch (error) {
-              if (controller.signal.aborted) throw new PartnerError("TIMEOUT", 504, `${config.source} request timed out`);
+              if (controller.signal.aborted)
+                throw new PartnerError("TIMEOUT", 504, `${config.source} request timed out`);
               if (error instanceof PartnerError) throw error;
               throw new PartnerError("UPSTREAM_OUTAGE", 502, `${config.source} is unavailable`);
             } finally {
@@ -133,14 +155,24 @@ export function createPortCallRelay<Q extends { key: string }>(
         }
         return respond(await job, false, false);
       } catch (error) {
-        const failure = error instanceof PartnerError ? error : new PartnerError("UPSTREAM_OUTAGE", 502, `${config.source} is unavailable`);
-        if (existing && failure.code !== "CACHE_UNAVAILABLE" && now() - existing.expires <= STALE_WINDOW_MS) {
+        const failure =
+          error instanceof PartnerError
+            ? error
+            : new PartnerError("UPSTREAM_OUTAGE", 502, `${config.source} is unavailable`);
+        if (
+          existing &&
+          failure.code !== "CACHE_UNAVAILABLE" &&
+          now() - existing.expires <= STALE_WINDOW_MS
+        ) {
           return respond(existing, true, true, failure);
         }
         throw failure;
       }
     } catch (error) {
-      const failure = error instanceof PartnerError ? error : new PartnerError("UPSTREAM_OUTAGE", 502, `${config.source} is unavailable`);
+      const failure =
+        error instanceof PartnerError
+          ? error
+          : new PartnerError("UPSTREAM_OUTAGE", 502, `${config.source} is unavailable`);
       return Response.json(
         {
           error: {
@@ -152,7 +184,10 @@ export function createPortCallRelay<Q extends { key: string }>(
         },
         {
           status: failure.status,
-          headers: { "Cache-Control": "no-store", ...(failure.status === 405 ? { Allow: "GET" } : {}) },
+          headers: {
+            "Cache-Control": "no-store",
+            ...(failure.status === 405 ? { Allow: "GET" } : {}),
+          },
         },
       );
     }
@@ -172,14 +207,24 @@ export interface PortCallPoint {
   sampled: { lat: number; lon: number };
 }
 
-export function readPortCallPoint(request: Request, pathname: string, allowed: readonly string[]): PortCallPoint {
-  if (request.method !== "GET") throw new PartnerError("METHOD_NOT_ALLOWED", 405, "Only GET is allowed");
+export function readPortCallPoint(
+  request: Request,
+  pathname: string,
+  allowed: readonly string[],
+): PortCallPoint {
+  if (request.method !== "GET")
+    throw new PartnerError("METHOD_NOT_ALLOWED", 405, "Only GET is allowed");
   const url = new URL(request.url);
   if (url.pathname !== pathname) throw new PartnerError("PATH_NOT_ALLOWED", 404, "Unknown route");
   rejectExtraParams(url, allowed);
   const latRaw = url.searchParams.get("lat");
   const lonRaw = url.searchParams.get("lon");
-  if (latRaw == null || lonRaw == null || !/^-?\d{1,3}(\.\d+)?$/.test(latRaw) || !/^-?\d{1,3}(\.\d+)?$/.test(lonRaw)) {
+  if (
+    latRaw == null ||
+    lonRaw == null ||
+    !/^-?\d{1,3}(\.\d+)?$/.test(latRaw) ||
+    !/^-?\d{1,3}(\.\d+)?$/.test(lonRaw)
+  ) {
     throw new PartnerError("INVALID_INPUT", 400, "lat and lon are required decimal degrees");
   }
   const lat = Number(latRaw);

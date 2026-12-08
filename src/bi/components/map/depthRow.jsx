@@ -1,10 +1,11 @@
 import api from "../../api";
 
-const esc = (value) => String(value ?? "")
-  .replace(/&/g, "&amp;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;");
+const esc = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 const cache = new Map();
 
@@ -20,7 +21,13 @@ export function formatDepthValue(data, t) {
   if (data && data.reason === "outside_europe_coverage") return text("marinasDepthOutside");
   if (data && data.reason === "no_emodnet_data") return text("marinasDepthNoData");
   if (data && data.on_land === true) return text("marinasDepthOnLand");
-  if (!data || data.on_land !== false || data.depth_m == null || !Number.isFinite(Number(data.depth_m))) return "—";
+  if (
+    !data ||
+    data.on_land !== false ||
+    data.depth_m == null ||
+    !Number.isFinite(Number(data.depth_m))
+  )
+    return "—";
   const n = Number(data.depth_m);
   if (n < 0.3) return `${text("marinasApproachDry")} · EMODnet`;
   return `≈ ${n.toFixed(1)} m · EMODnet`;

@@ -10,6 +10,11 @@ export default function CapitainerieFiche({ t, fiche, choices, onChoice }) {
   const fields = [
     ["telephone", fiche.telephone, t("marinasPhone")],
     ["canal_vhf", fiche.canal_vhf, "VHF"],
+    ["email", fiche.email, t("capitainerieEmail")],
+    ["opening_hours", fiche.opening_hours, t("capitainerieOpeningHours")],
+    ["has_clearance_desk", fiche.has_clearance_desk != null ? (fiche.has_clearance_desk ? t("yes") : t("no")) : null, t("capitainerieHasClearanceDesk")],
+    ["confidence_level", fiche.confidence_level, t("capitainerieConfidenceLevel")],
+    ["official_evidence", fiche.official_evidence ? "✓" : null, t("capitainerieOfficialEvidence")],
   ].filter((row) => row[1]);
   return (
     <FicheShell
@@ -21,10 +26,15 @@ export default function CapitainerieFiche({ t, fiche, choices, onChoice }) {
         fiche.osm_id ? `OSM ${fiche.osm_id}` : null,
         fiche.shom_id,
         fiche.noaa_id,
-      ].filter(Boolean).join(" · ")}
+      ]
+        .filter(Boolean)
+        .join(" · ")}
     >
       {sources.length ? (
-        <p className="font-mono text-[10px] text-slate-500" data-testid="review-capitainerie-sources">
+        <p
+          className="font-mono text-[10px] text-slate-500"
+          data-testid="review-capitainerie-sources"
+        >
           {t("reviewSource")} · {sources.join(" · ")}
         </p>
       ) : null}
@@ -38,14 +48,18 @@ export default function CapitainerieFiche({ t, fiche, choices, onChoice }) {
               verdict={choices?.identity}
               keepTestId="review-capitainerie-identity-keep"
               dropTestId="review-capitainerie-identity-drop"
-              onKeep={() => onChoice({
-                target: "identity",
-                action: choices?.identity === "keep" ? "clear" : "keep",
-              })}
-              onDrop={() => onChoice({
-                target: "identity",
-                action: choices?.identity === "drop" ? "clear" : "drop",
-              })}
+              onKeep={() =>
+                onChoice({
+                  target: "identity",
+                  action: choices?.identity === "keep" ? "clear" : "keep",
+                })
+              }
+              onDrop={() =>
+                onChoice({
+                  target: "identity",
+                  action: choices?.identity === "drop" ? "clear" : "drop",
+                })
+              }
             />
           ) : null}
         </div>
@@ -60,7 +74,12 @@ export default function CapitainerieFiche({ t, fiche, choices, onChoice }) {
             {fiche.maps_url ? (
               <>
                 {" · "}
-                <a href={fiche.maps_url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                <a
+                  href={fiche.maps_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-accent hover:underline"
+                >
                   {t("marinasGoogleMaps")}
                 </a>
               </>
@@ -72,41 +91,49 @@ export default function CapitainerieFiche({ t, fiche, choices, onChoice }) {
               verdict={choices?.gps}
               keepTestId="review-capitainerie-gps-keep"
               dropTestId="review-capitainerie-gps-drop"
-              onKeep={() => onChoice({
-                target: "gps",
-                action: choices?.gps === "keep" ? "clear" : "keep",
-              })}
-              onDrop={() => onChoice({
-                target: "gps",
-                action: choices?.gps === "drop" ? "clear" : "drop",
-              })}
+              onKeep={() =>
+                onChoice({
+                  target: "gps",
+                  action: choices?.gps === "keep" ? "clear" : "keep",
+                })
+              }
+              onDrop={() =>
+                onChoice({
+                  target: "gps",
+                  action: choices?.gps === "drop" ? "clear" : "drop",
+                })
+              }
             />
           ) : null}
         </div>
       </FicheSection>
 
-      {(fiche.shom_id || fiche.noaa_id) ? (
-      <FicheSection label={t("reviewOverlay")} testId="review-capitainerie-overlay">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-xs text-slate-300 leading-snug">{t("reviewOverlayHint")}</p>
-          {selectable ? (
-            <KeepDrop
-              t={t}
-              verdict={choices?.overlay}
-              keepTestId="review-capitainerie-overlay-keep"
-              dropTestId="review-capitainerie-overlay-drop"
-              onKeep={() => onChoice({
-                target: "overlay",
-                action: choices?.overlay === "keep" ? "clear" : "keep",
-              })}
-              onDrop={() => onChoice({
-                target: "overlay",
-                action: choices?.overlay === "drop" ? "clear" : "drop",
-              })}
-            />
-          ) : null}
-        </div>
-      </FicheSection>
+      {fiche.shom_id || fiche.noaa_id ? (
+        <FicheSection label={t("reviewOverlay")} testId="review-capitainerie-overlay">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs text-slate-300 leading-snug">{t("reviewOverlayHint")}</p>
+            {selectable ? (
+              <KeepDrop
+                t={t}
+                verdict={choices?.overlay}
+                keepTestId="review-capitainerie-overlay-keep"
+                dropTestId="review-capitainerie-overlay-drop"
+                onKeep={() =>
+                  onChoice({
+                    target: "overlay",
+                    action: choices?.overlay === "keep" ? "clear" : "keep",
+                  })
+                }
+                onDrop={() =>
+                  onChoice({
+                    target: "overlay",
+                    action: choices?.overlay === "drop" ? "clear" : "drop",
+                  })
+                }
+              />
+            ) : null}
+          </div>
+        </FicheSection>
       ) : null}
 
       <FicheSection
@@ -125,11 +152,13 @@ export default function CapitainerieFiche({ t, fiche, choices, onChoice }) {
                   kept={urlMap[href] === "keep"}
                   keepTestId="review-capitainerie-url-keep"
                   testId="review-capitainerie-url"
-                  onToggle={() => onChoice({
-                    target: "url",
-                    url: href,
-                    action: urlMap[href] === "keep" ? "clear" : "keep",
-                  })}
+                  onToggle={() =>
+                    onChoice({
+                      target: "url",
+                      url: href,
+                      action: urlMap[href] === "keep" ? "clear" : "keep",
+                    })
+                  }
                 />
               </li>
             ))}
@@ -145,7 +174,9 @@ export default function CapitainerieFiche({ t, fiche, choices, onChoice }) {
               return (
                 <div key={key} className="p-2 flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-mono text-[9px] uppercase tracking-widest text-slate-500">{label}</p>
+                    <p className="font-mono text-[9px] uppercase tracking-widest text-slate-500">
+                      {label}
+                    </p>
                     <p className="text-xs text-slate-300 mt-0.5">{value}</p>
                   </div>
                   {selectable ? (
@@ -154,14 +185,20 @@ export default function CapitainerieFiche({ t, fiche, choices, onChoice }) {
                       verdict={verdict}
                       keepTestId={`review-capitainerie-field-keep-${key}`}
                       dropTestId={`review-capitainerie-field-drop-${key}`}
-                      onKeep={() => onChoice({
-                        target: "field", field: key,
-                        action: verdict === "keep" ? "clear" : "keep",
-                      })}
-                      onDrop={() => onChoice({
-                        target: "field", field: key,
-                        action: verdict === "drop" ? "clear" : "drop",
-                      })}
+                      onKeep={() =>
+                        onChoice({
+                          target: "field",
+                          field: key,
+                          action: verdict === "keep" ? "clear" : "keep",
+                        })
+                      }
+                      onDrop={() =>
+                        onChoice({
+                          target: "field",
+                          field: key,
+                          action: verdict === "drop" ? "clear" : "drop",
+                        })
+                      }
                     />
                   ) : null}
                 </div>

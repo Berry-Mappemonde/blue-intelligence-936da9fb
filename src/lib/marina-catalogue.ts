@@ -28,9 +28,19 @@ export const MARINA_HARBOUR_OFFICE_EXCLUSIONS = [
   { id: "way/248032511", name: "Capitainerie du port de Foleux", lat: 47.576244, lon: -2.2842084 },
   { id: "node/4073763894", name: "Hafenmeister / Capitainerie", lat: 46.95858, lon: 7.0148015 },
   { id: "node/7217170767", name: "Harbor Master Office", lat: 44.2095588, lon: -69.0641434 },
-  { id: "node/7745703918", name: "Harbour Authority of North Sydney Ballast Grounds", lat: 46.2063443, lon: -60.2477982 },
+  {
+    id: "node/7745703918",
+    name: "Harbour Authority of North Sydney Ballast Grounds",
+    lat: 46.2063443,
+    lon: -60.2477982,
+  },
   { id: "node/4539460077", name: "Harbour Office", lat: 50.7508315, lon: -1.2906381 },
-  { id: "node/3833688648", name: "Philippine Port Authority Culasi Ajuy Seaport Terminal", lat: 11.0765369, lon: 122.9883813 },
+  {
+    id: "node/3833688648",
+    name: "Philippine Port Authority Culasi Ajuy Seaport Terminal",
+    lat: 11.0765369,
+    lon: 122.9883813,
+  },
   { id: "way/896303702", name: "Rockland Harbor Master Office", lat: 44.1004414, lon: -69.1070378 },
   { id: "relation/2571490", name: "Tsehum Harbour Authority", lat: 48.6674243, lon: -123.4079024 },
 ] as const;
@@ -38,4 +48,5 @@ export const MARINA_HARBOUR_OFFICE_EXCLUSIONS = [
 /** The one office already subtracted when the bundled total moved from 31,780 to 31,779. */
 export const MARINA_HARBOUR_OFFICE_ALREADY_UNCOUNTED = "node/10276709962";
 
-export const MARINA_WORLD_TOTAL = MARINA_PUBLISHED_FEATURE_COUNT - MARINA_HARBOUR_OFFICE_EXCLUSIONS.length;
+export const MARINA_WORLD_TOTAL =
+  MARINA_PUBLISHED_FEATURE_COUNT - MARINA_HARBOUR_OFFICE_EXCLUSIONS.length;

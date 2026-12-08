@@ -19,7 +19,15 @@ const science = {
 // SciencePanel is controlled by App; this wrapper mirrors App's state.
 function Controlled({ initial, ...props }) {
   const [sourceFilter, setSourceFilter] = useState(initial);
-  return <SciencePanel t={t} science={science} sourceFilter={sourceFilter} onSourceFilter={setSourceFilter} {...props} />;
+  return (
+    <SciencePanel
+      t={t}
+      science={science}
+      sourceFilter={sourceFilter}
+      onSourceFilter={setSourceFilter}
+      {...props}
+    />
+  );
 }
 
 describe("Science sidebar", () => {
@@ -70,7 +78,9 @@ describe("Science sidebar", () => {
 
   it("says no match for an empty search under All, without a redundant button", () => {
     render(<Controlled initial="all" />);
-    fireEvent.change(screen.getByTestId("science-search-input"), { target: { value: "zzz-nothing" } });
+    fireEvent.change(screen.getByTestId("science-search-input"), {
+      target: { value: "zzz-nothing" },
+    });
     expect(screen.getByTestId("science-filter-empty")).toHaveTextContent(t("scienceNoMatch"));
     expect(screen.queryByTestId("science-filter-empty-show-all")).toBeNull();
   });

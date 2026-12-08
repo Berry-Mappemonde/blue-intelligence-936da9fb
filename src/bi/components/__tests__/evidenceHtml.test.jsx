@@ -1,13 +1,25 @@
 import { evidenceDetailsHtml } from "../poeRegistry";
 import { installDisclosureToggles } from "../../lib/a11y";
 
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const esc = (s) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 const t = (k) => ({ poeEvidenceTitle: "Official source" })[k] ?? k;
 
 describe("evidenceDetailsHtml", () => {
   const html = evidenceDetailsHtml(
-    { url: "https://www.gov.bm/visitors", domain: "gov.bm", snippet: "ships clear at the Port of Hamilton, a port of entry.", entry_term: "port of entry" },
-    { name: "Port of Hamilton" }, t, esc,
+    {
+      url: "https://www.gov.bm/visitors",
+      domain: "gov.bm",
+      snippet: "ships clear at the Port of Hamilton, a port of entry.",
+      entry_term: "port of entry",
+    },
+    { name: "Port of Hamilton" },
+    t,
+    esc,
   );
 
   test("the domain is shown once, as the link, beside the toggle (never inside it)", () => {

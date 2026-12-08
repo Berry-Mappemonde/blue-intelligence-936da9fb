@@ -26,15 +26,24 @@ function copySection(source: string, lang: "en" | "fr"): string {
 }
 
 function copyKeys(section: string): string[] {
-  return [...section.matchAll(/^ {4}([A-Za-z0-9]+):/gm)].map((match) => match[1] ?? "").filter(Boolean).sort();
+  return [...section.matchAll(/^ {4}([A-Za-z0-9]+):/gm)]
+    .map((match) => match[1] ?? "")
+    .filter(Boolean)
+    .sort();
 }
 
 function copyValue(section: string, key: string): string {
-  const match = section.match(new RegExp(`^ {4}${key}: "([^"]*)"`, "m"));
-  return match?.[1] ?? "";
+  // Match both single-line: key: "value" and multi-line: key:\n      "value"
+  const singleLine = section.match(new RegExp(`^ {4}${key}: "([^"]*)"`, "m"));
+  if (singleLine) return singleLine[1] ?? "";
+  const multiLine = section.match(new RegExp(`^ {4}${key}:\\s*\n {6}"([^"]*)"`, "m"));
+  return multiLine?.[1] ?? "";
 }
 
-function observation(partial: Partial<HypoxiaObservation> & Pick<HypoxiaObservation, "siteId" | "parameterCode" | "value">): HypoxiaObservation {
+function observation(
+  partial: Partial<HypoxiaObservation> &
+    Pick<HypoxiaObservation, "siteId" | "parameterCode" | "value">,
+): HypoxiaObservation {
   return {
     source: "usgs-nwis-iv",
     siteName: null,
@@ -63,7 +72,7 @@ describe("Benson & Krause 1984 oxygen saturation", () => {
 
   it("matches the pressure and salinity checks and refuses extrapolation", () => {
     expect(bensonKrauseOxygenMgL(0, 0, 1).mgL).toBeCloseTo(14.620834, 6);
-    expect(bensonKrauseOxygenMgL(20, 35, 1).mgL).toBeCloseTo(7.396060, 6);
+    expect(bensonKrauseOxygenMgL(20, 35, 1).mgL).toBeCloseTo(7.39606, 6);
     expect(bensonKrauseOxygenMgL(20, 0, 0.9).mgL).toBeCloseTo(8.162292, 6);
     expect(bensonKrauseOxygenMgL(41, 0, 1).mgL).toBeNull();
     expect(bensonKrauseOxygenMgL(20, -1, 1).mgL).toBeNull();
@@ -86,42 +95,61 @@ describe("measured tokens and durations", () => {
   });
 
   it("measures a continuous run and does not bridge a null or a long gap", () => {
-    const quarter = continuousDuration([
-      { timeMs: 0, value: 1 },
-      { timeMs: 15 * 60 * 1000, value: 1 },
-      { timeMs: 30 * 60 * 1000, value: 1 },
-    ], 2);
+    const quarter = continuousDuration(
+      [
+        { timeMs: 0, value: 1 },
+        { timeMs: 15 * 60 * 1000, value: 1 },
+        { timeMs: 30 * 60 * 1000, value: 1 },
+      ],
+      2,
+    );
     expect(quarter.longest.durationHours).toBeCloseTo(0.5, 6);
     expect(quarter.longest.samples).toBe(3);
     expect(quarter.current.samples).toBe(3);
 
-    const broken = continuousDuration([
-      { timeMs: 0, value: 1 },
-      { timeMs: 15 * 60 * 1000, value: null },
-      { timeMs: 30 * 60 * 1000, value: 1 },
-    ], 2);
+    const broken = continuousDuration(
+      [
+        { timeMs: 0, value: 1 },
+        { timeMs: 15 * 60 * 1000, value: null },
+        { timeMs: 30 * 60 * 1000, value: 1 },
+      ],
+      2,
+    );
     expect(broken.longest.samples).toBe(1);
     expect(broken.longest.durationHours).toBe(0);
 
-    const split = continuousDuration([
-      { timeMs: 0, value: 1 },
-      { timeMs: 15 * 60 * 1000, value: 1 },
-      { timeMs: 30 * 60 * 1000, value: 1 },
-      { timeMs: 90 * 60 * 1000, value: 1 },
-      { timeMs: 105 * 60 * 1000, value: 1 },
-    ], 2);
+    const split = continuousDuration(
+      [
+        { timeMs: 0, value: 1 },
+        { timeMs: 15 * 60 * 1000, value: 1 },
+        { timeMs: 30 * 60 * 1000, value: 1 },
+        { timeMs: 90 * 60 * 1000, value: 1 },
+        { timeMs: 105 * 60 * 1000, value: 1 },
+      ],
+      2,
+    );
     expect(split.longest.durationHours).toBeCloseTo(0.5, 6);
     expect(split.longest.samples).toBe(3);
     expect(split.gapBreakMs).toBe(30 * 60 * 1000);
 
-    expect(continuousDuration([
-      { timeMs: 0, value: 2 },
-      { timeMs: 60 * 1000, value: 2 },
-    ], 2).longest.samples).toBe(0);
-    expect(continuousDuration([
-      { timeMs: 0, value: 3 },
-      { timeMs: 60 * 1000, value: 3 },
-    ], 3).longest.samples).toBe(0);
+    expect(
+      continuousDuration(
+        [
+          { timeMs: 0, value: 2 },
+          { timeMs: 60 * 1000, value: 2 },
+        ],
+        2,
+      ).longest.samples,
+    ).toBe(0);
+    expect(
+      continuousDuration(
+        [
+          { timeMs: 0, value: 3 },
+          { timeMs: 60 * 1000, value: 3 },
+        ],
+        3,
+      ).longest.samples,
+    ).toBe(0);
   });
 
   it("names sensor risk only and never a dead zone", () => {
@@ -138,7 +166,9 @@ describe("measured tokens and durations", () => {
       worstRisk(["unavailable", "hypoxia-risk-at-sensor"]),
     ];
     expect(risks).not.toContain("dead-zone");
-    expect(worstRisk(["unavailable", "oxygen-stress-at-sensor", "no-threshold-crossing-at-sensor"])).toBe("oxygen-stress-at-sensor");
+    expect(
+      worstRisk(["unavailable", "oxygen-stress-at-sensor", "no-threshold-crossing-at-sensor"]),
+    ).toBe("oxygen-stress-at-sensor");
   });
 
   it("does not treat a water temperature as dissolved oxygen", () => {
@@ -146,13 +176,15 @@ describe("measured tokens and durations", () => {
       siteIds: ["SJNP4"],
       salinityPpt: null,
       pressureAtm: 1,
-      observations: [observation({
-        source: "ndbc-latest-obs",
-        siteId: "SJNP4",
-        parameterCode: "WTMP",
-        value: 29.3,
-        unit: "deg C",
-      })],
+      observations: [
+        observation({
+          source: "ndbc-latest-obs",
+          siteId: "SJNP4",
+          parameterCode: "WTMP",
+          value: 29.3,
+          unit: "deg C",
+        }),
+      ],
     });
     expect(result.overallRisk).toBe("unavailable");
     expect(result.saturations[0]?.mgL).toBeNull();
@@ -162,15 +194,21 @@ describe("measured tokens and durations", () => {
   });
 
   it("leaves a sentinel cell empty in the CSV", () => {
-    const csv = observationsToCsv([observation({
-      siteId: "USGS-50048580",
-      parameterCode: "00300",
-      value: null,
-      nullReason: "usgs-sentinel",
-      qualifiers: ["P"],
-      approval: "Provisional",
-    })]);
-    expect(csv.startsWith("source,site_id,parameter_code,observed_at,value,unit,qualifiers,null_reason\n")).toBe(true);
+    const csv = observationsToCsv([
+      observation({
+        siteId: "USGS-50048580",
+        parameterCode: "00300",
+        value: null,
+        nullReason: "usgs-sentinel",
+        qualifiers: ["P"],
+        approval: "Provisional",
+      }),
+    ]);
+    expect(
+      csv.startsWith(
+        "source,site_id,parameter_code,observed_at,value,unit,qualifiers,null_reason\n",
+      ),
+    ).toBe(true);
     expect(csv).toContain(",00300,2026-12-04T00:00:00.000Z,,mg/l,P,usgs-sentinel");
     expect(csv).not.toContain("-999");
   });
@@ -187,12 +225,18 @@ describe("recorded hypoxia fixtures", () => {
   });
 
   it("keeps the recorded Puerto Rico dissolved-oxygen series", () => {
-    const series = (siteId: string) => prObs
-      .filter((row) => row.siteId === siteId && row.parameterCode === "00300" && row.value != null)
-      .map((row) => row.value as number);
-    const dated = (siteId: string) => prObs
-      .filter((row) => row.siteId === siteId && row.parameterCode === "00300" && row.timeMs != null)
-      .sort((a, b) => (a.timeMs ?? 0) - (b.timeMs ?? 0));
+    const series = (siteId: string) =>
+      prObs
+        .filter(
+          (row) => row.siteId === siteId && row.parameterCode === "00300" && row.value != null,
+        )
+        .map((row) => row.value as number);
+    const dated = (siteId: string) =>
+      prObs
+        .filter(
+          (row) => row.siteId === siteId && row.parameterCode === "00300" && row.timeMs != null,
+        )
+        .sort((a, b) => (a.timeMs ?? 0) - (b.timeMs ?? 0));
     const creek = series("USGS-50048580");
     const creekTimes = dated("USGS-50048580");
     expect(creek).toHaveLength(93);
@@ -203,13 +247,18 @@ describe("recorded hypoxia fixtures", () => {
     const creekRun = pr.sites.find((site) => site.siteId === "USGS-50048580");
     expect(creekRun?.risk).toBe("hypoxia-risk-at-sensor");
     expect(creekRun?.hypoxia.longest.samples).toBe(93);
-    expect(creekRun?.hypoxia.longest.durationHours).toBeCloseTo(((creekTimes.at(-1)?.timeMs ?? 0) - (creekTimes[0]?.timeMs ?? 0)) / 3_600_000, 6);
+    expect(creekRun?.hypoxia.longest.durationHours).toBeCloseTo(
+      ((creekTimes.at(-1)?.timeMs ?? 0) - (creekTimes[0]?.timeMs ?? 0)) / 3_600_000,
+      6,
+    );
 
     const catalina = series("USGS-50048565");
     expect(Math.min(...catalina)).toBe(2.5);
     expect(catalina.every((value) => value >= 2)).toBe(true);
     expect(catalina.some((value) => value < 3)).toBe(true);
-    expect(pr.sites.find((site) => site.siteId === "USGS-50048565")?.risk).toBe("oxygen-stress-at-sensor");
+    expect(pr.sites.find((site) => site.siteId === "USGS-50048565")?.risk).toBe(
+      "oxygen-stress-at-sensor",
+    );
 
     const lake = series("USGS-50048570");
     expect(Math.max(...lake)).toBe(6.3);
@@ -219,7 +268,9 @@ describe("recorded hypoxia fixtures", () => {
     expect(lakeRun?.hypoxia.longest.samples).toBeLessThan(lake.length);
     expect(pr.overallRisk).toBe("hypoxia-risk-at-sensor");
     expect(prObs.some((row) => row.approval === "Provisional")).toBe(true);
-    expect(prObs.every((row) => row.sourceUrl.startsWith("https://waterdata.usgs.gov/"))).toBe(true);
+    expect(prObs.every((row) => row.sourceUrl.startsWith("https://waterdata.usgs.gov/"))).toBe(
+      true,
+    );
     expect(read("hypoxia-nwis-iv-pr.json")).toContain("http://");
     expect(JSON.stringify(pr)).not.toContain("dead-zone");
     expect(JSON.stringify(pr)).not.toContain("dead zone");
@@ -235,12 +286,19 @@ describe("recorded hypoxia fixtures", () => {
       pressureAtm: 1,
     });
     const bronx = observations
-      .filter((row) => row.siteId === "USGS-01302020" && row.parameterCode === "00300" && row.timeMs != null)
+      .filter(
+        (row) =>
+          row.siteId === "USGS-01302020" && row.parameterCode === "00300" && row.timeMs != null,
+      )
       .sort((a, b) => (a.timeMs ?? 0) - (b.timeMs ?? 0));
     expect(bronx.at(-1)?.value).toBe(10.4);
     expect(bronx.every((row) => row.value != null && row.value >= 3)).toBe(true);
-    expect(observations.filter((row) => row.siteId === "USGS-01311875" && row.parameterCode === "00010")).toHaveLength(0);
-    expect(result.sites.find((site) => site.siteId === "USGS-01302020")?.risk).toBe("no-threshold-crossing-at-sensor");
+    expect(
+      observations.filter((row) => row.siteId === "USGS-01311875" && row.parameterCode === "00010"),
+    ).toHaveLength(0);
+    expect(result.sites.find((site) => site.siteId === "USGS-01302020")?.risk).toBe(
+      "no-threshold-crossing-at-sensor",
+    );
     expect(result.overallRisk).toBe("no-threshold-crossing-at-sensor");
   });
 
@@ -261,7 +319,8 @@ describe("hypoxia copy, registry, and export", () => {
     const english = copySection(hypoxia, "en");
     const french = copySection(hypoxia, "fr");
     expect(copyKeys(english)).toEqual(copyKeys(french));
-    for (const key of copyKeys(french)) expect(copyValue(french, key).trim().length).toBeGreaterThan(0);
+    for (const key of copyKeys(french))
+      expect(copyValue(french, key).trim().length).toBeGreaterThan(0);
     expect(copyValue(english, "riskHypoxia")).toBe("Hypoxia risk at the sensor");
     expect(copyValue(french, "riskHypoxia")).toBe("Risque d’hypoxie au capteur");
     expect(copyValue(english, "postFloodStatus")).toBe("Not available yet");

@@ -16,7 +16,9 @@ export function SectionLedgerSync({ moduleId, facts }) {
       clearModule(moduleId);
       for (const fact of JSON.parse(signature)) upsertFact(fact);
     });
-    return () => { stale = true; };
+    return () => {
+      stale = true;
+    };
   }, [moduleId, signature, upsertFact, clearModule]);
   return null;
 }

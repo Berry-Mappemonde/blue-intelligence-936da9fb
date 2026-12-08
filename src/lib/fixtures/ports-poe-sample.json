@@ -9,10 +9,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -61.629889,
-          10.6704767
-        ]
+        "coordinates": [-61.629889, 10.6704767]
       },
       "properties": {
         "id": "4f8f6a84-7634-4176-b4b3-5bdcb6b07779",
@@ -43,10 +40,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          -64.6230914,
-          18.425766
-        ]
+        "coordinates": [-64.6230914, 18.425766]
       },
       "properties": {
         "id": "eaae5788-f777-4041-90bb-370360eefaa4",

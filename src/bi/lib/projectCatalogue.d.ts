@@ -4,7 +4,7 @@ export interface ProjectCatalogueClient {
   get(path: string, options?: { timeout: number }): Promise<{ data: unknown }>;
 }
 export interface ProjectFeatureCollection {
-  type: 'FeatureCollection';
+  type: "FeatureCollection";
   features: { properties: Record<string, unknown> & ProjectV3Fields; geometry?: unknown }[];
   [key: string]: unknown;
 }

@@ -1,7 +1,21 @@
-import { createPartnerRelay, upstreamGet, sharedStore, type Fetcher, type UpstreamText } from "./partner-relay.server";
+import {
+  createPartnerRelay,
+  upstreamGet,
+  sharedStore,
+  type Fetcher,
+  type UpstreamText,
+} from "./partner-relay.server";
 import type { RelayStore } from "./relay-store";
 import { PartnerError } from "./geo-seismic";
-import { SCIX_ROWS, SCIX_SORTS, SCIX_TTL_SECONDS, buildScixAdsPlan, normalizeSciXRequest, parseSciX, type SciXSort } from "./scix";
+import {
+  SCIX_ROWS,
+  SCIX_SORTS,
+  SCIX_TTL_SECONDS,
+  buildScixAdsPlan,
+  normalizeSciXRequest,
+  parseSciX,
+  type SciXSort,
+} from "./scix";
 
 const SCIX_ORIGIN = "https://api.adsabs.harvard.edu";
 
@@ -45,7 +59,9 @@ export const createSciXRelay = (store: RelayStore, fetcher?: Fetcher, now?: () =
           );
         const plan = buildScixAdsPlan({
           keyword: query.keyword,
-          ...(typeof query.lat === "number" && typeof query.lon === "number" ? { lat: query.lat, lon: query.lon } : {}),
+          ...(typeof query.lat === "number" && typeof query.lon === "number"
+            ? { lat: query.lat, lon: query.lon }
+            : {}),
           scope: query.scope,
           theme: query.theme,
           userKeyword: query.userKeyword,
@@ -56,7 +72,11 @@ export const createSciXRelay = (store: RelayStore, fetcher?: Fetcher, now?: () =
         let sourceUrl = "";
         for (const adsQuery of plan) {
           const url = scixAdsUrl(adsQuery, query.sort);
-          if (new URL(url).origin !== SCIX_ORIGIN || new URL(url).pathname !== "/v1/search/query" || new URL(url).searchParams.get("sort") !== SCIX_SORTS[query.sort])
+          if (
+            new URL(url).origin !== SCIX_ORIGIN ||
+            new URL(url).pathname !== "/v1/search/query" ||
+            new URL(url).searchParams.get("sort") !== SCIX_SORTS[query.sort]
+          )
             throw new PartnerError(
               "PATH_NOT_ALLOWED",
               500,
@@ -93,7 +113,8 @@ export const createSciXRelay = (store: RelayStore, fetcher?: Fetcher, now?: () =
           // A zero hit widens to the coast. It never falls through to an unconstrained citation sort.
           if (parsed.numFound > 0 && parsed.papers.length > 0) break;
         }
-        if (!parsed) throw new PartnerError("PARSE_FAILURE", 502, "Invalid SciX response", query.searchUrl);
+        if (!parsed)
+          throw new PartnerError("PARSE_FAILURE", 502, "Invalid SciX response", query.searchUrl);
         return {
           ...parsed,
           outcome: parsed.numFound === 0 ? "empty" : "ok",

@@ -43,8 +43,7 @@ function latLonToWebMercatorTilePixel(lat: number, lon: number, zoom = 12) {
   const n = Math.pow(2, zoom);
   const xFloat = ((lon + 180) / 360) * n;
   const latRad = (clampedLat * Math.PI) / 180;
-  const yFloat =
-    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+  const yFloat = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
   const tileCol = Math.floor(xFloat);
   const tileRow = Math.floor(yFloat);
   const i = Math.floor((xFloat - tileCol) * 256);
@@ -133,18 +132,21 @@ export async function queryCmemsPointSummary(
         features?: Array<{ properties?: { value?: unknown; uncertainty?: unknown } }>;
       } | null;
       const properties = data?.features?.[0]?.properties;
-      const depth = parseFeatureInfoMetres(properties && "value" in properties ? properties.value : data?.value);
+      const depth = parseFeatureInfoMetres(
+        properties && "value" in properties ? properties.value : data?.value,
+      );
       return {
         status: depth !== null ? "ok" : "outside_coastal_sdb_mask",
         provenanceMode: "live",
         depthM: depth,
         available: depth !== null,
-        ...(depth === null ? { reason: "no_data" } as const : {}),
+        ...(depth === null ? ({ reason: "no_data" } as const) : {}),
         lat,
         lon,
         sdb100m: {
           depthMslMeters: depth,
-          uncertaintyMeters: depth === null ? null : parseFeatureInfoMetres(properties?.uncertainty),
+          uncertaintyMeters:
+            depth === null ? null : parseFeatureInfoMetres(properties?.uncertainty),
           inversionMethod: depth !== null ? "CMEMS SDB 100 m L4 composite" : null,
           datasetId: "BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001",
           notForNavigation: true,
@@ -171,7 +173,7 @@ export async function queryCmemsPointSummary(
         provenanceMode: "recorded_fixture",
         depthM: fx.sdbDepth,
         available: fx.sdbDepth !== null,
-        ...(fx.sdbDepth === null ? { reason: "no_data" } as const : {}),
+        ...(fx.sdbDepth === null ? ({ reason: "no_data" } as const) : {}),
         lat,
         lon,
         sdb100m: {

@@ -62,7 +62,8 @@ function guard(url: string, assert: (value: string) => void) {
   try {
     assert(url);
   } catch (error) {
-    if (error instanceof RelayError) throw new PartnerError(error.code, error.status, error.message);
+    if (error instanceof RelayError)
+      throw new PartnerError(error.code, error.status, error.message);
     throw error;
   }
 }
@@ -81,9 +82,11 @@ function readOnly(request: Request, allowed: readonly string[]) {
 }
 
 function coordinate(raw: string | null, min: number, max: number, name: string): number {
-  if (raw == null || !/^-?\d+(?:\.\d+)?$/u.test(raw)) throw new PartnerError("INVALID_INPUT", 400, `Invalid ${name}`);
+  if (raw == null || !/^-?\d+(?:\.\d+)?$/u.test(raw))
+    throw new PartnerError("INVALID_INPUT", 400, `Invalid ${name}`);
   const value = Number(raw);
-  if (!Number.isFinite(value) || value < min || value > max) throw new PartnerError("INVALID_INPUT", 400, `Invalid ${name}`);
+  if (!Number.isFinite(value) || value < min || value > max)
+    throw new PartnerError("INVALID_INPUT", 400, `Invalid ${name}`);
   return value;
 }
 
@@ -129,104 +132,145 @@ function outside(lat: number, lon: number) {
   };
 }
 
-export const createSargassumAfaiRelay = (store: RelayStore, fetcher?: Fetcher, now?: () => number) => createPartnerRelay({
-  source: "AOML AFAI",
-  normalize: normalizeSargassumAfaiRequest,
-  ttlSeconds: () => SARGASSUM_AFAI_TTL_SECONDS,
-  timeoutMs: SARGASSUM_RELAY_TIMEOUT_MS,
-  run: async (query, fetchImpl, signal) => {
-    if (!query.coverage || !query.window) return outside(query.lat, query.lon);
-    const upstream = afaiGriddapUrl(query.product, query.window);
-    guard(upstream, assertAomlAfaiUrl);
-    const response = await upstreamGet(fetchImpl, upstream, {
-      origin: AOML_AFAI_ORIGIN,
-      accept: "application/json",
-      maxBytes: 2_000_000,
-      signal,
+export const createSargassumAfaiRelay = (
+  store: RelayStore,
+  fetcher?: Fetcher,
+  now?: () => number,
+) =>
+  createPartnerRelay(
+    {
       source: "AOML AFAI",
-    });
-    let parsed: ReturnType<typeof parseAfaiGrid>;
-    try {
-      parsed = parseAfaiGrid(JSON.parse(response.text));
-    } catch (error) {
-      if (error instanceof PartnerError) throw error;
-      throw new PartnerError("PARSE_FAILURE", 502, "Invalid AOML AFAI response");
-    }
-    return {
-      coverage: true,
-      datasetId: afaiDatasetId(query.product),
-      productDays: Number(query.product),
-      afaiTime: parsed.time,
-      pixels: parsed.pixels,
-      counts: summarizeAfai(parsed.pixels),
-      window: query.window,
-      requested: { lat: query.lat, lon: query.lon },
-      attribution: "NOAA AOML / USF AFAI",
-      reference: `Hu et al. 2015, doi:${HU_2015_DOI}; Wang & Hu 2016, doi:${WANG_HU_2016_DOI}`,
-      sourceUrl: `https://cwcgom.aoml.noaa.gov/erddap/info/${afaiDatasetId(query.product)}/index.html`,
-    };
-  },
-}, store, fetcher, now);
-
-export const createSargassumForcingRelay = (store: RelayStore, fetcher?: Fetcher, now?: () => number) => createPartnerRelay({
-  source: "Open-Meteo",
-  normalize: normalizeSargassumForcingRequest,
-  ttlSeconds: () => SARGASSUM_FORCING_TTL_SECONDS,
-  timeoutMs: SARGASSUM_RELAY_TIMEOUT_MS,
-  run: async (query, fetchImpl, signal) => {
-    if (!query.coverage) return outside(query.lat, query.lon);
-    const points = forcingGrid(query.lat, query.lon);
-    if (!points.length || points.length > 121) throw new PartnerError("INVALID_INPUT", 400, "Invalid forcing grid");
-    const marineUrl = openMeteoMarineUrl(points);
-    const windUrl = openMeteoForecastUrl(points);
-    guard(marineUrl, assertOpenMeteoMarineUrl);
-    guard(windUrl, assertOpenMeteoForecastUrl);
-    const [marine, wind] = await Promise.all([
-      upstreamGet(fetchImpl, marineUrl, {
-        origin: "https://marine-api.open-meteo.com",
-        accept: "application/json",
-        maxBytes: 3_000_000,
-        signal,
-        source: "Open-Meteo Marine",
-      }),
-      upstreamGet(fetchImpl, windUrl, {
-        origin: "https://api.open-meteo.com",
-        accept: "application/json",
-        maxBytes: 3_000_000,
-        signal,
-        source: "Open-Meteo Forecast",
-      }),
-    ]);
-    let currents: ReturnType<typeof dedupeForcingNodes>;
-    let winds: ReturnType<typeof dedupeForcingNodes>;
-    try {
-      currents = dedupeForcingNodes(parseOpenMeteoVectors(JSON.parse(marine.text), "ocean_current_velocity", "ocean_current_direction", "to"));
-      winds = dedupeForcingNodes(parseOpenMeteoVectors(JSON.parse(wind.text), "wind_speed_10m", "wind_direction_10m", "from"));
-    } catch (error) {
-      if (error instanceof PartnerError) throw error;
-      throw new PartnerError("PARSE_FAILURE", 502, "Invalid Open-Meteo response");
-    }
-    return {
-      coverage: true,
-      requested: { lat: query.lat, lon: query.lon },
-      grid: {
-        stepDeg: FORCING_STEP_DEG,
-        halfSteps: FORCING_HALF_STEPS,
-        forecastDays: FORCING_FORECAST_DAYS,
-        requestedPoints: points.length,
-        currentNodes: currents.field.nodes.length,
-        windNodes: winds.field.nodes.length,
-        collapsedDuplicates: currents.collapsed + winds.collapsed,
-        coastalCellDeg: SMOC_GRID_DEG,
+      normalize: normalizeSargassumAfaiRequest,
+      ttlSeconds: () => SARGASSUM_AFAI_TTL_SECONDS,
+      timeoutMs: SARGASSUM_RELAY_TIMEOUT_MS,
+      run: async (query, fetchImpl, signal) => {
+        if (!query.coverage || !query.window) return outside(query.lat, query.lon);
+        const upstream = afaiGriddapUrl(query.product, query.window);
+        guard(upstream, assertAomlAfaiUrl);
+        const response = await upstreamGet(fetchImpl, upstream, {
+          origin: AOML_AFAI_ORIGIN,
+          accept: "application/json",
+          maxBytes: 2_000_000,
+          signal,
+          source: "AOML AFAI",
+        });
+        let parsed: ReturnType<typeof parseAfaiGrid>;
+        try {
+          parsed = parseAfaiGrid(JSON.parse(response.text));
+        } catch (error) {
+          if (error instanceof PartnerError) throw error;
+          throw new PartnerError("PARSE_FAILURE", 502, "Invalid AOML AFAI response");
+        }
+        return {
+          coverage: true,
+          datasetId: afaiDatasetId(query.product),
+          productDays: Number(query.product),
+          afaiTime: parsed.time,
+          pixels: parsed.pixels,
+          counts: summarizeAfai(parsed.pixels),
+          window: query.window,
+          requested: { lat: query.lat, lon: query.lon },
+          attribution: "NOAA AOML / USF AFAI",
+          reference: `Hu et al. 2015, doi:${HU_2015_DOI}; Wang & Hu 2016, doi:${WANG_HU_2016_DOI}`,
+          sourceUrl: `https://cwcgom.aoml.noaa.gov/erddap/info/${afaiDatasetId(query.product)}/index.html`,
+        };
       },
-      currents: currents.field,
-      wind: winds.field,
-      attribution: { marine: OPEN_METEO_MARINE_ATTRIBUTION, wind: OPEN_METEO_WIND_ATTRIBUTION, smocDoi: SMOC_DOI },
-    };
-  },
-}, store, fetcher, now);
+    },
+    store,
+    fetcher,
+    now,
+  );
+
+export const createSargassumForcingRelay = (
+  store: RelayStore,
+  fetcher?: Fetcher,
+  now?: () => number,
+) =>
+  createPartnerRelay(
+    {
+      source: "Open-Meteo",
+      normalize: normalizeSargassumForcingRequest,
+      ttlSeconds: () => SARGASSUM_FORCING_TTL_SECONDS,
+      timeoutMs: SARGASSUM_RELAY_TIMEOUT_MS,
+      run: async (query, fetchImpl, signal) => {
+        if (!query.coverage) return outside(query.lat, query.lon);
+        const points = forcingGrid(query.lat, query.lon);
+        if (!points.length || points.length > 121)
+          throw new PartnerError("INVALID_INPUT", 400, "Invalid forcing grid");
+        const marineUrl = openMeteoMarineUrl(points);
+        const windUrl = openMeteoForecastUrl(points);
+        guard(marineUrl, assertOpenMeteoMarineUrl);
+        guard(windUrl, assertOpenMeteoForecastUrl);
+        const [marine, wind] = await Promise.all([
+          upstreamGet(fetchImpl, marineUrl, {
+            origin: "https://marine-api.open-meteo.com",
+            accept: "application/json",
+            maxBytes: 3_000_000,
+            signal,
+            source: "Open-Meteo Marine",
+          }),
+          upstreamGet(fetchImpl, windUrl, {
+            origin: "https://api.open-meteo.com",
+            accept: "application/json",
+            maxBytes: 3_000_000,
+            signal,
+            source: "Open-Meteo Forecast",
+          }),
+        ]);
+        let currents: ReturnType<typeof dedupeForcingNodes>;
+        let winds: ReturnType<typeof dedupeForcingNodes>;
+        try {
+          currents = dedupeForcingNodes(
+            parseOpenMeteoVectors(
+              JSON.parse(marine.text),
+              "ocean_current_velocity",
+              "ocean_current_direction",
+              "to",
+            ),
+          );
+          winds = dedupeForcingNodes(
+            parseOpenMeteoVectors(
+              JSON.parse(wind.text),
+              "wind_speed_10m",
+              "wind_direction_10m",
+              "from",
+            ),
+          );
+        } catch (error) {
+          if (error instanceof PartnerError) throw error;
+          throw new PartnerError("PARSE_FAILURE", 502, "Invalid Open-Meteo response");
+        }
+        return {
+          coverage: true,
+          requested: { lat: query.lat, lon: query.lon },
+          grid: {
+            stepDeg: FORCING_STEP_DEG,
+            halfSteps: FORCING_HALF_STEPS,
+            forecastDays: FORCING_FORECAST_DAYS,
+            requestedPoints: points.length,
+            currentNodes: currents.field.nodes.length,
+            windNodes: winds.field.nodes.length,
+            collapsedDuplicates: currents.collapsed + winds.collapsed,
+            coastalCellDeg: SMOC_GRID_DEG,
+          },
+          currents: currents.field,
+          wind: winds.field,
+          attribution: {
+            marine: OPEN_METEO_MARINE_ATTRIBUTION,
+            wind: OPEN_METEO_WIND_ATTRIBUTION,
+            smocDoi: SMOC_DOI,
+          },
+        };
+      },
+    },
+    store,
+    fetcher,
+    now,
+  );
 
 let afaiRelay: ReturnType<typeof createSargassumAfaiRelay> | undefined;
 let forcingRelay: ReturnType<typeof createSargassumForcingRelay> | undefined;
-export const sargassumAfaiRelay = (request: Request) => (afaiRelay ??= createSargassumAfaiRelay(sharedStore()))(request);
-export const sargassumForcingRelay = (request: Request) => (forcingRelay ??= createSargassumForcingRelay(sharedStore()))(request);
+export const sargassumAfaiRelay = (request: Request) =>
+  (afaiRelay ??= createSargassumAfaiRelay(sharedStore()))(request);
+export const sargassumForcingRelay = (request: Request) =>
+  (forcingRelay ??= createSargassumForcingRelay(sharedStore()))(request);

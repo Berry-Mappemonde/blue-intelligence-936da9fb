@@ -3,10 +3,16 @@
 
 import { COOPS_SEARCH_RADIUS_KM, SALT_WINDOW_DEG } from "./bi-relay-policy";
 
-export const PSS78_CITATION = "UNESCO (1983) Algorithms for computation of fundamental properties of seawater. UNESCO technical papers in marine science 44. Practical Salinity Scale 1978.";
+export const PSS78_CITATION =
+  "UNESCO (1983) Algorithms for computation of fundamental properties of seawater. UNESCO technical papers in marine science 44. Practical Salinity Scale 1978.";
 export const PSS78_STANDARD_CONDUCTIVITY_MS_CM = 42.914;
-export const PSS78_REFERENCE = { conductivityMilliSiemensPerCm: 42.914, temperatureC: 15, pressureDbar: 0, practicalSalinity: 35 } as const;
-export const PSS78_A = [0.0080, -0.1692, 25.3851, 14.0941, -7.0261, 2.7081] as const;
+export const PSS78_REFERENCE = {
+  conductivityMilliSiemensPerCm: 42.914,
+  temperatureC: 15,
+  pressureDbar: 0,
+  practicalSalinity: 35,
+} as const;
+export const PSS78_A = [0.008, -0.1692, 25.3851, 14.0941, -7.0261, 2.7081] as const;
 export const PSS78_B = [0.0005, -0.0056, -0.0066, -0.0375, 0.0636, -0.0144] as const;
 export const PSS78_C = [0.6766097, 2.00564e-2, 1.104259e-4, -6.9698e-7, 1.0031e-9] as const;
 export const PSS78_K = 0.0162;
@@ -20,11 +26,13 @@ export const GHYBEN_HERZBERG_ASSUMPTION = {
   freshDensityKgM3: 1000,
   saltDensityKgM3: 1025,
   kind: "assumption",
-  citation: "Badon-Ghyben (1888) and Herzberg (1901), sharp hydrostatic interface z = ρ_f / (ρ_s − ρ_f) · h.",
+  citation:
+    "Badon-Ghyben (1888) and Herzberg (1901), sharp hydrostatic interface z = ρ_f / (ρ_s − ρ_f) · h.",
 } as const;
 
 export const HANSEN_RATTRAY_CITATION = {
-  citation: "Hansen, D. V. & Rattray, M. (1966) New dimensions in estuary classification. Limnology and Oceanography 11(3):319-326.",
+  citation:
+    "Hansen, D. V. & Rattray, M. (1966) New dimensions in estuary classification. Limnology and Oceanography 11(3):319-326.",
   doi: "10.4319/lo.1966.11.3.0319",
   calibrated: false,
   value: null,
@@ -34,7 +42,10 @@ export const HANSEN_RATTRAY_CITATION = {
 export const SALT_EXCLUDED_FEEDS = [
   { id: "nwis-gwlevels", detail: "Legacy NWIS gwlevels is excluded." },
   { id: "parameter-90410", detail: "Real-time USGS parameter 90410 is not requested." },
-  { id: "coops-salinity", detail: "CO-OPS salinity is not requested; water level and datums only." },
+  {
+    id: "coops-salinity",
+    detail: "CO-OPS salinity is not requested; water level and datums only.",
+  },
 ] as const;
 
 export const SALT_REASON_CODES = [
@@ -84,14 +95,20 @@ export function parseObservedNumber(raw: unknown, declaredNoData?: number | null
     if (!trimmed) return { value: null, raw: "", reason: "empty" };
     const token = trimmed.toLowerCase();
     if (token === "nan") return { value: null, raw: trimmed, reason: "nan" };
-    if (token === "mm" || token === "m" || token === "***" || token === "--") return { value: null, raw: trimmed, reason: "missing_code" };
-    if (token === "eqp" || token === "equip") return { value: null, raw: trimmed, reason: "equipment" };
-    if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/.test(trimmed)) return { value: null, raw: trimmed, reason: "non_numeric" };
+    if (token === "mm" || token === "m" || token === "***" || token === "--")
+      return { value: null, raw: trimmed, reason: "missing_code" };
+    if (token === "eqp" || token === "equip")
+      return { value: null, raw: trimmed, reason: "equipment" };
+    if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/.test(trimmed))
+      return { value: null, raw: trimmed, reason: "non_numeric" };
     return { ...parseObservedNumber(Number(trimmed), declaredNoData), raw: trimmed };
   }
   if (typeof raw === "number") {
     if (!Number.isFinite(raw)) return { value: null, raw: String(raw), reason: "nan" };
-    if (NUMERIC_SENTINELS.has(raw) || (declaredNoData != null && Number.isFinite(declaredNoData) && raw === declaredNoData)) {
+    if (
+      NUMERIC_SENTINELS.has(raw) ||
+      (declaredNoData != null && Number.isFinite(declaredNoData) && raw === declaredNoData)
+    ) {
       return { value: null, raw: String(raw), reason: "sentinel" };
     }
     return { value: raw, raw: String(raw), reason: null };
@@ -116,21 +133,49 @@ function pss78Result(input: Omit<Pss78Result, "method" | "citation" | "kind">): 
 }
 
 /** Practical salinity, PSS-78, on the IPTS-68 temperature of UNESCO (1983). Inputs are conductivity (mS/cm), temperature (°C) and pressure (dbar). */
-export function practicalSalinityPss78(conductivityMilliSiemensPerCm: number, temperatureC: number, pressureDbar: number): Pss78Result {
-  const unavailable = (reason: SaltReason, conductivity: number | null = null): Pss78Result => pss78Result({
-    temperatureC, pressureDbar, conductivityMilliSiemensPerCm: conductivity, practicalSalinity: null, withinPss78Range: null, reason,
-  });
-  if (!Number.isFinite(conductivityMilliSiemensPerCm) || !Number.isFinite(temperatureC) || !Number.isFinite(pressureDbar)) {
+export function practicalSalinityPss78(
+  conductivityMilliSiemensPerCm: number,
+  temperatureC: number,
+  pressureDbar: number,
+): Pss78Result {
+  const unavailable = (reason: SaltReason, conductivity: number | null = null): Pss78Result =>
+    pss78Result({
+      temperatureC,
+      pressureDbar,
+      conductivityMilliSiemensPerCm: conductivity,
+      practicalSalinity: null,
+      withinPss78Range: null,
+      reason,
+    });
+  if (
+    !Number.isFinite(conductivityMilliSiemensPerCm) ||
+    !Number.isFinite(temperatureC) ||
+    !Number.isFinite(pressureDbar)
+  ) {
     return unavailable("non_finite");
   }
-  if (conductivityMilliSiemensPerCm <= 0) return unavailable("non_positive_conductivity", conductivityMilliSiemensPerCm);
+  if (conductivityMilliSiemensPerCm <= 0)
+    return unavailable("non_positive_conductivity", conductivityMilliSiemensPerCm);
   const ratio = conductivityMilliSiemensPerCm / PSS78_STANDARD_CONDUCTIVITY_MS_CM;
-  const denominator = 1 + 3.426e-2 * temperatureC + 4.464e-4 * temperatureC * temperatureC + (4.215e-1 + -3.107e-3 * temperatureC) * ratio;
+  const denominator =
+    1 +
+    3.426e-2 * temperatureC +
+    4.464e-4 * temperatureC * temperatureC +
+    (4.215e-1 + -3.107e-3 * temperatureC) * ratio;
   if (denominator === 0) return unavailable("non_finite", conductivityMilliSiemensPerCm);
-  const pressureFactor = 1 + (pressureDbar * (2.070e-5 + pressureDbar * (-6.370e-10 + pressureDbar * 3.989e-15))) / denominator;
-  const c0 = PSS78_C[0], c1 = PSS78_C[1], c2 = PSS78_C[2], c3 = PSS78_C[3], c4 = PSS78_C[4];
-  const temperatureFactor = c0 + temperatureC * (c1 + temperatureC * (c2 + temperatureC * (c3 + temperatureC * c4)));
-  if (pressureFactor === 0 || temperatureFactor === 0) return unavailable("non_finite", conductivityMilliSiemensPerCm);
+  const pressureFactor =
+    1 +
+    (pressureDbar * (2.07e-5 + pressureDbar * (-6.37e-10 + pressureDbar * 3.989e-15))) /
+      denominator;
+  const c0 = PSS78_C[0],
+    c1 = PSS78_C[1],
+    c2 = PSS78_C[2],
+    c3 = PSS78_C[3],
+    c4 = PSS78_C[4];
+  const temperatureFactor =
+    c0 + temperatureC * (c1 + temperatureC * (c2 + temperatureC * (c3 + temperatureC * c4)));
+  if (pressureFactor === 0 || temperatureFactor === 0)
+    return unavailable("non_finite", conductivityMilliSiemensPerCm);
   const rt = ratio / (pressureFactor * temperatureFactor);
   const root = Math.sqrt(Math.abs(rt));
   let salinity = 0;
@@ -143,7 +188,8 @@ export function practicalSalinityPss78(conductivityMilliSiemensPerCm: number, te
   }
   const dt = temperatureC - 15;
   const scale = 1 + PSS78_K * dt;
-  if (scale === 0 || !Number.isFinite(salinity)) return unavailable("non_finite", conductivityMilliSiemensPerCm);
+  if (scale === 0 || !Number.isFinite(salinity))
+    return unavailable("non_finite", conductivityMilliSiemensPerCm);
   salinity += (dt / scale) * correction;
   return pss78Result({
     temperatureC,
@@ -160,8 +206,16 @@ export function salinityFromSpecificConductance(microsiemensPerCm: number): Pss7
   return practicalSalinityPss78(microsiemensPerCm / 1000, 25, 0);
 }
 
-export function specificConductanceMicrosiemens(value: number, unit: string): { microsiemens: number | null; reason: SaltReason | null } {
-  const normalized = unit.trim().toLowerCase().replaceAll("µ", "u").replaceAll("μ", "u").replaceAll(" ", "");
+export function specificConductanceMicrosiemens(
+  value: number,
+  unit: string,
+): { microsiemens: number | null; reason: SaltReason | null } {
+  const normalized = unit
+    .trim()
+    .toLowerCase()
+    .replaceAll("µ", "u")
+    .replaceAll("μ", "u")
+    .replaceAll(" ", "");
   if (normalized.startsWith("us/cm")) return { microsiemens: value, reason: null };
   if (normalized.startsWith("ms/cm")) return { microsiemens: value * 1000, reason: null };
   return { microsiemens: null, reason: "unit_unrecognized" };
@@ -182,13 +236,39 @@ export function ghybenHerzbergInterfaceDepthM(
     salt: GHYBEN_HERZBERG_ASSUMPTION.saltDensityKgM3,
   },
 ): InterfaceResult {
-  if (!Number.isFinite(headAboveDatumM)) return { depthM: null, ratio: null, reason: "non_finite", kind: "derived", densityKind: "assumption" };
+  if (!Number.isFinite(headAboveDatumM))
+    return {
+      depthM: null,
+      ratio: null,
+      reason: "non_finite",
+      kind: "derived",
+      densityKind: "assumption",
+    };
   if (!(densities.salt > densities.fresh) || densities.fresh <= 0) {
-    return { depthM: null, ratio: null, reason: "invalid_density_assumption", kind: "derived", densityKind: "assumption" };
+    return {
+      depthM: null,
+      ratio: null,
+      reason: "invalid_density_assumption",
+      kind: "derived",
+      densityKind: "assumption",
+    };
   }
   const ratio = densities.fresh / (densities.salt - densities.fresh);
-  if (headAboveDatumM <= 0) return { depthM: null, ratio, reason: "head_not_above_datum", kind: "derived", densityKind: "assumption" };
-  return { depthM: ratio * headAboveDatumM, ratio, reason: null, kind: "derived", densityKind: "assumption" };
+  if (headAboveDatumM <= 0)
+    return {
+      depthM: null,
+      ratio,
+      reason: "head_not_above_datum",
+      kind: "derived",
+      densityKind: "assumption",
+    };
+  return {
+    depthM: ratio * headAboveDatumM,
+    ratio,
+    reason: null,
+    kind: "derived",
+    densityKind: "assumption",
+  };
 }
 
 export type WellLevelKind = "depth_below_land_surface" | "elevation" | "unspecified";
@@ -200,7 +280,10 @@ export function classifyWellLevel(description: string | null): WellLevelKind {
   return "unspecified";
 }
 
-export interface DatumRow { name: string; valueM: number }
+export interface DatumRow {
+  name: string;
+  valueM: number;
+}
 
 export interface HeadResult {
   headM: number | null;
@@ -213,19 +296,29 @@ function toMeters(value: number, unit: string | null): number | null {
   if (!unit) return null;
   const normalized = unit.trim().toLowerCase();
   if (normalized === "m" || normalized === "meter" || normalized === "meters") return value;
-  if (normalized === "ft" || normalized === "feet" || normalized === "foot") return value * INTERNATIONAL_FOOT_M;
+  if (normalized === "ft" || normalized === "feet" || normalized === "foot")
+    return value * INTERNATIONAL_FOOT_M;
   return null;
 }
 
-export function freshwaterHeadAboveMarineDatum(input: {
-  levelKind: WellLevelKind;
-  value: number | null;
-  unit: string | null;
-  altitude: number | null;
-  altitudeUnit: string | null;
-  altitudeDatum: string | null;
-}, datums: readonly DatumRow[] | null, marineDatum = "MSL"): HeadResult {
-  const unavailable = (reason: SaltReason): HeadResult => ({ headM: null, waterTableM: null, reason, kind: "unavailable" });
+export function freshwaterHeadAboveMarineDatum(
+  input: {
+    levelKind: WellLevelKind;
+    value: number | null;
+    unit: string | null;
+    altitude: number | null;
+    altitudeUnit: string | null;
+    altitudeDatum: string | null;
+  },
+  datums: readonly DatumRow[] | null,
+  marineDatum = "MSL",
+): HeadResult {
+  const unavailable = (reason: SaltReason): HeadResult => ({
+    headM: null,
+    waterTableM: null,
+    reason,
+    kind: "unavailable",
+  });
   if (!datums || datums.length === 0) return unavailable("missing_marine_datum");
   const msl = datums.find((row) => row.name === marineDatum);
   if (!msl) return unavailable("missing_marine_datum");
@@ -248,7 +341,12 @@ export function freshwaterHeadAboveMarineDatum(input: {
   const altitudeM = toMeters(input.altitude, input.altitudeUnit);
   if (altitudeM == null) return unavailable("unit_unrecognized");
   const waterTableM = altitudeM - readingM;
-  return { headM: waterTableM + sheet.valueM - msl.valueM, waterTableM, reason: null, kind: "derived" };
+  return {
+    headM: waterTableM + sheet.valueM - msl.valueM,
+    waterTableM,
+    reason: null,
+    kind: "derived",
+  };
 }
 
 export interface LogLogFit {
@@ -262,31 +360,65 @@ export interface LogLogFit {
   kind: "derived" | "unavailable";
 }
 
-export function logLogConductanceDischargeFit(pairs: readonly { conductanceMicroSiemens: number; dischargeM3s: number }[]): LogLogFit {
-  const usable = pairs.filter((pair) => pair.conductanceMicroSiemens > 0 && pair.dischargeM3s > 0 && Number.isFinite(pair.conductanceMicroSiemens) && Number.isFinite(pair.dischargeM3s));
-  const base = { slope: null, intercept: null, r2: null, n: usable.length, conductanceUnit: "uS/cm" as const, dischargeUnit: "m3/s" as const };
+export function logLogConductanceDischargeFit(
+  pairs: readonly { conductanceMicroSiemens: number; dischargeM3s: number }[],
+): LogLogFit {
+  const usable = pairs.filter(
+    (pair) =>
+      pair.conductanceMicroSiemens > 0 &&
+      pair.dischargeM3s > 0 &&
+      Number.isFinite(pair.conductanceMicroSiemens) &&
+      Number.isFinite(pair.dischargeM3s),
+  );
+  const base = {
+    slope: null,
+    intercept: null,
+    r2: null,
+    n: usable.length,
+    conductanceUnit: "uS/cm" as const,
+    dischargeUnit: "m3/s" as const,
+  };
   if (usable.length < 3) return { ...base, reason: "insufficient_pairs", kind: "unavailable" };
   const xs = usable.map((pair) => Math.log10(pair.dischargeM3s));
   const ys = usable.map((pair) => Math.log10(pair.conductanceMicroSiemens));
   const n = xs.length;
-  let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+  let sx = 0,
+    sy = 0,
+    sxx = 0,
+    syy = 0,
+    sxy = 0;
   for (let i = 0; i < n; i += 1) {
-    const x = xs[i]!, y = ys[i]!;
-    sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+    const x = xs[i]!,
+      y = ys[i]!;
+    sx += x;
+    sy += y;
+    sxx += x * x;
+    syy += y * y;
+    sxy += x * y;
   }
   const denom = n * sxx - sx * sx;
   if (denom === 0) return { ...base, reason: "degenerate_discharge", kind: "unavailable" };
   const slope = (n * sxy - sx * sy) / denom;
   const intercept = (sy - slope * sx) / n;
   const mean = sy / n;
-  let ssTot = 0, ssRes = 0;
+  let ssTot = 0,
+    ssRes = 0;
   for (let i = 0; i < n; i += 1) {
     const fit = intercept + slope * xs[i]!;
     ssTot += (ys[i]! - mean) ** 2;
     ssRes += (ys[i]! - fit) ** 2;
   }
   const r2 = ssTot === 0 ? 1 : 1 - ssRes / ssTot;
-  return { slope, intercept, r2, n, reason: null, conductanceUnit: "uS/cm", dischargeUnit: "m3/s", kind: "derived" };
+  return {
+    slope,
+    intercept,
+    r2,
+    n,
+    reason: null,
+    conductanceUnit: "uS/cm",
+    dischargeUnit: "m3/s",
+    kind: "derived",
+  };
 }
 
 export interface SaltFrontGauge {
@@ -303,9 +435,18 @@ export interface SaltFrontResult {
   thresholdKind: "assumption" | "unset";
 }
 
-export function assessSaltFront(gauges: readonly SaltFrontGauge[], thresholdPsu: number | null): SaltFrontResult {
+export function assessSaltFront(
+  gauges: readonly SaltFrontGauge[],
+  thresholdPsu: number | null,
+): SaltFrontResult {
   if (thresholdPsu == null || !Number.isFinite(thresholdPsu)) {
-    return { distanceKm: null, reason: "threshold_not_set", estuaryId: null, kind: "unavailable", thresholdKind: "unset" };
+    return {
+      distanceKm: null,
+      reason: "threshold_not_set",
+      estuaryId: null,
+      kind: "unavailable",
+      thresholdKind: "unset",
+    };
   }
   const groups = new Map<string, SaltFrontGauge[]>();
   for (const gauge of gauges) {
@@ -316,25 +457,57 @@ export function assessSaltFront(gauges: readonly SaltFrontGauge[], thresholdPsu:
   }
   const sameEstuary = [...groups.entries()].filter(([, list]) => list.length >= 2);
   if (sameEstuary.length === 0) {
-    return { distanceKm: null, reason: "fewer_than_two_estuary_gauges", estuaryId: null, kind: "unavailable", thresholdKind: "assumption" };
+    return {
+      distanceKm: null,
+      reason: "fewer_than_two_estuary_gauges",
+      estuaryId: null,
+      kind: "unavailable",
+      thresholdKind: "assumption",
+    };
   }
   const [estuaryId, group] = sameEstuary.sort((a, b) => b[1].length - a[1].length)[0]!;
   if (group.some((gauge) => gauge.riverKm == null || !Number.isFinite(gauge.riverKm))) {
-    return { distanceKm: null, reason: "no_estuary_channel_geometry", estuaryId, kind: "unavailable", thresholdKind: "assumption" };
+    return {
+      distanceKm: null,
+      reason: "no_estuary_channel_geometry",
+      estuaryId,
+      kind: "unavailable",
+      thresholdKind: "assumption",
+    };
   }
   const ordered = group
     .map((gauge) => ({ riverKm: gauge.riverKm as number, salinity: gauge.salinity as number }))
     .sort((a, b) => a.riverKm - b.riverKm);
   const exact = ordered.find((gauge) => gauge.salinity === thresholdPsu);
-  if (exact) return { distanceKm: exact.riverKm, reason: null, estuaryId, kind: "derived", thresholdKind: "assumption" };
+  if (exact)
+    return {
+      distanceKm: exact.riverKm,
+      reason: null,
+      estuaryId,
+      kind: "derived",
+      thresholdKind: "assumption",
+    };
   for (let i = 0; i < ordered.length - 1; i += 1) {
-    const left = ordered[i]!, right = ordered[i + 1]!;
+    const left = ordered[i]!,
+      right = ordered[i + 1]!;
     const spans = (left.salinity - thresholdPsu) * (right.salinity - thresholdPsu) < 0;
     if (!spans || left.salinity === right.salinity) continue;
     const fraction = (left.salinity - thresholdPsu) / (left.salinity - right.salinity);
-    return { distanceKm: left.riverKm + fraction * (right.riverKm - left.riverKm), reason: null, estuaryId, kind: "derived", thresholdKind: "assumption" };
+    return {
+      distanceKm: left.riverKm + fraction * (right.riverKm - left.riverKm),
+      reason: null,
+      estuaryId,
+      kind: "derived",
+      thresholdKind: "assumption",
+    };
   }
-  return { distanceKm: null, reason: "threshold_not_bracketed", estuaryId, kind: "unavailable", thresholdKind: "assumption" };
+  return {
+    distanceKm: null,
+    reason: "threshold_not_bracketed",
+    estuaryId,
+    kind: "unavailable",
+    thresholdKind: "assumption",
+  };
 }
 
 export function hansenRattrayFramework(): typeof HANSEN_RATTRAY_CITATION {
@@ -343,20 +516,28 @@ export function hansenRattrayFramework(): typeof HANSEN_RATTRAY_CITATION {
 
 export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  const dLat = (lat2 - lat1) * rad,
+    dLon = (lon2 - lon1) * rad;
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * SALT_EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-export function dischargeToM3s(value: number, unit: string): { value: number | null; reason: SaltReason | null } {
+export function dischargeToM3s(
+  value: number,
+  unit: string,
+): { value: number | null; reason: SaltReason | null } {
   const normalized = unit.trim().toLowerCase().replaceAll("³", "3").replaceAll("^", "");
   if (normalized === "m3/s" || normalized === "m^3/s") return { value, reason: null };
-  if (normalized === "ft3/s" || normalized === "ft^3/s") return { value: value * CUBIC_FOOT_TO_M3, reason: null };
+  if (normalized === "ft3/s" || normalized === "ft^3/s")
+    return { value: value * CUBIC_FOOT_TO_M3, reason: null };
   return { value: null, reason: "unit_unrecognized" };
 }
 
 function record(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -383,7 +564,12 @@ function qualifiersOf(value: unknown): string[] {
 function coordinatesOf(value: unknown): { lat: number | null; lon: number | null } {
   const geometry = record(value);
   const coordinates = geometry?.["coordinates"];
-  if (!Array.isArray(coordinates) || typeof coordinates[0] !== "number" || typeof coordinates[1] !== "number") return { lat: null, lon: null };
+  if (
+    !Array.isArray(coordinates) ||
+    typeof coordinates[0] !== "number" ||
+    typeof coordinates[1] !== "number"
+  )
+    return { lat: null, lon: null };
   return { lon: coordinates[0], lat: coordinates[1] };
 }
 
@@ -474,8 +660,14 @@ export interface SaltSourceErrors {
 
 export function emptySaltErrors(): SaltSourceErrors {
   return {
-    latestContinuous: null, fieldMeasurements: null, ivWells: null, ivSeries: null,
-    monitoringLocations: null, coopsStations: null, coopsDatums: null, coopsWaterLevel: null,
+    latestContinuous: null,
+    fieldMeasurements: null,
+    ivWells: null,
+    ivSeries: null,
+    monitoringLocations: null,
+    coopsStations: null,
+    coopsDatums: null,
+    coopsWaterLevel: null,
   };
 }
 
@@ -510,7 +702,11 @@ function pushReading(target: QuantityReading[], reading: QuantityReading) {
   target.push(reading);
 }
 
-function readingFromOgc(feature: Record<string, unknown>, source: QuantityReading["source"], allowed: readonly string[]): QuantityReading | null {
+function readingFromOgc(
+  feature: Record<string, unknown>,
+  source: QuantityReading["source"],
+  allowed: readonly string[],
+): QuantityReading | null {
   const props = record(feature["properties"]);
   if (!props) return null;
   const parameter = text(props["parameter_code"]);
@@ -566,8 +762,12 @@ function readingsFromIv(doc: unknown, allowed: readonly string[]): QuantityReadi
   for (const series of ivDocuments(doc)) {
     const sourceInfo = record(series["sourceInfo"]);
     const variable = record(series["variable"]);
-    const siteCode = Array.isArray(sourceInfo?.["siteCode"]) ? record(sourceInfo["siteCode"][0]) : null;
-    const variableCode = Array.isArray(variable?.["variableCode"]) ? record(variable["variableCode"][0]) : null;
+    const siteCode = Array.isArray(sourceInfo?.["siteCode"])
+      ? record(sourceInfo["siteCode"][0])
+      : null;
+    const variableCode = Array.isArray(variable?.["variableCode"])
+      ? record(variable["variableCode"][0])
+      : null;
     const siteId = usgsSiteId(text(siteCode?.["value"]));
     const parameter = text(variableCode?.["value"]);
     if (!siteId || !parameter || !allowed.includes(parameter)) continue;
@@ -575,7 +775,9 @@ function readingsFromIv(doc: unknown, allowed: readonly string[]): QuantityReadi
     const unit = text(record(variable?.["unit"])?.["unitCode"]);
     const description = text(variable?.["variableDescription"]) ?? text(variable?.["variableName"]);
     const noData = finite(variable?.["noDataValue"]);
-    const properties = Array.isArray(sourceInfo?.["siteProperty"]) ? sourceInfo["siteProperty"] : [];
+    const properties = Array.isArray(sourceInfo?.["siteProperty"])
+      ? sourceInfo["siteProperty"]
+      : [];
     let hydrologicUnit: string | null = null;
     for (const property of properties) {
       const row = record(property);
@@ -583,7 +785,9 @@ function readingsFromIv(doc: unknown, allowed: readonly string[]): QuantityReadi
     }
     const blocks = Array.isArray(series["values"]) ? series["values"] : [];
     for (const block of blocks) {
-      const values = Array.isArray(record(block)?.["value"]) ? record(block)?.["value"] as unknown[] : [];
+      const values = Array.isArray(record(block)?.["value"])
+        ? (record(block)?.["value"] as unknown[])
+        : [];
       for (const sample of values) {
         const row = record(sample);
         if (!row) continue;
@@ -681,17 +885,40 @@ export function projectCoopsStations(doc: unknown): CoopsStation[] {
   return projected;
 }
 
-export function selectCoopsStation(stations: readonly CoopsStation[], lat: number, lon: number): CoopsSelection {
+export function selectCoopsStation(
+  stations: readonly CoopsStation[],
+  lat: number,
+  lon: number,
+): CoopsSelection {
   let best: { station: CoopsStation; distanceKm: number } | null = null;
   for (const station of stations) {
     const distanceKm = haversineKm(lat, lon, station.lat, station.lon);
     if (!best || distanceKm < best.distanceKm) best = { station, distanceKm };
   }
-  if (!best) return { station: null, distanceKm: null, used: false, reason: "no_data", searchRadiusKm: COOPS_SEARCH_RADIUS_KM };
+  if (!best)
+    return {
+      station: null,
+      distanceKm: null,
+      used: false,
+      reason: "no_data",
+      searchRadiusKm: COOPS_SEARCH_RADIUS_KM,
+    };
   if (best.distanceKm > COOPS_SEARCH_RADIUS_KM) {
-    return { station: best.station, distanceKm: best.distanceKm, used: false, reason: "beyond_search_radius", searchRadiusKm: COOPS_SEARCH_RADIUS_KM };
+    return {
+      station: best.station,
+      distanceKm: best.distanceKm,
+      used: false,
+      reason: "beyond_search_radius",
+      searchRadiusKm: COOPS_SEARCH_RADIUS_KM,
+    };
   }
-  return { station: best.station, distanceKm: best.distanceKm, used: true, reason: null, searchRadiusKm: COOPS_SEARCH_RADIUS_KM };
+  return {
+    station: best.station,
+    distanceKm: best.distanceKm,
+    used: true,
+    reason: null,
+    searchRadiusKm: COOPS_SEARCH_RADIUS_KM,
+  };
 }
 
 function isCelsius(unit: string | null): boolean {
@@ -700,18 +927,42 @@ function isCelsius(unit: string | null): boolean {
   return normalized === "degc" || normalized === "celsius" || normalized.endsWith("degc");
 }
 
-function datumsFrom(doc: unknown, stationId: string | null): { epoch: string | null; units: string | null; orthometricDatum: string | null; datums: SaltReport["coops"]["datums"]; extremes: SaltReport["coops"]["extremes"]; datumsReason: SaltReason | null } {
+function datumsFrom(
+  doc: unknown,
+  stationId: string | null,
+): {
+  epoch: string | null;
+  units: string | null;
+  orthometricDatum: string | null;
+  datums: SaltReport["coops"]["datums"];
+  extremes: SaltReport["coops"]["extremes"];
+  datumsReason: SaltReason | null;
+} {
   const root = record(doc);
   const self = text(root?.["self"]);
   const selfId = self?.match(/stations\/(\d{7})\/datums\.json/)?.[1] ?? null;
   if (!root || (stationId && selfId && selfId !== stationId)) {
-    return { epoch: null, units: null, orthometricDatum: null, datums: [], extremes: [], datumsReason: "missing_marine_datum" };
+    return {
+      epoch: null,
+      units: null,
+      orthometricDatum: null,
+      datums: [],
+      extremes: [],
+      datumsReason: "missing_marine_datum",
+    };
   }
   const units = text(root["units"]);
   const rows = Array.isArray(root["datums"]) ? root["datums"] : [];
   const datums: SaltReport["coops"]["datums"] = [];
   if (units != null && units.toLowerCase() !== "meters" && units.toLowerCase() !== "metric") {
-    return { epoch: text(root["epoch"]), units, orthometricDatum: text(root["OrthometricDatum"]), datums: [], extremes: [], datumsReason: "unit_unrecognized" };
+    return {
+      epoch: text(root["epoch"]),
+      units,
+      orthometricDatum: text(root["OrthometricDatum"]),
+      datums: [],
+      extremes: [],
+      datumsReason: "unit_unrecognized",
+    };
   }
   for (const item of rows) {
     const row = record(item);
@@ -720,30 +971,61 @@ function datumsFrom(doc: unknown, stationId: string | null): { epoch: string | n
     if (!name || value == null) continue;
     datums.push({ name, description: text(row?.["description"]), valueM: value });
   }
-  const extremes = ["LAT", "HAT", "min", "max"].map((name) => ({
-    name,
-    valueM: finite(root[name]),
-    date: text(root[`${name}date`]),
-    time: text(root[`${name}time`]),
-  })).filter((row) => row.valueM != null || row.date != null);
-  return { epoch: text(root["epoch"]), units, orthometricDatum: text(root["OrthometricDatum"]), datums, extremes, datumsReason: datums.length ? null : "no_data" };
+  const extremes = ["LAT", "HAT", "min", "max"]
+    .map((name) => ({
+      name,
+      valueM: finite(root[name]),
+      date: text(root[`${name}date`]),
+      time: text(root[`${name}time`]),
+    }))
+    .filter((row) => row.valueM != null || row.date != null);
+  return {
+    epoch: text(root["epoch"]),
+    units,
+    orthometricDatum: text(root["OrthometricDatum"]),
+    datums,
+    extremes,
+    datumsReason: datums.length ? null : "no_data",
+  };
 }
 
-function waterLevelFrom(doc: unknown, stationId: string | null): Pick<SaltReport["coops"], "waterLevelM" | "waterLevelSigmaM" | "waterLevelObservedAt" | "waterLevelRaw" | "waterLevelReason" | "waterLevelQualifier"> {
+function waterLevelFrom(
+  doc: unknown,
+  stationId: string | null,
+): Pick<
+  SaltReport["coops"],
+  | "waterLevelM"
+  | "waterLevelSigmaM"
+  | "waterLevelObservedAt"
+  | "waterLevelRaw"
+  | "waterLevelReason"
+  | "waterLevelQualifier"
+> {
   const root = record(doc);
-  const empty = { waterLevelM: null, waterLevelSigmaM: null, waterLevelObservedAt: null, waterLevelRaw: null, waterLevelReason: "no_data" as SaltReason, waterLevelQualifier: null };
+  const empty = {
+    waterLevelM: null,
+    waterLevelSigmaM: null,
+    waterLevelObservedAt: null,
+    waterLevelRaw: null,
+    waterLevelReason: "no_data" as SaltReason,
+    waterLevelQualifier: null,
+  };
   if (!root) return empty;
   if (record(root["error"])) return { ...empty, waterLevelReason: "no_data" };
   const metadata = record(root["metadata"]);
   const id = text(metadata?.["id"]);
-  if (stationId && id && id !== stationId) return { ...empty, waterLevelReason: "missing_marine_datum" };
+  if (stationId && id && id !== stationId)
+    return { ...empty, waterLevelReason: "missing_marine_datum" };
   const data = Array.isArray(root["data"]) ? root["data"] : [];
   const latest = record(data[data.length - 1]);
   if (!latest) return empty;
   const parsed = parseObservedNumber(latest["v"]);
   const sigma = parseObservedNumber(latest["s"]);
   const stamp = text(latest["t"]);
-  const observedAt = stamp && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(stamp) ? `${stamp.replace(" ", "T")}:00.000Z` : parseTimestamp(stamp);
+  const observedAt =
+    stamp && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(stamp)
+      ? `${stamp.replace(" ", "T")}:00.000Z`
+      : parseTimestamp(stamp);
   return {
     waterLevelM: parsed.value,
     waterLevelSigmaM: sigma.value,
@@ -766,13 +1048,33 @@ function pairsFrom(readings: readonly QuantityReading[]): ConductanceDischargePa
   }
   const pairs: ConductanceDischargePair[] = [];
   for (const [key, slot] of index) {
-    if (!slot.conductance || !slot.discharge || slot.conductance.unit == null || slot.discharge.unit == null) continue;
-    const conductance = specificConductanceMicrosiemens(slot.conductance.value!, slot.conductance.unit);
+    if (
+      !slot.conductance ||
+      !slot.discharge ||
+      slot.conductance.unit == null ||
+      slot.discharge.unit == null
+    )
+      continue;
+    const conductance = specificConductanceMicrosiemens(
+      slot.conductance.value!,
+      slot.conductance.unit,
+    );
     const discharge = dischargeToM3s(slot.discharge.value!, slot.discharge.unit);
-    if (conductance.microsiemens == null || conductance.microsiemens <= 0 || discharge.value == null || discharge.value <= 0) continue;
+    if (
+      conductance.microsiemens == null ||
+      conductance.microsiemens <= 0 ||
+      discharge.value == null ||
+      discharge.value <= 0
+    )
+      continue;
     const observedAt = key.split("|")[1];
     if (!observedAt) continue;
-    pairs.push({ siteId: slot.conductance.siteId, observedAt, conductanceMicroSiemens: conductance.microsiemens, dischargeM3s: discharge.value });
+    pairs.push({
+      siteId: slot.conductance.siteId,
+      observedAt,
+      conductanceMicroSiemens: conductance.microsiemens,
+      dischargeM3s: discharge.value,
+    });
   }
   return pairs;
 }
@@ -784,7 +1086,13 @@ export function pairedIvSiteNumbers(doc: unknown): string[] {
     const siteId = usgsSiteId(props?.["monitoring_location_id"]);
     const parameter = text(props?.["parameter_code"]);
     const parsed = parseObservedNumber(props?.["value"]);
-    if (!siteId || (parameter !== "00060" && parameter !== "00095") || parsed.value == null || parsed.value <= 0) continue;
+    if (
+      !siteId ||
+      (parameter !== "00060" && parameter !== "00095") ||
+      parsed.value == null ||
+      parsed.value <= 0
+    )
+      continue;
     const set = counts.get(siteId) ?? new Set<string>();
     set.add(parameter);
     counts.set(siteId, set);
@@ -812,7 +1120,11 @@ export function projectSaltReport(
   };
   const readings: QuantityReading[] = [];
   for (const feature of ogcFeatures(docs.latestContinuous)) {
-    const reading = readingFromOgc(feature, "usgs-ogc-latest-continuous", ["00010", "00060", "00095"]);
+    const reading = readingFromOgc(feature, "usgs-ogc-latest-continuous", [
+      "00010",
+      "00060",
+      "00095",
+    ]);
     if (reading) readings.push(reading);
   }
   for (const feature of ogcFeatures(docs.fieldMeasurements)) {
@@ -824,11 +1136,27 @@ export function projectSaltReport(
   applyLocations(readings, monitoringLocations(docs.monitoringLocations));
   const stations = projectCoopsStations(docs.coopsStations);
   const selection = selectCoopsStation(stations, place.lat, place.lon);
-  const stationId = selection.used ? selection.station?.id ?? null : null;
-  const datums = stationId ? datumsFrom(docs.coopsDatums, stationId) : { epoch: null, units: null, orthometricDatum: null, datums: [], extremes: [], datumsReason: selection.reason };
-  const water = stationId ? waterLevelFrom(docs.coopsWaterLevel, stationId) : {
-    waterLevelM: null, waterLevelSigmaM: null, waterLevelObservedAt: null, waterLevelRaw: null, waterLevelReason: selection.reason, waterLevelQualifier: null,
-  };
+  const stationId = selection.used ? (selection.station?.id ?? null) : null;
+  const datums = stationId
+    ? datumsFrom(docs.coopsDatums, stationId)
+    : {
+        epoch: null,
+        units: null,
+        orthometricDatum: null,
+        datums: [],
+        extremes: [],
+        datumsReason: selection.reason,
+      };
+  const water = stationId
+    ? waterLevelFrom(docs.coopsWaterLevel, stationId)
+    : {
+        waterLevelM: null,
+        waterLevelSigmaM: null,
+        waterLevelObservedAt: null,
+        waterLevelRaw: null,
+        waterLevelReason: selection.reason,
+        waterLevelQualifier: null,
+      };
   return {
     requested: { lat: place.requestedLat, lon: place.requestedLon },
     bbox: window,
@@ -837,7 +1165,10 @@ export function projectSaltReport(
     excludedFeeds: SALT_EXCLUDED_FEEDS,
     readings,
     pairs: pairsFrom(readings),
-    partial: ogcHasNext(docs.latestContinuous) || ogcHasNext(docs.fieldMeasurements) || ogcHasNext(docs.monitoringLocations),
+    partial:
+      ogcHasNext(docs.latestContinuous) ||
+      ogcHasNext(docs.fieldMeasurements) ||
+      ogcHasNext(docs.monitoringLocations),
     coops: { ...selection, ...datums, ...water },
     sourceErrors: errors,
   };
@@ -875,8 +1206,16 @@ export interface SaltComputeResult {
   hansenRattray: typeof HANSEN_RATTRAY_CITATION;
 }
 
-function latestReading(readings: readonly QuantityReading[], siteId: string, parameter: QuantityReading["parameter"], observedAt: string | null): QuantityReading | null {
-  const rows = readings.filter((reading) => reading.siteId === siteId && reading.parameter === parameter && reading.value != null);
+function latestReading(
+  readings: readonly QuantityReading[],
+  siteId: string,
+  parameter: QuantityReading["parameter"],
+  observedAt: string | null,
+): QuantityReading | null {
+  const rows = readings.filter(
+    (reading) =>
+      reading.siteId === siteId && reading.parameter === parameter && reading.value != null,
+  );
   const exact = observedAt ? rows.find((reading) => reading.observedAt === observedAt) : undefined;
   if (exact) return exact;
   return rows.reduce<QuantityReading | null>((best, reading) => {
@@ -888,30 +1227,47 @@ function latestReading(readings: readonly QuantityReading[], siteId: string, par
   }, null);
 }
 
-export function runSaltIntrusionCompute(report: SaltReport, thresholdPsu: number | null): SaltComputeResult {
+export function runSaltIntrusionCompute(
+  report: SaltReport,
+  thresholdPsu: number | null,
+): SaltComputeResult {
   const conductance = report.readings.filter((reading) => reading.parameter === "00095");
   const latestSites = new Map<string, QuantityReading>();
   for (const reading of conductance) {
     const current = latestSites.get(reading.siteId);
     const time = reading.observedAt ? Date.parse(reading.observedAt) : NaN;
     const currentTime = current?.observedAt ? Date.parse(current.observedAt) : NaN;
-    if (!current || (Number.isFinite(time) && (!Number.isFinite(currentTime) || time > currentTime))) latestSites.set(reading.siteId, reading);
+    if (
+      !current ||
+      (Number.isFinite(time) && (!Number.isFinite(currentTime) || time > currentTime))
+    )
+      latestSites.set(reading.siteId, reading);
   }
   const salinities: DerivedSalinity[] = [];
   for (const reading of latestSites.values()) {
     const temperature = latestReading(report.readings, reading.siteId, "00010", reading.observedAt);
     if (reading.value == null || reading.reason || reading.unit == null) {
       salinities.push({
-        siteId: reading.siteId, observedAt: reading.observedAt, practicalSalinity: null, reason: reading.reason ?? "empty",
-        withinPss78Range: null, evaluationTemperatureC: 25, evaluationPressureDbar: 0,
+        siteId: reading.siteId,
+        observedAt: reading.observedAt,
+        practicalSalinity: null,
+        reason: reading.reason ?? "empty",
+        withinPss78Range: null,
+        evaluationTemperatureC: 25,
+        evaluationPressureDbar: 0,
         inSituTemperatureC: temperature && isCelsius(temperature.unit) ? temperature.value : null,
-        inSituObservedAt: temperature?.observedAt ?? null, simultaneous: temperature?.observedAt != null && temperature.observedAt === reading.observedAt,
+        inSituObservedAt: temperature?.observedAt ?? null,
+        simultaneous:
+          temperature?.observedAt != null && temperature.observedAt === reading.observedAt,
         kind: "unavailable",
       });
       continue;
     }
     const microsiemens = specificConductanceMicrosiemens(reading.value, reading.unit);
-    const salinity = microsiemens.microsiemens == null ? null : salinityFromSpecificConductance(microsiemens.microsiemens);
+    const salinity =
+      microsiemens.microsiemens == null
+        ? null
+        : salinityFromSpecificConductance(microsiemens.microsiemens);
     salinities.push({
       siteId: reading.siteId,
       observedAt: reading.observedAt,
@@ -922,34 +1278,49 @@ export function runSaltIntrusionCompute(report: SaltReport, thresholdPsu: number
       evaluationPressureDbar: 0,
       inSituTemperatureC: temperature && isCelsius(temperature.unit) ? temperature.value : null,
       inSituObservedAt: temperature?.observedAt ?? null,
-      simultaneous: temperature?.observedAt != null && temperature.observedAt === reading.observedAt,
+      simultaneous:
+        temperature?.observedAt != null && temperature.observedAt === reading.observedAt,
       kind: salinity?.practicalSalinity == null ? "unavailable" : "derived",
     });
   }
-  const datumRows = report.coops.used ? report.coops.datums.map((row) => ({ name: row.name, valueM: row.valueM })) : [];
-  const wells: DerivedWell[] = report.readings.filter((reading) => reading.parameter === "72019").map((reading) => {
-    const head = freshwaterHeadAboveMarineDatum({
-      levelKind: reading.levelKind ?? "unspecified",
-      value: reading.value,
-      unit: reading.unit,
-      altitude: reading.altitude,
-      altitudeUnit: reading.altitudeUnit,
-      altitudeDatum: reading.altitudeDatum ?? reading.verticalDatum,
-    }, report.coops.used ? datumRows : null);
-    const face = head.headM == null ? { depthM: null, ratio: null, reason: head.reason } : ghybenHerzbergInterfaceDepthM(head.headM);
-    return {
-      siteId: reading.siteId,
-      observedAt: reading.observedAt,
-      headM: head.headM,
-      headReason: head.reason,
-      interfaceDepthM: face.depthM,
-      interfaceReason: face.reason,
-      ratio: face.ratio,
-    };
-  });
+  const datumRows = report.coops.used
+    ? report.coops.datums.map((row) => ({ name: row.name, valueM: row.valueM }))
+    : [];
+  const wells: DerivedWell[] = report.readings
+    .filter((reading) => reading.parameter === "72019")
+    .map((reading) => {
+      const head = freshwaterHeadAboveMarineDatum(
+        {
+          levelKind: reading.levelKind ?? "unspecified",
+          value: reading.value,
+          unit: reading.unit,
+          altitude: reading.altitude,
+          altitudeUnit: reading.altitudeUnit,
+          altitudeDatum: reading.altitudeDatum ?? reading.verticalDatum,
+        },
+        report.coops.used ? datumRows : null,
+      );
+      const face =
+        head.headM == null
+          ? { depthM: null, ratio: null, reason: head.reason }
+          : ghybenHerzbergInterfaceDepthM(head.headM);
+      return {
+        siteId: reading.siteId,
+        observedAt: reading.observedAt,
+        headM: head.headM,
+        headReason: head.reason,
+        interfaceDepthM: face.depthM,
+        interfaceReason: face.reason,
+        ratio: face.ratio,
+      };
+    });
   const gauges: SaltFrontGauge[] = salinities.map((salinity) => {
     const reading = latestSites.get(salinity.siteId);
-    return { estuaryId: reading?.hydrologicUnit ?? null, riverKm: reading?.riverKm ?? null, salinity: salinity.practicalSalinity };
+    return {
+      estuaryId: reading?.hydrologicUnit ?? null,
+      riverKm: reading?.riverKm ?? null,
+      salinity: salinity.practicalSalinity,
+    };
   });
   return {
     salinities,
@@ -971,21 +1342,43 @@ export function conductanceCsv(report: SaltReport): string {
   const lines = ["site_id,time_utc,parameter_code,value,unit,null_reason,source"];
   for (const reading of report.readings) {
     if (reading.parameter !== "00095") continue;
-    lines.push(csvLine([reading.siteId, reading.observedAt ?? "", reading.parameter, reading.reason ? "" : reading.raw ?? "", reading.unit ?? "", reading.reason ?? "", reading.source]));
+    lines.push(
+      csvLine([
+        reading.siteId,
+        reading.observedAt ?? "",
+        reading.parameter,
+        reading.reason ? "" : (reading.raw ?? ""),
+        reading.unit ?? "",
+        reading.reason ?? "",
+        reading.source,
+      ]),
+    );
   }
   return `${lines.join("\n")}\n`;
 }
 
 export function dischargeCsv(report: SaltReport): string {
-  const lines = ["site_id,time_utc,parameter_code,value_m3_s,raw_value,raw_unit,null_reason,source"];
+  const lines = [
+    "site_id,time_utc,parameter_code,value_m3_s,raw_value,raw_unit,null_reason,source",
+  ];
   for (const reading of report.readings) {
     if (reading.parameter !== "00060") continue;
-    const converted = reading.value != null && reading.unit ? dischargeToM3s(reading.value, reading.unit) : { value: null, reason: reading.reason ?? "empty" as SaltReason };
-    lines.push(csvLine([
-      reading.siteId, reading.observedAt ?? "", reading.parameter,
-      converted.value == null ? "" : String(converted.value),
-      reading.raw ?? "", reading.unit ?? "", converted.reason ?? reading.reason ?? "", reading.source,
-    ]));
+    const converted =
+      reading.value != null && reading.unit
+        ? dischargeToM3s(reading.value, reading.unit)
+        : { value: null, reason: reading.reason ?? ("empty" as SaltReason) };
+    lines.push(
+      csvLine([
+        reading.siteId,
+        reading.observedAt ?? "",
+        reading.parameter,
+        converted.value == null ? "" : String(converted.value),
+        reading.raw ?? "",
+        reading.unit ?? "",
+        converted.reason ?? reading.reason ?? "",
+        reading.source,
+      ]),
+    );
   }
   return `${lines.join("\n")}\n`;
 }
@@ -996,13 +1389,18 @@ export function headCsv(report: SaltReport, derived: readonly DerivedWell[]): st
   for (const reading of report.readings) {
     if (reading.parameter !== "72019") continue;
     const well = byKey.get(`${reading.siteId}|${reading.observedAt ?? ""}`);
-    lines.push(csvLine([
-      reading.siteId, reading.observedAt ?? "", reading.raw ?? "", reading.unit ?? "",
-      well?.headM == null ? "" : String(well.headM),
-      well?.headReason ?? reading.reason ?? "",
-      reading.altitudeDatum ?? reading.verticalDatum ?? "",
-      reading.source,
-    ]));
+    lines.push(
+      csvLine([
+        reading.siteId,
+        reading.observedAt ?? "",
+        reading.raw ?? "",
+        reading.unit ?? "",
+        well?.headM == null ? "" : String(well.headM),
+        well?.headReason ?? reading.reason ?? "",
+        reading.altitudeDatum ?? reading.verticalDatum ?? "",
+        reading.source,
+      ]),
+    );
   }
   return `${lines.join("\n")}\n`;
 }
@@ -1015,9 +1413,16 @@ export interface HarbourFeature {
   lon: number;
 }
 
-export function harbourRows(place: { lat: number; lon: number }, features: readonly HarbourFeature[], radiusKm: number): (HarbourFeature & { distanceKm: number })[] {
+export function harbourRows(
+  place: { lat: number; lon: number },
+  features: readonly HarbourFeature[],
+  radiusKm: number,
+): (HarbourFeature & { distanceKm: number })[] {
   return features
-    .map((feature) => ({ ...feature, distanceKm: haversineKm(place.lat, place.lon, feature.lat, feature.lon) }))
+    .map((feature) => ({
+      ...feature,
+      distanceKm: haversineKm(place.lat, place.lon, feature.lat, feature.lon),
+    }))
     .filter((feature) => feature.distanceKm <= radiusKm)
     .sort((a, b) => a.distanceKm - b.distanceKm);
 }
