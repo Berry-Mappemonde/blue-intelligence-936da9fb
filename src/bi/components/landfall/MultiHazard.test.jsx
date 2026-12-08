@@ -26,12 +26,12 @@ function Seeder({ facts, children }) {
   return ready ? children : null;
 }
 
-function mount(lang, facts, surface = "science") {
+function mount(lang, facts, surface = "science", asOfUtc = null) {
   const View = surface === "ops" ? LandSafetyWatch : MultiHazard;
   return render(
     <LandfallLedgerProvider place={{ type: "port", id: "m6-fixture" }}>
       <Seeder facts={facts}>
-        <View lang={lang} />
+        <View lang={lang} asOfUtc={asOfUtc} />
       </Seeder>
     </LandfallLedgerProvider>,
   );
@@ -54,7 +54,7 @@ describe("M6 panel", () => {
   it("builds a briefing from ledger facts and does not call the network", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    mount("en", fixture.facts);
+    mount("en", fixture.facts, "science", fixture.asOfUtc);
     expect((await screen.findByTestId("m6-not-for-nav")).textContent).toContain(
       "Not for navigation",
     );
@@ -78,7 +78,7 @@ describe("M6 panel", () => {
     expect(screen.getByTestId("m6-rank-group-m").textContent).toContain("m1");
     expect(fetchMock).not.toHaveBeenCalled();
     cleanup();
-    mount("fr", fixture.facts, "ops");
+    mount("fr", fixture.facts, "ops", fixture.asOfUtc);
     expect((await screen.findByTestId("m6-view-title")).textContent).toBe("Vue PC Sécurité Terre");
     expect(screen.getByTestId("m6-not-for-nav").textContent).toContain(
       "Ne pas utiliser pour la navigation",

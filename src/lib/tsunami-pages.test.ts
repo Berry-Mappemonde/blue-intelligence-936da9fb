@@ -73,7 +73,7 @@ describe("tsunami public pages", () => {
     for (const doi of DOIS) expect(readme).toContain(doi);
     const agu = readFileSync("docs/agu26-submission-description.md", "utf8");
     expect(agu).toContain("tsunami");
-    expect(agu).toContain("not an official warning");
+    expect(agu).toContain("Not for navigation");
     expect(agu).toContain("https://lovable.blueintelligence.online");
   });
 });

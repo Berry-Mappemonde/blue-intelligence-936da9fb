@@ -28,14 +28,18 @@ function rejectionText(copy, reason) {
   return copy.sentinelEmpty;
 }
 
-export default function MultiHazard({ lang = "en", surface = "science" }) {
+export default function MultiHazard({
+  lang = "en",
+  surface = "science",
+  asOfUtc: propAsOfUtc = null,
+}) {
   const copy = M6_STRINGS[lang === "fr" ? "fr" : "en"];
   const ledger = useLandfallLedgerOptional();
   const [snap, setSnap] = useState(null);
 
   function synthesize() {
     const facts = ledger?.facts ?? [];
-    const asOfUtc = new Date().toISOString();
+    const asOfUtc = propAsOfUtc ?? new Date().toISOString();
     const language = lang === "fr" ? "fr" : "en";
     setSnap({
       asOfUtc,

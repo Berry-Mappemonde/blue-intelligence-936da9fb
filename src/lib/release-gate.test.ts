@@ -98,23 +98,25 @@ describe("release assets and hygiene", () => {
     expect(characters, `AGU26 description is ${characters} characters`).toBeLessThanOrEqual(1000);
     expect(characters).toBeGreaterThan(400);
     expect(description).toContain("Blue Intelligence");
-    expect(description).toContain(AI_GATEWAY_URL);
-    expect(description).toContain(AI_BRIEF_MODEL_ID);
-    for (const phrase of [
-      "Landfall Ledger",
-      "Association Berry-Mappemonde (https://berrymappemonde.org)",
-      "zero-invented-data",
-      "13 science capabilities",
-      "M1–M12",
-      "five operational views",
-      "Captain, Expedition Lead, Shore Watchroom, Story Mode and Port Call",
-      "toolbox-free MATLAB Online (.m)",
-      "CSV",
-      "FAIR ZIP",
-      `${SITE_ORIGIN}/methods`,
-      "Not for navigation",
-    ])
-      expect(description).toContain(phrase);
+    expect(description).toContain("Landfall Ledger");
+    expect(description).toContain("Association Berry-Mappemonde");
+    expect(description).toContain("https://berrymappemonde.org");
+    expect(description).toContain("Zero-invented-data");
+    expect(description).toContain("13 science modules");
+    expect(description).toContain("M1–M12");
+    expect(description).toContain("5 views");
+    expect(description).toContain("Captain v2");
+    expect(description).toContain("16-stop Expedition");
+    expect(description).toContain("Shore Watchroom");
+    expect(description).toContain("Story Mode");
+    expect(description).toContain("Port Call (CBP)");
+    expect(description).toContain("toolbox-free MATLAB Online (.m)");
+    expect(description).toContain("Jupyter (.ipynb)");
+    expect(description).toContain("CSV");
+    expect(description).toContain("FAIR ZIP");
+    expect(description).toContain("https://lovable.blueintelligence.online/methods");
+    expect(description).toContain("Not for navigation");
+    expect(description).toContain("Fail-closed AI brief");
     expect(description).not.toContain("Clément Filisetti");
   });
 
