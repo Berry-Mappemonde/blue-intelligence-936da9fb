@@ -5,21 +5,23 @@ import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger
 import { PORT_CALL_I18N } from "../../i18n/ops/port-call";
 import { interpretOverpass, parseMacrostrat } from "@/lib/port-call";
 import { useEffect, useState } from "react";
-import PortCallView, { reasonText } from "./PortCallView";
+import PortCallView from "./PortCallView";
+import { reasonText } from "./portCallShared";
 
 const read = (name) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
 const place = { type: "port", id: "sanjuan", lat: 18.4655, lon: -66.1057, name: "San Juan" };
 
 function WithMeasuredTp({ fact, children }) {
   const ledger = useLandfallLedger();
+  const upsertFact = ledger.upsertFact;
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => {
-      ledger.upsertFact(fact);
+      upsertFact(fact);
       setReady(true);
     }, 0);
     return () => clearTimeout(timer);
-  }, [fact, ledger.upsertFact]);
+  }, [fact, upsertFact]);
   if (!ready) return null;
   return children;
 }

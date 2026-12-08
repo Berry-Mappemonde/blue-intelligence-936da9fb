@@ -17,7 +17,8 @@ import { AnchorSwingCard, FlushHazardCard, SwellCard } from "./captain-v2";
 import NotForNavigationBanner from "../NotForNavigationBanner";
 import { formatUtc } from "../../lib/formatUtc";
 import { findNearestHarbormaster } from "../../../lib/bi-bridges";
-import { MarinaDetails, OfficeDetails, publishedText } from "../CertifiedFields";
+import { MarinaDetails, OfficeDetails } from "../CertifiedFields";
+import { publishedText } from "../certifiedFieldsShared";
 
 function formatMeters(value, lang) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";

@@ -31,7 +31,7 @@ import ReviewView from "./components/ReviewView";
 import SettingsPanel from "./components/SettingsPanel";
 import NotForNavModal from "./components/map/NotForNavModal";
 import { FIT_TYPE_BY_MODE } from "./components/map/dataFit";
-import { DEFAULT_SCIENCE_WMS } from "./components/MapLayersSidebar";
+import { DEFAULT_SCIENCE_WMS } from "./components/mapLayersShared";
 import { BASEMAP_CYCLE, DEFAULT_BASEMAP } from "./components/map/basemaps";
 import { DEFAULT_SAFETY_M } from "./components/map/safetyIsobathSpec";
 import {
@@ -359,6 +359,7 @@ export default function App() {
     },
     [mode, shell.preset, shell.place],
   );
+  const selectPlace = shell.select;
   const selectMapPlace = useCallback(
     (feature, type, source) => {
       setOpenPlace(null);
@@ -367,9 +368,9 @@ export default function App() {
         if (place) onOpenPlaceAt(place, feature.properties);
         return;
       }
-      shell.select(feature, type, source);
+      selectPlace(feature, type, source);
     },
-    [liveMarinas, onOpenPlaceAt, shell.select, snapshotMarinaIds],
+    [liveMarinas, onOpenPlaceAt, selectPlace, snapshotMarinaIds],
   );
   const closePlace = () => {
     setOpenPlace(null);
@@ -829,10 +830,10 @@ export default function App() {
       const feature = presetMpas.features.find(
         (f) => createPlace(f, "mpa", "list")?.id === String(id),
       );
-      if (feature) shell.select(feature, "mpa", "list");
+      if (feature) selectPlace(feature, "mpa", "list");
       setPanelOpen(false);
     },
-    [presetMpas, shell.select],
+    [presetMpas, selectPlace],
   );
 
   return (

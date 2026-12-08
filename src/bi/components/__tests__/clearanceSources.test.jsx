@@ -1,11 +1,12 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ClearanceSection, {
+import ClearanceSection from "../ClearanceSection";
+import {
   isAboutArrival,
   isAboutCountry,
   isGovernmentHost,
   isOfficialArrivalSource,
-} from "../ClearanceSection";
+} from "../clearanceShared";
 import api from "../../api";
 
 vi.mock("../../api", () => ({ default: { get: vi.fn() } }));

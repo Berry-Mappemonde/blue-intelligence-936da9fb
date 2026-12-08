@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Play, Square } from "lucide-react";
 import api from "../../api";
 import { invalidateRuns } from "../../lib/runCache";
-import { JournalDownloadButton, pickJournalRunId } from "./RunJournal";
+import { JournalDownloadButton } from "./RunJournal";
+import { pickJournalRunId } from "./runJournalShared";
 
 export default function ProjectsCard({ t, status, refresh, rulesPayload }) {
   const [swarmMode, setSwarmMode] = useState("test");

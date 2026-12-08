@@ -1,22 +1,6 @@
 import { ExternalLink } from "lucide-react";
-
-export function hostOf(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch (_) {
-    return url || "";
-  }
-}
-
-export function pathHint(url) {
-  try {
-    const leaf = decodeURIComponent(new URL(url).pathname).split("/").filter(Boolean).pop() || "";
-    if (leaf.length < 3) return "";
-    return leaf.length > 52 ? `${leaf.slice(0, 50)}…` : leaf;
-  } catch (_) {
-    return "";
-  }
-}
+import { hostOf } from "../hostOf";
+import { pathHint } from "./choiceUiShared";
 
 export function KeepDrop({ t, verdict, onKeep, onDrop, keepTestId, dropTestId }) {
   return (
@@ -82,7 +66,7 @@ export function UrlKeepRow({
             className="min-w-0 text-[11px] text-accent hover:text-white font-medium"
             title={href}
           >
-            <span className="block truncate">{hostOf(href)}</span>
+            <span className="block truncate">{hostOf(href, "empty")}</span>
             {pathHint(href) ? (
               <span
                 className="block font-mono text-[10px] text-slate-400 truncate"
@@ -102,7 +86,7 @@ export function UrlKeepRow({
           className="min-w-0 text-[11px] text-accent hover:text-white font-medium"
           title={href}
         >
-          <span className="block truncate">{hostOf(href)}</span>
+          <span className="block truncate">{hostOf(href, "empty")}</span>
           {pathHint(href) ? (
             <span
               className="block font-mono text-[10px] text-slate-400 truncate"

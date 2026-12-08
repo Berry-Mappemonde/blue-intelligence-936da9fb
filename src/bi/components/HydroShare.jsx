@@ -1,6 +1,6 @@
 import { RefreshCw, Database, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useRelay, statusOf, ERR } from "./SeismicGeodesy";
+import { ERR, statusOf, useRelay } from "./seismicShared";
 
 const S = {
   en: {

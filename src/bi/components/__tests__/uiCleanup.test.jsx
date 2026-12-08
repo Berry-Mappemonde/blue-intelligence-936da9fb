@@ -3,14 +3,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeT } from "../../i18n";
 import Header from "../Header";
+import { PortPlaceList } from "../PlaceShell";
 import {
   PLACE_STRINGS,
-  PortPlaceList,
   snapshotDetails,
   snapshotSummary,
   snapshotTooltip,
-} from "../PlaceShell";
-import { fmtCoord } from "../ClimatologyPanel";
+} from "../placeShellShared";
+import { fmtCoord } from "../climatologyShared";
 import RunSelector from "../RunSelector";
 import api from "../../api";
 

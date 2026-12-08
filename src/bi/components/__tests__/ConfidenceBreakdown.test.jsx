@@ -1,4 +1,4 @@
-import { breakdownModel } from "../ConfidenceBreakdown";
+import { breakdownModel } from "../confidenceShared";
 
 // Forme réelle renvoyée par /api/poe/ports (ports_to_geojson).
 const PARTS = { source: 30, reading: 25, map: 25, external: 8 };

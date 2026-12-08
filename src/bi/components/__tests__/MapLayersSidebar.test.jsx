@@ -1,4 +1,4 @@
-import { DEFAULT_SCIENCE_WMS } from "../MapLayersSidebar";
+import { DEFAULT_SCIENCE_WMS } from "../mapLayersShared";
 
 describe("MapLayersSidebar", () => {
   test("EMODnet is all unchecked by default", () => {

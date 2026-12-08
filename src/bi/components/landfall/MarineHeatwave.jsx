@@ -108,14 +108,16 @@ export default function MarineHeatwave({ place, lang = "en" }) {
     return undefined;
   }, [analysis, place?.id, place?.type]);
 
+  const lat = place?.lat;
+  const lon = place?.lon;
   useEffect(() => {
-    if (!place || !Number.isFinite(place.lat) || !Number.isFinite(place.lon)) return undefined;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return undefined;
     const controller = new AbortController();
     setStatus("loading");
     setAnalysis(null);
     setRows([]);
     setBody(null);
-    const params = new URLSearchParams({ lat: String(place.lat), lon: String(place.lon) });
+    const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
     fetch(`/api/crw?${params}`, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
@@ -154,7 +156,7 @@ export default function MarineHeatwave({ place, lang = "en" }) {
         setStatus("error");
       });
     return () => controller.abort();
-  }, [place?.lat, place?.lon, attempt]);
+  }, [lat, lon, attempt]);
 
   const dhw = factValue(analysis, M3_FACT_IDS.dhw);
   const recomputed = factValue(analysis, M3_FACT_IDS.dhwRecomputed);

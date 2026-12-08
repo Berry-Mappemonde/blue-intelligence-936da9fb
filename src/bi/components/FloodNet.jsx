@@ -2,7 +2,7 @@ import { CloudRain, ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { containsPoint, PRESETS } from "@/lib/places";
 import { WATER_LABELS, mapObservation, waterBbox } from "@/lib/usgs-water";
-import { ERR, statusOf, useRelay } from "./SeismicGeodesy";
+import { ERR, statusOf, useRelay } from "./seismicShared";
 
 // Station 332 is the active FloodNet NYC sensor. Station 331 has been silent since June 2023.
 const STATION = 332;

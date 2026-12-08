@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ClearanceSection, { titleOf } from "../ClearanceSection";
+import ClearanceSection from "../ClearanceSection";
+import { titleOf } from "../clearanceShared";
 import SeismicGeodesy, { STATIONS_VISIBLE } from "../SeismicGeodesy";
 import { formatDegrees } from "../../lib/formatDegrees";
 import { BVI_ROAD_TOWN_JETTY_NOTICE } from "@/lib/bvi-port-sources";

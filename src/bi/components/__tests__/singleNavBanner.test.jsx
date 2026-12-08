@@ -5,10 +5,8 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import PlaceCard, { OpsViewShell } from "../PlaceShell";
 import CaptainView from "../ops/CaptainView";
 import ExpeditionLeadView from "../ops/ExpeditionLeadView";
-import NotForNavigationBanner, {
-  NAV_BANNER_TEST_ID,
-  RETIRED_NAV_BANNER_TEST_IDS,
-} from "../NotForNavigationBanner";
+import NotForNavigationBanner from "../NotForNavigationBanner";
+import { NAV_BANNER_TEST_ID, RETIRED_NAV_BANNER_TEST_IDS } from "../navBannerShared";
 import { navigationText } from "../../i18n/landfall/navigation";
 import { makeT } from "../../i18n";
 
@@ -92,7 +90,7 @@ describe("single not-for-navigation banner", () => {
   });
 
   it("keeps retired view test ids out of component markup", () => {
-    const banner = readFileSync("src/bi/components/NotForNavigationBanner.jsx", "utf8");
+    const banner = readFileSync("src/bi/components/navBannerShared.js", "utf8");
     for (const id of RETIRED_NAV_BANNER_TEST_IDS) expect(banner).toContain(`"${id}"`);
     for (const file of walk("src")) {
       if (file.endsWith("NotForNavigationBanner.jsx") || file.endsWith("singleNavBanner.test.jsx"))

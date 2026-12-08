@@ -13,7 +13,7 @@ import {
   sortSciXPapersByTitle,
 } from "@/lib/scix";
 import { makeT } from "../i18n";
-import { ERR } from "./SeismicGeodesy";
+import { ERR } from "./seismicShared";
 
 const S = {
   en: {

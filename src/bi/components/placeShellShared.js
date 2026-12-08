@@ -1,0 +1,117 @@
+export const PLACE_STRINGS = {
+  en: {
+    port: "Port of entry",
+    marina: "Marina",
+    mpa: "Marine protected area",
+    exact: "Exact location",
+    sampled: "Climatology sample · nearest 0.25°",
+    snapshot: "Snapshot",
+    bundledSnapshot: "Bundled snapshot",
+    locale: "en-GB",
+    subset: "partial",
+    partialHint: "Zoom in or search to see more.",
+    shownOf: "Showing {shown} of {total}",
+    placesCount: "{total} places",
+    placeCount: "1 place",
+    savedCopy: "Offline copy ({date})",
+    offlineHint:
+      "The live list is still loading or unavailable. This is the copy shipped with the app.",
+    loading: "Loading…",
+    ok: "Available",
+    "no-data": "No data",
+    error: "Unavailable",
+    retry: "Retry",
+    close: "Close place",
+    water: "USGS water",
+    seismic: "Seismic & GNSS",
+    tsunami: "Tsunami hazard screening",
+    floods: "Floods (FloodNet)",
+    datasets: "Datasets",
+    papers: "Papers",
+    context: "Climatology",
+    local: "Temporary draft storage",
+    unavailable: "Place unavailable in this preset",
+    search: "Search places",
+    month: "Month",
+    placeView: "Place view",
+    ports: "Ports of entry",
+    portsCount: "{n} ports",
+    exports: "Exports & brief",
+    unnamed: { port: "Unnamed port", marina: "Unnamed marina", mpa: "Unnamed protected area" },
+  },
+  fr: {
+    port: "Port d’entrée",
+    marina: "Marina",
+    mpa: "Aire marine protégée",
+    exact: "Position exacte",
+    sampled: "Échantillon climatologique · 0,25° le plus proche",
+    snapshot: "Instantané",
+    bundledSnapshot: "Instantané intégré",
+    locale: "fr-FR",
+    subset: "partiel",
+    partialHint: "Zoomez ou cherchez pour en voir plus.",
+    shownOf: "{shown} sur {total} affichés",
+    placesCount: "{total} lieux",
+    placeCount: "1 lieu",
+    savedCopy: "Copie hors ligne ({date})",
+    offlineHint:
+      "La liste en direct est en cours de chargement ou indisponible. Voici la copie fournie avec l’application.",
+    loading: "Chargement…",
+    ok: "Disponible",
+    "no-data": "Aucune donnée",
+    error: "Indisponible",
+    retry: "Réessayer",
+    close: "Fermer le lieu",
+    water: "Eau USGS",
+    seismic: "Sismicité et GNSS",
+    tsunami: "Criblage de l’aléa tsunami",
+    floods: "Inondations (FloodNet)",
+    datasets: "Jeux de données",
+    papers: "Publications",
+    context: "Climatologie",
+    local: "Stockage temporaire du brouillon",
+    unavailable: "Lieu indisponible dans cette région",
+    search: "Rechercher un lieu",
+    month: "Mois",
+    placeView: "Vue du lieu",
+    ports: "Ports d’entrée",
+    portsCount: "{n} ports",
+    exports: "Exports et résumé",
+    unnamed: { port: "Port sans nom", marina: "Marina sans nom", mpa: "Aire protégée sans nom" },
+  },
+};
+
+/** Visitor-facing count; the pipeline details stay available as a tooltip. */
+export function snapshotSummary(snapshot, s) {
+  const n = (value) => Number(value).toLocaleString(s.locale);
+  const count = (template) =>
+    template.replace("{shown}", n(snapshot.returned)).replace("{total}", n(snapshot.total));
+  // "Showing X of Y" already says the list is cut; the how-to sits in the tooltip.
+  const size = snapshot.truncated
+    ? count(s.shownOf)
+    : count(snapshot.total === 1 ? s.placeCount : s.placesCount);
+  // A bundled file is the fallback when the live relay failed: say so visibly, with its date.
+  if (snapshot.storageScope !== "bundled") return size;
+  const day = new Date(snapshot.generatedAt);
+  const date = Number.isNaN(day.getTime())
+    ? snapshot.generatedAt.slice(0, 10)
+    : day.toLocaleDateString(s.locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  return `${size} · ${s.savedCopy.replace("{date}", date)}`;
+}
+/** Plain-language explanation shown on hover, followed by the pipeline details. */
+export function snapshotTooltip(snapshot, s) {
+  return [
+    snapshot.storageScope === "bundled" ? s.offlineHint : null,
+    snapshot.truncated ? s.partialHint : null,
+    snapshotDetails(snapshot, s),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+export function snapshotDetails(snapshot, s) {
+  return `${snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${snapshot.generatedAt.slice(0, 10)} · ${snapshot.version} · ${snapshot.returned}/${snapshot.total}`;
+}
+
+/** The source had no name, so the place's name fell back to its OpenStreetMap id ("way/525035692"). */
+export const isUnnamed = (place) =>
+  place.name === place.id && /^(node|way|relation)\//.test(place.id);

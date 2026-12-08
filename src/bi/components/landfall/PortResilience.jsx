@@ -118,21 +118,25 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
     setVessel(null);
   }, [place.id, place.type]);
 
+  const placeId = place.id;
+  const placeLat = place.lat;
+  const placeLon = place.lon;
+  const placeType = place.type;
   useEffect(() => {
+    const point = { id: placeId, lat: placeLat, lon: placeLon, type: placeType };
     const controller = new AbortController();
     let live = true;
     setRemote((prev) => ({ ...prev, status: "loading" }));
     Promise.all([
-      fetch(
-        `/api/coops?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`,
-        { signal: controller.signal },
-      )
+      fetch(`/api/coops?lat=${encodeURIComponent(placeLat)}&lon=${encodeURIComponent(placeLon)}`, {
+        signal: controller.signal,
+      })
         .then((response) => (response.ok ? response.json() : null))
         .catch(() => null),
-      loadGnss(place, controller.signal).catch(() => ({ vUpMmPerYr: null, vUpSigmaMmPerYr: null })),
-      loadCollection(place, controller.signal).catch(() => ({
+      loadGnss(point, controller.signal).catch(() => ({ vUpMmPerYr: null, vUpSigmaMmPerYr: null })),
+      loadCollection(point, controller.signal).catch(() => ({
         collectionState: "unavailable",
-        match: servicesForPlace(place, null),
+        match: servicesForPlace(point, null),
       })),
     ]).then(([coopsBody, gnss, collection]) => {
       if (!live) return;
@@ -157,7 +161,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
       live = false;
       controller.abort();
     };
-  }, [place.id, place.lat, place.lon, place.type, revision]);
+  }, [placeId, placeLat, placeLon, placeType, revision]);
 
   const etaPick = etaFromModuleFacts(ledger?.facts ?? []);
   const etaValue = etaPick.valueM;

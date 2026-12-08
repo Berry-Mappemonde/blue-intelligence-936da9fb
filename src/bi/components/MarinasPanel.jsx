@@ -3,16 +3,9 @@ import { Anchor, ExternalLink, LoaderCircle, MapPin, Search } from "lucide-react
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PlaceSnapshotNotice } from "./PlaceShell";
+import { byNamedFirst } from "./marinasShared";
 
 const LIST_CAP = 250;
-const nameOf = (f) => String(f?.properties?.name ?? "").trim();
-export function byNamedFirst(a, b) {
-  const na = nameOf(a),
-    nb = nameOf(b);
-  if (!na !== !nb) return na ? -1 : 1;
-  return na.localeCompare(nb, undefined, { sensitivity: "base" });
-}
-
 export default function MarinasPanel({
   t,
   lang = "en",

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Zap } from "lucide-react";
 import api from "../../api";
 import AgentConsole from "../AgentConsole";
-import RunJournalViewer, { pickJournalRunId } from "./RunJournal";
+import RunJournalViewer from "./RunJournal";
+import { pickJournalRunId } from "./runJournalShared";
 
 const STATUS_COLORS = {
   SUCCESS: "text-bio",

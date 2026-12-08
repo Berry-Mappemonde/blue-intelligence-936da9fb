@@ -7,7 +7,7 @@ import { plumeWaterSeries } from "@/lib/plume-response";
 import { buildPlumeMatlabScript, plumeCsv } from "@/lib/plume-export";
 import { plumeStrings } from "../i18n/landfall/plumes";
 import NotForNavigationBanner from "./NotForNavigationBanner";
-import { ERR, useRelay } from "./SeismicGeodesy";
+import { ERR, useRelay } from "./seismicShared";
 import { startPlumeAnalysis } from "../lib/plumeAnalysis";
 import { formatDegrees } from "../lib/formatDegrees";
 

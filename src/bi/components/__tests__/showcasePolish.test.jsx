@@ -4,14 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeT } from "../../i18n";
 import Header from "../Header";
 import BasemapMenu from "../BasemapMenu";
-import ClearanceSection, {
-  entrySources,
-  formatCheckedDate,
-  hostOf,
-  portSources,
-  titleOf,
-} from "../ClearanceSection";
-import { PortPlaceList, PresetBar, isUnnamed } from "../PlaceShell";
+import ClearanceSection from "../ClearanceSection";
+import { entrySources, formatCheckedDate, portSources, titleOf } from "../clearanceShared";
+import { hostOf } from "../hostOf";
+import { PortPlaceList, PresetBar } from "../PlaceShell";
+import { isUnnamed } from "../placeShellShared";
 import { expeditionStops } from "../../lib/expeditionRoute";
 import { OPS_VIEWS, VISIBLE_OPS_VIEWS } from "../../registry/opsViews";
 import { checkPmtilesArchive, looksLikePmtiles } from "../map/overlaySpec";
@@ -411,11 +408,8 @@ describe("seabed layers", async () => {
 });
 
 describe("layers panel", async () => {
-  const {
-    default: MapLayersSidebar,
-    DEFAULT_SCIENCE_WMS,
-    TSUNAMI_LEGEND,
-  } = await import("../MapLayersSidebar");
+  const { default: MapLayersSidebar } = await import("../MapLayersSidebar");
+  const { DEFAULT_SCIENCE_WMS, TSUNAMI_LEGEND } = await import("../mapLayersShared");
   it("explains each hazard mark only while the hazard layer is on, in both languages", () => {
     const { rerender } = render(
       <MapLayersSidebar
