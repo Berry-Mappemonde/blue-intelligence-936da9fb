@@ -184,7 +184,7 @@ export default function SargassumDrift({ place, lang }) {
     return () => controller.abort();
   }, [covered, place]);
 
-  const pixels = afaiState.data?.pixels ?? [];
+  const pixels = useMemo(() => afaiState.data?.pixels ?? [], [afaiState.data]);
   const seeded = useMemo(
     () => (afaiState.status === "ok" ? seedParticles(pixels, threshold) : null),
     [afaiState.status, pixels, threshold],

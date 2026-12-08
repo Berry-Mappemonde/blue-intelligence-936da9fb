@@ -18,7 +18,7 @@ const COLOR = "#38bdf8";
 
 export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefresh }) {
   const [query, setQuery] = useState("");
-  const features = capitaineries?.features || [];
+  const features = useMemo(() => capitaineries?.features || [], [capitaineries]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

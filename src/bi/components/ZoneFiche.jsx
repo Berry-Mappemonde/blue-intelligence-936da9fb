@@ -27,7 +27,6 @@ class ErrorBoundary extends React.Component {
     return { hasError: true, error };
   }
   componentDidCatch(error, errorInfo) {
-    // eslint-disable-next-line no-console
     console.error("[ZoneFiche ErrorBoundary]", error, errorInfo);
   }
   render() {

@@ -21,7 +21,7 @@ export default function AmpPanel({
   const [q, setQ] = useState("");
   const setLfpFilter = onLfpFilter || (() => {});
 
-  const features = sites?.features || [];
+  const features = useMemo(() => sites?.features || [], [sites]);
   const hint = sites?.hint;
   const truncated = Boolean(sites?.truncated);
 

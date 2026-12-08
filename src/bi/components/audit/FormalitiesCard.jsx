@@ -16,6 +16,7 @@ export default function FormalitiesCard({ t, onPoeRefresh, rulesPayload }) {
   const extra = () => (rulesPayload ? rulesPayload() : {});
 
   useEffect(() => {
+    const polls = pollRefs.current;
     let alive = true;
     const check = async () => {
       try {
@@ -32,10 +33,10 @@ export default function FormalitiesCard({ t, onPoeRefresh, rulesPayload }) {
       }
     };
     check();
-    pollRefs.current.all = setInterval(check, 4000);
+    polls.all = setInterval(check, 4000);
     return () => {
       alive = false;
-      clearInterval(pollRefs.current.all);
+      clearInterval(polls.all);
     };
   }, []);
 

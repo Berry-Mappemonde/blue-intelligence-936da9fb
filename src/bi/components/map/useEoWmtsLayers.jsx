@@ -4,25 +4,28 @@ import { buildEoWmtsCatalog, TRANSPARENT_1X1_PNG } from "../../../lib/cmems-gibs
 
 export function useEoWmtsLayers(map, activeLayerIds = [], dateUtc) {
   const layersRef = useRef(new Map());
+  const key = JSON.stringify(activeLayerIds);
 
   useEffect(() => {
+    const layers = layersRef.current;
     if (!map) return undefined;
+    const parsed = JSON.parse(key);
     const catalog = buildEoWmtsCatalog(dateUtc);
-    const wanted = new Set(Array.isArray(activeLayerIds) ? activeLayerIds : []);
+    const wanted = new Set(Array.isArray(parsed) ? parsed : []);
 
-    for (const [id, tileLayer] of layersRef.current.entries()) {
+    for (const [id, tileLayer] of layers.entries()) {
       if (!wanted.has(id)) {
         try {
           map.removeLayer(tileLayer);
         } catch {
           // Layer may have been removed; ignore
         }
-        layersRef.current.delete(id);
+        layers.delete(id);
       }
     }
 
     for (const spec of catalog) {
-      if (!wanted.has(spec.id) || layersRef.current.has(spec.id)) continue;
+      if (!wanted.has(spec.id) || layers.has(spec.id)) continue;
       const layer = L.tileLayer(spec.urlTemplate, {
         maxNativeZoom: spec.maxNativeZoom,
         maxZoom: spec.maxZoom,
@@ -33,18 +36,18 @@ export function useEoWmtsLayers(map, activeLayerIds = [], dateUtc) {
         keepBuffer: 4,
       });
       layer.addTo(map);
-      layersRef.current.set(spec.id, layer);
+      layers.set(spec.id, layer);
     }
 
     return () => {
-      for (const tileLayer of layersRef.current.values()) {
+      for (const tileLayer of layers.values()) {
         try {
           map.removeLayer(tileLayer);
         } catch {
           // Layer may have been removed; ignore
         }
       }
-      layersRef.current.clear();
+      layers.clear();
     };
-  }, [map, JSON.stringify(activeLayerIds), dateUtc]);
+  }, [map, key, dateUtc]);
 }
