@@ -5,6 +5,7 @@ import { Route as RootRoute } from "@/routes/__root";
 import { SITE_ORIGIN } from "./site-config";
 import { robotsTxt, sitemapXml } from "./site-files";
 import { AI_BRIEF_MODEL_ID, NVIDIA_NIM_MODEL_ID, NVIDIA_NIM_URL } from "./ai-brief";
+import { MIN_EPOCHS, MIN_SPAN_YEARS } from "./geo-seismic";
 import {
   FULL_CATALOGUE_COUNT,
   PUBLIC_PATHS,
@@ -61,7 +62,7 @@ describe("public pages and own-domain metadata", () => {
     expect(about).toContain("Blue Intelligence is built with Lovable.");
     expect(about).toContain(AI_BRIEF_MODEL_ID);
     expect(pagePlainText("about", "fr")).toContain("aucun financement extérieur");
-    expect(pagePlainText("about", "fr")).not.toContain("Financement : No external funding.");
+    expect(pagePlainText("about", "fr")).not.toContain("No external funding.");
 
     const methods = pagePlainText("methods", "en");
     expect(methods).toContain("0.25");
@@ -105,8 +106,20 @@ describe("public pages and own-domain metadata", () => {
     expect(ai).toContain("LOVABLE_API_KEY");
     expect(ai).toContain("800");
     expect(ai).toContain("not peer-reviewed");
+    expect(ai).toContain("Weaknesses and biases");
     expect(ai).toContain("English bias");
     expect(ai).toContain("Unit conversion risk");
+    expect(ai).toContain("EMODnet depth is reliable mainly in Europe");
+    expect(ai).toContain("GNSS vertical velocity");
+    expect(ai).toContain("CUAHSI HydroShare");
+    expect(ai).toContain(String(MIN_SPAN_YEARS));
+    expect(ai).toContain(String(MIN_EPOCHS));
+    const aiFr = pagePlainText("ai-disclosure", "fr");
+    expect(aiFr).toContain("Faiblesses et biais");
+    expect(aiFr).toContain("fiable surtout en Europe");
+    expect(aiFr).toContain("GNSS");
+    expect(aiFr).toContain("HydroShare");
+    expect(aiFr).not.toContain("No external funding.");
     expect(ai).toContain("NVIDIA NIM");
     expect(ai).toContain(NVIDIA_NIM_MODEL_ID);
     expect(ai).toContain(NVIDIA_NIM_URL);
