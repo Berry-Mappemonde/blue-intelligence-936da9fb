@@ -1,4 +1,5 @@
 // Deterministic logbook sentences. No network and no language-model call.
+import { DEPTH_ON_LAND_VALUE } from "./section-ledger";
 
 export const OLYMPIC_POOL_M3 = 2500;
 export const FT3S_TO_M3S = 0.0283168;
@@ -9,6 +10,7 @@ export interface StoryFact {
   value: number | string | null;
   unit?: string | null;
   kind?: string;
+  uncertainty?: number | null;
 }
 
 export interface StorySentence {
@@ -30,7 +32,12 @@ export function renderStory(facts: StoryFact[], lang: Lang): StorySentence[] {
   for (const fact of facts) {
     if (fact.kind !== "user_input") byId.set(fact.factId, fact);
   }
-  const sentences: StorySentence[] = [];
+  // Port logbook first (clearance, depth, climatology), then the science facts.
+  const sentences: StorySentence[] = [
+    ...clearanceSentences(byId, lang),
+    ...depthSentences(byId, lang),
+    ...climatologySentences(byId, lang),
+  ];
   const depth = byId.get("fact:etopo-depth");
   const trench = byId.get("fact:pr-trench-distance");
   const discharge = byId.get("fact:discharge") ?? byId.get("fact:discharge-raw");
@@ -173,4 +180,303 @@ function toCubicMetresPerSecond(value: number, unit: string | null): number | nu
   if (unit === "m³/s" || unit === "m3/s") return value;
   if (unit === "ft³/s" || unit === "ft3/s") return value * FT3S_TO_M3S;
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Port logbook: clearance, depth and climatology facts written by the place card
+// (src/lib/section-ledger.ts). Values are copied verbatim; gaps stay gaps.
+// ---------------------------------------------------------------------------
+
+interface Segment {
+  fact: StoryFact;
+  en: string;
+  fr: string;
+}
+
+function valueWithUnit(fact: StoryFact): string {
+  const unit = fact.unit ? ` ${fact.unit}` : "";
+  const uncertainty =
+    typeof fact.uncertainty === "number" ? ` ± ${formatExact(fact.uncertainty)}` : "";
+  return `${formatExact(fact.value)}${unit}${uncertainty}`;
+}
+
+function citeAll(text: string, factIds: string[]): StorySentence {
+  return { text: `${text} ${factIds.map((id) => `[${id}]`).join(" ")}`, factIds };
+}
+
+function segment(fact: StoryFact | undefined, en: string, fr: string): Segment | null {
+  if (!fact || !hasValue(fact)) return null;
+  const value = valueWithUnit(fact);
+  return { fact, en: `${en} ${value}`, fr: `${fr} ${value}` };
+}
+
+function segmentSentence(
+  segments: (Segment | null)[],
+  lang: Lang,
+  leadEn: string,
+  leadFr: string,
+): StorySentence | null {
+  const present = segments.filter((item): item is Segment => item !== null);
+  if (present.length === 0) return null;
+  const body = present
+    .map((item) => (lang === "fr" ? item.fr : item.en))
+    .join(lang === "fr" ? " ; " : "; ");
+  return citeAll(
+    lang === "fr" ? `${leadFr} : ${body}.` : `${leadEn}: ${body}.`,
+    present.map((item) => item.fact.factId),
+  );
+}
+
+function gap(
+  fact: StoryFact | undefined,
+  lang: Lang,
+  en: string,
+  fr: string,
+): StorySentence | null {
+  if (!fact || hasValue(fact)) return null;
+  return cite(lang === "fr" ? fr : en, fact.factId);
+}
+
+function indexedFacts(facts: StoryFact[], prefix: string): StoryFact[] {
+  const pattern = new RegExp(`^${prefix}:(\\d+)$`);
+  return facts
+    .map((fact) => ({ fact, match: pattern.exec(fact.factId) }))
+    .filter(
+      (item) => item.match !== null && hasValue(item.fact) && typeof item.fact.value === "string",
+    )
+    .sort((a, b) => Number(a.match?.[1]) - Number(b.match?.[1]))
+    .map((item) => item.fact);
+}
+
+function linkSentence(
+  links: StoryFact[],
+  lang: Lang,
+  one: { en: string; fr: string },
+  many: { en: string; fr: string },
+): StorySentence | null {
+  if (links.length === 0) return null;
+  const lead = links.length === 1 ? one : many;
+  const list = links.map((fact) => formatExact(fact.value)).join(", ");
+  return citeAll(
+    lang === "fr" ? `${lead.fr} : ${list}.` : `${lead.en}: ${list}.`,
+    links.map((fact) => fact.factId),
+  );
+}
+
+function clearanceSentences(byId: Map<string, StoryFact>, lang: Lang): StorySentence[] {
+  const facts = [...byId.values()];
+  const out: (StorySentence | null)[] = [];
+  const checked = byId.get("clearance:checked");
+  if (checked && hasValue(checked)) {
+    const at = formatExact(checked.value);
+    out.push(
+      cite(
+        lang === "fr"
+          ? `La fiche de formalités a été vérifiée pour la dernière fois le ${at}.`
+          : `The clearance record was last checked on ${at}.`,
+        checked.factId,
+      ),
+    );
+  }
+  out.push(
+    linkSentence(
+      indexedFacts(facts, "clearance:port"),
+      lang,
+      { en: "Official port source", fr: "Source officielle du port" },
+      { en: "Official port sources", fr: "Sources officielles du port" },
+    ) ??
+      gap(
+        byId.get("clearance:port:none"),
+        lang,
+        "Official port sources: no data from the source.",
+        "Sources officielles du port : aucune donnée de la source.",
+      ),
+  );
+  out.push(
+    linkSentence(
+      indexedFacts(facts, "clearance:entry"),
+      lang,
+      { en: "Official entry source", fr: "Source officielle d’entrée" },
+      { en: "Official entry sources", fr: "Sources officielles d’entrée" },
+    ) ??
+      gap(
+        byId.get("clearance:entry:none"),
+        lang,
+        "Official entry sources: no data from the source.",
+        "Sources officielles d’entrée : aucune donnée de la source.",
+      ),
+  );
+  return out.filter((item): item is StorySentence => item !== null);
+}
+
+function depthSentences(byId: Map<string, StoryFact>, lang: Lang): StorySentence[] {
+  const out: (StorySentence | null)[] = [];
+  const emodnet = byId.get("depth:emodnet");
+  if (emodnet && hasValue(emodnet)) {
+    const value = valueWithUnit(emodnet);
+    out.push(
+      cite(
+        lang === "fr"
+          ? `La profondeur d’eau EMODnet est de ${value}.`
+          : `EMODnet water depth is ${value}.`,
+        emodnet.factId,
+      ),
+    );
+  } else if (emodnet && emodnet.value === DEPTH_ON_LAND_VALUE) {
+    out.push(
+      cite(
+        lang === "fr"
+          ? "Pas de profondeur d’eau ici : selon EMODnet, le point est à terre."
+          : "No water depth here: EMODnet says the point is on land.",
+        emodnet.factId,
+      ),
+    );
+  } else {
+    out.push(
+      gap(
+        emodnet,
+        lang,
+        "No water depth from EMODnet here.",
+        "Aucune profondeur d’eau EMODnet ici.",
+      ),
+    );
+  }
+  const sdb = byId.get("depth:cmems-sdb");
+  if (sdb && hasValue(sdb)) {
+    const value = valueWithUnit(sdb);
+    out.push(
+      cite(
+        lang === "fr"
+          ? `La profondeur indicative Copernicus Marine est de ${value}, à ne pas utiliser pour la navigation.`
+          : `Copernicus Marine indicative depth is ${value}, not for navigation.`,
+        sdb.factId,
+      ),
+    );
+  } else {
+    out.push(
+      gap(
+        sdb,
+        lang,
+        "No indicative depth from Copernicus Marine here.",
+        "Aucune profondeur indicative Copernicus Marine ici.",
+      ),
+    );
+  }
+  return out.filter((item): item is StorySentence => item !== null);
+}
+
+function countSegment(
+  fact: StoryFact | undefined,
+  en: [string, string],
+  fr: [string, string],
+): Segment | null {
+  if (!fact || !hasValue(fact)) return null;
+  const value = formatExact(fact.value);
+  const one = fact.value === 1;
+  // French uses the singular for 0 and 1 ("0 trajectoire").
+  const frOne = typeof fact.value === "number" && fact.value >= 0 && fact.value < 2;
+  return { fact, en: `${value} ${one ? en[0] : en[1]}`, fr: `${value} ${frOne ? fr[0] : fr[1]}` };
+}
+
+function climatologySentences(byId: Map<string, StoryFact>, lang: Lang): StorySentence[] {
+  const out: (StorySentence | null)[] = [];
+  const mostLikely = [
+    segment(byId.get("climatology:wind-speed"), "most likely speed", "vitesse la plus probable"),
+    segment(
+      byId.get("climatology:wind-direction"),
+      "most likely direction",
+      "direction la plus probable",
+    ),
+  ];
+  const windHeadline = mostLikely.some((item) => item !== null)
+    ? mostLikely
+    : [
+        segment(byId.get("climatology:wind-mean-speed"), "mean speed", "vitesse moyenne"),
+        segment(byId.get("climatology:wind-mean-direction"), "mean direction", "direction moyenne"),
+      ];
+  out.push(
+    segmentSentence(
+      [
+        ...windHeadline,
+        segment(byId.get("climatology:wind-calm-pct"), "calm", "calme"),
+        segment(byId.get("climatology:wind-gale-pct"), "gale", "coup de vent"),
+      ],
+      lang,
+      "Wind climatology (Copernicus Marine)",
+      "Climatologie du vent (Copernicus Marine)",
+    ) ??
+      gap(
+        byId.get("climatology:wind"),
+        lang,
+        "No wind climatology from Copernicus Marine here.",
+        "Aucune climatologie du vent Copernicus Marine ici.",
+      ),
+  );
+  out.push(
+    segmentSentence(
+      [
+        segment(byId.get("climatology:wave-hs-p50"), "median height", "hauteur médiane"),
+        segment(
+          byId.get("climatology:wave-hs-p90"),
+          "high-percentile height",
+          "hauteur au percentile haut",
+        ),
+        segment(byId.get("climatology:wave-hs-mean"), "mean height", "hauteur moyenne"),
+        segment(byId.get("climatology:wave-period"), "period", "période"),
+        segment(byId.get("climatology:wave-direction"), "direction", "direction"),
+      ],
+      lang,
+      "Wave climatology (Copernicus Marine)",
+      "Climatologie des vagues (Copernicus Marine)",
+    ) ??
+      gap(
+        byId.get("climatology:wave"),
+        lang,
+        "No wave climatology from Copernicus Marine here.",
+        "Aucune climatologie des vagues Copernicus Marine ici.",
+      ),
+  );
+  out.push(
+    segmentSentence(
+      [
+        segment(byId.get("climatology:current-speed"), "speed", "vitesse"),
+        segment(byId.get("climatology:current-direction"), "towards", "vers"),
+      ],
+      lang,
+      "Surface current (Copernicus Marine)",
+      "Courant de surface (Copernicus Marine)",
+    ) ??
+      gap(
+        byId.get("climatology:current"),
+        lang,
+        "No surface current climatology from Copernicus Marine here.",
+        "Aucune climatologie du courant de surface Copernicus Marine ici.",
+      ),
+  );
+  out.push(
+    segmentSentence(
+      [
+        countSegment(
+          byId.get("climatology:cyclone-tracks"),
+          ["track in the month", "tracks in the month"],
+          ["trajectoire dans le mois", "trajectoires dans le mois"],
+        ),
+        countSegment(
+          byId.get("climatology:cyclone-crossings"),
+          ["crossing on the leg", "crossings on the leg"],
+          ["traversée sur l’étape", "traversées sur l’étape"],
+        ),
+      ],
+      lang,
+      "Cyclone tracks (IBTrACS NOAA NCEI)",
+      "Trajectoires de cyclones (IBTrACS NOAA NCEI)",
+    ) ??
+      gap(
+        byId.get("climatology:cyclone"),
+        lang,
+        "No IBTrACS cyclone track count here.",
+        "Aucun décompte de trajectoires de cyclones IBTrACS ici.",
+      ),
+  );
+  return out.filter((item): item is StorySentence => item !== null);
 }

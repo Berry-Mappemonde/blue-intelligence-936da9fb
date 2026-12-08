@@ -94,10 +94,11 @@ export default function useCapitaineriesLayer({
             ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("capitainerieOpeningHours"))}</span>
                 <span style="color:#e2e8f0;"> ${esc(p.opening_hours)}</span></div>`
             : "";
-          const clearanceRow = p.has_clearance_desk != null
-            ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("capitainerieHasClearanceDesk"))}</span>
+          const clearanceRow =
+            p.has_clearance_desk != null
+              ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("capitainerieHasClearanceDesk"))}</span>
                 <span style="color:#e2e8f0;"> ${esc(p.has_clearance_desk ? t("yes") : t("no"))}</span></div>`
-            : "";
+              : "";
           const confidenceRow = p.confidence_level
             ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("capitainerieConfidenceLevel"))}</span>
                 <span style="color:#e2e8f0;background:rgba(56,189,248,0.15);padding:1px 6px;border-radius:2px;font-family:'JetBrains Mono',monospace;font-size:9px;">${esc(p.confidence_level)}</span></div>`

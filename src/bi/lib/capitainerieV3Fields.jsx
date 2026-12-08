@@ -55,10 +55,13 @@ export function formatConfidenceLevel(level, t) {
 export function formatOfficialEvidence(evidence, t) {
   if (!evidence || typeof evidence !== "object") return [];
   const out = [];
-  if (evidence.quote) out.push({ label: t("capitainerieOfficialEvidenceQuote"), value: evidence.quote });
+  if (evidence.quote)
+    out.push({ label: t("capitainerieOfficialEvidenceQuote"), value: evidence.quote });
   if (evidence.url) out.push({ label: t("capitainerieOfficialEvidenceUrl"), value: evidence.url });
-  if (evidence.act_title) out.push({ label: t("capitainerieOfficialEvidenceAct"), value: evidence.act_title });
-  if (evidence.verified_at) out.push({ label: t("capitainerieOfficialEvidenceVerified"), value: evidence.verified_at });
+  if (evidence.act_title)
+    out.push({ label: t("capitainerieOfficialEvidenceAct"), value: evidence.act_title });
+  if (evidence.verified_at)
+    out.push({ label: t("capitainerieOfficialEvidenceVerified"), value: evidence.verified_at });
   return out;
 }
 
