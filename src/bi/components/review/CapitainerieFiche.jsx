@@ -10,6 +10,11 @@ export default function CapitainerieFiche({ t, fiche, choices, onChoice }) {
   const fields = [
     ["telephone", fiche.telephone, t("marinasPhone")],
     ["canal_vhf", fiche.canal_vhf, "VHF"],
+    ["email", fiche.email, t("capitainerieEmail")],
+    ["opening_hours", fiche.opening_hours, t("capitainerieOpeningHours")],
+    ["has_clearance_desk", fiche.has_clearance_desk != null ? (fiche.has_clearance_desk ? t("yes") : t("no")) : null, t("capitainerieHasClearanceDesk")],
+    ["confidence_level", fiche.confidence_level, t("capitainerieConfidenceLevel")],
+    ["official_evidence", fiche.official_evidence ? "✓" : null, t("capitainerieOfficialEvidence")],
   ].filter((row) => row[1]);
   return (
     <FicheShell

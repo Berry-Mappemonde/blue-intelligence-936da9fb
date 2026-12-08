@@ -86,6 +86,30 @@ export default function useCapitaineriesLayer({
                 )}</a>
               </div>`
             : "";
+          const emailRow = p.email
+            ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("capitainerieEmail"))}</span>
+                <a href="mailto:${esc(p.email)}" style="color:#38bdf8;text-decoration:none;">${esc(p.email)}</a></div>`
+            : "";
+          const hoursRow = p.opening_hours
+            ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("capitainerieOpeningHours"))}</span>
+                <span style="color:#e2e8f0;"> ${esc(p.opening_hours)}</span></div>`
+            : "";
+          const clearanceRow = p.has_clearance_desk != null
+            ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("capitainerieHasClearanceDesk"))}</span>
+                <span style="color:#e2e8f0;"> ${esc(p.has_clearance_desk ? t("yes") : t("no"))}</span></div>`
+            : "";
+          const confidenceRow = p.confidence_level
+            ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("capitainerieConfidenceLevel"))}</span>
+                <span style="color:#e2e8f0;background:rgba(56,189,248,0.15);padding:1px 6px;border-radius:2px;font-family:'JetBrains Mono',monospace;font-size:9px;">${esc(p.confidence_level)}</span></div>`
+            : "";
+          const evidenceRow = p.official_evidence
+            ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("capitainerieOfficialEvidence"))}</span>
+                ${p.official_evidence.quote ? `<div style="color:#94a3b8;font-size:11px;margin-top:2px;">${esc(p.official_evidence.quote)}</div>` : ""}
+                ${p.official_evidence.url ? `<div style="margin-top:2px;"><a href="${esc(p.official_evidence.url)}" target="_blank" rel="noreferrer" style="color:#38bdf8;text-decoration:none;font-size:10px;">${esc(p.official_evidence.url.replace(/^https?:\/\//, "").slice(0, 50))}</a></div>` : ""}
+                ${p.official_evidence.act_title ? `<div style="color:#94a3b8;font-size:11px;margin-top:2px;">${esc(t("capitainerieOfficialEvidenceAct"))}: ${esc(p.official_evidence.act_title)}</div>` : ""}
+                ${p.official_evidence.verified_at ? `<div style="color:#94a3b8;font-size:11px;margin-top:2px;">${esc(t("capitainerieOfficialEvidenceVerified"))}: ${esc(p.official_evidence.verified_at)}</div>` : ""}
+              </div>`
+            : "";
           return `<div style="min-width:220px;max-width:300px;" data-testid="capitainerie-popup">
             <div style="font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:13px;color:#fff;line-height:1.3;">${esc(displayName)}</div>
             <div style="margin:6px 0;display:flex;gap:5px;flex-wrap:wrap;">
@@ -93,6 +117,11 @@ export default function useCapitaineriesLayer({
             </div>
             ${phoneRow}
             ${vhfRow}
+            ${emailRow}
+            ${hoursRow}
+            ${clearanceRow}
+            ${confidenceRow}
+            ${evidenceRow}
             ${siteRow}
             <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <a href="${esc(mapsUrl)}" target="_blank" rel="noreferrer" data-testid="popup-maps-link"
@@ -103,7 +132,7 @@ export default function useCapitaineriesLayer({
             </div>
           </div>`;
         },
-        { ...POPUP_OPTS, maxWidth: 320 },
+        { ...POPUP_OPTS, maxWidth: 340 },
       );
       markersById.current.set(p.id, m);
       if (p.osm_id) markersById.current.set(p.osm_id, m);

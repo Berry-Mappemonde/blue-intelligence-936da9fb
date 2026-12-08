@@ -38,9 +38,16 @@ export type PoeV3Fields = V3Fields<"C0" | "C1" | "C2" | "C3" | "C4"> & {
 export type OfficeV3Fields = V3Fields<"O0" | "O1" | "O2"> & {
   telephone?: string | null;
   canal_vhf?: string | number | null;
+  email?: string | null;
   opening_hours?: PublishedValue;
   has_clearance_desk?: boolean | null;
   official_site?: string | null;
+  official_evidence?: {
+    quote?: string | null;
+    url?: string | null;
+    act_title?: string | null;
+    verified_at?: string | null;
+  } | null;
 };
 
 export type MarinaV3Fields = V3Fields<"M0" | "M1" | "M2"> & {
@@ -75,6 +82,17 @@ export const MARINA_V3_KEYS = [
   "services_disponibles",
   "value_provenance",
 ] as const satisfies readonly (keyof MarinaV3Fields)[];
+
+export const OFFICE_V3_KEYS = [
+  "confidence_level",
+  "telephone",
+  "canal_vhf",
+  "email",
+  "opening_hours",
+  "has_clearance_desk",
+  "official_evidence",
+  "value_provenance",
+] as const satisfies readonly (keyof OfficeV3Fields)[];
 
 export function publishedHttpUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
