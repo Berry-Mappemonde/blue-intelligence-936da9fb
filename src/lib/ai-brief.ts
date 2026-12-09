@@ -161,6 +161,8 @@ export interface LedgerFact {
   id: string;
   sourceId: SourceId;
   label: string;
+  /** Set by the server from the English label. A client value is not kept. */
+  labelFr?: string;
   value: number | null;
   unit: FactUnit | null;
   status: FactStatus | null;
@@ -399,10 +401,12 @@ function parseFact(input: unknown): LedgerFact | null {
     return null;
   if (!(unit === null || (typeof unit === "string" && isUnit(unit)))) return null;
   if (!(status === null || (typeof status === "string" && isStatus(status)))) return null;
+  const labelFr = labelFrFor(label);
   return {
     id,
     sourceId,
     label,
+    ...(labelFr ? { labelFr } : {}),
     value: value === null ? null : normalizeFactValue(value),
     unit,
     status,

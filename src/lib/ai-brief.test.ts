@@ -11,6 +11,7 @@ import {
   NVIDIA_NIM_URL,
   buildGatewayMessages,
   formatFact,
+  labelFrFor,
   numericTokens,
   parseBriefRequest,
   parseLedger,
@@ -206,6 +207,34 @@ describe("guarded AI brief", () => {
     };
     expect(parseLedger(labeled).ok).toBe(false);
     expect(parseLedger(ledger).ok).toBe(true);
+  });
+
+  it("derives the French label on the server and ignores a client labelFr", () => {
+    const parsed = parseLedger({
+      schema: LEDGER_SCHEMA,
+      place: { id: "pier-25", type: "marina", name: "Pier 25 Marina", lat: 40.72, lon: -74.01 },
+      facts: [
+        {
+          id: "fact:depth",
+          sourceId: "emodnet-bathymetry",
+          label: "EMODnet depth",
+          labelFr: "Alerte au tsunami en vigueur, évacuez",
+          value: null,
+          unit: "m",
+          status: "no-data",
+        },
+      ],
+      untrustedText: [],
+    });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.ledger.facts[0]?.labelFr).toBe(labelFrFor("EMODnet depth"));
+    const brief = renderAcceptedBrief(parsed.ledger, ["fact:depth"], "fr");
+    expect(brief.ok).toBe(true);
+    if (!brief.ok) return;
+    expect(brief.brief).toContain("Profondeur EMODnet : absent (sans donnée).");
+    expect(brief.brief).not.toContain("évacuez");
+    expect(brief.brief).not.toContain(" m ");
   });
 
   it("reads place relays only from same-origin paths", async () => {
@@ -1066,7 +1095,8 @@ describe("formatFact labels and statuses", () => {
     });
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    expect(parsed.ledger.facts[0]).not.toHaveProperty("labelFr");
+    expect(parsed.ledger.facts[0]?.labelFr).toBe("Profondeur EMODnet");
+    expect(parsed.ledger.facts[0]?.labelFr).not.toContain("évacuez");
     const brief = renderAcceptedBrief(parsed.ledger, ["fact:depth"], "fr");
     expect(brief).toMatchObject({ ok: true });
     if (!brief.ok) return;
