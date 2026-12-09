@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { ProjectDetails } from "./CertifiedFields";
 import { publishedText } from "./certifiedFieldsShared";
+import { organizationKey } from "../lib/organizationKey";
 
 /** Rows rendered at first, and added by each "Show 100 more". */
 export const PROJECTS_PAGE = 100;
@@ -23,7 +24,8 @@ export default function ProjectList({
   const features = (projects.features || []).filter(
     (f) =>
       (funderFilter === "All" ||
-        (publishedText(f.properties, "funder", lang) || "").includes(funderFilter)) &&
+        organizationKey(publishedText(f.properties, "funder", lang)) ===
+          organizationKey(funderFilter)) &&
       (categoryFilter === "All" || f.properties.category_group === categoryFilter) &&
       (!q ||
         `${f.properties.title} ${f.properties.description} ${publishedText(f.properties, "funder", lang) || ""} ${f.properties.location || ""}`

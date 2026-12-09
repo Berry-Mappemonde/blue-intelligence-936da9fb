@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import { publishedText } from "../certifiedFieldsShared";
+import { organizationKey } from "../../lib/organizationKey";
 import { circleOpts, POPUP_OPTS } from "./points";
 
 /**
@@ -17,6 +19,7 @@ export default function useProjectsLayer({
   searchQuery,
   colorOf,
   tRef,
+  lang = "en",
 }) {
   const sigRef = useRef("");
 
@@ -27,7 +30,9 @@ export default function useProjectsLayer({
     const q = (searchQuery || "").toLowerCase();
     const features = (projects.features || []).filter(
       (f) =>
-        (funderFilter === "All" || (f.properties.funder || "").includes(funderFilter)) &&
+        (funderFilter === "All" ||
+          organizationKey(publishedText(f.properties, "funder", lang)) ===
+            organizationKey(funderFilter)) &&
         (categoryFilter === "All" || f.properties.category_group === categoryFilter) &&
         (!q ||
           `${f.properties.title} ${f.properties.description} ${f.properties.funder} ${f.properties.location || ""}`
@@ -88,5 +93,5 @@ export default function useProjectsLayer({
     } else {
       apply();
     }
-  }, [projects, funderFilter, categoryFilter, searchQuery]); // eslint-disable-line
+  }, [projects, funderFilter, categoryFilter, searchQuery, lang]); // eslint-disable-line
 }

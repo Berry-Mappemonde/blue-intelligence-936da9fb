@@ -494,6 +494,7 @@ export default function MapView({
     searchQuery,
     colorOf,
     tRef,
+    lang,
   });
   useAmpLayer({
     mapObj,
