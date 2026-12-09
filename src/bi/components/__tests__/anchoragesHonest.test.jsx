@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../../App";
 import MarinasPanel from "../MarinasPanel";
 import { makeT } from "../../i18n";
 import { ANCHORAGE_COPY, anchorageCount } from "../../i18n/anchorages";
+import { sourceErrorText } from "../../lib/sourceErrorText";
 import { notForNavAcceptanceText, writeNotForNavAccepted } from "../map/notForNav";
 
 const { get, shell } = vi.hoisted(() => {
@@ -88,6 +89,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+  shell.preset = "world";
   localStorage.clear();
 });
 
@@ -100,6 +103,9 @@ describe("anchorage copy", () => {
     }
     expect(copy.en.empty).toBe("No anchorages published yet");
     expect(copy.fr.empty).toBe("Aucun mouillage publié pour le moment");
+    expect(copy.en.emptyArea).toBe("No anchorages published in this area");
+    expect(copy.fr.emptyArea).toBe("Aucun mouillage publié dans cette zone");
+    expect(sourceErrorText("HTTP_502", "en")).not.toBe(sourceErrorText("HTTP_504", "en"));
     expect(anchorageCount("en", 3)).toBe("3 anchorages");
     expect(anchorageCount("fr", 3)).toBe("3 mouillages");
     expect(anchorageCount("en", 1)).toBe("1 anchorage");
@@ -150,12 +156,14 @@ describe("anchorages from the mocked read", () => {
     expect(screen.queryByTestId("legend-anchorage")).toBeNull();
 
     resolveAnchorages({ data: emptyCollection });
-    expect(await screen.findByRole("checkbox", { name: copy.en.empty })).toBeDisabled();
+    const box = await screen.findByRole("checkbox", { name: copy.en.label });
+    expect(box).toBeDisabled();
+    expect(screen.getByTestId("anchorages-note")).toHaveTextContent(copy.en.empty);
+    expect(box).toHaveAttribute("aria-describedby", screen.getByTestId("anchorages-note").id);
     expect(screen.queryByTestId("anchorages-loading")).toBeNull();
     expect(screen.queryByTestId("anchorages-count")).toBeNull();
     expect(screen.queryByTestId("legend-anchorage")).toBeNull();
     expect(screen.queryByText(/run a scan/i)).toBeNull();
-    const box = screen.getByTestId("anchorages-checkbox");
     expect(box).toBeDisabled();
     fireEvent.click(box);
     expect(localStorage.getItem("bi.showAnchorages")).not.toBe("0");
@@ -163,8 +171,9 @@ describe("anchorages from the mocked read", () => {
     expect(screen.getByTestId("map-anchorages")).toHaveTextContent("0");
 
     fireEvent.click(screen.getByTestId("lang-toggle-fr"));
-    expect(screen.getByRole("checkbox", { name: copy.fr.empty })).toBeDisabled();
-    expect(screen.queryByRole("checkbox", { name: copy.en.empty })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: copy.fr.label })).toBeDisabled();
+    expect(screen.getByTestId("anchorages-note")).toHaveTextContent(copy.fr.empty);
+    expect(screen.queryByText(copy.en.empty)).toBeNull();
     expect(screen.queryByTestId("legend-anchorage")).toBeNull();
   });
 
@@ -183,7 +192,9 @@ describe("anchorages from the mocked read", () => {
       });
       render(<App />);
 
-      expect(await screen.findByTestId("anchorages-error")).toHaveTextContent(copy.en.unavailable);
+      expect(await screen.findByTestId("anchorages-error")).toHaveTextContent(
+        sourceErrorText(`HTTP_${status}`, "en"),
+      );
       expect(screen.getByTestId("anchorages-retry")).toHaveTextContent(copy.en.retry);
       expect(screen.queryByText(copy.en.empty)).toBeNull();
       expect(screen.getByTestId("anchorages-checkbox")).toBeDisabled();
@@ -231,5 +242,67 @@ describe("anchorages from the mocked read", () => {
     expect(screen.getByTestId("anchorages-count")).toHaveTextContent("3 mouillages");
     openLegend("Afficher la légende");
     expect(screen.getByTestId("legend-anchorage")).toHaveTextContent(copy.fr.legend);
+  });
+
+  it("keeps three anchorages on screen when the next read fails", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let calls = 0;
+    get.mockImplementation((path) => {
+      if (path === "/anchorages") {
+        calls += 1;
+        if (calls === 1) return Promise.resolve({ data: three });
+        return Promise.reject(httpError(502));
+      }
+      if (path === "/route") return Promise.reject(new Error("no route"));
+      return Promise.resolve(other(path));
+    });
+    render(<App />);
+    expect(await screen.findByTestId("anchorages-count")).toHaveTextContent("3 anchorages");
+    expect(screen.getByTestId("map-anchorages")).toHaveTextContent("3");
+
+    await act(async () => {
+      vi.advanceTimersByTime(120000);
+    });
+    await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2));
+
+    expect(screen.getByTestId("anchorages-count")).toHaveTextContent("3 anchorages");
+    expect(screen.getByTestId("map-anchorages")).toHaveAttribute("data-shown", "yes");
+    expect(screen.getByTestId("map-anchorages")).toHaveTextContent("3");
+    expect(screen.getByTestId("anchorages-checkbox")).toBeEnabled();
+    expect(screen.queryByTestId("anchorages-error")).toBeNull();
+    expect(screen.queryByTestId("anchorages-note")).toBeNull();
+  });
+
+  it("says none are published in this area when every anchorage is outside it", async () => {
+    shell.preset = "pr-usvi";
+    const abroad = {
+      type: "FeatureCollection",
+      features: [
+        anchorage("a1", "Baie de Morlaix", -3.84, 48.58),
+        anchorage("a2", "Rade de Brest", -4.49, 48.38),
+        anchorage("a3", "Anse de Camaret", -4.59, 48.28),
+      ],
+    };
+    get.mockImplementation((path) => {
+      if (path === "/anchorages") return Promise.resolve({ data: abroad });
+      if (path === "/route") return Promise.reject(new Error("no route"));
+      return Promise.resolve(other(path));
+    });
+    render(<App />);
+    expect(await screen.findByTestId("anchorages-note")).toHaveTextContent(copy.en.emptyArea);
+    const box = screen.getByRole("checkbox", { name: copy.en.label });
+    expect(box).toBeDisabled();
+    expect(box).toHaveAttribute("aria-describedby", screen.getByTestId("anchorages-note").id);
+    expect(screen.queryByTestId("anchorages-count")).toBeNull();
+    expect(screen.getByTestId("map-anchorages")).toHaveTextContent("0");
+    expect(screen.getByTestId("map-anchorages")).toHaveAttribute("data-shown", "no");
+    openLegend();
+    expect(screen.queryByTestId("legend-anchorage")).toBeNull();
+    fireEvent.click(box);
+    expect(localStorage.getItem("bi.showAnchorages")).not.toBe("0");
+
+    fireEvent.click(screen.getByTestId("lang-toggle-fr"));
+    expect(screen.getByRole("checkbox", { name: copy.fr.label })).toBeDisabled();
+    expect(screen.getByTestId("anchorages-note")).toHaveTextContent(copy.fr.emptyArea);
   });
 });

@@ -3,7 +3,7 @@ export const ANCHORAGE_COPY = {
   en: {
     label: "Anchorages",
     empty: "No anchorages published yet",
-    unavailable: "Anchorages are unavailable.",
+    emptyArea: "No anchorages published in this area",
     retry: "Retry",
     loading: "Loading anchorages…",
     countOne: "1 anchorage",
@@ -13,7 +13,7 @@ export const ANCHORAGE_COPY = {
   fr: {
     label: "Mouillages",
     empty: "Aucun mouillage publié pour le moment",
-    unavailable: "Les mouillages sont indisponibles.",
+    emptyArea: "Aucun mouillage publié dans cette zone",
     retry: "Réessayer",
     loading: "Chargement des mouillages…",
     countOne: "1 mouillage",

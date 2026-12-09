@@ -203,6 +203,7 @@ export default function App() {
   // Phase 8 — Anchorages (mouillages) layer
   const [anchorages, setAnchorages] = useState(EMPTY_FC);
   const [anchoragesStatus, setAnchoragesStatus] = useState("loading");
+  const [anchoragesErrorCode, setAnchoragesErrorCode] = useState(null);
   const [showAnchorages, setShowAnchoragesRaw] = useState(() => {
     try {
       return localStorage.getItem("bi.showAnchorages") !== "0";
@@ -531,8 +532,12 @@ export default function App() {
     }
   }, []);
 
-  // An empty collection is published as empty. A failed read stays a failure.
+  // A failed refresh keeps a collection already on screen.
   const anchoragesRequestRef = useRef(0);
+  const failAnchorages = useCallback((code) => {
+    setAnchoragesErrorCode(code);
+    setAnchoragesStatus((current) => (current === "ready" ? current : "error"));
+  }, []);
   const fetchAnchorages = useCallback(async () => {
     const request = ++anchoragesRequestRef.current;
     setAnchoragesStatus((current) =>
@@ -544,16 +549,17 @@ export default function App() {
       const features =
         data?.type === "FeatureCollection" && Array.isArray(data.features) ? data.features : null;
       if (!features) {
-        setAnchoragesStatus("error");
+        failAnchorages("INVALID_UPSTREAM_DATA");
         return;
       }
       setAnchorages({ type: "FeatureCollection", features });
+      setAnchoragesErrorCode(null);
       setAnchoragesStatus(features.length === 0 ? "empty" : "ready");
-    } catch {
+    } catch (error) {
       if (request !== anchoragesRequestRef.current) return;
-      setAnchoragesStatus("error");
+      failAnchorages(projectsErrorCode(error));
     }
-  }, []);
+  }, [failAnchorages]);
 
   // Science mode — GeoJSON comes from the live science_items collection
   // (non-destructive harvest); no per-run variant and no review filter.
@@ -843,7 +849,14 @@ export default function App() {
     [presetMpas, selectPlace],
   );
 
-  const shownAnchorages = anchoragesStatus === "ready" ? boundedFc(anchorages) : EMPTY_FC;
+  const anchoragesInArea = boundedFc(anchorages);
+  const anchorageView =
+    anchoragesStatus === "ready"
+      ? anchoragesInArea.features.length > 0
+        ? "ready"
+        : "outside"
+      : anchoragesStatus;
+  const shownAnchorages = anchorageView === "ready" ? anchoragesInArea : EMPTY_FC;
 
   return (
     <div className="h-dvh w-full flex flex-col overflow-hidden bg-abyss" data-mode={mode}>
@@ -920,8 +933,9 @@ export default function App() {
               liveMarinas={liveMarinas}
               showAnchorages={showAnchorages}
               onToggleAnchorages={setShowAnchorages}
-              anchoragesStatus={anchoragesStatus}
-              anchoragesCount={shownAnchorages.features.length}
+              anchoragesStatus={anchorageView}
+              anchoragesCount={anchoragesInArea.features.length}
+              anchoragesErrorCode={anchoragesErrorCode}
               onRetryAnchorages={fetchAnchorages}
               query={marinaQuery}
               onQuery={setMarinaQuery}
@@ -1100,7 +1114,7 @@ export default function App() {
               onMarinaViewport={setMarinaBbox}
               ampLfpFilter={ampLfpFilter}
               anchorages={shownAnchorages}
-              showAnchorages={anchoragesStatus === "ready" && showAnchorages}
+              showAnchorages={anchorageView === "ready" && showAnchorages}
               poeZones={zonesActive ? poeZones.items : EMPTY_ZONES}
               poePorts={presetPorts}
               selectedZone={zonesActive ? selectedZone : null}
@@ -1143,7 +1157,7 @@ export default function App() {
               }}
               showAnchorages={showAnchorages}
               setShowAnchorages={setShowAnchorages}
-              anchoragesCount={shownAnchorages.features.length}
+              anchoragesCount={anchorages?.features?.length || 0}
             />
           ) : view === "review" ? (
             mode === "science" || mode === "climatology" ? (

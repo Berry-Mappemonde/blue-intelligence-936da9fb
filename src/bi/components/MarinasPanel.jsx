@@ -1,11 +1,12 @@
 import Legend from "./Legend";
 import { Anchor, ExternalLink, LoaderCircle, MapPin, Search } from "lucide-react";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PlaceSnapshotNotice } from "./PlaceShell";
 import { byNamedFirst } from "./marinasShared";
 import { anchorageCount, anchorageText } from "../i18n/anchorages";
 import { listCount } from "../lib/listCount";
+import { sourceErrorText } from "../lib/sourceErrorText";
 
 const LIST_CAP = 250;
 export default function MarinasPanel({
@@ -19,6 +20,7 @@ export default function MarinasPanel({
   onToggleAnchorages,
   anchoragesStatus,
   anchoragesCount = 0,
+  anchoragesErrorCode = null,
   onRetryAnchorages,
   query = "",
   onQuery,
@@ -58,6 +60,14 @@ export default function MarinasPanel({
   const anchoragesReady = anchoragesStatus === "ready";
   const anchoragesLocked = anchoragesKnown && !anchoragesReady;
   const showAnchorageLegend = !anchoragesKnown || anchoragesReady;
+  const anchorageNoteId = useId();
+  const anchorageErrorId = useId();
+  const anchorageNote =
+    anchoragesStatus === "empty"
+      ? anchoragesCopy.empty
+      : anchoragesStatus === "outside"
+        ? anchoragesCopy.emptyArea
+        : "";
 
   return (
     <aside
@@ -112,15 +122,20 @@ export default function MarinasPanel({
                   data-testid="anchorages-checkbox"
                   checked={anchoragesReady ? !!showAnchorages : false}
                   disabled={anchoragesLocked}
+                  aria-describedby={
+                    anchorageNote
+                      ? anchorageNoteId
+                      : anchoragesStatus === "error"
+                        ? anchorageErrorId
+                        : undefined
+                  }
                   onChange={(event) => {
                     if (anchoragesLocked) return;
                     onToggleAnchorages(event.target.checked);
                   }}
                   className="mt-0.5 accent-m-accent"
                 />
-                <span>
-                  {anchoragesStatus === "empty" ? anchoragesCopy.empty : anchoragesCopy.label}
-                </span>
+                <span>{anchoragesCopy.label}</span>
               </label>
               {anchoragesReady && (
                 <span
@@ -131,6 +146,15 @@ export default function MarinasPanel({
                 </span>
               )}
             </div>
+            {anchorageNote && (
+              <p
+                id={anchorageNoteId}
+                data-testid="anchorages-note"
+                className="mt-1 text-[12px] leading-4 text-m-fg3"
+              >
+                {anchorageNote}
+              </p>
+            )}
             {anchoragesStatus === "loading" && (
               <div
                 role="status"
@@ -142,8 +166,12 @@ export default function MarinasPanel({
               </div>
             )}
             {anchoragesStatus === "error" && (
-              <div data-testid="anchorages-error" className="mt-1 text-[12px] leading-4 text-m-fg2">
-                <span>{anchoragesCopy.unavailable}</span>{" "}
+              <div
+                id={anchorageErrorId}
+                data-testid="anchorages-error"
+                className="mt-1 text-[12px] leading-4 text-m-fg2"
+              >
+                <span>{sourceErrorText(anchoragesErrorCode, lang)}</span>{" "}
                 <Button
                   variant="ghost"
                   onClick={onRetryAnchorages}
