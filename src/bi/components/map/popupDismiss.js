@@ -21,6 +21,13 @@ export function attachPopupDismissal(map, doc = document) {
   };
   const onEscape = (event) => {
     if (!isEscapeKey(event) || !map._popup) return;
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('[role="menu"], [role="dialog"], [role="listbox"]')
+    ) {
+      return;
+    }
     closedByKey = true;
     map.closePopup();
   };

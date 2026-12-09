@@ -156,6 +156,7 @@ export default function App() {
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [capitaineries, setCapitaineries] = useState({ type: "FeatureCollection", features: [] });
   const [capitaineriesLoaded, setCapitaineriesLoaded] = useState(false);
+  const [capitaineriesInFlight, setCapitaineriesInFlight] = useState(false);
   const [capitaineriesError, setCapitaineriesError] = useState(false);
   const [flyToCapitainerie, setFlyToCapitainerie] = useState(null);
   // Science mode — ocean catalogues + Argo floats
@@ -522,9 +523,10 @@ export default function App() {
   capitaineriesRef.current = capitaineries;
 
   const fetchCapitaineries = useCallback(async (force = false) => {
+    const run = mapRunsRef.current.capitaineries;
+    if (!force && !run?.id && (capitaineriesRef.current?.features?.length || 0) > 0) return;
+    setCapitaineriesInFlight(true);
     try {
-      const run = mapRunsRef.current.capitaineries;
-      if (!force && !run?.id && (capitaineriesRef.current?.features?.length || 0) > 0) return;
       const { data } = showReviewRef.current
         ? await api.get("/capitaineries", { params: { visible: true } })
         : run?.id
@@ -547,6 +549,7 @@ export default function App() {
       // Keep offices already shown. The panel says the load failed only when the list is empty.
       setCapitaineriesError(true);
     } finally {
+      setCapitaineriesInFlight(false);
       setCapitaineriesLoaded(true);
     }
   }, []);
@@ -939,7 +942,7 @@ export default function App() {
               capitaineries={capitaineries}
               onFlyTo={handleOpenCapitainerie}
               onRefresh={fetchCapitaineries}
-              loading={!capitaineriesLoaded}
+              loading={capitaineriesInFlight || !capitaineriesLoaded}
               error={capitaineriesError}
             />
           )}

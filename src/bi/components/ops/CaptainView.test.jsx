@@ -219,9 +219,19 @@ describe("Captain view", () => {
     expect(screen.queryByTestId("captain-harbormaster-none")).toBeNull();
     cleanup();
     render(
-      <CaptainView place={{ ...newYork, officesFailed: true }} lang="fr" capitaineries={[]} />,
+      <CaptainView place={{ ...newYork, officesFailed: true }} lang="en" capitaineries={[]} />,
+    );
+    expect(screen.getByTestId("captain-offices-unavailable").textContent).toBe(
+      "Harbour offices are unavailable right now.",
     );
     expect(screen.queryByTestId("captain-harbormaster-none")).toBeNull();
+    cleanup();
+    render(
+      <CaptainView place={{ ...newYork, officesFailed: true }} lang="fr" capitaineries={[]} />,
+    );
+    expect(screen.getByTestId("captain-offices-unavailable").textContent).toBe(
+      "Les capitaineries sont indisponibles pour le moment.",
+    );
     cleanup();
     render(<CaptainView place={newYork} lang="fr" capitaineries={[]} />);
     expect(screen.getByTestId("captain-harbormaster-none").textContent).toBe(

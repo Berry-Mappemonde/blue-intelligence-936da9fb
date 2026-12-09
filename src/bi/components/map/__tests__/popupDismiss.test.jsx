@@ -77,4 +77,19 @@ describe("unnamed office popup dismissal", () => {
     expect(map._popup.isOpen()).toBe(false);
     expect(document.activeElement).toBe(opener);
   });
+
+  test("Escape inside an open menu leaves the popup open", () => {
+    const { map } = sizedMap();
+    maps.push(map);
+    openUnnamedOffice(map);
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    const item = document.createElement("button");
+    item.textContent = "Dark";
+    menu.appendChild(item);
+    document.body.appendChild(menu);
+    item.focus();
+    item.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(map._popup.isOpen()).toBe(true);
+  });
 });

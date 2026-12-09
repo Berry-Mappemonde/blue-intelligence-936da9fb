@@ -193,7 +193,11 @@ export default function CaptainView({
           </dl>
           <OfficeDetails properties={harbormaster.record} lang={lang} />
         </section>
-      ) : officesLoaded && !officesFailed ? (
+      ) : officesFailed ? (
+        <p className="text-m-fg2" role="status" data-testid="captain-offices-unavailable">
+          {s.officesUnavailable}
+        </p>
+      ) : officesLoaded ? (
         <p className="text-m-fg2" data-testid="captain-harbormaster-none">
           {s.noNearbyOffice}
         </p>
