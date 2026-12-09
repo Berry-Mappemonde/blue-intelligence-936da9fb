@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { createPlace, parsePlaceLink, resolvePreset, PLACE_MODE } from "@/lib/places";
-import { readBundledPlaceSnapshot, requestPlaceSnapshot } from "./placeSnapshotRequests";
+import {
+  BUNDLED_AFTER_MS,
+  readBundledPlaceSnapshot,
+  requestPlaceSnapshot,
+} from "./placeSnapshotRequests";
 
 const route = getRouteApi("/");
 const empty = { type: "FeatureCollection", features: [] };
 const emptySnapshots = { port: empty, marina: empty, mpa: empty };
 const loadingStates = { port: "loading", marina: "loading", mpa: "loading" };
 const typesByMode = { formalities: "port", marinas: "marina", amp: "mpa" };
-// If the live snapshot hasn't answered by then, show the copy shipped with the
-// app and swap the live one in when it lands. A fast live answer skips the
-// bundled download entirely.
-export const BUNDLED_AFTER_MS = 800;
+export { BUNDLED_AFTER_MS };
 
 export default function usePlaces(setMode, mode, projectsSettled) {
   const search = route.useSearch();

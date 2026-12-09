@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { formatCapitainerieSource } from "../../lib/capitainerieSource";
 import { circleOpts, POPUP_OPTS } from "./points";
+import { officeHasPhoneOrVhf, officeName, officePhone, officeVhf } from "@/lib/office-contact";
 
 const esc = (value) =>
   String(value ?? "")
@@ -31,9 +32,7 @@ export default function useCapitaineriesLayer({
     const feats = (capitaineries && capitaineries.features) || [];
     const first = feats[0]?.properties || {};
     const last = feats[feats.length - 1]?.properties || {};
-    const withContact = feats.filter(
-      (f) => f.properties?.telephone || f.properties?.canal_vhf,
-    ).length;
+    const withContact = feats.filter((f) => officeHasPhoneOrVhf(f.properties)).length;
     const sig = `${feats.length}:${withContact}:${first.id || ""}:${last.id || ""}`;
     if (sig === sigRef.current) return;
     sigRef.current = sig;
@@ -45,7 +44,9 @@ export default function useCapitaineriesLayer({
     const markers = feats.map((f) => {
       const [lon, lat] = f.geometry?.coordinates || [0, 0];
       const p = f.properties || {};
-      const hasContact = !!(p.telephone || p.canal_vhf);
+      const phone = officePhone(p);
+      const vhf = officeVhf(p);
+      const hasContact = !!(phone || vhf);
       const m = L.circleMarker(
         [lat, lon],
         circleOpts(COLOR, {
@@ -60,7 +61,7 @@ export default function useCapitaineriesLayer({
       m.bindPopup(
         () => {
           const t = tRef.current;
-          const displayName = p.name || t("capitaineriesUnnamed");
+          const displayName = officeName(p) ?? t("capitaineriesUnnamed");
           const website = p.website;
           const mapsUrl =
             p.maps_url ||
@@ -68,13 +69,13 @@ export default function useCapitaineriesLayer({
               `${p.name || ""} ${lat},${lon}`.trim(),
             )}`;
           const src = formatCapitainerieSource(p.source, t);
-          const phoneRow = p.telephone
+          const phoneRow = phone
             ? `<div style="font-size:12px;margin-top:6px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">${esc(t("marinasPhone"))}</span>
-                <a href="tel:${esc(p.telephone)}" style="color:#38bdf8;text-decoration:none;">${esc(p.telephone)}</a></div>`
+                <a href="tel:${esc(phone)}" style="color:#38bdf8;text-decoration:none;">${esc(phone)}</a></div>`
             : "";
-          const vhfRow = p.canal_vhf
+          const vhfRow = vhf
             ? `<div style="font-size:12px;margin-top:4px;"><span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;">VHF</span>
-                <span style="color:#e2e8f0;"> ${esc(p.canal_vhf)}</span></div>`
+                <span style="color:#e2e8f0;"> ${esc(vhf)}</span></div>`
             : "";
           const siteRow = website
             ? `<div style="font-size:11px;color:#94a3b8;margin-top:6px;">
