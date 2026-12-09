@@ -20,6 +20,7 @@ import {
   type PlaceLedger,
   type RejectionCode,
 } from "./ai-brief";
+import { logAiBriefRejection, type AiBriefRejectionStage } from "./ai-brief-log.server";
 
 const PUBLIC = {
   METHOD_NOT_ALLOWED: "AI brief accepts POST only.",
@@ -152,6 +153,20 @@ function pinnedChatUrl(url: string, origin: string): string | null {
   } catch {
     return null;
   }
+}
+function logRejection(
+  provider: ChatProvider,
+  stage: AiBriefRejectionStage,
+  code: RejectionCode,
+  rejectedTokens: string[] = [],
+) {
+  logAiBriefRejection({
+    provider: provider.provider,
+    model: provider.model,
+    stage,
+    code,
+    rejectedTokens,
+  });
 }
 function discard(response: Response) {
   void response.body?.cancel().catch(() => undefined);
@@ -293,16 +308,19 @@ export function createAiBriefHandler(
       const first = await ask(provider, buildGatewayMessages(ledger));
       if (!first.ok) return failureResult(first.failure);
       let verdict = validateModelBrief(ledger, first.content);
+      if (!verdict.ok) logRejection(provider, "draft", verdict.code, verdict.rejectedTokens);
       if (!verdict.ok && verdict.code !== "INJECTION" && verdict.code !== "WARNING_PHRASE") {
         const repaired = await ask(provider, buildRepairMessages(ledger, verdict));
         if (!repaired.ok) return failureResult(repaired.failure);
         verdict = validateModelBrief(ledger, repaired.content);
+        if (!verdict.ok) logRejection(provider, "repair", verdict.code, verdict.rejectedTokens);
       }
       if (!verdict.ok && (verdict.code === "INVALID_OUTPUT" || verdict.code === "WARNING_PHRASE")) {
         const factIds = ledger.facts.map((fact) => fact.id);
         const fallback = renderAcceptedBrief(ledger, factIds, lang, "sourced-fallback");
         if (fallback.ok && !leaks(fallback.brief))
           return { ok: true, brief: fallback.brief, factIds, source: "sourced-fallback" };
+        logRejection(provider, "sourced-fallback", fallback.ok ? "INVALID_OUTPUT" : fallback.code);
       }
       if (!verdict.ok)
         return {
@@ -312,6 +330,7 @@ export function createAiBriefHandler(
         };
       const rendered = renderAcceptedBrief(ledger, verdict.factIds, lang);
       if (!rendered.ok || leaks(rendered.brief)) {
+        logRejection(provider, "render", rendered.ok ? "INVALID_OUTPUT" : rendered.code);
         return {
           ok: false,
           failure: "rejected",

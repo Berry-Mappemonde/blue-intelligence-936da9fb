@@ -1,0 +1,289 @@
+{
+  "lang": "en",
+  "ledger": {
+    "schema": "blue-intelligence-ledger-v1",
+    "place": {
+      "id": "eaae5788-f777-4041-90bb-370360eefaa4",
+      "type": "port",
+      "name": "Road Town Jetty / Port of Road Town",
+      "lat": 18.425766,
+      "lon": -64.6230914
+    },
+    "facts": [
+      {
+        "id": "fact:latitude",
+        "sourceId": "place",
+        "label": "Exact latitude",
+        "value": 18.425766,
+        "unit": "deg",
+        "status": "observed"
+      },
+      {
+        "id": "fact:longitude",
+        "sourceId": "place",
+        "label": "Exact longitude",
+        "value": -64.6230914,
+        "unit": "deg",
+        "status": "observed"
+      },
+      {
+        "id": "fact:depth",
+        "sourceId": "emodnet-bathymetry",
+        "label": "EMODnet depth",
+        "value": null,
+        "unit": null,
+        "status": "on-land"
+      },
+      {
+        "id": "fact:sample-latitude",
+        "sourceId": "copernicus-marine",
+        "label": "Climatology sample latitude",
+        "value": 18.5,
+        "unit": "deg",
+        "status": "observed"
+      },
+      {
+        "id": "fact:sample-longitude",
+        "sourceId": "copernicus-marine",
+        "label": "Climatology sample longitude",
+        "value": -64.5,
+        "unit": "deg",
+        "status": "observed"
+      },
+      {
+        "id": "fact:wave-hs-p50",
+        "sourceId": "copernicus-marine",
+        "label": "Wave height median",
+        "value": 1.59,
+        "unit": "m",
+        "status": "observed"
+      },
+      {
+        "id": "fact:wave-hs-p90",
+        "sourceId": "copernicus-marine",
+        "label": "Wave height high percentile",
+        "value": 2.21,
+        "unit": "m",
+        "status": "observed"
+      },
+      {
+        "id": "fact:wave-period",
+        "sourceId": "copernicus-marine",
+        "label": "Wave period",
+        "value": 5.1,
+        "unit": "s",
+        "status": "observed"
+      },
+      {
+        "id": "fact:wind-speed",
+        "sourceId": "copernicus-marine",
+        "label": "Wind speed",
+        "value": 15.2,
+        "unit": "kn",
+        "status": "observed"
+      },
+      {
+        "id": "fact:current-speed",
+        "sourceId": "copernicus-marine",
+        "label": "Surface current speed",
+        "value": 0.25,
+        "unit": "kn",
+        "status": "observed"
+      },
+      {
+        "id": "fact:cyclone-tracks",
+        "sourceId": "ibtracs-noaa-ncei",
+        "label": "IBTrACS tracks in month",
+        "value": 301,
+        "unit": null,
+        "status": "observed"
+      },
+      {
+        "id": "fact:station-distance",
+        "sourceId": "earthscope-fdsn",
+        "label": "Nearest EarthScope station distance",
+        "value": 0.7,
+        "unit": "km",
+        "status": "observed"
+      },
+      {
+        "id": "fact:gnss-velocity",
+        "sourceId": "unavco-gnss",
+        "label": "GNSS vertical velocity",
+        "value": 0.889175805625,
+        "unit": "mm/yr",
+        "status": "linear-fit"
+      },
+      {
+        "id": "fact:gnss-sigma",
+        "sourceId": "unavco-gnss",
+        "label": "GNSS formal one-sigma",
+        "value": 0.0317864822182,
+        "unit": "mm/yr",
+        "status": "linear-fit"
+      },
+      {
+        "id": "fact:quakes-month",
+        "sourceId": "usgs-earthquake",
+        "label": "USGS earthquakes in thirty days",
+        "value": 40,
+        "unit": null,
+        "status": "observed"
+      },
+      {
+        "id": "fact:quakes-year",
+        "sourceId": "usgs-earthquake",
+        "label": "USGS earthquakes in one year",
+        "value": 100,
+        "unit": null,
+        "status": "observed"
+      },
+      {
+        "id": "fact:quake-magnitude",
+        "sourceId": "usgs-earthquake",
+        "label": "Largest USGS magnitude in thirty days",
+        "value": 4.25,
+        "unit": "M",
+        "status": "observed"
+      },
+      {
+        "id": "fact:hydroshare-coverage",
+        "sourceId": "hydroshare",
+        "label": "HydroShare resources with coverage",
+        "value": 0,
+        "unit": null,
+        "status": "coverage"
+      },
+      {
+        "id": "fact:scix-matches",
+        "sourceId": "scix",
+        "label": "SciX matches",
+        "value": 0,
+        "unit": null,
+        "status": "no-data"
+      },
+      {
+        "id": "fact:tsunami-benchmark-runup",
+        "sourceId": "ncei-tsunami",
+        "label": "NCEI benchmark maximum water height",
+        "value": 15.2,
+        "unit": "m",
+        "status": "benchmark"
+      },
+      {
+        "id": "fact:tsunami-benchmark-year",
+        "sourceId": "ncei-tsunami",
+        "label": "NCEI benchmark event year",
+        "value": 1867,
+        "unit": null,
+        "status": "benchmark"
+      },
+      {
+        "id": "fact:tsunami-benchmark-validity",
+        "sourceId": "ncei-tsunami",
+        "label": "NCEI benchmark validity code",
+        "value": 4,
+        "unit": null,
+        "status": "benchmark"
+      },
+      {
+        "id": "fact:ncei-events-post1900",
+        "sourceId": "ncei-tsunami",
+        "label": "NCEI definite tsunami events since nineteen hundred above the lowest threshold",
+        "value": 5,
+        "unit": null,
+        "status": "limitation"
+      },
+      {
+        "id": "fact:tsunami-eta0",
+        "sourceId": "okada-1985",
+        "label": "Okada peak seafloor uplift",
+        "value": 0.107231746061,
+        "unit": "m",
+        "status": "screening"
+      },
+      {
+        "id": "fact:tsunami-ttt",
+        "sourceId": "etopo-2022",
+        "label": "Shortest-path tsunami travel time",
+        "value": 38.1250366714,
+        "unit": "min",
+        "status": "screening"
+      },
+      {
+        "id": "fact:tsunami-coastal-estimate",
+        "sourceId": "okada-1985",
+        "label": "Green and spreading estimate at the reference depth",
+        "value": 0.118673109705,
+        "unit": "m",
+        "status": "screening"
+      },
+      {
+        "id": "fact:tsunami-href",
+        "sourceId": "okada-1985",
+        "label": "Reference depth for Green law",
+        "value": 10,
+        "unit": "m",
+        "status": "screening"
+      },
+      {
+        "id": "fact:tsunami-p50",
+        "sourceId": "slab2",
+        "label": "Screening probability above one metre in fifty years",
+        "value": null,
+        "unit": "1",
+        "status": "no-data"
+      },
+      {
+        "id": "fact:tsunami-p100",
+        "sourceId": "slab2",
+        "label": "Screening probability above one metre in a hundred years",
+        "value": null,
+        "unit": "1",
+        "status": "no-data"
+      },
+      {
+        "id": "fact:bulletin-active-threat",
+        "sourceId": "ntwc-ptwc",
+        "label": "Official tsunami threat flag from NTWC PTWC and NWS",
+        "value": 0,
+        "unit": null,
+        "status": "no-active-threat"
+      },
+      {
+        "id": "fact:dart-nearest-distance",
+        "sourceId": "ndbc-dart",
+        "label": "Nearest NOAA DART buoy distance",
+        "value": 516.540026446,
+        "unit": "km",
+        "status": "standard-mode"
+      }
+    ],
+    "untrustedText": [
+      {
+        "id": "text:quake-month",
+        "sourceId": "usgs-earthquake",
+        "role": "untrusted-data",
+        "text": "62 km N of Charlotte Amalie, U.S. Virgin Islands"
+      },
+      {
+        "id": "text:quake-year",
+        "sourceId": "usgs-earthquake",
+        "role": "untrusted-data",
+        "text": "62 km N of Charlotte Amalie, U.S. Virgin Islands"
+      },
+      {
+        "id": "text:bulletin-ntwc",
+        "sourceId": "ntwc-ptwc",
+        "role": "untrusted-data",
+        "text": "This is a Tsunami Information Statement."
+      },
+      {
+        "id": "text:bulletin-ptwc",
+        "sourceId": "ntwc-ptwc",
+        "role": "untrusted-data",
+        "text": "CHIAPAS MEXICO"
+      }
+    ]
+  }
+}
