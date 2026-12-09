@@ -70,6 +70,35 @@ describe("stops carousel autoplay", () => {
     expect(centred()).toBe("Ajaccio");
   });
 
+  it("pauses while the keyboard is inside, even after the pointer leaves", () => {
+    renderBar();
+    const next = screen.getByRole("button", { name: "Next stop" });
+    act(() => next.focus()); // jsdom treats this focus as :focus-visible
+    fireEvent.mouseEnter(carousel());
+    fireEvent.mouseLeave(carousel());
+    wait(20000);
+    expect(centred()).toBe("Saint-Maur");
+    act(() => next.blur());
+    wait(6000);
+    expect(centred()).toBe("La Rochelle");
+  });
+
+  it("does not pause on the focus a mouse or touch click leaves on an arrow", () => {
+    const matches = Element.prototype.matches;
+    const spy = vi.spyOn(Element.prototype, "matches").mockImplementation(function (selector) {
+      return selector === ":focus-visible" ? false : matches.call(this, selector);
+    });
+    renderBar();
+    const next = screen.getByRole("button", { name: "Next stop" });
+    act(() => next.focus());
+    fireEvent.click(next);
+    expect(centred()).toBe("La Rochelle");
+    wait(6000);
+    expect(centred()).toBe("Ajaccio");
+    expect(document.activeElement).toBe(next);
+    spy.mockRestore();
+  });
+
   it("stays on a stop once the visitor picks one", () => {
     renderBar();
     fireEvent.click(screen.getByRole("button", { name: "Fort-de-France" }));
