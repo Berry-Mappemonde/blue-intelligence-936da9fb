@@ -256,42 +256,78 @@ describe("saltwater intrusion relay", () => {
     }
   });
 
-  it("caches a partial result for 60 s only and a full result for 10 minutes", async () => {
+  it("keeps the 10 minute TTL for a source error and reports it", async () => {
     let clock = 1_700_000_000_000;
-    let fieldDown = true;
     const fetcher = vi.fn(async (target: string) =>
-      fieldDown && String(target).includes("/field-measurements/")
+      String(target).includes("/field-measurements/")
         ? new Response("down", { status: 503 })
         : Response.json(fixtureFor(String(target))),
     );
-    const store = createMemoryRelayStore();
     const relay = createSaltIntrusionRelay(
-      store,
+      createMemoryRelayStore(),
       fetcher as unknown as typeof fetch,
       () => clock,
       createRequestBudget(30, 60_000),
     );
-    const partial = await (await relay(new Request(sanJuan))).json();
-    expect(partial.incomplete).toBe(true);
-    expect(partial.sourceStatus.fieldMeasurements).toBe("error");
-    clock += 30_000;
+    const first = await (await relay(new Request(sanJuan))).json();
+    expect(first.incomplete).toBe(true);
+    expect(first.sourceStatus.fieldMeasurements).toBe("error");
+    expect(first.cache.ttlSeconds).toBe(600);
+    const calls = fetcher.mock.calls.length;
+    clock += 300_000;
     expect((await (await relay(new Request(sanJuan))).json()).cache.hit).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(calls);
+  });
 
-    fieldDown = false;
-    clock += 31_000;
-    const full = await (await relay(new Request(sanJuan))).json();
-    expect(full.cache.hit).toBe(false);
-    expect(full.incomplete).toBe(false);
-    expect(full.cache.ttlSeconds).toBe(600);
-    clock += 61_000;
-    expect((await (await relay(new Request(sanJuan))).json()).cache.hit).toBe(true);
+  it("caches a timed-out result for 60 s under its own key, never over the complete entry", async () => {
+    vi.useFakeTimers();
+    try {
+      let clock = 1_700_000_000_000;
+      let fieldHangs = false;
+      const fetcher = vi.fn((target: string) =>
+        fieldHangs && String(target).includes("/field-measurements/")
+          ? new Promise<Response>(() => undefined)
+          : Promise.resolve(Response.json(fixtureFor(String(target)))),
+      );
+      const store = createMemoryRelayStore();
+      const relay = createSaltIntrusionRelay(
+        store,
+        fetcher as unknown as typeof fetch,
+        () => clock,
+        createRequestBudget(30, 60_000),
+      );
+      const full = await (await relay(new Request(sanJuan))).json();
+      expect(full.incomplete).toBe(false);
+      expect(full.cache.ttlSeconds).toBe(600);
 
-    // A later partial answer is returned but does not replace the complete stale fallback.
-    fieldDown = true;
-    clock += 600_000;
-    const later = await (await relay(new Request(sanJuan))).json();
-    expect(later.incomplete).toBe(true);
-    const kept = await store.get("salt:v1:18.4655,-66.1057");
-    expect(kept && JSON.parse(kept.text).incomplete).toBe(false);
+      fieldHangs = true;
+      clock += 601_000;
+      const pending = relay(new Request(sanJuan));
+      await vi.advanceTimersByTimeAsync(SALT_SOURCE_TIMEOUT_MS);
+      const partial = await (await pending).json();
+      expect(partial.sourceStatus.fieldMeasurements).toBe("timeout");
+      expect(partial.cache.hit).toBe(false);
+      expect(partial.cache.ttlSeconds).toBe(SALT_PARTIAL_TTL_SECONDS);
+      const kept = await store.get("salt:v1:18.4655,-66.1057");
+      expect(kept && JSON.parse(kept.text).incomplete).toBe(false);
+
+      // Within 60 s the partial answer is served from cache.
+      const calls = fetcher.mock.calls.length;
+      clock += 30_000;
+      const cached = await (await relay(new Request(sanJuan))).json();
+      expect(cached.cache.hit).toBe(true);
+      expect(cached.cache.ttlSeconds).toBe(SALT_PARTIAL_TTL_SECONDS);
+      expect(fetcher).toHaveBeenCalledTimes(calls);
+
+      // After 60 s it is retried; a complete answer goes back under the main key.
+      fieldHangs = false;
+      clock += 31_000;
+      const again = await (await relay(new Request(sanJuan))).json();
+      expect(again.cache.hit).toBe(false);
+      expect(again.incomplete).toBe(false);
+      expect(again.cache.ttlSeconds).toBe(600);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

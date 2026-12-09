@@ -31,8 +31,14 @@ import {
 
 const MAX_BYTES = 1_500_000;
 const CARD_TTL_SECONDS = 600;
-/** A result with a timed-out or failed source is kept only briefly so the next visitor retries. */
+/**
+ * A result with a timed-out source is kept only briefly, under its own key, so the next visitor
+ * retries and a complete entry (the stale fallback) is never replaced. A source that answers with
+ * an error keeps the normal TTL: retrying it every minute would not help.
+ */
 export const SALT_PARTIAL_TTL_SECONDS = 60;
+const TTL_HEADER = "X-BI-Cache-TTL";
+const partialKey = (key: string) => `${key}:partial`;
 const STATION_TTL_SECONDS = 7 * 86_400;
 const STATIONS_KEY = "salt:v1:coops-stations";
 const UA = "Blue-Intelligence/1.0 (read-only saltwater intrusion; lovable.blueintelligence.online)";
@@ -99,12 +105,11 @@ async function getJson(
   }
 }
 
-function isIncomplete(entry: RelayEntry): boolean {
-  try {
-    return (JSON.parse(entry.text) as { incomplete?: unknown }).incomplete === true;
-  } catch {
-    return false;
-  }
+/** The TTL this entry was stored with (older entries carry none and used the card TTL). */
+function entryTtlSeconds(entry: RelayEntry): number {
+  const raw = entry.headers.find(([name]) => name === TTL_HEADER)?.[1];
+  const ttl = Number(raw);
+  return raw != null && Number.isFinite(ttl) && ttl > 0 ? ttl : CARD_TTL_SECONDS;
 }
 
 function anyDocument(docs: SaltSourceDocs): boolean {
@@ -120,6 +125,7 @@ export function createSaltIntrusionRelay(
   const pending = new Map<string, Promise<RelayEntry>>();
   return async (request: Request): Promise<Response> => {
     let existing: RelayEntry | undefined;
+    let existingPartial: RelayEntry | undefined;
     try {
       const query = normalizeSaltIntrusionRequest(request);
       const respond = (entry: RelayEntry, stale: boolean, hit: boolean, error?: RelayError) =>
@@ -130,7 +136,7 @@ export function createSaltIntrusionRelay(
               scope: store.scope,
               hit,
               stale,
-              ttlSeconds: isIncomplete(entry) ? SALT_PARTIAL_TTL_SECONDS : CARD_TTL_SECONDS,
+              ttlSeconds: entryTtlSeconds(entry),
               expiresAt: new Date(entry.expires).toISOString(),
             },
             ...(error ? { warning: { code: error.code, message: error.message } } : {}),
@@ -143,6 +149,13 @@ export function createSaltIntrusionRelay(
         throw new RelayError("CACHE_UNAVAILABLE", 503, "Saltwater cache is unavailable");
       }
       if (existing && existing.expires > now()) return respond(existing, false, true);
+      try {
+        existingPartial = await store.get(partialKey(query.key));
+      } catch {
+        existingPartial = undefined;
+      }
+      if (existingPartial && existingPartial.expires > now())
+        return respond(existingPartial, false, true);
       if (!budget.take(request, now()))
         throw new RelayError("RATE_LIMIT", 429, "Request budget exceeded");
       let job = pending.get(query.key);
@@ -254,20 +267,21 @@ export function createSaltIntrusionRelay(
               sourceStatus,
               incomplete,
             };
+            const timedOut = statuses.includes("timeout");
+            const ttl = timedOut ? SALT_PARTIAL_TTL_SECONDS : CARD_TTL_SECONDS;
             const entry: RelayEntry = {
               text: JSON.stringify(body),
               status: 200,
-              headers: [["Content-Type", "application/json"]],
-              expires: now() + (incomplete ? SALT_PARTIAL_TTL_SECONDS : CARD_TTL_SECONDS) * 1000,
+              headers: [
+                ["Content-Type", "application/json"],
+                [TTL_HEADER, String(ttl)],
+              ],
+              expires: now() + ttl * 1000,
             };
-            // A short-lived partial result never replaces a complete one kept as the stale fallback.
-            const keepComplete = incomplete && existing != null && !isIncomplete(existing);
-            if (!keepComplete) {
-              try {
-                await store.set(query.key, entry);
-              } catch {
-                throw new RelayError("CACHE_UNAVAILABLE", 503, "Saltwater cache is unavailable");
-              }
+            try {
+              await store.set(timedOut ? partialKey(query.key) : query.key, entry);
+            } catch {
+              throw new RelayError("CACHE_UNAVAILABLE", 503, "Saltwater cache is unavailable");
             }
             return entry;
           } catch (error) {
@@ -287,12 +301,13 @@ export function createSaltIntrusionRelay(
           error instanceof RelayError
             ? error
             : new RelayError("UPSTREAM_OUTAGE", 502, "Saltwater sources are unavailable");
+        const fallback = existing ?? existingPartial;
         if (
-          existing &&
+          fallback &&
           failure.code !== "CACHE_UNAVAILABLE" &&
-          now() - existing.expires <= 7 * 86_400_000
+          now() - fallback.expires <= 7 * 86_400_000
         )
-          return respond(existing, true, true, failure);
+          return respond(fallback, true, true, failure);
         throw failure;
       }
     } catch (error) {

@@ -164,9 +164,73 @@ describe("sargassum relays", () => {
       expect(marineCalls()).toBe(2);
 
       clock += 10_000;
+      const calls = fetcher.mock.calls.length;
       const burst = await relay(new Request(`${app}/api/sargassum-forcing?lat=17.75&lon=-64.7`));
       expect(burst.status).toBe(429);
-      expect(marineCalls()).toBe(2);
+      // Neither the marine nor the 121-point wind request goes out during the back-off.
+      expect(fetcher).toHaveBeenCalledTimes(calls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("fits the 429 retry inside the 8 s relay budget when each upstream call takes 1.6 s", async () => {
+    vi.useFakeTimers();
+    try {
+      let marineCount = 0;
+      const slow = (body: string, status = 200) =>
+        new Promise<Response>((resolve) =>
+          setTimeout(() => resolve(new Response(body, { status })), 1_600),
+        );
+      const fetcher = vi.fn(async (url: string) => {
+        const target = String(url);
+        if (target.startsWith("https://marine-api.open-meteo.com/")) {
+          marineCount += 1;
+          return marineCount === 1
+            ? slow("Minutely API request limit exceeded", 429)
+            : slow(read("sargassum-open-meteo-marine.json"));
+        }
+        return slow(read("sargassum-open-meteo-wind.json"));
+      });
+      const relay = createSargassumForcingRelay(
+        createMemoryRelayStore(),
+        fetcher as unknown as typeof fetch,
+        undefined,
+        createOpenMeteoGate({ random: () => 1 }),
+      );
+      const pending = relay(new Request(`${app}/api/sargassum-forcing?lat=18.466&lon=-66.106`));
+      await vi.advanceTimersByTimeAsync(SARGASSUM_RELAY_TIMEOUT_MS - 1);
+      const response = await pending;
+      expect(response.status).toBe(200);
+      expect(marineCount).toBe(2);
+
+      // Retry-After: 5 would overrun the budget: answer RATE_LIMIT at once and record the back-off.
+      const gate = createOpenMeteoGate();
+      const limitedFetch = vi.fn(async (url: string) =>
+        String(url).startsWith("https://marine-api.open-meteo.com/")
+          ? new Promise<Response>((resolve) =>
+              setTimeout(
+                () =>
+                  resolve(new Response("limit", { status: 429, headers: { "Retry-After": "5" } })),
+                1_600,
+              ),
+            )
+          : slow(read("sargassum-open-meteo-wind.json")),
+      );
+      const limitedRelay = createSargassumForcingRelay(
+        createMemoryRelayStore(),
+        limitedFetch as unknown as typeof fetch,
+        undefined,
+        gate,
+      );
+      const second = limitedRelay(
+        new Request(`${app}/api/sargassum-forcing?lat=18.466&lon=-66.106`),
+      );
+      await vi.advanceTimersByTimeAsync(1_600);
+      const rateLimited = await second;
+      expect(rateLimited.status).toBe(429);
+      expect((await rateLimited.json()).error.code).toBe("RATE_LIMIT");
+      expect(gate.backoffUntil("https://api.open-meteo.com")).toBeGreaterThan(Date.now());
     } finally {
       vi.useRealTimers();
     }

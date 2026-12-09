@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   OPEN_METEO_BACKOFF_HEADER,
   OPEN_METEO_BACKOFF_MS,
+  OPEN_METEO_LEASE_MS,
   createOpenMeteoGate,
+  openMeteoFamily,
   retryAfterMs,
 } from "./open-meteo-gate.server";
 
@@ -10,48 +12,61 @@ const marine = "https://marine-api.open-meteo.com/v1/marine?latitude=18.4&longit
 const forecast = "https://api.open-meteo.com/v1/forecast?latitude=18.4&longitude=-66.1";
 const limited = (headers: Record<string, string> = {}) =>
   new Response("Minutely API request limit exceeded", { status: 429, headers });
+const never = () => new Promise<Response>(() => undefined);
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
 describe("Open-Meteo gate", () => {
-  it("reads Retry-After as seconds or an HTTP date", () => {
+  it("reads Retry-After as seconds (decimals allowed) or a future HTTP date", () => {
     expect(retryAfterMs("3", 0)).toBe(3000);
+    expect(retryAfterMs("1.5", 0)).toBe(1500);
     expect(retryAfterMs(new Date(10_000).toUTCString(), 4_000)).toBe(6000);
+    expect(retryAfterMs("-1", 0)).toBeNull();
+    expect(retryAfterMs(new Date(1_000).toUTCString(), 4_000)).toBeNull();
     expect(retryAfterMs(null, 0)).toBeNull();
     expect(retryAfterMs("soon", 0)).toBeNull();
+  });
+
+  it("treats every *.open-meteo.com host as one account", () => {
+    expect(openMeteoFamily(marine)).toBe("open-meteo.com");
+    expect(openMeteoFamily(forecast)).toBe("open-meteo.com");
+    expect(openMeteoFamily("https://air-quality-api.open-meteo.com")).toBe("open-meteo.com");
+    expect(openMeteoFamily("https://evil-open-meteo.com/x")).toBe("https://evil-open-meteo.com");
   });
 
   it("retries a 429 once after Retry-After plus jitter, then returns the answer", async () => {
     vi.useFakeTimers();
     const fetcher = vi
       .fn()
-      .mockResolvedValueOnce(limited({ "Retry-After": "2" }))
+      .mockResolvedValueOnce(limited({ "Retry-After": "1" }))
       .mockResolvedValueOnce(Response.json({ ok: true }));
     const gate = createOpenMeteoGate({ random: () => 0.5 });
     const pending = gate.wrap(fetcher)(marine);
-    await vi.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(fetcher).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(250);
     const response = await pending;
     expect(response.status).toBe(200);
     expect(fetcher).toHaveBeenCalledTimes(2);
+    // A successful probe lifts the back-off.
+    expect(gate.backoffUntil(marine)).toBe(0);
   });
 
-  it("caps Retry-After at 5 s: a longer wait is not retried and starts the back-off", async () => {
+  it("skips the retry when Retry-After does not fit the relay budget, and backs off", async () => {
     const clock = 1_000_000;
-    const fetcher = vi.fn().mockResolvedValue(limited({ "Retry-After": "30" }));
-    const gate = createOpenMeteoGate({ now: () => clock });
-    const response = await gate.wrap(fetcher)(marine);
-    expect(response.status).toBe(429);
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(gate.backoffUntil("https://marine-api.open-meteo.com")).toBe(
-      clock + OPEN_METEO_BACKOFF_MS,
-    );
+    for (const header of ["5", "30"]) {
+      const fetcher = vi.fn().mockResolvedValue(limited({ "Retry-After": header }));
+      const gate = createOpenMeteoGate({ now: () => clock });
+      const response = await gate.wrap(fetcher)(marine);
+      expect(response.status).toBe(429);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(gate.backoffUntil(forecast)).toBe(clock + OPEN_METEO_BACKOFF_MS);
+    }
   });
 
-  it("negative-caches a second 429 for 60 s per origin, then tries again", async () => {
+  it("records the back-off before the retry wait, for every Open-Meteo host", async () => {
     vi.useFakeTimers();
     let clock = 1_000_000;
     const fetcher = vi.fn(async (url: string) =>
@@ -60,6 +75,12 @@ describe("Open-Meteo gate", () => {
     const gate = createOpenMeteoGate({ now: () => clock, random: () => 0 });
     const call = gate.wrap(fetcher as unknown as typeof fetch);
     const first = call(marine);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    // During the retry wait the wind host is already blocked, without an upstream call.
+    expect((await call(forecast)).status).toBe(429);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
     await vi.advanceTimersByTimeAsync(1_000);
     const response = await first;
     expect(response.status).toBe(429);
@@ -70,16 +91,12 @@ describe("Open-Meteo gate", () => {
 
     clock += 30_000;
     expect((await call(marine)).status).toBe(429);
+    expect((await call(forecast)).status).toBe(429);
     expect(fetcher).toHaveBeenCalledTimes(2);
-    // Another Open-Meteo host is not blocked by the marine back-off.
-    expect((await call(forecast)).status).toBe(200);
-    expect(fetcher).toHaveBeenCalledTimes(3);
 
     clock += 30_001;
-    const retry = call(marine);
-    await vi.advanceTimersByTimeAsync(1_000);
-    await retry;
-    expect(fetcher).toHaveBeenCalledTimes(5);
+    expect((await call(forecast)).status).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
   it("limits concurrent upstream calls and starts queued ones as slots free", async () => {
@@ -135,5 +152,40 @@ describe("Open-Meteo gate", () => {
     expect((await first).status).toBe(200);
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(gate.active).toBe(0);
+  });
+
+  it("reclaims a leaked slot after the lease time so later calls are not blocked", async () => {
+    vi.useFakeTimers();
+    // The first call never settles and never releases its slot (a cancelled request on the edge).
+    const fetcher = vi.fn().mockImplementationOnce(never).mockResolvedValue(Response.json({}));
+    const gate = createOpenMeteoGate({ maxConcurrent: 1 });
+    const call = gate.wrap(fetcher as unknown as typeof fetch);
+    void call(forecast);
+    const queued = call(forecast);
+    await vi.advanceTimersByTimeAsync(OPEN_METEO_LEASE_MS - 1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await queued).status).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    // A fresh call after the reclaim does not wait at all.
+    expect((await call(forecast)).status).toBe(200);
+  });
+
+  it("times out a queued call that cannot get a slot within the lease time", async () => {
+    vi.useFakeTimers();
+    const fetcher = vi.fn(never);
+    const gate = createOpenMeteoGate({ maxConcurrent: 1 });
+    const call = gate.wrap(fetcher as unknown as typeof fetch);
+    void call(forecast);
+    void call(forecast);
+    const third = call(forecast);
+    const outcome = third.then(
+      () => "resolved",
+      (error: DOMException) => error.name,
+    );
+    await vi.advanceTimersByTimeAsync(OPEN_METEO_LEASE_MS);
+    expect(await outcome).toBe("TimeoutError");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(gate.queued).toBe(0);
   });
 });
