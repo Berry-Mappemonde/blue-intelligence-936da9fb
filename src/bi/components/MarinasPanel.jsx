@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PlaceSnapshotNotice } from "./PlaceShell";
 import { byNamedFirst } from "./marinasShared";
+import { listCount } from "../lib/listCount";
 
 const LIST_CAP = 250;
 export default function MarinasPanel({
@@ -62,7 +63,14 @@ export default function MarinasPanel({
               className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
               data-testid="marinas-count"
             >
-              {fmtN(total)} {t("marinasCount")}
+              {/* A search only covers the loaded marinas (plus a capped live query),
+                  so a filtered count is out of what is loaded, not the source total. */}
+              {listCount(t, {
+                matched: filtered.length,
+                total: query.trim() ? features.length : total,
+                noun: t("marinasCount"),
+                filtering: Boolean(query.trim()),
+              })}
             </span>
           )}
         </div>

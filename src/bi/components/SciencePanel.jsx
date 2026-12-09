@@ -2,6 +2,7 @@ import Legend from "./Legend";
 import { ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toBridgedPlace } from "../../lib/bi-bridges";
+import { listCount } from "../lib/listCount";
 
 const EMODNET_LAYERS = [
   ["bathymetry", "Bathymetry", "Bathymétrie"],
@@ -83,6 +84,9 @@ export default function SciencePanel({
     () => (needsPilot && pilot?.length ? [...upstream, ...pilot] : upstream),
     [needsPilot, pilot, upstream],
   );
+  // The Satellite pilot file is fetched when that filter is picked: until it
+  // answers, say "loading", not "0 of N".
+  const pilotLoading = needsPilot && pilot === null;
   const unavailable = error && !loading && features.length === 0 && !(needsPilot && pilot === null);
 
   const filtered = useMemo(() => {
@@ -106,6 +110,7 @@ export default function SciencePanel({
   }, [features, query, sourceFilter]);
 
   const visible = filtered.slice(0, LIST_CAP);
+  const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
   const truncated = filtered.length > LIST_CAP;
   const argoCount = features.filter((f) => f.properties?.kind === "argo_float").length;
   const cruiseCount = features.filter((f) => f.properties?.kind === "cruise").length;
@@ -119,12 +124,17 @@ export default function SciencePanel({
       <div className="px-4 pt-4 pb-3 border-b border-m-line shrink-0 max-h-[65%] overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]">
         <div className="flex items-baseline justify-between gap-3 mb-1">
           <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeScience")}</h2>
-          {!(loading && features.length === 0) && !unavailable && (
+          {!(loading && features.length === 0) && !pilotLoading && !unavailable && (
             <span
               className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
               data-testid="science-count"
             >
-              {features.length} {t("scienceCount")}
+              {listCount(t, {
+                matched: filtered.length,
+                total: features.length,
+                noun: t("scienceCount"),
+                filtering: sourceFilter !== "all" || Boolean(query.trim()),
+              })}
             </span>
           )}
         </div>
@@ -225,11 +235,11 @@ export default function SciencePanel({
             )}
           </div>
         )}
-        {features.length === 0 && !unavailable && (
+        {(features.length === 0 || pilotLoading) && !unavailable && (
           <div
             className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
-            data-testid={loading ? "science-loading" : "science-empty"}
-            role={loading ? "status" : undefined}
+            data-testid={loading || pilotLoading ? "science-loading" : "science-empty"}
+            role={loading || pilotLoading ? "status" : undefined}
           >
             <FlaskConical
               size={24}
@@ -237,10 +247,10 @@ export default function SciencePanel({
               className="mx-auto mb-3 text-m-fg4"
               aria-hidden="true"
             />
-            {t(loading ? "scienceLoading" : "scienceEmpty")}
+            {t(loading || pilotLoading ? "scienceLoading" : "scienceEmpty")}
           </div>
         )}
-        {features.length > 0 && filtered.length === 0 && (
+        {features.length > 0 && filtered.length === 0 && !pilotLoading && (
           <div
             className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
             data-testid="science-filter-empty"
@@ -264,8 +274,8 @@ export default function SciencePanel({
             data-testid="science-list-truncated"
           >
             {t("marinasListTruncated")
-              .replace("{shown}", String(LIST_CAP))
-              .replace("{total}", String(filtered.length))}
+              .replace("{shown}", fmtN(LIST_CAP))
+              .replace("{total}", fmtN(filtered.length))}
           </p>
         )}
         {visible.map((f) => {

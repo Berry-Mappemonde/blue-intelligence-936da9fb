@@ -32,9 +32,9 @@ const snap = (over) => ({
 
 describe("snapshot strip under the presets", () => {
   it("shows visitors a count, and says when the list is partial", () => {
-    expect(snapshotSummary(snap(), strings)).toBe("Showing 1,023 of 1,280");
+    expect(snapshotSummary(snap(), strings)).toBe("Loaded 1,023 of 1,280");
     expect(snapshotSummary(snap({ returned: 1192, total: 31764 }), PLACE_STRINGS.fr)).toBe(
-      "1 192 sur 31 764 affichés",
+      "Données chargées : 1 192 sur 31 764",
     );
     expect(snapshotSummary(snap({ returned: 8, total: 8, truncated: false }), strings)).toBe(
       "8 places",

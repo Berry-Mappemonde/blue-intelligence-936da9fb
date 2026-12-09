@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { LFP_COLORS } from "./map/constants";
 import { Button } from "@/components/ui/button";
 import { PlaceSnapshotNotice } from "./PlaceShell";
+import { listCount } from "../lib/listCount";
 
 const LIST_CAP = 80;
 
@@ -38,6 +39,7 @@ export default function AmpPanel({
   }, [features, q, lfpFilter]);
 
   const visible = filtered.slice(0, LIST_CAP);
+  const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
 
   return (
     <aside
@@ -53,7 +55,12 @@ export default function AmpPanel({
               className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
               data-testid="amp-count"
             >
-              {features.length} {t("ampCount")}
+              {listCount(t, {
+                matched: filtered.length,
+                total: features.length,
+                noun: t("ampCount"),
+                filtering: lfpFilter !== "All" || Boolean(q.trim()),
+              })}
             </span>
           )}
         </div>
@@ -177,6 +184,16 @@ export default function AmpPanel({
         )}
         {truncated && (
           <p className="px-4 py-2 text-[12px] leading-4 text-m-fg3 m-num">{t("ampTruncated")}</p>
+        )}
+        {filtered.length > LIST_CAP && (
+          <p
+            className="px-4 py-2 text-[12px] leading-4 text-m-fg3 m-num"
+            data-testid="amp-list-truncated"
+          >
+            {t("marinasListTruncated")
+              .replace("{shown}", fmtN(LIST_CAP))
+              .replace("{total}", fmtN(filtered.length))}
+          </p>
         )}
         {visible.map((f) => {
           const p = f.properties || {};
