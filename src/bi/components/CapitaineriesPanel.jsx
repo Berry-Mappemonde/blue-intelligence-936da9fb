@@ -17,7 +17,15 @@ import { officeHasPhoneOrVhf, officePhone, officeVhf, sortOffices } from "@/lib/
 const LIST_CAP = 250;
 const COLOR = "#38bdf8";
 
-export default function CapitaineriesPanel({ t, lang = "en", capitaineries, onFlyTo, onRefresh }) {
+export default function CapitaineriesPanel({
+  t,
+  lang = "en",
+  capitaineries,
+  onFlyTo,
+  onRefresh,
+  loading = false,
+  error = false,
+}) {
   const [query, setQuery] = useState("");
   // Named offices first, then unnamed ones with a contact, then the rest, before the 250 cap.
   const features = useMemo(
@@ -49,6 +57,8 @@ export default function CapitaineriesPanel({ t, lang = "en", capitaineries, onFl
 
   const visible = filtered.slice(0, LIST_CAP);
   const truncated = filtered.length > LIST_CAP;
+  const failedEmpty = Boolean(error) && !loading && features.length === 0;
+  const pendingEmpty = loading && features.length === 0;
   const withContact = features.filter((f) => officeHasPhoneOrVhf(f.properties)).length;
   const withV3 = features.filter(
     (f) =>
@@ -67,12 +77,14 @@ export default function CapitaineriesPanel({ t, lang = "en", capitaineries, onFl
       <div className="px-4 pt-4 pb-3 border-b border-m-line shrink-0 max-h-[65%] overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]">
         <div className="flex items-baseline justify-between gap-3 mb-3">
           <h2 className="text-[15px] leading-5 font-medium text-m-fg">{t("modeCapitaineries")}</h2>
-          <span
-            className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
-            data-testid="capitaineries-count"
-          >
-            {features.length} {t("capitaineriesCount")}
-          </span>
+          {!pendingEmpty && !failedEmpty && (
+            <span
+              className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
+              data-testid="capitaineries-count"
+            >
+              {features.length} {t("capitaineriesCount")}
+            </span>
+          )}
         </div>
         <div className="relative mb-3">
           <Search
@@ -131,15 +143,36 @@ export default function CapitaineriesPanel({ t, lang = "en", capitaineries, onFl
         className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:rgb(var(--m-line-strong))_transparent]"
         data-testid="capitaineries-list"
       >
-        {features.length === 0 && (
-          <div className="p-6 text-center text-[13px] leading-[18px] text-m-fg3">
+        {failedEmpty && (
+          <div
+            className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
+            data-testid="capitaineries-error"
+          >
+            <p>{t("capitaineriesError")}</p>
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                className="mt-3 min-h-7 px-2 text-[12px] leading-4 border border-m-line rounded-md text-m-fg2 hover:text-m-fg hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
+              >
+                {t("retry")}
+              </button>
+            )}
+          </div>
+        )}
+        {features.length === 0 && !failedEmpty && (
+          <div
+            className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
+            data-testid={loading ? "capitaineries-loading" : "capitaineries-empty"}
+            role={loading ? "status" : undefined}
+          >
             <Radio
               size={24}
               strokeWidth={1.75}
               className="mx-auto mb-3 text-m-fg4"
               aria-hidden="true"
             />
-            {t("capitaineriesEmpty")}
+            {t(loading ? "capitaineriesLoading" : "capitaineriesEmpty")}
           </div>
         )}
         {truncated && (

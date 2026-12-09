@@ -155,6 +155,8 @@ export default function App() {
   const [categories, setCategories] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [capitaineries, setCapitaineries] = useState({ type: "FeatureCollection", features: [] });
+  const [capitaineriesLoaded, setCapitaineriesLoaded] = useState(false);
+  const [capitaineriesError, setCapitaineriesError] = useState(false);
   const [flyToCapitainerie, setFlyToCapitainerie] = useState(null);
   // Science mode — ocean catalogues + Argo floats
   const [science, setScience] = useState({ type: "FeatureCollection", features: [] });
@@ -348,8 +350,14 @@ export default function App() {
   );
   // The place card forwards its Place to CaptainView.
   const cardPlace = useMemo(
-    () => activePlace && { ...activePlace, capitaineries: harbormasters },
-    [activePlace, harbormasters],
+    () =>
+      activePlace && {
+        ...activePlace,
+        capitaineries: harbormasters,
+        officesLoaded: capitaineriesLoaded,
+        officesFailed: capitaineriesError && !capitaineries?.features?.length,
+      },
+    [activePlace, harbormasters, capitaineriesLoaded, capitaineriesError, capitaineries],
   );
   const onOpenPlaceAt = useCallback(
     (place, properties = place) => {
@@ -515,6 +523,7 @@ export default function App() {
       // Merge curated Caribbean/expedition offices when live coverage is empty or sparse
       const merged = await loadCapitaineriesV3(data?.features || []);
       setCapitaineries(merged);
+      setCapitaineriesError(false);
       if (run?.id) {
         const n = merged?.features?.length || 0;
         const key = `capitaineries:${run.id}:${n}`;
@@ -524,8 +533,11 @@ export default function App() {
           if (points.length) setFitRunBounds({ ts: Date.now(), points });
         }
       }
-    } catch (e) {
-      /* transient */
+    } catch {
+      // Keep offices already shown. The panel says the load failed only when the list is empty.
+      setCapitaineriesError(true);
+    } finally {
+      setCapitaineriesLoaded(true);
     }
   }, []);
 
@@ -917,6 +929,8 @@ export default function App() {
               capitaineries={capitaineries}
               onFlyTo={handleOpenCapitainerie}
               onRefresh={fetchCapitaineries}
+              loading={!capitaineriesLoaded}
+              error={capitaineriesError}
             />
           )}
           {view !== "review" && mode === "formalities" && (

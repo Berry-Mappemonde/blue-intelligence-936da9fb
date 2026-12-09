@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import CapitaineriesPanel from "../CapitaineriesPanel";
 import PlaceCard from "../PlaceShell";
 import useCapitaineriesLayer from "../map/useCapitaineriesLayer";
@@ -138,5 +138,93 @@ describe("Office place card", () => {
     expect(named.getByTestId("place-card").querySelector("header h2").textContent).toBe(
       "Ancienne Capitainerie",
     );
+  });
+});
+
+const emptyOffices = { type: "FeatureCollection", features: [] };
+
+describe("Offices list loading", () => {
+  const t = makeT("en");
+
+  it("shows a loading state instead of the empty sentence, and hides the zero count", () => {
+    render(<CapitaineriesPanel t={t} lang="en" capitaineries={emptyOffices} loading />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading harbour offices…");
+    expect(screen.queryByText(t("capitaineriesEmpty"))).toBeNull();
+    expect(screen.queryByTestId("capitaineries-count")).toBeNull();
+    cleanup();
+    render(<CapitaineriesPanel t={makeT("fr")} lang="fr" capitaineries={emptyOffices} loading />);
+    expect(screen.getByRole("status")).toHaveTextContent("Chargement des capitaineries…");
+  });
+
+  it("shows the empty sentence only after a finished empty load", () => {
+    render(<CapitaineriesPanel t={t} lang="en" capitaineries={emptyOffices} />);
+    expect(screen.getByTestId("capitaineries-empty")).toHaveTextContent(t("capitaineriesEmpty"));
+    expect(screen.getByTestId("capitaineries-count")).toHaveTextContent("0");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByTestId("capitaineries-error")).toBeNull();
+  });
+
+  it("lists loaded offices, phone and VHF included", () => {
+    render(
+      <CapitaineriesPanel
+        t={t}
+        lang="en"
+        capitaineries={{
+          type: "FeatureCollection",
+          features: [
+            feature("ancienne", {
+              name: "Ancienne Capitainerie",
+              telephone: "+33 2 97",
+              canal_vhf: "9",
+            }),
+          ],
+        }}
+      />,
+    );
+    const row = screen.getByTestId("capitainerie-row-ancienne");
+    expect(row.textContent).toContain("Ancienne Capitainerie");
+    expect(row.textContent).toContain("+33 2 97 · VHF 9");
+    expect(screen.getByTestId("capitaineries-count").textContent).toContain("1");
+    expect(screen.queryByText(t("capitaineriesEmpty"))).toBeNull();
+  });
+
+  it("says the load failed and offers Retry, not the empty sentence", () => {
+    const onRefresh = vi.fn();
+    render(
+      <CapitaineriesPanel
+        t={t}
+        lang="en"
+        capitaineries={emptyOffices}
+        error
+        onRefresh={onRefresh}
+      />,
+    );
+    expect(screen.getByTestId("capitaineries-error")).toHaveTextContent(t("capitaineriesError"));
+    expect(screen.queryByText(t("capitaineriesEmpty"))).toBeNull();
+    expect(screen.queryByTestId("capitaineries-count")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: t("retry") }));
+    expect(onRefresh).toHaveBeenCalledOnce();
+    cleanup();
+    render(<CapitaineriesPanel t={makeT("fr")} lang="fr" capitaineries={emptyOffices} error />);
+    expect(screen.getByTestId("capitaineries-error")).toHaveTextContent(
+      "Les capitaineries sont indisponibles pour le moment.",
+    );
+  });
+
+  it("keeps offices already shown when a later refresh fails", () => {
+    render(
+      <CapitaineriesPanel
+        t={t}
+        lang="en"
+        error
+        capitaineries={{
+          type: "FeatureCollection",
+          features: [feature("zeta", { name: "Zeta Port Office", telephone: "+1 555" })],
+        }}
+      />,
+    );
+    expect(screen.queryByTestId("capitaineries-error")).toBeNull();
+    expect(screen.getByTestId("capitainerie-row-zeta")).toBeInTheDocument();
+    expect(screen.getByTestId("capitaineries-count").textContent).toContain("1");
   });
 });

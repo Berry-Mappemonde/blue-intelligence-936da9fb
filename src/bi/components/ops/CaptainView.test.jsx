@@ -200,4 +200,54 @@ describe("Captain view", () => {
       "Aucune valeur : Marée à l’instant du tirant · Décote · Tirant d’eau sous quille.",
     );
   });
+
+  it("says when no harbour office is within 5 km, and still shows La Rochelle's office", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {})),
+    );
+    const newYork = { lat: 40.70055389404297, lon: -74.01416778564453, name: "New York" };
+    render(<CaptainView place={newYork} lang="en" capitaineries={[]} />);
+    expect(screen.getByTestId("captain-harbormaster-none").textContent).toBe(
+      "No harbour office within 5 km.",
+    );
+    expect(screen.queryByTestId("captain-harbormaster")).toBeNull();
+    cleanup();
+    render(
+      <CaptainView place={{ ...newYork, officesLoaded: false }} lang="en" capitaineries={[]} />,
+    );
+    expect(screen.queryByTestId("captain-harbormaster-none")).toBeNull();
+    cleanup();
+    render(
+      <CaptainView place={{ ...newYork, officesFailed: true }} lang="fr" capitaineries={[]} />,
+    );
+    expect(screen.queryByTestId("captain-harbormaster-none")).toBeNull();
+    cleanup();
+    render(<CaptainView place={newYork} lang="fr" capitaineries={[]} />);
+    expect(screen.getByTestId("captain-harbormaster-none").textContent).toBe(
+      "Aucune capitainerie dans un rayon de 5 km.",
+    );
+    cleanup();
+    render(
+      <CaptainView
+        place={{ lat: 46.1574929, lon: -1.2044388, name: "La Rochelle - La Pallice" }}
+        lang="en"
+        capitaineries={[
+          {
+            lat: 46.1443,
+            lon: -1.1672,
+            name: "Capitainerie du Port des Minimes",
+            telephone: "+33 5 46 51 60 60",
+            canal_vhf: "9",
+            source: "curated",
+          },
+        ]}
+      />,
+    );
+    const card = screen.getByTestId("captain-harbormaster");
+    expect(card.textContent).toContain("Capitainerie du Port des Minimes");
+    expect(card.textContent).toContain("+33 5 46 51 60 60");
+    expect(card.textContent).toContain("9");
+    expect(screen.queryByTestId("captain-harbormaster-none")).toBeNull();
+  });
 });
