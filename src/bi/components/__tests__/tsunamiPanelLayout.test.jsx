@@ -21,6 +21,22 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("NEAMTHM18 box edges", () => {
+  const at = (lat, lon) => ({ lat, lon });
+  it.each([
+    [10.192, 0, true],
+    [10.191, 0, false],
+    [75.844, 0, true],
+    [75.845, 0, false],
+    [40, -49.861, true],
+    [40, -49.862, false],
+    [40, 41.743, true],
+    [40, 41.744, false],
+  ])("showsNeamthm18(%s, %s) is %s", (lat, lon, inside) => {
+    expect(showsNeamthm18(at(lat, lon))).toBe(inside);
+  });
+});
+
 describe("tsunami panel layout and coverage", () => {
   it("says Road Town is outside NEAMTHM18 and does not ask for a point of interest", async () => {
     expect(showsNeamthm18(roadTown)).toBe(false);
@@ -112,11 +128,16 @@ describe("tsunami panel layout and coverage", () => {
     await act(() => vi.advanceTimersByTimeAsync(RUNUP_WAIT_MS));
     const status = view.getByTestId("tsunami-runups-status");
     expect(status.getAttribute("role")).toBe("status");
-    expect(status.textContent).toContain("Observed run-ups are unavailable right now.");
+    expect(status.textContent).toContain("Observed run-ups are taking longer than usual.");
     expect(status.textContent).not.toContain("Loading");
     expect(calls).toHaveLength(1);
     hold = false;
     fireEvent.click(view.getByTestId("tsunami-runups-retry"));
+    const loading = view.getByTestId("tsunami-runups-loading");
+    expect(loading).toBe(status);
+    expect(document.activeElement).toBe(loading);
+    expect(loading).toHaveTextContent("Loading…");
+    expect(loading.textContent).not.toContain("taking longer");
     const runups = await view.findByTestId("tsunami-runups");
     const items = JSON.parse(fixture("ncei-runups-1458.json")).items;
     expect(runups.getAttribute("data-count")).toBe(String(items.length));
@@ -145,7 +166,9 @@ describe("tsunami panel layout and coverage", () => {
     await view.findByTestId("tsunami-runups-loading");
     await act(() => vi.advanceTimersByTimeAsync(RUNUP_WAIT_MS));
     const status = view.getByTestId("tsunami-runups-status");
-    expect(status.textContent).toContain("Les run-ups observés sont indisponibles pour le moment.");
+    expect(status.textContent).toContain(
+      "Les run-ups observés prennent plus de temps que d'habitude.",
+    );
     expect(view.getByTestId("tsunami-runups-retry").textContent).toBe("Réessayer");
   }, 20000);
 });

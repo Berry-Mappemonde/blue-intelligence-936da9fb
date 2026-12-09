@@ -1,6 +1,7 @@
 import { ExternalLink, RadioTower, RefreshCw, Waves } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ERR } from "./seismicShared";
+import { tsunamiCopy } from "../i18n/landfall/tsunami";
 import { showsNeamthm18, useLiveRelay } from "./tsunamiLiveShared";
 const S = {
   en: {
@@ -32,7 +33,6 @@ const S = {
     age: (h) => `${h} h old`,
     noStations: "No DART station with realtime data listed by NDBC.",
     km: "km",
-    neam: "NEAMTHM18 probabilistic tsunami hazard (Europe/Mediterranean)",
     poi: "POI",
     depth: "depth",
     dist: "distance",
@@ -76,7 +76,6 @@ const S = {
     age: (h) => `il y a ${h} h`,
     noStations: "Aucune station DART avec données temps réel listée par le NDBC.",
     km: "km",
-    neam: "Aléa tsunami probabiliste NEAMTHM18 (Europe/Méditerranée)",
     poi: "POI",
     depth: "profondeur",
     dist: "distance",
@@ -380,7 +379,7 @@ export function Neamthm18({ place, lang }) {
       data-testid="tsunami-neam"
       data-state={!d ? (r.error ? "error" : "loading") : d.status}
     >
-      <h4 className="text-xs font-medium">{s.neam}</h4>
+      <h4 className="text-xs font-medium">{tsunamiCopy(lang).neamTitle}</h4>
       {!d ? (
         r.error ? (
           <ErrorLine r={r} s={s} lang={lang} />

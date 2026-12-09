@@ -414,55 +414,63 @@ function Runups({ id, place, s, lang }) {
   const r = useRelay(id != null ? `/api/ncei-tsunamis?runupsFor=${id}` : null);
   const copy = tsunamiCopy(lang);
   const [attempt, setAttempt] = useState(0);
-  const [quiet, setQuiet] = useState(false);
+  const [waitFor, setWaitFor] = useState(null);
   const line = useRef(null);
   useEffect(() => {
     if (id == null || r.data || r.error) return undefined;
-    setQuiet(false);
-    const timer = setTimeout(() => setQuiet(true), RUNUP_WAIT_MS);
+    const timer = setTimeout(() => setWaitFor({ id, attempt }), RUNUP_WAIT_MS);
     return () => clearTimeout(timer);
   }, [id, attempt, r.data, r.error]);
+  const waiting = waitFor?.id === id && waitFor?.attempt === attempt && !r.data && !r.error;
   const retry = () => {
     line.current?.focus();
     setAttempt((n) => n + 1);
     r.retry();
   };
   if (id == null) return <p className="text-xs text-m-fg2">{s.runupsUsgs}</p>;
-  if (r.error)
-    return (
-      <p ref={line} tabIndex={-1} className="text-xs text-m-danger-fg" role="alert">
-        {ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE}{" "}
-        <Button variant="ghost" size="sm" onClick={retry} className="text-m-fg text-xs h-7">
-          <RefreshCw />
-          {s.retry}
-        </Button>
-      </p>
-    );
-  if (!r.data && quiet)
+  if (!r.data)
     return (
       <div
         ref={line}
         tabIndex={-1}
         role="status"
-        className="flex flex-wrap items-center gap-2 text-xs text-m-fg2"
-        data-testid="tsunami-runups-status"
+        className={
+          r.error
+            ? "text-xs text-m-danger-fg"
+            : "flex flex-wrap items-center gap-2 text-xs text-m-fg2"
+        }
+        data-testid={
+          r.error
+            ? "tsunami-runups-error"
+            : waiting
+              ? "tsunami-runups-status"
+              : "tsunami-runups-loading"
+        }
       >
-        <p>{copy.runupsUnavailable}</p>
-        <button
-          type="button"
-          className={`${READABLE_BUTTON} m-btn-sm`}
-          onClick={retry}
-          data-testid="tsunami-runups-retry"
-        >
-          {copy.retry}
-        </button>
+        {r.error ? (
+          <>
+            {ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE}{" "}
+            <Button variant="ghost" size="sm" onClick={retry} className="text-m-fg text-xs h-7">
+              <RefreshCw />
+              {s.retry}
+            </Button>
+          </>
+        ) : waiting ? (
+          <>
+            <p>{copy.runupsSlow}</p>
+            <button
+              type="button"
+              className={`${READABLE_BUTTON} m-btn-sm`}
+              onClick={retry}
+              data-testid="tsunami-runups-retry"
+            >
+              {copy.retry}
+            </button>
+          </>
+        ) : (
+          s.loading
+        )}
       </div>
-    );
-  if (!r.data)
-    return (
-      <p className="text-xs text-m-fg2" role="status" data-testid="tsunami-runups-loading">
-        {s.loading}
-      </p>
     );
   const runups = r.data.runups ?? [];
   if (!runups.length)

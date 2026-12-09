@@ -3,13 +3,13 @@ export const TSUNAMI_I18N = {
   en: {
     neamTitle: "NEAMTHM18 probabilistic tsunami hazard (Europe/Mediterranean)",
     neamOutside: "This place is outside that coverage.",
-    runupsUnavailable: "Observed run-ups are unavailable right now.",
+    runupsSlow: "Observed run-ups are taking longer than usual.",
     retry: "Retry",
   },
   fr: {
     neamTitle: "Aléa tsunami probabiliste NEAMTHM18 (Europe/Méditerranée)",
     neamOutside: "Ce lieu est hors de cette couverture.",
-    runupsUnavailable: "Les run-ups observés sont indisponibles pour le moment.",
+    runupsSlow: "Les run-ups observés prennent plus de temps que d'habitude.",
     retry: "Réessayer",
   },
 };
