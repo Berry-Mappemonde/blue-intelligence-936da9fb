@@ -16,6 +16,26 @@ export const HOBDAY_PERCENTILE = 90;
 export const DHW_WINDOW_DAYS = 84;
 export const DHW_ALERT_LEVEL_1_C_WEEKS = 4;
 export const DHW_ALERT_LEVEL_2_C_WEEKS = 8;
+export const DHW_ALERT_LEVEL_3_C_WEEKS = 12;
+export const DHW_ALERT_LEVEL_4_C_WEEKS = 16;
+export const DHW_ALERT_LEVEL_5_C_WEEKS = 20;
+/** CRW publishes the Bleaching Alert Area as a 7-day maximum of single-day levels. */
+export const BAA_WINDOW_DAYS = 7;
+/**
+ * NOAA Coral Reef Watch v3.1 Bleaching Alert Area levels, indexed by the published
+ * BAA code 0-7 (https://coralreefwatch.noaa.gov/product/5km/methodology.php).
+ */
+export const CRW_BAA_LEVELS = [
+  "no-stress",
+  "bleaching-watch",
+  "bleaching-warning",
+  "alert-level-1",
+  "alert-level-2",
+  "alert-level-3",
+  "alert-level-4",
+  "alert-level-5",
+] as const;
+export type CrwBaaLevel = (typeof CRW_BAA_LEVELS)[number];
 export const CRW_COVERAGE_KM = 250;
 export const CRW_TTL_SECONDS = 6 * 60 * 60;
 export const CRW_TIMEOUT_MS = 8_000;
@@ -173,12 +193,22 @@ export interface M3BuildInput {
   reason?: string | null;
 }
 
+export type M3AlertSource = "recomputed" | "published" | "hotspot";
+
 export interface M3DhwSummary {
   date: string | null;
   published: number | null;
   recomputed: number | null;
-  alert: string | null;
+  alert: CrwBaaLevel | null;
+  /**
+   * What the app's own level used: recomputed DHW, published DHW when no 84-day window,
+   * or HotSpot only (No Stress and Watch do not depend on DHW).
+   */
+  alertSource: M3AlertSource | null;
   hotspot: number | null;
+  /** CRW BAA_7day_max code and its level, from the same row and date as `published`. */
+  publishedBaa: number | null;
+  publishedBaaLevel: CrwBaaLevel | null;
 }
 
 export interface M3Analysis {
@@ -498,12 +528,81 @@ export function dhwAt(rows: CrwRow[], index: number): number | null {
   return sum / 7;
 }
 
-export function dhwAlert(dhw: number | null, hotspot: number | null): string | null {
+/** Published CRW BAA code (0-7) to its level. Any other value is not a documented code. */
+export function crwBaaLevel(code: number | null | undefined): CrwBaaLevel | null {
+  if (code === null || code === undefined || !Number.isInteger(code)) return null;
+  return CRW_BAA_LEVELS[code] ?? null;
+}
+
+/**
+ * Single-day CRW v3.1 stress level. Bleaching Warning and Alert Levels 1-5 all need
+ * HotSpot >= 1 °C; below that the level is Watch (0 < HotSpot < 1) or No Stress.
+ */
+export function dhwAlert(dhw: number | null, hotspot: number | null): CrwBaaLevel | null {
+  if (hotspot === null || !Number.isFinite(hotspot)) return null;
+  if (hotspot <= 0) return "no-stress";
+  if (hotspot < 1) return "bleaching-watch";
   if (dhw === null || !Number.isFinite(dhw)) return null;
-  if (dhw >= DHW_ALERT_LEVEL_2_C_WEEKS) return "alert-level-2";
-  if (dhw >= DHW_ALERT_LEVEL_1_C_WEEKS) return "alert-level-1";
-  if (hotspot !== null && hotspot > 0) return "below-alert-threshold";
-  return "no-stress";
+  // Absorb float noise from the (sum / 7) recomputation without moving a real boundary.
+  const weeks = Math.round(dhw * 1e6) / 1e6;
+  if (weeks >= DHW_ALERT_LEVEL_5_C_WEEKS) return "alert-level-5";
+  if (weeks >= DHW_ALERT_LEVEL_4_C_WEEKS) return "alert-level-4";
+  if (weeks >= DHW_ALERT_LEVEL_3_C_WEEKS) return "alert-level-3";
+  if (weeks >= DHW_ALERT_LEVEL_2_C_WEEKS) return "alert-level-2";
+  if (weeks >= DHW_ALERT_LEVEL_1_C_WEEKS) return "alert-level-1";
+  return "bleaching-warning";
+}
+
+/**
+ * 7-day maximum of single-day levels ending at `index`, the same window as CRW's
+ * BAA_7day_max column. Null when any of the 7 consecutive days cannot be classified.
+ */
+export function baa7DayMaxAt(
+  rows: CrwRow[],
+  index: number,
+  dhwFor: (i: number) => number | null,
+): CrwBaaLevel | null {
+  if (index < BAA_WINDOW_DAYS - 1 || index >= rows.length) return null;
+  let best = -1;
+  for (let i = index - (BAA_WINDOW_DAYS - 1); i <= index; i += 1) {
+    const row = rows[i];
+    if (!row || !Number.isFinite(utcDay(row.date))) return null;
+    if (i > index - (BAA_WINDOW_DAYS - 1)) {
+      const prev = rows[i - 1];
+      if (!prev || utcDay(row.date) - utcDay(prev.date) !== DAY_MS) return null;
+    }
+    const level = dhwAlert(dhwFor(i), row.hotspot);
+    if (level === null) return null;
+    best = Math.max(best, CRW_BAA_LEVELS.indexOf(level));
+  }
+  return CRW_BAA_LEVELS[best] ?? null;
+}
+
+/** Level boundaries a displayed value must not be rounded up onto. */
+export const DHW_DISPLAY_THRESHOLDS = [
+  DHW_ALERT_LEVEL_1_C_WEEKS,
+  DHW_ALERT_LEVEL_2_C_WEEKS,
+  DHW_ALERT_LEVEL_3_C_WEEKS,
+  DHW_ALERT_LEVEL_4_C_WEEKS,
+  DHW_ALERT_LEVEL_5_C_WEEKS,
+] as const;
+export const HOTSPOT_DISPLAY_THRESHOLDS = [0, 1] as const;
+
+/**
+ * Display-only rounding (max 2 decimals, EN/FR). A value just below a level boundary is
+ * rounded down instead (3.996 shows as 3.99, not 4). Facts, ledger and exports keep raw values.
+ */
+export function formatM3Number(
+  value: number,
+  lang: string = "en",
+  thresholds: readonly number[] = [],
+): string {
+  let shown = Math.round(value * 100) / 100;
+  if (thresholds.some((limit) => value < limit && shown >= limit))
+    shown = Math.floor(value * 100) / 100;
+  return new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-GB", {
+    maximumFractionDigits: 2,
+  }).format(shown);
 }
 
 export function percentileLinear(values: number[], percentile: number): number | null {
@@ -714,8 +813,22 @@ export function buildM3Analysis(input: M3BuildInput): M3Analysis {
   const recomputed = latest ? dhwAt(rows, rows.length - 1) : null;
   const published = latest?.dhw ?? null;
   const hotspot = latest?.hotspot ?? null;
-  const alertSource = recomputed ?? published;
-  const alert = dhwAlert(alertSource, hotspot);
+  const last = rows.length - 1;
+  const recomputedAlert = latest ? baa7DayMaxAt(rows, last, (i) => dhwAt(rows, i)) : null;
+  const publishedDhwAlert =
+    latest && recomputedAlert === null
+      ? baa7DayMaxAt(rows, last, (i) => rows[i]?.dhw ?? null)
+      : null;
+  const alert = recomputedAlert ?? publishedDhwAlert;
+  const alertSource: M3AlertSource | null =
+    alert === "no-stress" || alert === "bleaching-watch"
+      ? "hotspot"
+      : recomputedAlert !== null
+        ? "recomputed"
+        : publishedDhwAlert !== null
+          ? "published"
+          : null;
+  const publishedBaa = latest?.baa ?? null;
   const recent = hobday.events[hobday.events.length - 1] ?? null;
   const observedAt = latest ? `${latest.date}T12:00:00.000Z` : input.fetchedAt;
   const station = input.stationId ? CRW_STATIONS[input.stationId] : null;
@@ -807,7 +920,7 @@ export function buildM3Analysis(input: M3BuildInput): M3Analysis {
       observedAt,
       crw,
       null,
-      alertNote(recomputed, published),
+      alertNote(alertSource),
       alert === null ? "no-data" : null,
     ),
     numericFact(
@@ -831,7 +944,16 @@ export function buildM3Analysis(input: M3BuildInput): M3Analysis {
     hobday,
     dhw:
       latest || published !== null || recomputed !== null
-        ? { date: latest?.date ?? null, published, recomputed, alert, hotspot }
+        ? {
+            date: latest?.date ?? null,
+            published,
+            recomputed,
+            alert,
+            alertSource,
+            hotspot,
+            publishedBaa,
+            publishedBaaLevel: crwBaaLevel(publishedBaa),
+          }
         : null,
   };
 }
@@ -843,15 +965,22 @@ export function coralTempNote(): { en: string; fr: string } {
   };
 }
 
-function alertNote(
-  recomputed: number | null,
-  published: number | null,
-): { en: string; fr: string } {
-  const source =
-    recomputed !== null ? "recomputed DHW" : published !== null ? "published DHW" : "no DHW";
+function alertNote(source: M3AlertSource | null): { en: string; fr: string } {
+  const en =
+    source === "recomputed"
+      ? "recomputed DHW"
+      : source === "published"
+        ? "published DHW"
+        : "no DHW (not needed below a HotSpot of 1 °C)";
+  const fr =
+    source === "recomputed"
+      ? "du DHW recalculé"
+      : source === "published"
+        ? "du DHW publié"
+        : "sans DHW (inutile sous un HotSpot de 1 °C)";
   return {
-    en: `Class from the ${source} using 4 °C-weeks (Bleaching Warning / Alert Level 1) and 8 °C-weeks (Alert Level 2). The published BAA integer is not renamed.`,
-    fr: `Classe à partir des DHW ${source === "recomputed DHW" ? "recalculés" : source === "published DHW" ? "publiés" : "absents"}, avec 4 °C-semaines (avertissement de blanchissement / alerte de niveau 1) et 8 °C-semaines (alerte de niveau 2). Le code BAA publié n’est pas renommé.`,
+    en: `NOAA CRW v3.1 scale, 7-day maximum of daily levels from the daily HotSpot and the ${en}: No Stress (HotSpot ≤ 0), Bleaching Watch (0 < HotSpot < 1), then with HotSpot ≥ 1: Bleaching Warning (DHW < 4), Alert Level 1 (4–8), 2 (8–12), 3 (12–16), 4 (16–20), 5 (≥ 20 °C-weeks). The published BAA code is kept as NOAA published it.`,
+    fr: `Échelle NOAA CRW v3.1, maximum sur 7 jours des niveaux quotidiens, à partir du HotSpot quotidien et ${fr} : pas de stress (HotSpot ≤ 0), veille (0 < HotSpot < 1), puis avec HotSpot ≥ 1 : avertissement (DHW < 4), alerte de niveau 1 (4–8), 2 (8–12), 3 (12–16), 4 (16–20), 5 (≥ 20 °C-semaines). Le code BAA publié est conservé tel que la NOAA l’a publié.`,
   };
 }
 

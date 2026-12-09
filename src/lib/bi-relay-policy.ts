@@ -746,6 +746,8 @@ export function assertCamsAirQualityUpstream(raw: string): URL {
  * Fixed hosts and paths. The relay never accepts a client-supplied URL.
  */
 export const SALT_RELAY_TIMEOUT_MS = 8_000;
+/** Per-source limit inside the 8 s ceiling: one slow source no longer discards the others. */
+export const SALT_SOURCE_TIMEOUT_MS = 5_000;
 export const SALT_USGS_OGC_ORIGIN = "https://api.waterdata.usgs.gov";
 export const SALT_USGS_IV_ORIGIN = "https://waterservices.usgs.gov";
 export const SALT_COOPS_ORIGIN = "https://api.tidesandcurrents.noaa.gov";

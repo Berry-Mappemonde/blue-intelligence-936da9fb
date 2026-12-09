@@ -87,3 +87,47 @@ describe("SaltIntrusion panel", () => {
     );
   });
 });
+
+describe("SaltIntrusion plain-language errors", () => {
+  it("shows a plain sentence instead of TIMEOUT and readable source names", async () => {
+    vi.stubGlobal("Worker", undefined);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: { code: "TIMEOUT" } }, { status: 504 })),
+    );
+    const view = render(<SaltIntrusion place={place} lang="en" />);
+    await waitFor(() =>
+      expect(view.getByRole("alert").textContent).toBe(
+        "The source took too long to answer. Try again in a minute.",
+      ),
+    );
+    const text = view.getByTestId("place-section-salt").textContent;
+    expect(text).not.toMatch(/TIMEOUT|nwis-gwlevels|parameter-90410|coops-salinity|Not requested/);
+    expect(text).toContain(
+      "Not used here: older USGS groundwater-level service, USGS parameter 90410, NOAA tide-station salinity",
+    );
+  });
+
+  it("names each failed source and its error in plain French", async () => {
+    vi.stubGlobal("Worker", undefined);
+    const withErrors = {
+      ...report,
+      sourceErrors: { ...report.sourceErrors, coopsDatums: "RATE_LIMIT", ivSeries: "TIMEOUT" },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(withErrors)),
+    );
+    const view = render(<SaltIntrusion place={place} lang="fr" />);
+    await waitFor(() => expect(view.getByTestId("place-section-salt").dataset.state).toBe("ok"));
+    const text = view.getByTestId("place-section-salt").textContent;
+    expect(text).toContain(
+      "Niveaux de référence de marée NOAA: Trop de demandes en ce moment. Réessayez dans une minute.",
+    );
+    expect(text).toContain(
+      "Séries temporelles des jauges USGS: La source a mis trop de temps à répondre. Réessayez dans une minute.",
+    );
+    expect(text).not.toMatch(/RATE_LIMIT|TIMEOUT|coopsDatums|ivSeries/);
+    expect(text).toContain("Non utilisés ici :");
+  });
+});

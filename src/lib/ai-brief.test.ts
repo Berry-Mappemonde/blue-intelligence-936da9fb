@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
+  AI_BRIEF_MAX_TOKENS,
   AI_BRIEF_MODEL_ID,
   AI_BRIEF_SYSTEM_PROMPT,
   AI_PROVIDER_LOVABLE,
@@ -342,7 +343,7 @@ describe("guarded AI brief", () => {
     };
     expect(sent.model).toBe("google/gemini-3.8-flash");
     expect(sent.model.toLowerCase()).not.toContain("latest");
-    expect(sent.max_tokens).toBe(800);
+    expect(sent.max_tokens).toBe(AI_BRIEF_MAX_TOKENS);
     expect(calls[0]?.init?.redirect).toBe("manual");
     expect(new Headers(calls[0]?.init?.headers).get("authorization")).toBe(`Bearer ${secret}`);
     expect(sent.messages[0]?.content).not.toContain(POISON);
@@ -592,7 +593,7 @@ describe("guarded AI brief", () => {
       expect(nimBody).toMatchObject({
         model: NVIDIA_NIM_MODEL_ID,
         temperature: 0.1,
-        max_tokens: 800,
+        max_tokens: AI_BRIEF_MAX_TOKENS,
       });
       expect(calls[1]?.init?.redirect).toBe("manual");
       expect(new Headers(calls[0]?.init?.headers).get("authorization")).toBe(

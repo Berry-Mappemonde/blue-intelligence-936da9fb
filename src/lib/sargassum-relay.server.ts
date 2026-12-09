@@ -9,6 +9,7 @@ import {
 } from "./bi-relay-policy";
 import { createPartnerRelay, sharedStore, upstreamGet, type Fetcher } from "./partner-relay.server";
 import type { RelayStore } from "./relay-store";
+import { sharedOpenMeteoGate, type OpenMeteoGate } from "./open-meteo-gate.server";
 import {
   AFAI_DOMAIN,
   HU_2015_DOI,
@@ -185,6 +186,7 @@ export const createSargassumForcingRelay = (
   store: RelayStore,
   fetcher?: Fetcher,
   now?: () => number,
+  gate: OpenMeteoGate = sharedOpenMeteoGate(),
 ) =>
   createPartnerRelay(
     {
@@ -201,15 +203,17 @@ export const createSargassumForcingRelay = (
         const windUrl = openMeteoForecastUrl(points);
         guard(marineUrl, assertOpenMeteoMarineUrl);
         guard(windUrl, assertOpenMeteoForecastUrl);
+        // Concurrency limit, one 429 retry and a short shared back-off for Open-Meteo.
+        const openMeteo = gate.wrap(fetchImpl);
         const [marine, wind] = await Promise.all([
-          upstreamGet(fetchImpl, marineUrl, {
+          upstreamGet(openMeteo, marineUrl, {
             origin: "https://marine-api.open-meteo.com",
             accept: "application/json",
             maxBytes: 3_000_000,
             signal,
             source: "Open-Meteo Marine",
           }),
-          upstreamGet(fetchImpl, windUrl, {
+          upstreamGet(openMeteo, windUrl, {
             origin: "https://api.open-meteo.com",
             accept: "application/json",
             maxBytes: 3_000_000,
