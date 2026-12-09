@@ -12,6 +12,9 @@ export interface StoryFact {
   unit?: string | null;
   kind?: string;
   uncertainty?: number | null;
+  /** Readable name from the ledger. The sentence shows this, never the fact id. */
+  labelEn?: string;
+  labelFr?: string;
 }
 
 /** A piece of a sentence: plain text, or a link whose href is a fact value. */
@@ -92,13 +95,15 @@ function measurement(fact: StoryFact, lang: Lang, enLead: string, frLead: string
   if (!hasValue(fact))
     return cite(
       lang === "fr" ? `${unavailableFrench(frLead)}.` : `${enLead} unavailable.`,
-      fact.factId,
+      fact,
+      lang,
     );
   const unit = fact.unit ? ` ${fact.unit}` : "";
   const exact = formatExact(fact.value);
   return cite(
     lang === "fr" ? `${frLead} ${exact}${unit}.` : `${enLead} ${exact}${unit}.`,
-    fact.factId,
+    fact,
+    lang,
   );
 }
 
@@ -108,7 +113,8 @@ function dischargeSentence(fact: StoryFact, lang: Lang): StorySentence {
       lang === "fr"
         ? "Le débit fluvial USGS est indisponible."
         : "USGS river discharge is unavailable.",
-      fact.factId,
+      fact,
+      lang,
     );
   }
   const exact = formatExact(fact.value);
@@ -119,14 +125,16 @@ function dischargeSentence(fact: StoryFact, lang: Lang): StorySentence {
       lang === "fr"
         ? `Le débit fluvial USGS est de ${exact}${unit}. L’analogie d’une piscine olympique de 2,500 m³ (2 500 m³) n’est pas calculée pour cette unité.`
         : `USGS river discharge is ${exact}${unit}. The Olympic swimming pool analogy of 2,500 m³ is not calculated for this unit.`,
-      fact.factId,
+      fact,
+      lang,
     );
   }
   return cite(
     lang === "fr"
       ? `Le débit fluvial USGS est de ${exact}${unit}, environ ${pools} piscines olympiques de 2,500 m³ (2 500 m³) par jour.`
       : `USGS river discharge is ${exact}${unit}, about ${pools} Olympic swimming pools of 2,500 m³ per day.`,
-    fact.factId,
+    fact,
+    lang,
   );
 }
 
@@ -136,7 +144,8 @@ function heatwaveSentence(fact: StoryFact, lang: Lang): StorySentence {
       lang === "fr"
         ? "L’état de canicule marine est indisponible."
         : "Marine heatwave status is unavailable.",
-      fact.factId,
+      fact,
+      lang,
     );
   }
   const exact = formatExact(fact.value);
@@ -146,14 +155,16 @@ function heatwaveSentence(fact: StoryFact, lang: Lang): StorySentence {
       lang === "fr"
         ? `L’état de canicule marine est ${exact}.`
         : `Marine heatwave status is ${exact}.`,
-      fact.factId,
+      fact,
+      lang,
     );
   }
   return cite(
     lang === "fr"
       ? `L’état de canicule marine est ${named.fr} (catégorie ${exact}).`
       : `Marine heatwave status is ${named.en} (category ${exact}).`,
-    fact.factId,
+    fact,
+    lang,
   );
 }
 
@@ -163,8 +174,26 @@ function unavailableFrench(lead: string): string {
   return `${lead} indisponible`;
 }
 
-function cite(text: string, factId: string): StorySentence {
-  return { text: `${text} [${factId}]`, factIds: [factId] };
+/** Readable source names already stored on the ledger facts. Ids stay on the sentence, not in the words. */
+function sourceTag(facts: StoryFact[], lang: Lang): string {
+  const labels: string[] = [];
+  const seen = new Set<string>();
+  for (const fact of facts) {
+    const raw = lang === "fr" ? fact.labelFr : fact.labelEn;
+    const label = typeof raw === "string" ? raw.trim() : "";
+    if (!label || seen.has(label)) continue;
+    seen.add(label);
+    labels.push(label);
+  }
+  if (labels.length === 0) return "";
+  const word = labels.length === 1 ? "Source" : "Sources";
+  const sep = lang === "fr" ? " : " : ": ";
+  return `${word}${sep}${labels.join(", ")}.`;
+}
+
+function cite(text: string, fact: StoryFact, lang: Lang): StorySentence {
+  const tag = sourceTag([fact], lang);
+  return { text: tag ? `${text} ${tag}` : text, factIds: [fact.factId] };
 }
 
 function hasValue(fact: StoryFact): boolean {
@@ -208,8 +237,12 @@ function valueWithUnit(fact: StoryFact): string {
   return `${formatExact(fact.value)}${unit}${uncertainty}`;
 }
 
-function citeAll(text: string, factIds: string[]): StorySentence {
-  return { text: `${text} ${factIds.map((id) => `[${id}]`).join(" ")}`, factIds };
+function citeAll(text: string, facts: StoryFact[], lang: Lang): StorySentence {
+  const tag = sourceTag(facts, lang);
+  return {
+    text: tag ? `${text} ${tag}` : text,
+    factIds: facts.map((fact) => fact.factId),
+  };
 }
 
 function segment(fact: StoryFact | undefined, en: string, fr: string): Segment | null {
@@ -231,7 +264,8 @@ function segmentSentence(
     .join(lang === "fr" ? " ; " : "; ");
   return citeAll(
     lang === "fr" ? `${leadFr} : ${body}.` : `${leadEn}: ${body}.`,
-    present.map((item) => item.fact.factId),
+    present.map((item) => item.fact),
+    lang,
   );
 }
 
@@ -242,7 +276,7 @@ function gap(
   fr: string,
 ): StorySentence | null {
   if (!fact || hasValue(fact)) return null;
-  return cite(lang === "fr" ? fr : en, fact.factId);
+  return cite(lang === "fr" ? fr : en, fact, lang);
 }
 
 function indexedFacts(facts: StoryFact[], prefix: string): StoryFact[] {
@@ -278,7 +312,8 @@ function linkSentence(
     );
   });
   const factIds = links.map((fact) => fact.factId);
-  parts.push({ type: "text", text: `. ${factIds.map((id) => `[${id}]`).join(" ")}` });
+  const tag = sourceTag(links, lang);
+  parts.push({ type: "text", text: tag ? `. ${tag}` : "." });
   const text = parts.map((part) => (part.type === "link" ? part.label : part.text)).join("");
   return { text, factIds, parts };
 }
@@ -295,7 +330,8 @@ function clearanceSentences(byId: Map<string, StoryFact>, lang: Lang): StorySent
         lang === "fr"
           ? `La fiche de formalités a été vérifiée pour la dernière fois le ${at}.`
           : `The clearance record was last checked on ${at}.`,
-        checked.factId,
+        checked,
+        lang,
       ),
     );
   }
@@ -340,7 +376,8 @@ function depthSentences(byId: Map<string, StoryFact>, lang: Lang): StorySentence
         lang === "fr"
           ? `La profondeur d’eau EMODnet est de ${value}.`
           : `EMODnet water depth is ${value}.`,
-        emodnet.factId,
+        emodnet,
+        lang,
       ),
     );
   } else if (emodnet && emodnet.value === DEPTH_ON_LAND_VALUE) {
@@ -349,7 +386,8 @@ function depthSentences(byId: Map<string, StoryFact>, lang: Lang): StorySentence
         lang === "fr"
           ? "Pas de profondeur d’eau ici : selon EMODnet, le point est à terre."
           : "No water depth here: EMODnet says the point is on land.",
-        emodnet.factId,
+        emodnet,
+        lang,
       ),
     );
   } else {
@@ -370,7 +408,8 @@ function depthSentences(byId: Map<string, StoryFact>, lang: Lang): StorySentence
         lang === "fr"
           ? `La profondeur indicative Copernicus Marine est de ${value}, à ne pas utiliser pour la navigation.`
           : `Copernicus Marine indicative depth is ${value}, not for navigation.`,
-        sdb.factId,
+        sdb,
+        lang,
       ),
     );
   } else {

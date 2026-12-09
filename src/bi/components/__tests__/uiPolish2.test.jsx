@@ -102,7 +102,9 @@ describe("French copy", () => {
     expect(screen.getByTestId("site-footer").textContent).toContain("Not for navigation.");
   });
   it("no longer says 'snapshot on disk' or 'snapshot sur disque'", () => {
-    expect(makeT("en")("climoSnapshotOn")).toBe("stored snapshot");
+    expect(makeT("en")("climoSnapshotOn")).toBe("atlas on file");
+    expect(makeT("en")("climoSnapshotOff")).toBe("atlas file missing");
+    expect(makeT("en")("climoSnapshotOn")).not.toMatch(/snapshot/i);
     expect(makeT("fr")("climoSnapshotOn")).toBe("instantané enregistré");
     expect(makeT("en")("climoSnapshotOff")).not.toMatch(/Mac/);
     expect(makeT("fr")("climoSnapshotOff")).toBe("instantané manquant");

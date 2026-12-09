@@ -411,6 +411,15 @@ describe("SciX panel helpers", () => {
     expect(formatSciXCitation(papers[1]!)).toBe(
       "Chen, B. (2019). Alpha harbor. 2021JGRC..126..456B",
     );
+    expect(
+      formatSciXCitation({
+        authors: ["Ada, A."],
+        year: 2020,
+        title: "PM <SUB>2.5</SUB> over the harbor",
+        doi: null,
+        bibcode: "2020NatGe..13..123A",
+      }),
+    ).toBe("Ada, A. (2020). PM 2.5 over the harbor. 2020NatGe..13..123A");
   });
   it("builds a same-origin query that keeps the place in q", () => {
     const path = scixBrowserPath({

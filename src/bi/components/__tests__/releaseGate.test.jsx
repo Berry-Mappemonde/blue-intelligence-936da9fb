@@ -538,7 +538,7 @@ describe("ten-location release gate", () => {
     expect(view.getByTestId("water-site-USGS-01049300").textContent).not.toMatch(/\d+\.\d+ m/);
   });
 
-  it("6. land climatology is null, and EMODnet depth follows on_land", async () => {
+  it("6. land climatology has no reading, and EMODnet depth follows on_land", async () => {
     const inland = place({ id: "inland", name: "Interior sample", lat: 18.22, lon: -66.6 });
     const hidden = await renderPlace({
       ...emptyPartners(),
@@ -547,9 +547,11 @@ describe("ten-location release gate", () => {
       land: true,
       depth: { depth_m: 4, on_land: true },
     });
-    expect(hidden.view.getByTestId("place-climatology").textContent).toContain(
-      "Wind / swell / current are null on land.",
-    );
+    const climate = hidden.view.getByTestId("place-climatology").textContent ?? "";
+    expect(climate).toContain("Wind, swell and current have no reading on land.");
+    expect(climate).toContain("No number for this block.");
+    expect(climate).toContain("Not for navigation.");
+    expect(climate).not.toMatch(/\b(?:null|NaN|snapshot)\b/i);
     // On land the depth row stays, saying why there is no water depth, and never shows the 4 m.
     expect(hidden.view.getByTestId("place-depth-onland").textContent).toBe(
       "Not available here: this point is on land, so there is no water depth",

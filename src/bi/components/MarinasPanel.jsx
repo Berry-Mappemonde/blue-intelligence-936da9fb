@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PlaceSnapshotNotice } from "./PlaceShell";
 import { byNamedFirst } from "./marinasShared";
+import { marinaSubsetLine } from "../i18n/marina-subset";
 import { listCount } from "../lib/listCount";
 
 const LIST_CAP = 250;
@@ -146,10 +147,14 @@ export default function MarinasPanel({
             </Button>
           </>
         ) : truncated ? null : (
-          t("marinaSubset")
-            .replace("{shown}", fmtN(visible.length))
-            .replace("{matched}", fmtN(filtered.length))
-            .replace("{total}", fmtN(total))
+          <span data-testid="marinas-subset">
+            {marinaSubsetLine(t("marinaSubset"), lang, {
+              shown: visible.length,
+              matched: filtered.length,
+              total,
+              format: fmtN,
+            })}
+          </span>
         )}
       </div>
       <div

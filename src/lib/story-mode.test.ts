@@ -46,9 +46,10 @@ function assertEverySentenceIsCited(sentences: StorySentence[], facts: StoryFact
   expect(sentences.length).toBeGreaterThan(0);
   for (const sentence of sentences) {
     expect(sentence.factIds.length).toBeGreaterThan(0);
+    expect(sentence.text).not.toMatch(/\[[a-z0-9:_-]+\]/i);
     for (const factId of sentence.factIds) {
       expect(facts.some((fact) => fact.factId === factId)).toBe(true);
-      expect(sentence.text).toContain(`[${factId}]`);
+      expect(sentence.text).not.toContain(`[${factId}]`);
     }
     const body = sentence.text.replace(/\s*\[[^\]]+\]\s*$/, "");
     const tokens = body.match(/-?\d+(?:[.,]\d+)*(?:[ \u00A0]\d{3})*/g) ?? [];
@@ -199,6 +200,8 @@ function toStory(facts: LedgerFact[]): StoryFact[] {
     unit: fact.unit,
     kind: fact.kind,
     uncertainty: fact.uncertainty ?? null,
+    labelEn: fact.labelEn,
+    labelFr: fact.labelFr,
   }));
 }
 
@@ -258,9 +261,13 @@ describe("renderStory for a port of entry (Road Town)", () => {
       expect(story.length).toBeGreaterThanOrEqual(6);
       for (const sentence of story) {
         expect(sentence.factIds.length).toBeGreaterThan(0);
+        expect(sentence.text).not.toMatch(/\[[a-z0-9:_-]+\]/i);
         for (const id of sentence.factIds) {
-          expect(facts.some((fact) => fact.factId === id)).toBe(true);
-          expect(sentence.text).toContain(`[${id}]`);
+          const fact = facts.find((item) => item.factId === id);
+          expect(fact).toBeTruthy();
+          expect(sentence.text).not.toContain(`[${id}]`);
+          const label = lang === "fr" ? fact?.labelFr : fact?.labelEn;
+          expect(label && sentence.text.includes(label)).toBe(true);
         }
       }
       const cited = new Set(story.flatMap((sentence) => sentence.factIds));
@@ -359,14 +366,34 @@ describe("renderStory for a port of entry (Road Town)", () => {
   it("reads a sea point's depth and indicative depth with its uncertainty", () => {
     const story = renderStory(
       [
-        { factId: "depth:emodnet", value: 18.2, unit: "m", kind: "measured" },
-        { factId: "depth:cmems-sdb", value: 6.4, unit: "m", kind: "computed", uncertainty: 1.2 },
+        {
+          factId: "depth:emodnet",
+          value: 18.2,
+          unit: "m",
+          kind: "measured",
+          labelEn: "EMODnet depth",
+          labelFr: "Profondeur EMODnet",
+        },
+        {
+          factId: "depth:cmems-sdb",
+          value: 6.4,
+          unit: "m",
+          kind: "computed",
+          uncertainty: 1.2,
+          labelEn: "Copernicus Marine indicative depth",
+          labelFr: "Profondeur indicative Copernicus Marine",
+        },
       ],
       "en",
     );
     expect(story.map((sentence) => sentence.text)).toEqual([
-      "EMODnet water depth is 18.2 m. [depth:emodnet]",
-      "Copernicus Marine indicative depth is 6.4 m ± 1.2, not for navigation. [depth:cmems-sdb]",
+      "EMODnet water depth is 18.2 m. Source: EMODnet depth.",
+      "Copernicus Marine indicative depth is 6.4 m ± 1.2, not for navigation. Source: Copernicus Marine indicative depth.",
+    ]);
+    expect(story[0]?.text).not.toContain("[depth:emodnet]");
+    expect(story.map((sentence) => sentence.factIds)).toEqual([
+      ["depth:emodnet"],
+      ["depth:cmems-sdb"],
     ]);
   });
 });
@@ -406,10 +433,10 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
     const [en] = renderStory(ledger, "en");
     const [fr] = renderStory(ledger, "fr");
     expect(en?.text).toBe(
-      "The clearance record was last checked on 26 Aug 2026. [clearance:checked]",
+      "The clearance record was last checked on 26 Aug 2026. Source: Clearance record checked.",
     );
     expect(fr?.text).toBe(
-      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. [clearance:checked]",
+      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. Source : Vérification de la fiche de formalités.",
     );
     // Display only: the ledger fact keeps the raw timestamp.
     expect(ledger).toEqual(before);
@@ -421,7 +448,7 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
       const shown = `${day.getUTCDate()} ${MONTHS_EN[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
       const [sentence] = renderStory(facts([NEWS], at), "en");
       expect(sentence?.text).toBe(
-        `The clearance record was last checked on ${shown}. [clearance:checked]`,
+        `The clearance record was last checked on ${shown}. Source: Clearance record checked.`,
       );
       expect(renderStory(facts([NEWS], at), "fr")[0]?.text).toContain(
         `le ${formatCheckedDate(at, "fr")}.`,
@@ -434,8 +461,12 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
     const ledger = facts([NEWS], CHECKED);
     const en = renderStory(ledger, "en")[1];
     const fr = renderStory(ledger, "fr")[1];
-    expect(en?.text).toBe("Official port source: gov.vg · news notice. [clearance:port:0]");
-    expect(fr?.text).toBe("Source officielle du port : gov.vg · communiqué. [clearance:port:0]");
+    expect(en?.text).toBe(
+      "Official port source: gov.vg · news notice. Source: Official port source.",
+    );
+    expect(fr?.text).toBe(
+      "Source officielle du port : gov.vg · communiqué. Source : Source officielle du port.",
+    );
     for (const [sentence, lang] of [
       [en, "en"],
       [fr, "fr"],
@@ -485,8 +516,10 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
       "bviports.org",
     ]);
     expect(sentence?.text).toBe(
-      "Official port sources: bvicustoms.gov.vg · entry requirements, gov.vg · DECLARATION-FOR-YACHTS-FORM.pdf, bviports.org. [clearance:port:0] [clearance:port:1] [clearance:port:2]",
+      "Official port sources: bvicustoms.gov.vg · entry requirements, gov.vg · DECLARATION-FOR-YACHTS-FORM.pdf, bviports.org. Source: Official port source.",
     );
+    expect(sentence?.text).not.toMatch(/\[[a-z0-9:_-]+\]/i);
+    expect(sentence?.factIds).toEqual(["clearance:port:0", "clearance:port:1", "clearance:port:2"]);
   });
 
   it("leaves sentences without links as plain text", () => {
