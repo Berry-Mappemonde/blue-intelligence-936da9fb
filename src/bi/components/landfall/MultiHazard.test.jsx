@@ -71,10 +71,26 @@ describe("M6 panel", () => {
     expect(screen.getByTestId("m6-value-storm-surge").getAttribute("data-value")).toBe("0.5");
     expect(screen.getByTestId("m6-row-sargassum").getAttribute("data-status")).toBe("absent");
     expect(screen.getByTestId("m6-row-salt").getAttribute("data-status")).toBe("stale");
+    expect(screen.getByTestId("m6-row-salt").textContent).toContain("Stale");
+    expect(screen.getByTestId("m6-row-salt").textContent).not.toContain(
+      "Module registered, no value for this place",
+    );
     expect(screen.getByTestId("m6-cascade-surge-river-compound").textContent).toContain(
       "10.1073/pnas.1620325114",
     );
-    expect(screen.getByTestId("m6-absent-m8").textContent).toContain("module not available yet");
+    expect(screen.getByTestId("m6-absent-sargassum").textContent).toContain(
+      "Module registered, no value for this place",
+    );
+    expect(screen.getByTestId("m6-row-sargassum").textContent).toContain("Registered");
+    expect(screen.getByTestId("m6-row-sargassum").textContent).toContain(
+      "Module registered, no value for this place",
+    );
+    expect(screen.getByTestId("m6-absent-m8").textContent).toContain(
+      "Not in the science registry yet",
+    );
+    expect(screen.getByTestId("m6-absent-m8").textContent).not.toContain(
+      "Module registered, no value for this place",
+    );
     expect(screen.getByTestId("m6-rank-group-m").textContent).toContain("m1");
     expect(fetchMock).not.toHaveBeenCalled();
     cleanup();
@@ -88,7 +104,13 @@ describe("M6 panel", () => {
     expect((await screen.findByTestId("m6-briefing")).textContent).toContain(
       "Pas encore disponible",
     );
-    expect(screen.getByTestId("m6-absent-hypoxia").textContent).toContain("Pas encore disponible");
+    expect(screen.getByTestId("m6-absent-hypoxia").textContent).toContain(
+      "Module inscrit, aucune valeur pour ce lieu",
+    );
+    expect(screen.getByTestId("m6-row-hypoxia").textContent).toContain("Inscrit");
+    expect(screen.getByTestId("m6-row-hypoxia").textContent).toContain(
+      "Module inscrit, aucune valeur pour ce lieu",
+    );
     expect(screen.getByTestId("m6-row-m11").textContent).toContain("Entrée utilisateur");
     expect(fetchMock).not.toHaveBeenCalled();
   });

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LandfallLedgerProvider } from "@/lib/landfall-ledger";
 import StormSurge from "./StormSurge";
@@ -66,5 +66,58 @@ describe("StormSurge panel", () => {
     );
     expect(screen.getByTestId("storm-surge-disclaimer").textContent).toContain("déferlement");
     await waitFor(() => expect(screen.getByText("Niveau d’eau de criblage")).toBeTruthy());
+  });
+
+  it("shows both shelf buttons at Road Town and keeps the other shelf locked", async () => {
+    stubFetch();
+    render(
+      <LandfallLedgerProvider place={{ type: "port", id: "road-town" }}>
+        <StormSurge place={{ lat: 18.425766, lon: -64.6230914, name: "Road Town" }} lang="en" />
+      </LandfallLedgerProvider>,
+    );
+    const group = await screen.findByTestId("storm-surge-regions");
+    expect(group.textContent).toContain("Puerto Rico / USVI — San Juan north shelf");
+    expect(group.textContent).toContain("New York Bight — Sandy Hook shelf");
+    expect(
+      screen
+        .getByRole("button", { name: "Puerto Rico / USVI — San Juan north shelf" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByRole("button", { name: "New York Bight — Sandy Hook shelf" }).disabled).toBe(
+      true,
+    );
+    await waitFor(() =>
+      expect(screen.getByText("No active storm in CurrentStorms.json.")).toBeTruthy(),
+    );
+    cleanup();
+    stubFetch();
+    render(
+      <LandfallLedgerProvider place={{ type: "port", id: "road-town" }}>
+        <StormSurge place={{ lat: 18.425766, lon: -64.6230914, name: "Road Town" }} lang="fr" />
+      </LandfallLedgerProvider>,
+    );
+    expect((await screen.findByTestId("storm-surge-regions")).textContent).toContain(
+      "Porto Rico / îles Vierges — plateau nord de San Juan",
+    );
+    expect(
+      screen.getByRole("button", { name: "New York Bight — plateau de Sandy Hook" }).disabled,
+    ).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByText("Aucune tempête active dans CurrentStorms.json.")).toBeTruthy(),
+    );
+  });
+
+  it("still lets a place outside both shelves choose a reference shelf", async () => {
+    stubFetch();
+    render(
+      <LandfallLedgerProvider place={{ type: "port", id: "outside" }}>
+        <StormSurge place={{ lat: 48.8, lon: 2.3, name: "Outside" }} lang="en" />
+      </LandfallLedgerProvider>,
+    );
+    const ny = await screen.findByRole("button", { name: "New York Bight — Sandy Hook shelf" });
+    expect(ny.disabled).toBe(false);
+    fireEvent.click(ny);
+    expect(ny.getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(screen.getByText("ETOPO shelf unavailable")).toBeTruthy());
   });
 });

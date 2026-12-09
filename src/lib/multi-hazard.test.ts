@@ -659,8 +659,10 @@ describe("M6 registration", () => {
     const copy = readFileSync("src/bi/i18n/landfall/m6.js", "utf8");
     expect(copy).toContain(M6_NOT_FOR_NAVIGATION.en);
     expect(copy).toContain(M6_NOT_FOR_NAVIGATION.fr);
-    expect(copy).toContain(M6_ABSENT_REASON.en);
-    expect(copy).toContain(M6_ABSENT_REASON.fr);
+    expect(copy).toContain("Module registered, no value for this place");
+    expect(copy).toContain("Module inscrit, aucune valeur pour ce lieu");
+    expect(copy).toContain("Registered");
+    expect(copy).toContain("Inscrit");
     expect(copy).toContain("ETOPO is not used. Under-keel clearance is not computed.");
     expect(copy).toContain(
       "ETOPO n’est pas utilisé. Le tirant d’eau sous quille n’est pas calculé.",
