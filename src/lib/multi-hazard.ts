@@ -29,8 +29,8 @@ export const M6_NOT_FOR_NAVIGATION = {
 } as const;
 
 export const M6_ABSENT_REASON = {
-  en: "module not available yet",
-  fr: "Pas encore disponible",
+  en: "Module registered, no value in the ledger yet",
+  fr: "Module inscrit, aucune valeur dans le registre pour l'instant",
 } as const;
 
 export const M6_LICENCE_REASON = {

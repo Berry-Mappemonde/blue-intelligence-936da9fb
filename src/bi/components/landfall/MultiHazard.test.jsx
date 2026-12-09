@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger";
+import { M6_ABSENT_REASON } from "@/lib/multi-hazard";
 import { M6_STRINGS } from "../../i18n/landfall/m6";
 import MultiHazard from "./MultiHazard";
 import LandSafetyWatch from "../ops/LandSafetyWatch";
@@ -67,30 +68,23 @@ describe("M6 panel", () => {
     const briefing = await screen.findByTestId("m6-briefing");
     expect(briefing.textContent).toContain("Not for navigation");
     expect(briefing.textContent).toContain("0.5");
-    expect(briefing.textContent).toContain("m8 absent module not available yet");
+    expect(M6_STRINGS.en.moduleNotAvailable).toBe(M6_ABSENT_REASON.en);
+    expect(briefing.textContent).toContain(`m8 absent ${M6_ABSENT_REASON.en}`);
     expect(screen.getByTestId("m6-value-storm-surge").getAttribute("data-value")).toBe("0.5");
     expect(screen.getByTestId("m6-row-sargassum").getAttribute("data-status")).toBe("absent");
     expect(screen.getByTestId("m6-row-salt").getAttribute("data-status")).toBe("stale");
     expect(screen.getByTestId("m6-row-salt").textContent).toContain("Stale");
-    expect(screen.getByTestId("m6-row-salt").textContent).not.toContain(
-      "Module registered, no value for this place",
-    );
+    expect(screen.getByTestId("m6-row-salt").textContent).not.toContain(M6_ABSENT_REASON.en);
     expect(screen.getByTestId("m6-cascade-surge-river-compound").textContent).toContain(
       "10.1073/pnas.1620325114",
     );
-    expect(screen.getByTestId("m6-absent-sargassum").textContent).toContain(
-      "Module registered, no value for this place",
-    );
+    expect(screen.getByTestId("m6-absent-sargassum").textContent).toContain(M6_ABSENT_REASON.en);
     expect(screen.getByTestId("m6-row-sargassum").textContent).toContain("Registered");
-    expect(screen.getByTestId("m6-row-sargassum").textContent).toContain(
-      "Module registered, no value for this place",
-    );
+    expect(screen.getByTestId("m6-row-sargassum").textContent).toContain(M6_ABSENT_REASON.en);
     expect(screen.getByTestId("m6-absent-m8").textContent).toContain(
       "Not in the science registry yet",
     );
-    expect(screen.getByTestId("m6-absent-m8").textContent).not.toContain(
-      "Module registered, no value for this place",
-    );
+    expect(screen.getByTestId("m6-absent-m8").textContent).not.toContain(M6_ABSENT_REASON.en);
     expect(screen.getByTestId("m6-rank-group-m").textContent).toContain("m1");
     expect(fetchMock).not.toHaveBeenCalled();
     cleanup();
@@ -101,16 +95,11 @@ describe("M6 panel", () => {
     );
     expect(screen.getByTestId("m6-etopo").textContent).toContain("tirant d’eau sous quille");
     fireEvent.click(screen.getByTestId("m6-synthesize"));
-    expect((await screen.findByTestId("m6-briefing")).textContent).toContain(
-      "Pas encore disponible",
-    );
-    expect(screen.getByTestId("m6-absent-hypoxia").textContent).toContain(
-      "Module inscrit, aucune valeur pour ce lieu",
-    );
+    expect(M6_STRINGS.fr.moduleNotAvailable).toBe(M6_ABSENT_REASON.fr);
+    expect((await screen.findByTestId("m6-briefing")).textContent).toContain(M6_ABSENT_REASON.fr);
+    expect(screen.getByTestId("m6-absent-hypoxia").textContent).toContain(M6_ABSENT_REASON.fr);
     expect(screen.getByTestId("m6-row-hypoxia").textContent).toContain("Inscrit");
-    expect(screen.getByTestId("m6-row-hypoxia").textContent).toContain(
-      "Module inscrit, aucune valeur pour ce lieu",
-    );
+    expect(screen.getByTestId("m6-row-hypoxia").textContent).toContain(M6_ABSENT_REASON.fr);
     expect(screen.getByTestId("m6-row-m11").textContent).toContain("Entrée utilisateur");
     expect(fetchMock).not.toHaveBeenCalled();
   });

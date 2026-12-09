@@ -202,7 +202,7 @@ describe("PortResilience panel", () => {
     expect(screen.getByTestId("m11-z-quay").value).toBe("");
   });
 
-  it("explains an empty quay datum list when the station has no published reference", async () => {
+  it("explains an empty quay datum list when this app has no datum table for the station", async () => {
     stubFetch("9751639");
     const place = {
       id: road.properties.id,
@@ -217,7 +217,7 @@ describe("PortResilience panel", () => {
       [...screen.getByTestId("m11-datum").querySelectorAll("option")].map((option) => option.value),
     ).toEqual([""]);
     expect(screen.getByTestId("m11-datum-empty").textContent).toBe(
-      "This station has no published reference. No datum can be selected.",
+      "This app only holds a datum table for station 9755371 (San Juan). No datum can be selected for this station.",
     );
     expect(screen.getByTestId("m11-not-for-nav").textContent).toContain("Not for navigation");
     cleanup();
@@ -225,7 +225,7 @@ describe("PortResilience panel", () => {
     render(panel("fr", place));
     await waitFor(() =>
       expect(screen.getByTestId("m11-datum-empty").textContent).toBe(
-        "Cette station n’a pas de référence publiée. Aucune référence ne peut être choisie.",
+        "Cette application ne dispose d'une table de références que pour la station 9755371 (San Juan). Aucune référence ne peut être choisie pour cette station.",
       ),
     );
   });
