@@ -104,8 +104,11 @@ export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
   const reduced = useFlagMedia("(prefers-reduced-motion: reduce)");
   const visible = narrow ? 3 : mid ? 5 : 7;
   const [center, setCenter] = useState(0);
+  // Choosing a stop card holds the carousel on it; the arrows only browse.
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
+  // Bumped by the arrows so a manual step restarts the 6 s timer.
+  const [nudge, setNudge] = useState(0);
   const stopsRef = useRef(stops);
   stopsRef.current = stops;
   const stopKey = stops.map((stop) => stop.id).join("|");
@@ -119,12 +122,12 @@ export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
       setCenter((index) => (index + 1) % stops.length);
     }, 6000);
     return () => clearInterval(timer);
-  }, [reduced, held, paused, shell.stopId, stops.length]);
+  }, [reduced, held, paused, shell.stopId, stops.length, nudge]);
   const count = stops.length;
   const trackWidth = visible * ESCALE_CARD + Math.max(0, visible - 1) * ESCALE_GAP;
   const step = (direction) => {
     if (!count) return;
-    setHeld(true);
+    setNudge((n) => n + 1);
     setCenter((index) => (index + direction + count) % count);
   };
   return (
