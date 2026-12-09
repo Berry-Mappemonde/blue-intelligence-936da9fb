@@ -4,6 +4,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import RiverPlumes from "../RiverPlumes";
 import { OpsViewShell } from "../PlaceShell";
 import { PLUMES } from "../../i18n/landfall/plumes";
+import { plumeCsv } from "@/lib/plume-export";
 
 const formula = JSON.parse(readFileSync("src/lib/fixtures/plume-formula-series.json", "utf8"));
 const place = { lat: 18.4655, lon: -66.1057, name: "San Juan Harbor" };
@@ -83,7 +84,15 @@ it("shows the pass date, the favourable phrase, and no toxin alert", async () =>
   expect(view.getByTestId("chl-sample-latest").textContent).toContain("2024-01-21T12:00:00Z");
   expect(view.getByTestId("plume-chl-anomaly").textContent).toContain("2024-01-20T12:00:00Z");
   expect(view.getByTestId("plume-chl-anomaly").textContent).not.toContain("2024-01-21T12:00:00Z");
-  expect(view.getByTestId("plume-chl-anomaly").textContent).toContain("Sentinel NaN");
+  expect(view.getByTestId("plume-chl-anomaly").textContent).toContain(
+    "No valid pixel (cloud, land or not observed)",
+  );
+  // Only passes with a value are listed; the 2 NaN passes become one summary line.
+  expect(view.getAllByTestId("chl-sample")).toHaveLength(7);
+  expect(view.getByTestId("chl-sample-no-pixel").textContent).toBe(
+    "2 of 9 passes had no valid pixel (cloud, land or not observed).",
+  );
+  expect(view.container.textContent).not.toMatch(/Sentinel|NaN|sentinel_/);
   expect(view.getByTestId("plume-discharge").textContent).not.toContain("9999");
   expect(view.getByTestId("plume-p90").textContent).toContain("17.5");
   expect(view.getByTestId("correlation-chl").textContent).toContain("n");
@@ -143,4 +152,40 @@ it("puts the navigation banner on Captain and Expedition views", () => {
   expect(
     render(<OpsViewShell viewId="shore" lang="en" />).queryByTestId("ops-not-for-navigation"),
   ).toBeNull();
+});
+
+it("says no valid pixel in French and keeps every pass, with its code, in the CSV", async () => {
+  vi.stubGlobal("Worker", undefined);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/coastwatch-chl"))
+        return Response.json(coastBody(formula.chlorophyll, formula.kd490));
+      if (target.includes("/api/usgs-proxy")) return Response.json(usgsBody([]));
+      if (target.includes("/api/hydroshare"))
+        return Response.json({ coverageTotal: 0, regionalTotal: 0, items: [], regional: [] });
+      return Response.json({ error: { code: "UPSTREAM_OUTAGE" } }, { status: 502 });
+    }),
+  );
+  const view = render(<RiverPlumes place={place} preset="pr-usvi" lang="fr" />);
+  await waitFor(() => expect(view.getAllByTestId("chl-sample")).toHaveLength(7));
+  expect(view.getByTestId("chl-sample-no-pixel").textContent).toBe(
+    "2 passages sur 9 sans pixel valide (nuage, terre ou non observé).",
+  );
+  expect(view.container.textContent).not.toMatch(/Sentinel|NaN/);
+  const csv = plumeCsv(formula.chlorophyll.map((row) => ({ ...row, text: null, unit: "mg m^-3" })));
+  expect(csv.trim().split("\n")).toHaveLength(10);
+  expect(csv.match(/sentinel_nan/g)).toHaveLength(2);
+});
+
+it("labels every sentinel reason in plain words, satellite and gauge", () => {
+  for (const lang of ["en", "fr"]) {
+    for (const code of ["sentinel_nan", "sentinel_fill", "sentinel_mm"]) {
+      expect(PLUMES[lang].reasons[code]).not.toMatch(/sentinel|NaN|MM/i);
+      expect(PLUMES[lang].gaugeReasons[code]).not.toMatch(/sentinel|NaN|MM/i);
+    }
+  }
+  expect(PLUMES.en.reasons.sentinel_nan).toBe("No valid pixel (cloud, land or not observed)");
+  expect(PLUMES.fr.reasons.sentinel_nan).toBe("Aucun pixel valide (nuage, terre ou non observé)");
 });

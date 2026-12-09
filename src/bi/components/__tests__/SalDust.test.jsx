@@ -139,7 +139,9 @@ describe("SAL dust panel", () => {
     ).toBe(false);
     expect(calls).toContain("/api/cams-aq?lat=18.4655&lon=-66.1057");
     await waitFor(() =>
-      expect(view.getByTestId("sal-live-error").textContent).toContain("UPSTREAM_OUTAGE"),
+      expect(view.getByTestId("sal-live-error").textContent).toBe(
+        "Unavailable. The source is not answering right now. Try again later.",
+      ),
     );
   });
 
@@ -262,5 +264,63 @@ describe("Place card SAL accordion", () => {
       "Ne pas utiliser pour la navigation",
     );
     expect(view.queryByTestId("accordion-sal-dust")).toBeNull();
+  });
+});
+
+describe("SAL dust plain-language errors", () => {
+  it("says what RATE_LIMIT means instead of 'Unavailable: RATE_LIMIT'", async () => {
+    vi.stubGlobal("Worker", undefined);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: { code: "RATE_LIMIT" } }), {
+            status: 429,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    const view = render(
+      <LandfallLedgerProvider place={place}>
+        <SalDust place={place} lang="en" />
+      </LandfallLedgerProvider>,
+    );
+    await waitFor(() =>
+      expect(view.getByTestId("sal-live-error").textContent).toBe(
+        "Unavailable. The source is getting too many requests right now. Try again in a minute.",
+      ),
+    );
+    fireEvent.click(view.getAllByRole("button", { name: /^Load/ })[0]);
+    await waitFor(() =>
+      expect(view.container.textContent).toMatch(
+        /Unavailable\. The source is getting too many requests right now\./,
+      ),
+    );
+    expect(view.container.textContent).not.toMatch(/RATE_LIMIT/);
+  });
+
+  it("uses the French sentence", async () => {
+    vi.stubGlobal("Worker", undefined);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: { code: "TIMEOUT" } }), {
+            status: 504,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    const view = render(
+      <LandfallLedgerProvider place={place}>
+        <SalDust place={place} lang="fr" />
+      </LandfallLedgerProvider>,
+    );
+    await waitFor(() =>
+      expect(view.getByTestId("sal-live-error").textContent).toBe(
+        "Indisponible. La source a mis trop de temps à répondre. Réessayez dans une minute.",
+      ),
+    );
+    expect(view.container.textContent).not.toMatch(/TIMEOUT/);
   });
 });

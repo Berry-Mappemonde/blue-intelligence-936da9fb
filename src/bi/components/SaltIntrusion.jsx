@@ -6,6 +6,9 @@ import { startSaltCompute } from "../saltIntrusionCompute";
 import { SALT_INTRUSION_MATLAB } from "@/lib/salt-intrusion-matlab";
 import { conductanceCsv, dischargeCsv, headCsv, INTERNATIONAL_FOOT_M } from "@/lib/salt-intrusion";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import { sourceErrorText } from "../lib/sourceErrorText";
+
+const EXCLUDED_FEED_IDS = ["nwis-gwlevels", "parameter-90410", "coops-salinity"];
 
 function reasonText(copy, code) {
   if (!code) return "";
@@ -145,13 +148,14 @@ export default function SaltIntrusion({ place, lang }) {
       <p className="text-m-fg2">{copy.hansen}</p>
       <p className="text-m-fg3">
         {copy.excluded}:{" "}
-        {report?.excludedFeeds?.map((feed) => feed.id).join(", ") ??
-          "nwis-gwlevels, parameter-90410, coops-salinity"}
+        {(report?.excludedFeeds?.map((feed) => feed.id) ?? EXCLUDED_FEED_IDS)
+          .map((id) => copy.excludedFeeds[id] ?? id)
+          .join(", ")}
       </p>
       {remote.status === "loading" && <p>{copy.loading}</p>}
       {remote.status === "error" && (
         <p role="alert" className="text-m-danger-fg">
-          {remote.error}
+          {sourceErrorText(remote.error, lang)}
         </p>
       )}
       {report?.cache?.stale && <p className="text-amberx">{copy.cached}</p>}
@@ -161,7 +165,7 @@ export default function SaltIntrusion({ place, lang }) {
         .filter(([, code]) => code)
         .map(([name, code]) => (
           <p key={name} className="text-amberx">
-            {name}: {code}
+            {copy.sourceNames[name] ?? name}: {sourceErrorText(code, lang)}
           </p>
         ))}
 

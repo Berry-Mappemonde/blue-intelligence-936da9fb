@@ -9,6 +9,7 @@ import {
   M3_FACT_IDS,
 } from "@/lib/marine-heatwave";
 import { M3_I18N } from "../../i18n/landfall/m3";
+import { sourceErrorText } from "../../lib/sourceErrorText";
 
 const ALERT_KEY = {
   "alert-level-2": "alertLevel2",
@@ -203,7 +204,7 @@ export default function MarineHeatwave({ place, lang = "en" }) {
         {status === "error" ? (
           <p role="alert">
             {copy.unavailable}
-            {reason ? ` (${reason})` : ""}{" "}
+            {reason ? ` ${sourceErrorText(reason, lang)}` : ""}{" "}
             <Button
               variant="ghost"
               className="text-m-fg text-xs"

@@ -1,5 +1,5 @@
 import { provenanceKind, publishedField, publishedHttpUrl } from "@/lib/bi-certified";
-import { copy, fieldLabel, publishedText } from "./certifiedFieldsShared";
+import { copy, fieldLabel, publishedSiteText, publishedText } from "./certifiedFieldsShared";
 
 const confidenceLevels = {
   port: /^C[0-4]$/,
@@ -216,7 +216,7 @@ export function ProjectDetails({ properties, lang }) {
   const sites = publishedField(properties, "sites");
   const items = Array.isArray(sites)
     ? sites.flatMap((_, index) => {
-        const text = publishedText(properties, `sites.${index}`, lang);
+        const text = publishedSiteText(properties, `sites.${index}`, lang);
         return text ? [{ index, text }] : [];
       })
     : [];

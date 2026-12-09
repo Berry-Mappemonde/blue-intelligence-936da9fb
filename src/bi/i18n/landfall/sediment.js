@@ -1,4 +1,6 @@
 /** EN/FR copy for the sediment-budget science panel. Keys match in both languages. */
+import { sourceErrorText } from "../../lib/sourceErrorText";
+
 const reasons = {
   en: {
     empty: "Empty value",
@@ -35,13 +37,13 @@ const reasons = {
     "direction-unit-unsupported": "Direction unit is not degrees",
     "parse-failure": "The source file could not be parsed",
     "proxy-not-computed": "Proxy was not computed",
-    UPSTREAM_OUTAGE: "Upstream source is unavailable",
-    TIMEOUT: "The request timed out",
-    UPSTREAM_REDIRECT: "Upstream redirect was not followed",
-    PARSE_FAILURE: "The response could not be parsed",
-    RATE_LIMIT: "Rate limit",
-    PATH_NOT_ALLOWED: "Path is not allowlisted",
-    INVALID_INPUT: "Invalid input",
+    UPSTREAM_OUTAGE: sourceErrorText("UPSTREAM_OUTAGE", "en"),
+    TIMEOUT: sourceErrorText("TIMEOUT", "en"),
+    UPSTREAM_REDIRECT: sourceErrorText("UPSTREAM_REDIRECT", "en"),
+    PARSE_FAILURE: sourceErrorText("PARSE_FAILURE", "en"),
+    RATE_LIMIT: sourceErrorText("RATE_LIMIT", "en"),
+    PATH_NOT_ALLOWED: sourceErrorText("PATH_NOT_ALLOWED", "en"),
+    INVALID_INPUT: sourceErrorText("INVALID_INPUT", "en"),
     missing: "Missing",
   },
   fr: {
@@ -81,13 +83,13 @@ const reasons = {
     "direction-unit-unsupported": "L’unité de direction n’est pas le degré",
     "parse-failure": "Le fichier source n’a pas pu être lu",
     "proxy-not-computed": "Le proxy n’a pas été calculé",
-    UPSTREAM_OUTAGE: "La source amont est indisponible",
-    TIMEOUT: "La requête a expiré",
-    UPSTREAM_REDIRECT: "La redirection amont n’a pas été suivie",
-    PARSE_FAILURE: "La réponse n’a pas pu être lue",
-    RATE_LIMIT: "Limite de débit",
-    PATH_NOT_ALLOWED: "Chemin non autorisé",
-    INVALID_INPUT: "Entrée invalide",
+    UPSTREAM_OUTAGE: sourceErrorText("UPSTREAM_OUTAGE", "fr"),
+    TIMEOUT: sourceErrorText("TIMEOUT", "fr"),
+    UPSTREAM_REDIRECT: sourceErrorText("UPSTREAM_REDIRECT", "fr"),
+    PARSE_FAILURE: sourceErrorText("PARSE_FAILURE", "fr"),
+    RATE_LIMIT: sourceErrorText("RATE_LIMIT", "fr"),
+    PATH_NOT_ALLOWED: sourceErrorText("PATH_NOT_ALLOWED", "fr"),
+    INVALID_INPUT: sourceErrorText("INVALID_INPUT", "fr"),
     missing: "Manquant",
   },
 };

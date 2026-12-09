@@ -10,6 +10,7 @@ import {
   waveEnergyFluxKwPerM,
 } from "@/lib/sediment-budget";
 import { formatDegrees } from "../lib/formatDegrees";
+import { sourceErrorText } from "../lib/sourceErrorText";
 
 function formatQuantity(lang, value) {
   if (value == null || !Number.isFinite(value)) return null;
@@ -212,7 +213,7 @@ export default function SedimentBudget({ place, preset, lang }) {
       {status === "loading" && <p>{copy.loading}</p>}
       {status === "error" && (
         <p role="alert">
-          {copy.unavailable} · {reasonText(copy, errorCode)}
+          {copy.unavailable}. {sourceErrorText(errorCode, lang)}
           <button
             type="button"
             className="ml-2 underline"

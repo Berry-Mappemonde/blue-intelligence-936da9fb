@@ -180,4 +180,22 @@ describe("M3 panel and story view", () => {
     expect(view.getByTestId("mhw-scientific-limit").textContent).toContain("coral mortality");
     expect(view.queryByTestId("mhw-dhw")).toBeNull();
   });
+
+  it("shows a plain sentence instead of the relay code when CRW times out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: { code: "TIMEOUT" } }, { status: 504 })),
+    );
+    const view = render(
+      <LandfallLedgerProvider place={place}>
+        <MarineHeatwave place={place} lang="en" />
+      </LandfallLedgerProvider>,
+    );
+    await waitFor(() => expect(view.getByTestId("place-section-mhw").dataset.state).toBe("error"));
+    const alert = view.getByRole("alert").textContent;
+    expect(alert).toContain(
+      "Coral Reef Watch is unavailable. The source took too long to answer. Try again in a minute.",
+    );
+    expect(alert).not.toContain("TIMEOUT");
+  });
 });

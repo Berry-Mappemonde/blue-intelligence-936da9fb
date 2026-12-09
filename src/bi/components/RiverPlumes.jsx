@@ -13,7 +13,10 @@ import { formatDegrees } from "../lib/formatDegrees";
 
 const num = (lang, value) =>
   new Intl.NumberFormat(lang, { maximumSignificantDigits: 8 }).format(value);
-const reasonText = (s, code) => (code && s.reasons[code]) || code || s.unavailable;
+const reasonText = (s, code, overrides) =>
+  (code && (overrides?.[code] ?? s.reasons[code])) || code || s.unavailable;
+/** Satellite passes with no usable pixel. Counted in one summary line; the CSV keeps every row. */
+const NO_PIXEL = new Set(["sentinel_nan", "sentinel_fill", "sentinel_mm"]);
 
 function download(name, text, type) {
   const blob = new Blob([text], { type });
@@ -37,11 +40,11 @@ function satelliteSamples(product) {
   }));
 }
 
-function Measured({ sample, lang, s }) {
+function Measured({ sample, lang, s, reasons }) {
   return (
     <span className="font-mono text-m-fg text-right">
       {sample.value == null ? (
-        reasonText(s, sample.reason)
+        reasonText(s, sample.reason, reasons)
       ) : (
         <>
           <span className="text-m-fg3">{s.measured} </span>
@@ -85,13 +88,20 @@ function SeriesList({ samples, now, lang, s, testId }) {
       </p>
     );
   const latest = samples[samples.length - 1];
+  const shown = samples.filter((sample) => sample.value != null || !NO_PIXEL.has(sample.reason));
+  const noPixel = samples.length - shown.length;
   return (
     <div className="space-y-1">
       <p className="text-xs text-m-fg2" data-testid={`${testId}-latest`}>
         {s.latestPass}: <PassTime time={latest.time} now={now} lang={lang} s={s} />
       </p>
+      {noPixel > 0 && (
+        <p className="text-xs text-m-fg2" data-testid={`${testId}-no-pixel`}>
+          {s.noPixelSummary(num(lang, noPixel), num(lang, samples.length))}
+        </p>
+      )}
       <ul className="max-h-40 overflow-auto space-y-1">
-        {samples.map((sample) => (
+        {shown.map((sample) => (
           <li
             key={`${testId}-${sample.time}`}
             data-testid={testId}
@@ -325,7 +335,7 @@ export default function RiverPlumes({ place, preset, lang }) {
                 </span>
                 {sample.approval ? ` · ${s.approval}: ${sample.approval}` : ""}
               </span>
-              <Measured sample={sample} lang={lang} s={s} />
+              <Measured sample={sample} lang={lang} s={s} reasons={s.gaugeReasons} />
             </li>
           ))}
         </ul>
@@ -350,7 +360,7 @@ export default function RiverPlumes({ place, preset, lang }) {
                   {sample.time ?? reasonText(s, "missing_time")}
                 </span>
               </span>
-              <Measured sample={sample} lang={lang} s={s} />
+              <Measured sample={sample} lang={lang} s={s} reasons={s.gaugeReasons} />
             </li>
           ))}
         </ul>

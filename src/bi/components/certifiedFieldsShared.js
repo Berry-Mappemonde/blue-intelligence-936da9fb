@@ -26,8 +26,11 @@ const labels = {
     ai_disclosure: "Blue Intelligence AI disclosure",
     value_provenance: "Value provenance",
     name: "Name",
+    location: "Location",
     lat: "Latitude",
     lon: "Longitude",
+    latitude: "Latitude",
+    longitude: "Longitude",
     yes: "Yes",
     no: "No",
     not_hydrographic_chart: "This is not a hydrographic chart. Do not use for navigation.",
@@ -57,8 +60,11 @@ const labels = {
     ai_disclosure: "Déclaration IA de Blue Intelligence",
     value_provenance: "Provenance des valeurs",
     name: "Nom",
+    location: "Lieu",
     lat: "Latitude",
     lon: "Longitude",
+    latitude: "Latitude",
+    longitude: "Longitude",
     yes: "Oui",
     no: "Non",
     not_hydrographic_chart:
@@ -96,4 +102,24 @@ export function publishedText(properties, path, lang) {
     );
   }
   return null;
+}
+
+/**
+ * Site keys a visitor may see, in display order. V3 also publishes internal review keys on
+ * each site (verdict, geo_source, evidence, site_ok, ...); those stay in the data and are
+ * never printed on the public project card.
+ */
+export const PUBLIC_SITE_KEYS = ["name", "location", "lat", "lon", "latitude", "longitude"];
+
+export function publishedSiteText(properties, path, lang) {
+  const site = publishedField(properties, path);
+  if (!site || typeof site !== "object" || Array.isArray(site))
+    return publishedText(properties, path, lang);
+  return (
+    PUBLIC_SITE_KEYS.flatMap((key) => {
+      if (!Object.hasOwn(site, key)) return [];
+      const text = publishedText(properties, `${path}.${key}`, lang);
+      return text === null ? [] : [`${fieldLabel(lang, key)} — ${text}`];
+    }).join(" · ") || null
+  );
 }

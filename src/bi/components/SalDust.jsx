@@ -15,6 +15,7 @@ import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSalDust } from "../salDustJob";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { formatDegrees } from "../lib/formatDegrees";
+import { sourceErrorText } from "../lib/sourceErrorText";
 
 const ND_WINDOW = { start: "2026-11-01", end: "2026-12-31" };
 const JUNE_WINDOW = { start: "2020-06-01", end: "2020-06-30" };
@@ -644,10 +645,11 @@ export default function SalDust({ place, lang }) {
             {nearby[site]?.status === "loading" && <p>{copy.loading}</p>}
             {nearby[site]?.status === "error" && (
               <p>
-                {copy.unavailable}
-                {nearby[site].body?.error
-                  ? ` · ${nearby[site].body.error.code || nearby[site].body.error}`
-                  : ""}
+                {copy.unavailable}.{" "}
+                {sourceErrorText(
+                  nearby[site].body?.error?.code || nearby[site].body?.error || "UPSTREAM_OUTAGE",
+                  lang,
+                )}
               </p>
             )}
             {nearby[site]?.status === "ok" && (
@@ -668,7 +670,7 @@ export default function SalDust({ place, lang }) {
         {live.status === "loading" && <p>{copy.loading}</p>}
         {live.error && (
           <p data-testid="sal-live-error">
-            {copy.unavailable}: {live.error}
+            {copy.unavailable}. {sourceErrorText(live.error, lang)}
           </p>
         )}
         {live.cams?.status === "ok" && (
