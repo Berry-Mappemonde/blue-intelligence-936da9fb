@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { ProjectDetails } from "./CertifiedFields";
 import { publishedText } from "./certifiedFieldsShared";
+
+/** Rows rendered at first, and added by each "Show 100 more". */
+export const PROJECTS_PAGE = 100;
 
 // Per-project donate buttons were removed; membership happens via the HelloAsso
 // CTA in the header (Berry-Mappemonde association).
@@ -26,6 +30,13 @@ export default function ProjectList({
           .toLowerCase()
           .includes(q)),
   );
+  // How many rows to render. A new filter, search or dataset starts again at one page.
+  const filterKey = `${funderFilter}\u0000${categoryFilter}\u0000${q}`;
+  const [shown, setShown] = useState({ filterKey, projects, n: PROJECTS_PAGE });
+  const limit =
+    shown.filterKey === filterKey && shown.projects === projects ? shown.n : PROJECTS_PAGE;
+  const remaining = features.length - limit;
+  const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
 
   return (
     <section className="py-3" data-testid="project-list" aria-busy={state.status === "loading"}>
@@ -68,8 +79,18 @@ export default function ProjectList({
           {t("noProjects")}
         </p>
       )}
+      {remaining > 0 && (
+        <p
+          className="px-4 py-2 text-[12px] leading-4 text-m-fg3 m-num"
+          data-testid="projects-list-truncated"
+        >
+          {t("marinasListTruncated")
+            .replace("{shown}", fmtN(limit))
+            .replace("{total}", fmtN(features.length))}
+        </p>
+      )}
       <div className="divide-y divide-m-line-soft">
-        {features.slice(0, 100).map((f) => (
+        {features.slice(0, limit).map((f) => (
           // Row button and external link are siblings (no interactive nesting);
           // same layout as before: title, funder, link icon at the end of line 2.
           // Keyboard order: row, then link.
@@ -112,6 +133,18 @@ export default function ProjectList({
           </div>
         ))}
       </div>
+      {remaining > 0 && (
+        <div className="px-4 py-3">
+          <button
+            type="button"
+            className="m-btn m-btn-secondary w-full"
+            onClick={() => setShown({ filterKey, projects, n: limit + PROJECTS_PAGE })}
+            data-testid="projects-show-more"
+          >
+            {t("projectsShowMore").replace("{n}", fmtN(Math.min(PROJECTS_PAGE, remaining)))}
+          </button>
+        </div>
+      )}
     </section>
   );
 }
