@@ -63,9 +63,11 @@ export default function MarinasPanel({
               className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
               data-testid="marinas-count"
             >
+              {/* A search only covers the loaded marinas (plus a capped live query),
+                  so a filtered count is out of what is loaded, not the source total. */}
               {listCount(t, {
                 matched: filtered.length,
-                total,
+                total: query.trim() ? features.length : total,
                 noun: t("marinasCount"),
                 filtering: Boolean(query.trim()),
               })}

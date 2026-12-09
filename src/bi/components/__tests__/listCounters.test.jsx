@@ -61,7 +61,7 @@ describe("MPA counters follow the fishing-restriction filter and the search", ()
     render(<Controlled t={fr} lang="fr" />);
     fireEvent.click(screen.getByTestId("amp-lfp-5"));
     expect(text("amp-count")).toBe("24 sur 120 aires");
-    expect(screen.getByText("120 sur 4 210 chargés")).toBeInTheDocument();
+    expect(screen.getByText("Données chargées : 120 sur 4 210")).toBeInTheDocument();
   });
 });
 
@@ -101,7 +101,7 @@ describe("Science counter follows the source filter and the search", () => {
 
     fireEvent.click(screen.getByTestId("science-filter-sextant"));
     expect(text("science-count")).toBe("1,758 of 2,058 items");
-    expect(text("science-list-truncated")).toBe("Showing 250 of 1758 — refine the search");
+    expect(text("science-list-truncated")).toBe("Showing 250 of 1,758 — refine the search");
 
     fireEvent.click(screen.getByTestId("science-filter-argo"));
     expect(text("science-count")).toBe("300 of 2,058 items");
@@ -115,6 +115,45 @@ describe("Science counter follows the source filter and the search", () => {
     });
     // Float 29, 290–299
     expect(text("science-count")).toBe("11 of 2,058 items");
+  });
+});
+
+describe("Science while the Satellite pilot file loads", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows a loading state, not 0 of N, then counts the pilot scenes", async () => {
+    let answer;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise((resolve) => (answer = resolve))),
+    );
+    const science = {
+      type: "FeatureCollection",
+      features: [point("s1", { name: "Dataset", source: "sextant", kind: "dataset" })],
+    };
+    render(<SciencePanel t={en} lang="en" science={science} sourceFilter="sentinel-pilot" />);
+    expect(screen.queryByTestId("science-count")).toBeNull();
+    expect(screen.getByTestId("science-loading")).toHaveTextContent(en("scienceLoading"));
+    expect(screen.queryByTestId("science-filter-empty")).toBeNull();
+
+    answer({
+      ok: true,
+      json: async () => ({
+        items: [
+          {
+            id: "p1",
+            title: "Scene",
+            agency: "ESA",
+            observedAtUtc: "2026-11-01",
+            lat: 16,
+            lon: -61,
+            source: "sentinel-pilot",
+          },
+        ],
+      }),
+    });
+    expect(await screen.findByTestId("science-count")).toHaveTextContent("1 of 2 items");
+    expect(screen.queryByTestId("science-loading")).toBeNull();
   });
 });
 
@@ -139,8 +178,8 @@ describe("Marinas: one count per line, each with its own meaning", () => {
     fireEvent.change(screen.getByTestId("marinas-search-input"), {
       target: { value: "Marina 1" },
     });
-    // Marina 1, 10–19, 100–199
-    expect(text("marinas-count")).toBe("111 of 31,764 marinas");
+    // Marina 1, 10–19, 100–199, out of the 300 loaded (the search never saw the other 31,464)
+    expect(text("marinas-count")).toBe("111 of 300 marinas");
     expect(screen.queryByTestId("marinas-list-truncated")).toBeNull();
   });
 });

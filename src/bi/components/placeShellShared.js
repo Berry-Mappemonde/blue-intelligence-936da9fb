@@ -53,7 +53,8 @@ export const PLACE_STRINGS = {
     locale: "fr-FR",
     subset: "partiel",
     partialHint: "Zoomez ou cherchez pour en voir plus.",
-    shownOf: "{shown} sur {total} chargés",
+    // "Données" keeps the agreement right for marinas, aires and ports alike.
+    shownOf: "Données chargées : {shown} sur {total}",
     placesCount: "{total} lieux",
     placeCount: "1 lieu",
     savedCopy: "Copie hors ligne ({date})",
