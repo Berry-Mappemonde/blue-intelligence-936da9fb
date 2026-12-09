@@ -1,3 +1,4 @@
+import { parseDraftNumber } from "../../lib/useDraftNumber";
 import { FicheSection, FicheShell, KeepDrop, UrlKeepRow } from "./choiceUi";
 
 export default function ProjectFiche({ t, fiche, choices, onChoice }) {
@@ -140,14 +141,15 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
                   {selectable ? (
                     <div className="flex items-center gap-2 mt-2">
                       <input
-                        type="number"
-                        step="0.0001"
+                        inputMode="decimal"
                         data-testid={`review-project-site-lat-${sid}`}
                         defaultValue={lat ?? ""}
                         placeholder="lat"
                         className="w-28 bg-raised border border-line rounded-sm px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
                         onBlur={(e) => {
-                          const nextLat = parseFloat(e.target.value);
+                          const nextLat = e.target.value.includes(",")
+                            ? parseDraftNumber(e.target.value)
+                            : parseFloat(e.target.value);
                           const nextLon = Number(lon);
                           if (Number.isFinite(nextLat) && Number.isFinite(nextLon)) {
                             onChoice({
@@ -161,14 +163,15 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
                         }}
                       />
                       <input
-                        type="number"
-                        step="0.0001"
+                        inputMode="decimal"
                         data-testid={`review-project-site-lon-${sid}`}
                         defaultValue={lon ?? ""}
                         placeholder="lon"
                         className="w-28 bg-raised border border-line rounded-sm px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
                         onBlur={(e) => {
-                          const nextLon = parseFloat(e.target.value);
+                          const nextLon = e.target.value.includes(",")
+                            ? parseDraftNumber(e.target.value)
+                            : parseFloat(e.target.value);
                           if (Number.isFinite(Number(lat)) && Number.isFinite(nextLon)) {
                             onChoice({
                               target: "gps_edit",

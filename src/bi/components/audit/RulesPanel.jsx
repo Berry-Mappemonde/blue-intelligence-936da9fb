@@ -11,7 +11,39 @@ import {
   matchingProfile,
   varyRules,
 } from "../../lib/runRules";
+import { parseDraftNumber } from "../../lib/useDraftNumber";
 import { smallInput } from "./CardShell";
+
+function committedDecimal(rule, typed) {
+  if (isIntRule(rule) || !typed.includes(",")) return typed;
+  const parsed = parseDraftNumber(typed);
+  return Number.isFinite(parsed) ? String(parsed) : typed;
+}
+
+function DraftNumberInput({ rule, value, onChange, disabled, className }) {
+  const [draft, setDraft] = useState(null);
+  const shown = draft ?? (typeof value === "number" && Number.isFinite(value) ? String(value) : "");
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={shown}
+      disabled={disabled}
+      className={className}
+      onChange={(event) => {
+        const next = event.target.value;
+        if (next.trim() === "") {
+          setDraft(null);
+          onChange("");
+          return;
+        }
+        setDraft(next);
+        onChange(committedDecimal(rule, next));
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
+}
 
 function HelpTip({ text }) {
   if (!text) return null;
@@ -61,23 +93,28 @@ function RuleField({ rule, lang, value, onChange, error, disabled }) {
             onChange={(e) => onChange(coerceValue(rule, e.target.value))}
             className="flex-1 accent-current"
           />
-          <input
-            type="number"
-            min={iv[0]}
-            max={iv[1]}
-            step={step}
-            value={value ?? ""}
+          <DraftNumberInput
+            rule={rule}
+            value={value}
             disabled={disabled}
-            onChange={(e) => onChange(coerceValue(rule, e.target.value))}
+            onChange={(raw) => onChange(coerceValue(rule, raw))}
             className={`${smallInput} w-20`}
           />
           {rule.unit && (
             <span className="font-mono text-[9px] text-slate-500 w-10">{rule.unit}</span>
           )}
         </div>
+      ) : typeof rule.value === "number" ? (
+        <DraftNumberInput
+          rule={rule}
+          value={value}
+          disabled={disabled}
+          onChange={(raw) => onChange(coerceValue(rule, raw))}
+          className={smallInput}
+        />
       ) : (
         <input
-          type={typeof rule.value === "number" ? "number" : "text"}
+          type="text"
           value={value ?? ""}
           disabled={disabled}
           onChange={(e) => onChange(coerceValue(rule, e.target.value))}

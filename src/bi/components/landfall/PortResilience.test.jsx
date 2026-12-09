@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger";
@@ -199,5 +200,35 @@ describe("PortResilience panel", () => {
       "Entrée utilisateur de démo — Leopard 46",
     );
     expect(screen.getByTestId("m11-z-quay").value).toBe("");
+  });
+
+  it("keeps a decimal typed into the Leopard draft", async () => {
+    stubFetch();
+    const place = {
+      id: road.properties.id,
+      type: "port",
+      name: road.properties.name,
+      lat: 18.425766,
+      lon: -64.6230914,
+    };
+    render(panel("en", place));
+    fireEvent.click(screen.getByTestId("m11-leopard-demo"));
+    const draft = screen.getByTestId("m11-vessel-draft");
+    expect(draft).toHaveValue("1.35");
+    const user = userEvent.setup({ delay: null });
+    await user.clear(draft);
+    let typed = "";
+    for (const ch of "2.1") {
+      typed += ch;
+      await user.type(draft, ch);
+      expect(draft).toHaveValue(typed);
+    }
+    await user.clear(draft);
+    await user.type(draft, "1,2");
+    expect(draft).toHaveValue("1,2");
+    expect(screen.getByTestId("m11-vessel-margin")).toHaveValue("0.6");
+    expect(screen.getByTestId("m11-vessel-sounding")).toHaveValue("2.5");
+    expect(screen.getByTestId("m11-vessel-dock")).toHaveValue("2.2");
+    expect(screen.getByTestId("m11-z-quay")).toHaveValue("");
   });
 });
