@@ -31,13 +31,13 @@ describe("sourceErrorText", () => {
       "La source a mis trop de temps à répondre. Réessayez dans une minute.",
     );
     expect(sourceErrorText("RATE_LIMIT", "en")).toBe(
-      "The source is getting too many requests right now. Try again in a minute.",
+      "Too many requests right now. Try again in a minute.",
     );
     expect(sourceErrorText("RATE_LIMIT", "fr")).toBe(
-      "La source reçoit trop de demandes en ce moment. Réessayez dans une minute.",
+      "Trop de demandes en ce moment. Réessayez dans une minute.",
     );
     expect(sourceErrorText("UPSTREAM_OUTAGE", "en")).toBe(
-      "The source is not answering right now. Try again later.",
+      "The source returned an error, so nothing is shown. Try again later.",
     );
   });
 
@@ -61,7 +61,8 @@ describe("sourceErrorText", () => {
     expect(sourceErrorText("HTTP_504", "en")).toBe(sourceErrorText("TIMEOUT", "en"));
     expect(sourceErrorText("http_502", "fr")).toBe(sourceErrorText("UPSTREAM_OUTAGE", "fr"));
     expect(sourceErrorText("http_404", "en")).toBe(SOURCE_ERROR_TEXT.en.notFound);
-    expect(sourceErrorText("http_403", "en")).toBe(SOURCE_ERROR_TEXT.en.auth);
+    expect(sourceErrorText("http_401", "en")).toBe(SOURCE_ERROR_TEXT.en.auth);
+    expect(sourceErrorText("http_403", "en")).toBe(SOURCE_ERROR_TEXT.en.refused);
     expect(sourceErrorText("http_400", "en")).toBe(SOURCE_ERROR_TEXT.en.refused);
     expect(sourceErrorText("upstream_outage", "en")).toBe(sourceErrorText("UPSTREAM_OUTAGE", "en"));
     expect(sourceErrorText("upstream_auth_failed", "en")).toBe(SOURCE_ERROR_TEXT.en.auth);

@@ -57,10 +57,10 @@ export const saltIntrusionStrings = {
     threshold: "Salinity threshold (assumption slider)",
     hansen:
       "Hansen & Rattray (1966) is cited as a classification framework. It is not calibrated: this place has no estuary geometry.",
-    excluded: "Not used here",
+    excluded: "Not used here:",
     excludedFeeds: {
       "nwis-gwlevels": "older USGS groundwater-level service",
-      "parameter-90410": "USGS real-time salinity gauges",
+      "parameter-90410": "USGS parameter 90410",
       "coops-salinity": "NOAA tide-station salinity",
     },
     sourceNames: {
@@ -169,10 +169,10 @@ export const saltIntrusionStrings = {
     threshold: "Seuil de salinité (curseur d’hypothèse)",
     hansen:
       "Hansen et Rattray (1966) sont cités comme cadre de classification. Ce n’est pas calibré : ce lieu n’a pas de géométrie d’estuaire.",
-    excluded: "Non utilisé ici",
+    excluded: "Non utilisés ici :",
     excludedFeeds: {
       "nwis-gwlevels": "ancien service USGS des niveaux de nappe",
-      "parameter-90410": "jauges de salinité USGS en temps réel",
+      "parameter-90410": "paramètre USGS 90410",
       "coops-salinity": "salinité des marégraphes NOAA",
     },
     sourceNames: {

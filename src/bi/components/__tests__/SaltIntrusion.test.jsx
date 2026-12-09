@@ -104,7 +104,7 @@ describe("SaltIntrusion plain-language errors", () => {
     const text = view.getByTestId("place-section-salt").textContent;
     expect(text).not.toMatch(/TIMEOUT|nwis-gwlevels|parameter-90410|coops-salinity|Not requested/);
     expect(text).toContain(
-      "Not used here: older USGS groundwater-level service, USGS real-time salinity gauges, NOAA tide-station salinity",
+      "Not used here: older USGS groundwater-level service, USGS parameter 90410, NOAA tide-station salinity",
     );
   });
 
@@ -122,12 +122,12 @@ describe("SaltIntrusion plain-language errors", () => {
     await waitFor(() => expect(view.getByTestId("place-section-salt").dataset.state).toBe("ok"));
     const text = view.getByTestId("place-section-salt").textContent;
     expect(text).toContain(
-      "Niveaux de référence de marée NOAA: La source reçoit trop de demandes en ce moment. Réessayez dans une minute.",
+      "Niveaux de référence de marée NOAA: Trop de demandes en ce moment. Réessayez dans une minute.",
     );
     expect(text).toContain(
       "Séries temporelles des jauges USGS: La source a mis trop de temps à répondre. Réessayez dans une minute.",
     );
     expect(text).not.toMatch(/RATE_LIMIT|TIMEOUT|coopsDatums|ivSeries/);
-    expect(text).toContain("Non utilisé ici");
+    expect(text).toContain("Non utilisés ici :");
   });
 });

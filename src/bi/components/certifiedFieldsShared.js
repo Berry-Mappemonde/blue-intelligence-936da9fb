@@ -105,21 +105,42 @@ export function publishedText(properties, path, lang) {
 }
 
 /**
- * Site keys a visitor may see, in display order. V3 also publishes internal review keys on
- * each site (verdict, geo_source, evidence, site_ok, ...); those stay in the data and are
- * never printed on the public project card.
+ * Internal review/QA keys that V3 publishes on each project site. They stay in the data but
+ * are never printed on the public card. Every other site key (name, location, lat/lon,
+ * description, link, country, ...) is still shown. Keys are compared case-insensitively with
+ * spaces and hyphens read as underscores, so "geo source" and "geo-source" match too.
  */
-export const PUBLIC_SITE_KEYS = ["name", "location", "lat", "lon", "latitude", "longitude"];
+export const INTERNAL_SITE_KEYS = [
+  "verdict",
+  "geo_source",
+  "evidence",
+  "site_ok",
+  "site_id",
+  "id",
+  "review",
+  "review_status",
+  "reviewer",
+];
+
+const internalSiteKey = (key) =>
+  INTERNAL_SITE_KEYS.includes(
+    key
+      .trim()
+      .toLowerCase()
+      .replace(/[\s-]+/g, "_"),
+  );
 
 export function publishedSiteText(properties, path, lang) {
   const site = publishedField(properties, path);
   if (!site || typeof site !== "object" || Array.isArray(site))
     return publishedText(properties, path, lang);
   return (
-    PUBLIC_SITE_KEYS.flatMap((key) => {
-      if (!Object.hasOwn(site, key)) return [];
-      const text = publishedText(properties, `${path}.${key}`, lang);
-      return text === null ? [] : [`${fieldLabel(lang, key)} — ${text}`];
-    }).join(" · ") || null
+    Object.keys(site)
+      .filter((key) => !internalSiteKey(key))
+      .flatMap((key) => {
+        const text = publishedText(properties, `${path}.${key}`, lang);
+        return text === null ? [] : [`${fieldLabel(lang, key)} — ${text}`];
+      })
+      .join(" · ") || null
   );
 }

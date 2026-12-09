@@ -179,6 +179,35 @@ it("says no valid pixel in French and keeps every pass, with its code, in the CS
   expect(csv.match(/sentinel_nan/g)).toHaveLength(2);
 });
 
+it("uses the French singular and keeps the latest-pass line on a pass with a value", async () => {
+  expect(PLUMES.fr.noPixelSummary("1", "9")).toBe(
+    "1 passage sur 9 sans pixel valide (nuage, terre ou non observé).",
+  );
+  vi.stubGlobal("Worker", undefined);
+  const rows = [
+    { time: "2024-01-04T12:00:00Z", value: 0.2, reason: null },
+    { time: "2024-01-05T12:00:00Z", value: null, reason: "sentinel_nan" },
+  ];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/coastwatch-chl")) return Response.json(coastBody(rows, rows));
+      if (target.includes("/api/usgs-proxy")) return Response.json(usgsBody([]));
+      if (target.includes("/api/hydroshare"))
+        return Response.json({ coverageTotal: 0, regionalTotal: 0, items: [], regional: [] });
+      return Response.json({ error: { code: "UPSTREAM_OUTAGE" } }, { status: 502 });
+    }),
+  );
+  const view = render(<RiverPlumes place={place} preset="pr-usvi" lang="fr" />);
+  await waitFor(() => expect(view.getAllByTestId("chl-sample")).toHaveLength(1));
+  expect(view.getByTestId("chl-sample-no-pixel").textContent).toBe(
+    "1 passage sur 2 sans pixel valide (nuage, terre ou non observé).",
+  );
+  expect(view.getByTestId("chl-sample-latest").textContent).toContain("2024-01-04T12:00:00Z");
+  expect(view.getByTestId("chl-sample-latest").textContent).not.toContain("2024-01-05");
+});
+
 it("labels every sentinel reason in plain words, satellite and gauge", () => {
   for (const lang of ["en", "fr"]) {
     for (const code of ["sentinel_nan", "sentinel_fill", "sentinel_mm"]) {

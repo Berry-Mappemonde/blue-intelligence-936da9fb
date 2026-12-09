@@ -147,7 +147,7 @@ export default function SaltIntrusion({ place, lang }) {
       <p className="text-m-fg2">{copy.saltFrontLimit}</p>
       <p className="text-m-fg2">{copy.hansen}</p>
       <p className="text-m-fg3">
-        {copy.excluded}:{" "}
+        {copy.excluded}{" "}
         {(report?.excludedFeeds?.map((feed) => feed.id) ?? EXCLUDED_FEED_IDS)
           .map((id) => copy.excludedFeeds[id] ?? id)
           .join(", ")}

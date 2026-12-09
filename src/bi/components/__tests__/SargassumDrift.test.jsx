@@ -219,7 +219,7 @@ it("says what RATE_LIMIT and TIMEOUT mean instead of printing the codes, with a 
   const view = render(<SargassumDrift place={place} lang="en" />);
   await waitFor(() =>
     expect(view.getByTestId("sargassum-afai-error").textContent).toContain(
-      "Unavailable. The source is getting too many requests right now. Try again in a minute.",
+      "Unavailable. Too many requests right now. Try again in a minute.",
     ),
   );
   expect(view.getByTestId("sargassum-forcing-error").textContent).toContain(
@@ -235,7 +235,7 @@ it("says what RATE_LIMIT and TIMEOUT mean instead of printing the codes, with a 
   const french = render(<SargassumDrift place={place} lang="fr" />);
   await waitFor(() =>
     expect(french.getByTestId("sargassum-afai-error").textContent).toContain(
-      "Indisponible. La source reçoit trop de demandes en ce moment.",
+      "Indisponible. Trop de demandes en ce moment.",
     ),
   );
 });

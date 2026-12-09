@@ -140,7 +140,7 @@ describe("SAL dust panel", () => {
     expect(calls).toContain("/api/cams-aq?lat=18.4655&lon=-66.1057");
     await waitFor(() =>
       expect(view.getByTestId("sal-live-error").textContent).toBe(
-        "Unavailable. The source is not answering right now. Try again later.",
+        "Unavailable. The source returned an error, so nothing is shown. Try again later.",
       ),
     );
   });
@@ -287,14 +287,12 @@ describe("SAL dust plain-language errors", () => {
     );
     await waitFor(() =>
       expect(view.getByTestId("sal-live-error").textContent).toBe(
-        "Unavailable. The source is getting too many requests right now. Try again in a minute.",
+        "Unavailable. Too many requests right now. Try again in a minute.",
       ),
     );
     fireEvent.click(view.getAllByRole("button", { name: /^Load/ })[0]);
     await waitFor(() =>
-      expect(view.container.textContent).toMatch(
-        /Unavailable\. The source is getting too many requests right now\./,
-      ),
+      expect(view.container.textContent).toMatch(/Unavailable\. Too many requests right now\./),
     );
     expect(view.container.textContent).not.toMatch(/RATE_LIMIT/);
   });

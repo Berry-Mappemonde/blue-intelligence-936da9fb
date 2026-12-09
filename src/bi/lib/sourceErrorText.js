@@ -5,8 +5,8 @@
 const TEXT = {
   en: {
     timeout: "The source took too long to answer. Try again in a minute.",
-    rateLimit: "The source is getting too many requests right now. Try again in a minute.",
-    outage: "The source is not answering right now. Try again later.",
+    rateLimit: "Too many requests right now. Try again in a minute.",
+    outage: "The source returned an error, so nothing is shown. Try again later.",
     unreadable: "The source sent data that could not be read, so nothing is shown.",
     cache: "The saved copy of this data could not be read. Try again in a minute.",
     redirect: "The source tried to send the request elsewhere, which is not followed for safety.",
@@ -21,8 +21,8 @@ const TEXT = {
   },
   fr: {
     timeout: "La source a mis trop de temps à répondre. Réessayez dans une minute.",
-    rateLimit: "La source reçoit trop de demandes en ce moment. Réessayez dans une minute.",
-    outage: "La source ne répond pas en ce moment. Réessayez plus tard.",
+    rateLimit: "Trop de demandes en ce moment. Réessayez dans une minute.",
+    outage: "La source a renvoyé une erreur, donc rien n’est affiché. Réessayez plus tard.",
     unreadable: "La source a envoyé des données illisibles, donc rien n’est affiché.",
     cache: "La copie enregistrée de ces données n’a pas pu être lue. Réessayez dans une minute.",
     redirect:
@@ -79,7 +79,7 @@ function kindOf(code) {
   if (status === 429) return "rateLimit";
   if (status === 404 || status === 204) return "notFound";
   if (status === 408 || status === 504) return "timeout";
-  if (status === 401 || status === 403) return "auth";
+  if (status === 401) return "auth";
   if (status >= 300 && status < 400) return "redirect";
   if (status >= 500) return "outage";
   if (status >= 400) return "refused";

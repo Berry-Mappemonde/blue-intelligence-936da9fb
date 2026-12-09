@@ -87,14 +87,16 @@ function SeriesList({ samples, now, lang, s, testId }) {
         {s.noSatellite}
       </p>
     );
-  const latest = samples[samples.length - 1];
+  const latest = [...samples].reverse().find((sample) => sample.value != null);
   const shown = samples.filter((sample) => sample.value != null || !NO_PIXEL.has(sample.reason));
   const noPixel = samples.length - shown.length;
   return (
     <div className="space-y-1">
-      <p className="text-xs text-m-fg2" data-testid={`${testId}-latest`}>
-        {s.latestPass}: <PassTime time={latest.time} now={now} lang={lang} s={s} />
-      </p>
+      {latest && (
+        <p className="text-xs text-m-fg2" data-testid={`${testId}-latest`}>
+          {s.latestPass}: <PassTime time={latest.time} now={now} lang={lang} s={s} />
+        </p>
+      )}
       {noPixel > 0 && (
         <p className="text-xs text-m-fg2" data-testid={`${testId}-no-pixel`}>
           {s.noPixelSummary(num(lang, noPixel), num(lang, samples.length))}

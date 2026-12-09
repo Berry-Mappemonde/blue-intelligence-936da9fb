@@ -7,7 +7,7 @@ export const PLUMES = {
     stale: "Stale cached data",
     measured: "Measured",
     derived: "Derived",
-    latestPass: "Latest satellite pass",
+    latestPass: "Latest satellite pass with a value",
     gridCell: "Grid cell",
     passDate: "Pass date",
     passAge: "Age:",
@@ -93,7 +93,7 @@ export const PLUMES = {
     stale: "Données en cache anciennes",
     measured: "Mesuré",
     derived: "Dérivé",
-    latestPass: "Dernier passage satellite",
+    latestPass: "Dernier passage satellite avec une valeur",
     gridCell: "Cellule de grille",
     passDate: "Date de passage",
     passAge: "Âge :",
@@ -147,7 +147,7 @@ export const PLUMES = {
     approval: "Validation",
     dataset: "Jeu de données",
     noPixelSummary: (missing, total) =>
-      `${missing} passages sur ${total} sans pixel valide (nuage, terre ou non observé).`,
+      `${missing} ${missing === "1" ? "passage" : "passages"} sur ${total} sans pixel valide (nuage, terre ou non observé).`,
     gaugeReasons: {
       sentinel_mm: "Aucune mesure valide (la station a envoyé une valeur de remplacement)",
       sentinel_nan: "Aucune mesure valide (la station a envoyé une valeur de remplacement)",
