@@ -607,6 +607,9 @@ function MpaCardFacts({ place, placeProps, lang, t }) {
           <span className="text-m-fg2">{copy.sourceMissing}</span>
         )}
       </p>
+      <p data-testid="mpa-card-disclaimer" className="text-m-fg2">
+        {t("mpaDisclaimer")}
+      </p>
     </div>
   );
 }

@@ -98,6 +98,9 @@ describe("Protected-area place card", () => {
     expect(link.getAttribute("href")).toBe("https://navigatormap.org");
     expect(link.getAttribute("href")).not.toBe(nelsonProps.manager_url);
     expect(header.textContent).not.toContain("nationalparksantigua.com");
+    expect(view.getByTestId("mpa-card-disclaimer").textContent).toBe(
+      "Approximate boundaries — not for navigation or enforcement.",
+    );
     expect(view.getByTestId("place-card").querySelector("footer").textContent).toContain(
       "This map is not for navigating",
     );
@@ -119,6 +122,9 @@ describe("Protected-area place card", () => {
     );
     expect(view.getByTestId("mpa-source-link").getAttribute("href")).toBe(
       "https://navigatormap.org",
+    );
+    expect(view.getByTestId("mpa-card-disclaimer").textContent).toBe(
+      "Limites approximatives — ni navigation officielle, ni contrôle légal.",
     );
     expect(view.getByTestId("place-card").querySelector("footer").textContent).toContain(
       "Cette carte n’est pas faite pour naviguer",
@@ -222,6 +228,7 @@ describe("Protected-area place card", () => {
       expect(header.querySelector("[data-testid='mpa-card-facts']")).toBeNull();
       expect(header.textContent).not.toContain("Fishing restriction");
       expect(header.textContent).not.toContain("ProtectedSeas");
+      expect(header.textContent).not.toContain("Approximate boundaries");
       expect(header.textContent).not.toContain("National Parks Authority");
       expect(view.getByTestId("place-card").querySelector("footer").textContent).toContain(
         "This map is not for navigating",
