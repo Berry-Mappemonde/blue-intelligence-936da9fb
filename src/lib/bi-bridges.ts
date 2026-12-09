@@ -16,7 +16,6 @@ export interface HarbormasterRecord extends OfficeV3Fields {
   lon: number;
   vhf?: string | number | null;
   phone?: string | null;
-  telephone_capitainerie?: string | null;
   source?: string | null;
 }
 
@@ -72,7 +71,7 @@ export function findNearestHarbormaster(
         name: name ?? UNNAMED_OFFICE_EN,
         unnamed: name === null,
         distanceKm: Number(dist.toFixed(2)),
-        // V3 records carry canal_vhf / telephone (or telephone_capitainerie); vhf / phone are legacy.
+        // V3 records carry canal_vhf / telephone; vhf / phone are legacy.
         vhf: officeVhf(props) ?? officeVhf({ canal_vhf: rec.vhf }),
         phone: officePhone(props) ?? officePhone({ telephone: rec.phone }),
         source: (rec.source && String(rec.source).trim()) || "OSM",
@@ -139,7 +138,7 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
 
 /**
  * Place card for a harbour office opened from the Offices list or map. Reads the
- * fields V3 publishes (canal_vhf, telephone / telephone_capitainerie), never invented ones.
+ * fields V3 publishes (canal_vhf, telephone), never invented ones.
  */
 export function toBridgedOffice(
   office: Record<string, unknown> | null | undefined,

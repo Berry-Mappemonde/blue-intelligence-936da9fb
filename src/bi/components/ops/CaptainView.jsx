@@ -169,7 +169,7 @@ export default function CaptainView({
           data-testid="captain-harbormaster"
         >
           <h3 className="text-sm font-medium">
-            {lang === "fr" ? "Capitainerie à proximité (≤ 5 km)" : "Nearby Harbormaster (≤ 5 km)"}
+            {lang === "fr" ? "Capitainerie à proximité (≤ 5 km)" : "Nearby harbour office (≤ 5 km)"}
           </h3>
           <p>
             {harbormaster.unnamed

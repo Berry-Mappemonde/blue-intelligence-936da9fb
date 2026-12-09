@@ -579,7 +579,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
   return (
     <aside
       className="bi-place-card bg-m-shell text-m-fg border-l border-m-line font-ui"
-      aria-label={place.name}
+      aria-label={placeTitle(place, s)}
       data-testid="place-card"
     >
       <DepthLedgerSync

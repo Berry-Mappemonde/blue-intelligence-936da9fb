@@ -2,7 +2,7 @@ import { publishedField } from "./bi-certified";
 
 /**
  * Harbour-office (capitainerie) contact fields as V3 publishes them:
- * `telephone` (or `telephone_capitainerie`, V3 #118) and `canal_vhf`.
+ * `telephone` and `canal_vhf`.
  * A value whose provenance is "unavailable" is treated as absent.
  */
 type OfficeProps = Record<string, unknown> | null | undefined;
@@ -21,7 +21,7 @@ export function officeName(properties: OfficeProps): string | null {
 }
 
 export function officePhone(properties: OfficeProps): string | null {
-  return text(properties, "telephone") ?? text(properties, "telephone_capitainerie");
+  return text(properties, "telephone");
 }
 
 export function officeVhf(properties: OfficeProps): string | null {

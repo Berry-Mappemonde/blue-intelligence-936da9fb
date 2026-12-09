@@ -9,10 +9,8 @@ const f = (id: string, props: Record<string, unknown> = {}) => ({
 });
 
 describe("office contact fields", () => {
-  it("reads telephone, then telephone_capitainerie (V3 #118), and canal_vhf", () => {
+  it("reads telephone and canal_vhf", () => {
     expect(officePhone({ telephone: " +1-613-273-8621 " })).toBe("+1-613-273-8621");
-    expect(officePhone({ telephone_capitainerie: "+33 2 97 00 00 00" })).toBe("+33 2 97 00 00 00");
-    expect(officePhone({ telephone: "+1", telephone_capitainerie: "+2" })).toBe("+1");
     expect(officeVhf({ canal_vhf: 9 })).toBe("9");
     expect(officeVhf({ canal_vhf: " " })).toBeNull();
     // The old bridge keys are not what offices publish.
@@ -44,7 +42,7 @@ describe("sortOffices", () => {
       f("n-ancienne", { name: "Ancienne Capitainerie" }),
       f("u5", { email: "x@example.org" }),
       f("n-ecluse", { name: "Écluse" }),
-      f("u6", { telephone_capitainerie: "+33 1" }),
+      f("u6", { telephone: "+33 1" }),
       f("blank", { name: "   " }),
       f("u7", { website: "https://example.org" }),
     ];
@@ -86,7 +84,7 @@ describe("harbour office bridge", () => {
 
   it("keeps a real name and never says Harbormaster", () => {
     const named = toBridgedOffice(
-      { name: "Ancienne Capitainerie", telephone_capitainerie: "+33 2" },
+      { name: "Ancienne Capitainerie", telephone: "+33 2" },
       { id: "o2", lat: 47, lon: -2 },
     );
     expect(named).toMatchObject({ name: "Ancienne Capitainerie", unnamed: false, phone: "+33 2" });
@@ -97,9 +95,9 @@ describe("harbour office bridge", () => {
     expect(unnamed?.vhf).toBeNull();
   });
 
-  it("Captain view's nearby office reads canal_vhf / telephone_capitainerie", () => {
+  it("Captain view's nearby office reads canal_vhf / telephone", () => {
     const match = findNearestHarbormaster({ lat: 18.46, lon: -66.09 }, [
-      { lat: 18.461, lon: -66.091, canal_vhf: "16", telephone_capitainerie: "+1 787" },
+      { lat: 18.461, lon: -66.091, canal_vhf: "16", telephone: "+1 787" },
     ]);
     expect(match).toMatchObject({ vhf: "16", phone: "+1 787", unnamed: true });
   });

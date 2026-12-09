@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { formatCapitainerieSource } from "../../lib/capitainerieSource";
 import { circleOpts, POPUP_OPTS } from "./points";
-import { officeHasPhoneOrVhf, officePhone, officeVhf } from "@/lib/office-contact";
+import { officeHasPhoneOrVhf, officeName, officePhone, officeVhf } from "@/lib/office-contact";
 
 const esc = (value) =>
   String(value ?? "")
@@ -61,7 +61,7 @@ export default function useCapitaineriesLayer({
       m.bindPopup(
         () => {
           const t = tRef.current;
-          const displayName = p.name || t("capitaineriesUnnamed");
+          const displayName = officeName(p) ?? t("capitaineriesUnnamed");
           const website = p.website;
           const mapsUrl =
             p.maps_url ||

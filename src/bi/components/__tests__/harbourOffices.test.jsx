@@ -31,7 +31,7 @@ describe("Offices panel order", () => {
     const features = [
       ...Array.from({ length: 300 }, (_, i) => feature(`u${i}`)),
       feature("phone", { telephone: "+1-613-273-8621" }),
-      feature("vhf-only", { telephone_capitainerie: "+33 2 97", canal_vhf: "9" }),
+      feature("phone-vhf", { telephone: "+33 2 97", canal_vhf: "9" }),
       feature("zeta", { name: "Zeta Port Office" }),
       feature("ancienne", { name: "Ancienne Capitainerie" }),
     ];
@@ -48,7 +48,7 @@ describe("Offices panel order", () => {
       "capitainerie-row-ancienne",
       "capitainerie-row-zeta",
       "capitainerie-row-phone",
-      "capitainerie-row-vhf-only",
+      "capitainerie-row-phone-vhf",
     ]);
     expect(rows[2].textContent).toContain("+1-613-273-8621");
     expect(rows[3].textContent).toContain("+33 2 97 · VHF 9");
@@ -79,8 +79,8 @@ describe("Offices map bubble", () => {
     return typeof content === "function" ? content(markers[0]) : content;
   }
 
-  it("shows the office phone from telephone_capitainerie and its VHF channel", () => {
-    const html = popupHtml({ telephone_capitainerie: "+33 2 97 00 00 00", canal_vhf: "9" });
+  it("shows the office phone and VHF channel, and the unnamed text for a blank name", () => {
+    const html = popupHtml({ name: "   ", telephone: "+33 2 97 00 00 00", canal_vhf: "9" });
     expect(html).toContain("Harbour office (unnamed)");
     expect(html).toContain('href="tel:+33 2 97 00 00 00"');
     expect(html).toContain("VHF");
@@ -122,6 +122,9 @@ describe("Office place card", () => {
     expect(header.textContent).toContain("Harbour office · ");
     expect(header.textContent).not.toContain("Marina");
     expect(header.querySelector("h2").textContent).toBe("Harbour office (unnamed)");
+    expect(view.getByTestId("place-card").getAttribute("aria-label")).toBe(
+      "Harbour office (unnamed)",
+    );
     expect(header.textContent).not.toContain("Harbormaster");
   });
 
