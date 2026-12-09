@@ -7,7 +7,7 @@ export const MAP_LAYERS_HELP = {
     noaaUsOnly: "US waters only",
     noaaEmptyView: "No lights or buoys in this view.",
     scienceLayersNote:
-      "Bathymetry, Seabed and Subsea cables tick map layers. They do not filter this list.",
+      "Bathymetry, Seabed and Subsea cables switch map layers on or off. They do not filter this list.",
   },
   fr: {
     biOverlayUnavailable:
@@ -16,7 +16,7 @@ export const MAP_LAYERS_HELP = {
     noaaUsOnly: "Eaux américaines seulement",
     noaaEmptyView: "Aucun feu ni aucune bouée dans cette vue.",
     scienceLayersNote:
-      "Bathymétrie, Fonds marins et Câbles sous-marins cochent des couches de la carte. Ils ne filtrent pas cette liste.",
+      "Bathymétrie, Fonds marins et Câbles sous-marins affichent ou masquent des couches de la carte. Ils ne filtrent pas cette liste.",
   },
 };
 

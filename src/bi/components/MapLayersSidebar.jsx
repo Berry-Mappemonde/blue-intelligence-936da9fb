@@ -1,5 +1,3 @@
-import { Info } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { buildEoWmtsCatalog, defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { mapLayersHelp } from "../i18n/mapLayersHelp";
 import { SAFETY_DEPTHS_M } from "./map/safetyIsobathSpec";
@@ -176,26 +174,7 @@ export default function MapLayersSidebar({
         ) : null}
       </div>
       <div data-testid="emodnet-wms-box">
-        <div className={`${HEADING} flex items-center gap-1.5`}>
-          <h4>{t("scienceWmsTitle")}</h4>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger
-                type="button"
-                aria-label={t("scienceWmsInfo")}
-                className="rounded-sm hover:text-m-fg"
-              >
-                <Info size={14} aria-hidden="true" />
-              </TooltipTrigger>
-              <TooltipContent
-                side="bottom"
-                className="z-[1300] max-w-64 border border-m-line bg-m-shell text-m-fg"
-              >
-                {t("scienceWmsHint")}
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
+        <h4 className={HEADING}>{t("scienceWmsTitle")}</h4>
         <p data-testid="emodnet-wms-hint" className="mb-1 text-[11px] leading-[14px] text-m-fg3">
           {t("scienceWmsHint")}
         </p>

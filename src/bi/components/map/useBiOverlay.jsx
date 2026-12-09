@@ -20,13 +20,17 @@ export function shouldShowBiOverlay({ overlayOn, nauticalAllowed, mode }) {
 }
 
 /**
- * Why weekly places are missing. `null` when the archive is readable and the
- * current zoom is at or above the archive minimum: the layer is left as it is.
+ * Why weekly places are missing.
+ * `zoom` is the Leaflet zoom. maplibre-gl-leaflet draws at that zoom minus 1,
+ * so a Leaflet zoom equal to the archive minimum still has no tiles.
+ * The zoom sentence is published only while this layer is enabled. `null`
+ * when the archive can draw at this zoom.
  */
-export function biOverlayNotice({ ok, minZoom, zoom }) {
+export function biOverlayNotice({ ok, minZoom, zoom, enabled }) {
   if (!ok) return "unavailable";
+  if (!enabled) return null;
   if (!Number.isInteger(minZoom) || !Number.isFinite(zoom)) return null;
-  if (Math.floor(zoom) < minZoom) return "zoom";
+  if (Math.floor(zoom) - 1 < minZoom) return "zoom";
   return null;
 }
 
@@ -60,7 +64,12 @@ export default function useBiOverlay({ mapObj, enabled, url, onNotice }) {
     const publish = (archive) => {
       if (cancelled) return;
       onNoticeRef.current?.(
-        biOverlayNotice({ ok: archive.ok, minZoom: archive.minZoom, zoom: map.getZoom() }),
+        biOverlayNotice({
+          ok: archive.ok,
+          minZoom: archive.minZoom,
+          zoom: map.getZoom(),
+          enabled,
+        }),
       );
     };
 

@@ -52,6 +52,7 @@ export default function useNoaaAids({ mapObj, enabled, onEmpty }) {
       const bbox = parseBbox(map);
       if (bbox === lastKey.current) return;
       lastKey.current = bbox;
+      onEmptyRef.current?.(false);
       try {
         const { data } = await api.get("/noaa/aids", { params: { bbox } });
         group.clearLayers();
@@ -78,6 +79,7 @@ export default function useNoaaAids({ mapObj, enabled, onEmpty }) {
 
     const schedule = () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (parseBbox(map) !== lastKey.current) onEmptyRef.current?.(false);
       timerRef.current = setTimeout(load, 420);
     };
     load();

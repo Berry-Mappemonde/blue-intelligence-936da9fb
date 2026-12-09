@@ -40,15 +40,20 @@ describe("shouldShowBiOverlay", () => {
 });
 
 describe("biOverlayNotice", () => {
-  test("names a missing archive, and a zoom below the archive minimum", () => {
-    expect(biOverlayNotice({ ok: false, minZoom: null, zoom: 2 })).toBe("unavailable");
-    expect(biOverlayNotice({ ok: true, minZoom: 6, zoom: 2 })).toBe("zoom");
-    expect(biOverlayNotice({ ok: true, minZoom: 6, zoom: 5.9 })).toBe("zoom");
+  test("names a missing archive, and a MapLibre zoom below the archive minimum", () => {
+    expect(biOverlayNotice({ ok: false, minZoom: null, zoom: 2, enabled: true })).toBe(
+      "unavailable",
+    );
+    expect(biOverlayNotice({ ok: true, minZoom: 6, zoom: 2, enabled: true })).toBe("zoom");
+    expect(biOverlayNotice({ ok: true, minZoom: 6, zoom: 5.9, enabled: true })).toBe("zoom");
+    // Leaflet 6 is MapLibre 5, so the archive minimum 6 is not drawn yet.
+    expect(biOverlayNotice({ ok: true, minZoom: 6, zoom: 6, enabled: true })).toBe("zoom");
   });
 
-  test("stays quiet when the archive can draw at this zoom", () => {
-    expect(biOverlayNotice({ ok: true, minZoom: 6, zoom: 6 })).toBe(null);
-    expect(biOverlayNotice({ ok: true, minZoom: 0, zoom: 2 })).toBe(null);
-    expect(biOverlayNotice({ ok: true, minZoom: null, zoom: 2 })).toBe(null);
+  test("stays quiet when MapLibre can draw, or when the layer is off for another reason", () => {
+    expect(biOverlayNotice({ ok: true, minZoom: 6, zoom: 7, enabled: true })).toBe(null);
+    expect(biOverlayNotice({ ok: true, minZoom: 0, zoom: 2, enabled: true })).toBe(null);
+    expect(biOverlayNotice({ ok: true, minZoom: null, zoom: 2, enabled: true })).toBe(null);
+    expect(biOverlayNotice({ ok: true, minZoom: 6, zoom: 2, enabled: false })).toBe(null);
   });
 });

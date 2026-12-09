@@ -40,17 +40,21 @@ describe("map layers panel", () => {
     showNoaa: true,
   };
 
-  it("shows the EMODnet sentence in both languages and keeps the tooltip", async () => {
+  it("shows the EMODnet sentence once, in both languages", () => {
     const en = render(<MapLayersSidebar t={makeT("en")} lang="en" {...props} />);
     expect(en.getByTestId("emodnet-wms-hint")).toHaveTextContent(/French Antilles/);
-    fireEvent.focus(en.getByRole("button", { name: "EMODnet layer coverage" }));
-    expect(await en.findByRole("tooltip")).toHaveTextContent(/French Antilles/);
+    expect(en.getByTestId("emodnet-wms-box").textContent.match(/French Antilles/g)).toEqual([
+      "French Antilles",
+    ]);
+    expect(en.queryByRole("button", { name: "EMODnet layer coverage" })).toBeNull();
     en.unmount();
 
     const fr = render(<MapLayersSidebar t={makeT("fr")} lang="fr" {...props} />);
     expect(fr.getByTestId("emodnet-wms-hint")).toHaveTextContent(/Antilles françaises/);
-    fireEvent.focus(fr.getByRole("button", { name: "Couverture des couches EMODnet" }));
-    expect(await fr.findByRole("tooltip")).toHaveTextContent(/Antilles françaises/);
+    expect(fr.getByTestId("emodnet-wms-box").textContent.match(/Antilles françaises/g)).toEqual([
+      "Antilles françaises",
+    ]);
+    expect(fr.queryByRole("button", { name: "Couverture des couches EMODnet" })).toBeNull();
   });
 
   it("keeps place and seabed checkboxes working, and explains a missing overlay", () => {
