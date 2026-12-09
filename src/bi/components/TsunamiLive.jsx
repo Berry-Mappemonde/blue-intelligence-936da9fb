@@ -147,7 +147,7 @@ export function OfficialBulletins({ lang }) {
       data-testid="tsunami-official"
       data-state={!d ? (r.error ? "error" : "loading") : d.activeThreat ? "active" : "quiet"}
     >
-      <h4 className="text-xs font-medium flex items-center gap-2">
+      <h4 className="flex min-w-0 flex-wrap items-center gap-2 text-xs font-medium">
         <RadioTower className="size-4 text-m-accent-fg shrink-0" />
         {s.official} <Badge>NTWC</Badge>
         <Badge>PTWC</Badge>
