@@ -2,6 +2,7 @@ import Legend from "./Legend";
 import { toBridgedPlace } from "../../lib/bi-bridges";
 import { productProvenance } from "../lib/climatologyProvenance";
 import { climatologyMapText } from "../i18n/climatology-map";
+import { sourceErrorText } from "../lib/sourceErrorText";
 import { waveColor } from "./map/useClimatologyLayer";
 import { Cloud, Wind } from "lucide-react";
 import { fmtCoord } from "./climatologyShared";
@@ -58,13 +59,17 @@ export default function ClimatologyPanel({
   point,
   onOpenPlaceAt,
   coverage = null,
+  onRetry,
 }) {
   const monthLabel = MONTHS[month - 1];
   const label = lang === "en" ? monthLabel?.en : monthLabel?.fr;
   const snaps = meta?.snapshot || {};
   const copy = climatologyMapText(lang);
-  const swellStat = waveStat === "p90" ? "p90" : "p50";
+  const drawn = coverage?.waveDrawn;
+  const swellStat =
+    drawn === "p90" || drawn === "p50" ? drawn : waveStat === "p90" ? "p90" : "p50";
   const emptyLayers = FILTERS.filter((f) => filters?.[f.id] && coverage?.[f.id] === "empty");
+  const errorLayers = FILTERS.filter((f) => filters?.[f.id] && coverage?.[f.id] === "error");
   const lat = point?.relay?.sampled?.lat ?? point?.coordinates?.latitude;
   const lon = point?.relay?.sampled?.lon ?? point?.coordinates?.longitude;
   const cellPlace =
@@ -167,6 +172,20 @@ export default function ClimatologyPanel({
             {emptyLayers.map((f) => (
               <p key={f.id} className="text-[12px] leading-4 text-m-fg2">
                 {t(f.labelKey)}: {copy.noDataThisMonth}
+              </p>
+            ))}
+          </div>
+        )}
+        {errorLayers.length > 0 && (
+          <div className="mb-3 space-y-1" data-testid="climatology-layer-error" role="alert">
+            {errorLayers.map((f) => (
+              <p key={f.id} className="text-[12px] leading-4 text-m-fg2">
+                {t(f.labelKey)}: {sourceErrorText(null, lang)}{" "}
+                {onRetry && (
+                  <button type="button" className="m-link" onClick={onRetry}>
+                    {t("retry")}
+                  </button>
+                )}
               </p>
             ))}
           </div>

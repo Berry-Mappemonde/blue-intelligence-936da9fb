@@ -177,6 +177,9 @@ describe("climatology swell and current at world zoom", () => {
     }
     expect(icons[0].html).not.toBe(icons[1].html);
     expect(icons.map((icon) => icon.html).join("\n")).toContain("72.1");
+    const tail = (html) => Number(html.match(/y2="([\d.]+)"/)[1]);
+    expect(tail(icons[0].html)).toBeGreaterThan(tail(icons[1].html));
+    expect(icons[0].iconSize[1]).toBeGreaterThan(icons[1].iconSize[1]);
     expect(icons.map((icon) => icon.html).join("\n")).not.toContain("349.9");
     expect(onCoverage.mock.calls.at(-1)[0].current).toBe("drawn");
   });
@@ -193,5 +196,47 @@ describe("climatology swell and current at world zoom", () => {
     await waitFor(() => expect(onCoverage).toHaveBeenCalled());
     expect(marker).not.toHaveBeenCalled();
     expect(onCoverage.mock.calls.at(-1)[0].current).toBe("empty");
+  });
+
+  test("a leftover mean request that draws P90 reports that drawn stat", async () => {
+    apiGet.mockImplementation((_url, config) => {
+      const data = config?.params?.stat === "p90" ? waveP90 : { type: "FeatureCollection", features: [] };
+      return Promise.resolve({ data });
+    });
+    const onCoverage = vi.fn();
+    renderHook(() =>
+      useClimatologyLayer(hookProps({ filters: { wave: true }, waveStat: "mean", onCoverage })),
+    );
+    await waitFor(() => expect(circleMarker).toHaveBeenCalled());
+    expect(onCoverage.mock.calls.at(-1)[0].waveDrawn).toBe("p90");
+  });
+
+  test("swell disks grow when the map zooms in", async () => {
+    const handlers = {};
+    const map = {
+      getZoom: vi.fn(() => 2),
+      hasLayer: () => false,
+      removeLayer: vi.fn(),
+      on: vi.fn((event, fn) => {
+        handlers[event] = fn;
+      }),
+      off: vi.fn(),
+    };
+    const setRadius = vi.fn();
+    circleMarker.mockImplementation(() => ({
+      bindPopup() {
+        return this;
+      },
+      setRadius,
+    }));
+    apiGet.mockResolvedValue({ data: waveP50 });
+    renderHook(() =>
+      useClimatologyLayer(hookProps({ mapObj: { current: map }, filters: { wave: true } })),
+    );
+    await waitFor(() => expect(circleMarker).toHaveBeenCalled());
+    const initial = circleMarker.mock.calls[0][1].radius;
+    map.getZoom.mockReturnValue(6);
+    handlers.zoomend();
+    expect(setRadius.mock.calls.at(-1)[0]).toBeGreaterThan(initial);
   });
 });

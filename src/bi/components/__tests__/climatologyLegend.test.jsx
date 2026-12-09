@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import ClimatologyPanel from "../ClimatologyPanel";
 import { makeT } from "../../i18n";
 import { climatologyMapCopy } from "../../i18n/climatology-map";
@@ -142,6 +142,47 @@ describe("climatology legend per active layer", () => {
     );
     expect(screen.getByTestId("climatology-disclaimer")).toHaveTextContent(
       "Ne convient pas à la navigation",
+    );
+  });
+
+  test("a failed layer says the source failed and offers Retry", () => {
+    const onRetry = vi.fn();
+    const { rerender } = panel({
+      filters: { ...none, current: true },
+      coverage: { current: "error" },
+      onRetry,
+    });
+    const note = screen.getByTestId("climatology-layer-error");
+    expect(note).toHaveTextContent("Current:");
+    expect(note).toHaveTextContent("The source could not be reached");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ClimatologyPanel
+        t={makeT("fr")}
+        lang="fr"
+        filters={{ ...none, wave: true }}
+        coverage={{ wave: "error" }}
+        onRetry={onRetry}
+      />,
+    );
+    expect(screen.getByTestId("climatology-layer-error")).toHaveTextContent(
+      "La source n’a pas pu être jointe",
+    );
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  });
+
+  test("the swell legend follows the stat that was actually drawn", () => {
+    panel({
+      filters: { ...none, wave: true },
+      waveStat: "mean",
+      coverage: { wave: "drawn", waveDrawn: "p90" },
+    });
+    openLegend();
+    expect(screen.getByTestId("climatology-swell-swatch-high")).toHaveAttribute(
+      "data-color",
+      "#7f1d1d",
     );
   });
 });

@@ -41,20 +41,26 @@ function roseSvg(p) {
   </svg>`;
 }
 
+/** Shaft length in SVG units. The head stays put; a faster current grows the tail. */
+export function currentShaft(speedKnots) {
+  const speed = Number.isFinite(Number(speedKnots)) ? Number(speedKnots) : 0;
+  return Math.max(8, Math.min(16, 6 + speed * 5));
+}
+
 function currentIcon(p) {
   const to = Number(p.direction_to_deg);
   const kn = Number(p.speed_knots);
   const deg = Number.isFinite(to) ? to : 0;
-  const speed = Number.isFinite(kn) ? kn : 0;
-  const size = 28;
-  const shaft = Math.max(8, Math.min(16, 6 + speed * 5));
-  const y1 = (20 - shaft).toFixed(1);
-  const html = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" style="display:block;transform:rotate(${deg}deg);overflow:visible" aria-hidden="true"><line x1="14" y1="${y1}" x2="14" y2="20" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/><line x1="14" y1="${y1}" x2="14" y2="20" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/><polygon points="14,3 19.5,12 8.5,12" fill="${COLOR}" stroke="#0f172a" stroke-width="1" stroke-linejoin="round"/></svg>`;
+  const width = 28;
+  const headBase = 12;
+  const tail = headBase + currentShaft(kn);
+  const height = Math.ceil(tail + 4);
+  const html = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="display:block;transform:rotate(${deg}deg);overflow:visible" aria-hidden="true"><line x1="14" y1="${headBase}" x2="14" y2="${tail}" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/><line x1="14" y1="${headBase}" x2="14" y2="${tail}" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/><polygon points="14,3 19.5,${headBase} 8.5,${headBase}" fill="${COLOR}" stroke="#0f172a" stroke-width="1" stroke-linejoin="round"/></svg>`;
   return L.divIcon({
     className: "bi-climo-arrow",
     html,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    iconSize: [width, height],
+    iconAnchor: [width / 2, height / 2],
   });
 }
 
@@ -150,6 +156,7 @@ export default function useClimatologyLayer({
   tRef,
   onPoint,
   onCoverage,
+  reloadKey = 0,
 }) {
   const layersRef = useRef({ wind: null, wave: null, current: null, cyclones: null });
   const clickRef = useRef(null);
@@ -167,7 +174,16 @@ export default function useClimatologyLayer({
     }
 
     let cancelled = false;
+    let drawnWaveStat = waveStat;
+    const waveMarkers = [];
     const popupOpts = { ...POPUP_OPTS, maxWidth: 300 };
+    const onZoomEnd = () => {
+      const radius = swellRadius(map.getZoom());
+      waveMarkers.forEach((marker) => {
+        if (typeof marker.setRadius === "function") marker.setRadius(radius);
+      });
+    };
+    map.on("zoomend", onZoomEnd);
 
     const loadSafe = (name, fn) =>
       fn().catch((err) => {
@@ -208,10 +224,12 @@ export default function useClimatologyLayer({
           params: { month, stat, spacing_deg: 4 },
         });
       let { data } = await fetchWave(waveStat);
+      drawnWaveStat = waveStat;
       // A p50/p90 month has no hs_mean — a leftover "mean"
       // request paints nothing. Retry P90 so Hs is visible before meta flips.
       if (!(data.features || []).length && waveStat === "mean") {
         ({ data } = await fetchWave("p90"));
+        drawnWaveStat = "p90";
       }
       if (cancelled) return 0;
       const group = L.layerGroup();
@@ -224,6 +242,7 @@ export default function useClimatologyLayer({
         if (!options || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
         const c = L.circleMarker([lat, lon], options);
         c.bindPopup(() => popupHtml("wave", p, tRef.current), popupOpts);
+        waveMarkers.push(c);
         group.addLayer(c);
         drawn += 1;
       });
@@ -295,6 +314,8 @@ export default function useClimatologyLayer({
         loadSafe(key, job).then((result) => {
           if (cancelled) return;
           status[key] = result === "error" ? "error" : result > 0 ? "drawn" : "empty";
+          if (key === "wave") status.waveDrawn = drawnWaveStat;
+          if (onCoverage) onCoverage({ ...status });
         });
       const jobs = [];
       if (filters && filters.wind) jobs.push(settle("wind", loadWind));
@@ -333,11 +354,12 @@ export default function useClimatologyLayer({
 
     return () => {
       cancelled = true;
+      map.off("zoomend", onZoomEnd);
       map.off("click", onClick);
       Object.values(layersRef.current).forEach((lyr) => {
         if (lyr && map.hasLayer(lyr)) map.removeLayer(lyr);
       });
       layersRef.current = { wind: null, wave: null, current: null, cyclones: null };
     };
-  }, [mapObj, mode, month, filters, waveStat, tRef, onPoint, onCoverage]);
+  }, [mapObj, mode, month, filters, waveStat, tRef, onPoint, onCoverage, reloadKey]);
 }

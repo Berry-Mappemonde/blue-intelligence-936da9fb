@@ -85,6 +85,7 @@ export default function MapView({
   climoWaveStat = "mean",
   onClimoPoint,
   onClimoCoverage,
+  climoReload = 0,
   onMarinaViewport,
   ampLfpFilter = "All",
   anchorages,
@@ -465,6 +466,7 @@ export default function MapView({
     tRef,
     onPoint: onClimoPoint,
     onCoverage: onClimoCoverage,
+    reloadKey: climoReload,
   });
   useFormalitiesLayers({
     mapObj,
