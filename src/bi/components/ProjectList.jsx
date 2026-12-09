@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { ProjectDetails } from "./CertifiedFields";
 import { publishedText } from "./certifiedFieldsShared";
@@ -37,6 +37,16 @@ export default function ProjectList({
     shown.filterKey === filterKey && shown.projects === projects ? shown.n : PROJECTS_PAGE;
   const remaining = features.length - limit;
   const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
+  // After "Show more", keyboard focus moves to the first added row (the button
+  // may have just disappeared, which would drop focus to the page).
+  const listRef = useRef(null);
+  const focusRow = useRef(null);
+  useEffect(() => {
+    if (focusRow.current == null) return;
+    const rows = listRef.current?.querySelectorAll("[data-project-row]");
+    rows?.[focusRow.current]?.focus();
+    focusRow.current = null;
+  }, [limit]);
 
   return (
     <section className="py-3" data-testid="project-list" aria-busy={state.status === "loading"}>
@@ -81,6 +91,7 @@ export default function ProjectList({
       )}
       {remaining > 0 && (
         <p
+          role="status"
           className="px-4 py-2 text-[12px] leading-4 text-m-fg3 m-num"
           data-testid="projects-list-truncated"
         >
@@ -89,7 +100,7 @@ export default function ProjectList({
             .replace("{total}", fmtN(features.length))}
         </p>
       )}
-      <div className="divide-y divide-m-line-soft">
+      <div ref={listRef} className="divide-y divide-m-line-soft">
         {features.slice(0, limit).map((f) => (
           // Row button and external link are siblings (no interactive nesting);
           // same layout as before: title, funder, link icon at the end of line 2.
@@ -103,6 +114,7 @@ export default function ProjectList({
               <button
                 type="button"
                 data-testid={`project-item-${f.properties.id}`}
+                data-project-row
                 onClick={() => {
                   const [lon, lat] = f.geometry?.coordinates || [];
                   if (onFlyTo && lat != null && lon != null) onFlyTo(f.properties.id, lat, lon);
@@ -138,7 +150,10 @@ export default function ProjectList({
           <button
             type="button"
             className="m-btn m-btn-secondary w-full"
-            onClick={() => setShown({ filterKey, projects, n: limit + PROJECTS_PAGE })}
+            onClick={() => {
+              focusRow.current = limit;
+              setShown({ filterKey, projects, n: limit + PROJECTS_PAGE });
+            }}
             data-testid="projects-show-more"
           >
             {t("projectsShowMore").replace("{n}", fmtN(Math.min(PROJECTS_PAGE, remaining)))}

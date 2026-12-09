@@ -47,6 +47,19 @@ describe("project list beyond the first 100", () => {
     expect(screen.queryByTestId("projects-list-truncated")).toBeNull();
   });
 
+  it("moves focus to the first added row, including when the button goes away", () => {
+    render(<ProjectList {...props()} />);
+    expect(screen.getByTestId("projects-list-truncated")).toHaveAttribute("role", "status");
+    const more = screen.getByTestId("projects-show-more");
+    more.focus();
+    fireEvent.click(more);
+    expect(document.activeElement).toBe(screen.getByTestId("project-item-p100"));
+    screen.getByTestId("projects-show-more").focus();
+    fireEvent.click(screen.getByTestId("projects-show-more"));
+    expect(screen.queryByTestId("projects-show-more")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("project-item-p200"));
+  });
+
   it("formats large counts and shows no button when everything fits", () => {
     const { unmount } = render(<ProjectList {...props({ projects: catalogue(4463) })} />);
     expect(screen.getByTestId("projects-list-truncated")).toHaveTextContent("Showing 100 of 4,463");
