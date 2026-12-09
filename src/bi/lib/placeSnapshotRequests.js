@@ -6,6 +6,11 @@ export function placeSnapshotQuery(params, gen = SNAPSHOT_CACHE_GEN) {
   return { ...params, gen };
 }
 
+// If the live snapshot hasn't answered by then, show the copy shipped with the
+// app and swap the live one in when it lands. A fast live answer skips the
+// bundled download entirely.
+export const BUNDLED_AFTER_MS = 800;
+
 const MAX_ATTEMPTS = 3;
 const INITIAL_BACKOFF_MS = 500;
 

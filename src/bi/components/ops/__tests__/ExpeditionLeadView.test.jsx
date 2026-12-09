@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import ExpeditionLeadView from "../ExpeditionLeadView";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import ExpeditionLeadView, { SOURCE_TIMEOUT_MS } from "../ExpeditionLeadView";
 import PlaceCard from "../../PlaceShell";
 import { makeT } from "../../../i18n";
 import { DEMO_VESSEL_LABEL } from "@/lib/demo-vessel";
@@ -62,7 +62,11 @@ const sources = {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
+  apiGet.mockReset().mockImplementation(async () => {
+    throw new Error("offline");
+  });
 });
 
 describe("Expedition lead", () => {
@@ -170,5 +174,150 @@ describe("Expedition lead", () => {
     expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain(
       "Not for navigation",
     );
+  });
+});
+
+const roadTown = {
+  id: "road-town",
+  type: "port",
+  name: "Road Town Jetty",
+  lat: 18.4239,
+  lon: -64.6155,
+  bbox: [-64.6155, 18.4239, -64.6155, 18.4239],
+  selectionSource: "map",
+};
+const harbourFeature = (id, name) => ({
+  type: "Feature",
+  geometry: { type: "Point", coordinates: [-64.62, 18.42] },
+  properties: { id, name, lat: 18.42, lon: -64.62 },
+});
+const liveSnapshot = (type) => ({
+  type: "FeatureCollection",
+  features: type === "port" ? [harbourFeature("road-town-live", "Road Town live")] : [],
+  snapshot: { truncated: false },
+});
+const bundledSnapshot = (type) => {
+  const features =
+    type === "port" ? [harbourFeature("road-town-bundled", "Road Town bundled")] : [];
+  return {
+    type: "FeatureCollection",
+    features,
+    snapshot: {
+      version: "places-v1",
+      preset: "world",
+      placeType: type,
+      storageScope: "bundled",
+      returned: features.length,
+      total: features.length,
+      truncated: false,
+      generatedAt: "2026-11-01T00:00:00.000Z",
+    },
+  };
+};
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+/** A request that never answers; it only ends when the caller aborts it. */
+const hang = (signal) =>
+  new Promise((_, reject) => {
+    signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+const typeOf = (url) => (String(url).includes("marina") ? "marina" : "port");
+
+describe("Expedition lead sources load independently", () => {
+  it("shows the refuge list while saltwater never answers, then offers Retry", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    apiGet.mockImplementation(async (_path, { params }) => ({ data: liveSnapshot(params.type) }));
+    const saltCalls = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, { signal } = {}) => {
+        if (String(url).includes("/api/salt-intrusion")) {
+          saltCalls.push(String(url));
+          return hang(signal);
+        }
+        if (String(url).includes("/api/place-snapshot")) return json(liveSnapshot(typeOf(url)));
+        return json({}, 404);
+      }),
+    );
+    const view = render(<ExpeditionLeadView lang="en" place={roadTown} preset="world" />);
+    expect((await view.findByTestId("haven-port-road-town-live")).textContent).toContain(
+      "Road Town live",
+    );
+    expect(view.getByTestId("watermaker-salt-status").textContent).toBe(
+      "Loading saltwater observations…",
+    );
+    expect(view.queryByTestId("haven-ports-status")).toBeNull();
+
+    await act(() => vi.advanceTimersByTimeAsync(SOURCE_TIMEOUT_MS));
+    expect(view.getByTestId("watermaker-salt-status").textContent).toBe(
+      "Saltwater observations are unavailable right now.",
+    );
+    expect(view.container.textContent).not.toContain("Loading");
+    fireEvent.click(view.getByTestId("watermaker-salt-status-retry"));
+    await waitFor(() => expect(saltCalls).toHaveLength(2));
+    expect(view.getByTestId("haven-port-road-town-live")).toBeTruthy();
+  });
+
+  it("falls back to the bundled list when the live places request hangs past the timeout", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    apiGet.mockImplementation((_path, { signal }) => hang(signal));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, { signal } = {}) => {
+        const path = String(url);
+        if (path.startsWith("/data/places-v1/world/")) return json(bundledSnapshot(typeOf(path)));
+        if (path.includes("/api/place-snapshot")) return hang(signal);
+        return json({ error: { code: "UPSTREAM_OUTAGE" } }, 502);
+      }),
+    );
+    const view = render(<ExpeditionLeadView lang="en" place={roadTown} preset="world" />);
+    expect((await view.findByTestId("haven-port-road-town-bundled")).textContent).toContain(
+      "Road Town bundled",
+    );
+    const status = view.getByTestId("haven-ports-status");
+    expect(status.textContent).toContain("Ports · 1 place · Offline copy (1 Nov)");
+    // The live list is still on its way: Retry would only cancel it.
+    expect(view.queryByTestId("haven-ports-status-retry")).toBeNull();
+
+    await act(() => vi.advanceTimersByTimeAsync(SOURCE_TIMEOUT_MS));
+    expect(apiGet.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(view.getByTestId("haven-port-road-town-bundled")).toBeTruthy();
+    expect(view.getByTestId("haven-ports-status").textContent).toContain("Offline copy");
+    expect(view.getByTestId("haven-ports-status-retry")).toBeTruthy();
+    expect(view.getByTestId("watermaker-salt-status-retry")).toBeTruthy();
+    expect(view.container.textContent).not.toContain("Loading");
+  });
+
+  it("shows plain error lines with Retry when a list and its bundled copy both fail", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let live = false;
+    apiGet.mockImplementation(async (_path, { params }) => {
+      if (live) return { data: liveSnapshot(params.type) };
+      throw Object.assign(new Error("Bad request"), { response: { status: 400 } });
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ error: { code: "UPSTREAM_OUTAGE" } }, 502)),
+    );
+    const view = render(<ExpeditionLeadView lang="fr" place={roadTown} preset="world" />);
+    await waitFor(() =>
+      expect(view.getByTestId("haven-ports-status").textContent).toBe(
+        "La liste des ports est indisponible pour le moment.",
+      ),
+    );
+    expect(view.getByTestId("haven-marinas-status").textContent).toBe(
+      "La liste des marinas est indisponible pour le moment.",
+    );
+    // A failed list is not "no harbour inside this radius".
+    expect(view.container.textContent).not.toContain("Aucun port ni marina");
+    const retry = view.getByTestId("haven-ports-status-retry");
+    expect(retry.getAttribute("aria-label")).toBe("Réessayer");
+    live = true;
+    fireEvent.click(retry);
+    expect((await view.findByTestId("haven-port-road-town-live")).textContent).toContain(
+      "Road Town live",
+    );
+    expect(view.queryByTestId("haven-ports-status")).toBeNull();
+    expect(view.getByTestId("haven-marinas-status-retry")).toBeTruthy();
   });
 });
