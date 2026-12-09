@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import {
   buildM6Csv,
@@ -8,6 +8,8 @@ import {
   renderWatchBriefing,
 } from "@/lib/multi-hazard";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import { csvHasMeasurements } from "@/lib/place-csv-bundle";
+import { clearPlaceModuleCsv, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import { M6_STRINGS } from "../../i18n/landfall/m6";
 
 function download(name, text, type) {
@@ -49,6 +51,13 @@ export default function MultiHazard({
   }
 
   const synthesis = snap?.synthesis ?? null;
+  const scope = ledger?.placeKey ?? "";
+  useEffect(() => {
+    if (!scope) return undefined;
+    const csv = synthesis ? buildM6Csv(synthesis) : null;
+    setPlaceModuleCsv(scope, "m6", csv && csvHasMeasurements(csv) ? csv : null);
+    return () => clearPlaceModuleCsv(scope, "m6");
+  }, [scope, synthesis]);
 
   return (
     <section

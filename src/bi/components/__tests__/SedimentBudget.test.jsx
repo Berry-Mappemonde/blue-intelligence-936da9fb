@@ -8,6 +8,8 @@ import { runSedimentBalance, waveEnergyFluxKwPerM } from "@/lib/sediment-budget"
 import { sedimentCopy, sedimentStrings } from "../../i18n/landfall/sediment";
 import { captainV2Strings } from "../../i18n/ops/captain-v2";
 import { startSedimentBalance } from "../../sedimentBalance";
+import { csvHasMeasurements } from "@/lib/place-csv-bundle";
+import { clearPlaceModuleCsvs, placeCsvScope, readPlaceModuleCsvs } from "@/lib/place-module-csv";
 
 const read = (name) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
 
@@ -43,6 +45,7 @@ class ImmediateWorker {
 
 afterEach(() => {
   cleanup();
+  clearPlaceModuleCsvs();
   vi.unstubAllGlobals();
 });
 
@@ -77,6 +80,10 @@ describe("sediment budget panel", () => {
       sedimentCopy("en").reasons["not-measured"],
     );
     expect(view.container.textContent).not.toContain("1.35");
+    expect(view.getByTestId("m8-csv-download").textContent).toBe("Download M8 CSV");
+    const stored = readPlaceModuleCsvs(placeCsvScope({ lat: 40.544, lon: -74.133 })).m8;
+    expect(csvHasMeasurements(stored)).toBe(true);
+    expect(stored).toContain("USGS-01302020");
   });
 
   it("renders the French navigation warning", async () => {
@@ -100,6 +107,35 @@ describe("sediment budget panel", () => {
     expect(view.getByTestId("open-meteo-attribution-sediment").textContent).toContain("CC BY 4.0");
     expect(view.getByTestId("formula-check").textContent).toContain("4,906051");
     expect(view.getByTestId("ndbc-wave-height").textContent).not.toContain("0.8");
+    expect(view.getByTestId("m8-csv-download").textContent).toBe("Télécharger le CSV M8");
+  });
+
+  it("shows a message in the M8 block when nothing was computed", async () => {
+    vi.stubGlobal("Worker", ImmediateWorker);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              ndbc: { ok: false, reason: "no-station-within-range" },
+              marine: { ok: false, code: "not-measured" },
+              usgs: { ok: true, gauges: [], partial: false },
+            }),
+            { headers: { "content-type": "application/json" } },
+          ),
+      ),
+    );
+    const place = { lat: 18.425766, lon: -64.6230914 };
+    const view = render(<SedimentBudget place={place} preset="world" lang="en" />);
+    expect((await view.findByTestId("m8-csv-empty")).textContent).toBe(
+      "Nothing was computed for this place.",
+    );
+    expect(view.queryByTestId("m8-csv-download")).toBeNull();
+    expect(view.queryByTestId("download-place-csv")).toBeNull();
+    expect(view.getByTestId("download-csv")).toBeTruthy();
+    expect(readPlaceModuleCsvs(placeCsvScope(place)).m8).toBeUndefined();
+    expect(view.getByTestId("not-for-navigation").textContent).toBe("Not for navigation");
   });
 
   it("keeps both languages complete and falls back when Worker is missing", async () => {

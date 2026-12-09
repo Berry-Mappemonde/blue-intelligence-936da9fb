@@ -13,6 +13,9 @@ import {
   matlabDownloadName,
   MATLAB_ONLINE_URL,
 } from "@/lib/matlab-export";
+import { buildPlaceCsvBundle } from "@/lib/place-csv-bundle";
+import { placeCsvScope, readPlaceModuleCsvs } from "@/lib/place-module-csv";
+import { placeExportCopy } from "../i18n/place-exports";
 
 import { PublishedAiDisclosure } from "./CertifiedFields";
 
@@ -20,7 +23,6 @@ const COPY = {
   en: {
     brief: "AI brief",
     download: "Download .m",
-    online: "Open in MATLAB Online",
     working: "Working…",
     model: "Model",
     unavailable: "No AI brief was returned. The place data on this card is unchanged.",
@@ -38,7 +40,6 @@ const COPY = {
   fr: {
     brief: "Résumé IA",
     download: "Télécharger .m",
-    online: "Ouvrir dans MATLAB Online",
     working: "En cours…",
     model: "Modèle",
     unavailable:
@@ -72,8 +73,22 @@ const BY_CODE = {
   },
 };
 
+function downloadZip(filename, bytes) {
+  const blob = new Blob([bytes], { type: "application/zip" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export default function PlaceExports({ place, placeProps, preset, lang, month }) {
   const s = COPY[lang] ?? COPY.en;
+  const exportCopy = placeExportCopy(lang);
   const codes = BY_CODE[lang] ?? BY_CODE.en;
   const [briefBusy, setBriefBusy] = useState(false);
   const [brief, setBrief] = useState("");
@@ -172,6 +187,21 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
       }
     }
   };
+  const runCsvZip = () => {
+    try {
+      const built = buildPlaceCsvBundle({
+        placeName: place.name,
+        generatedAt: new Date().toISOString(),
+        csvByModule: readPlaceModuleCsvs(placeCsvScope(place)),
+      });
+      downloadZip(built.filename, built.zip);
+    } catch {
+      if (mounted.current) {
+        setRetryBrief(false);
+        setMessage(exportCopy.zipFailed);
+      }
+    }
+  };
   const downloadNotebook = (build, filename) => {
     const text = build({
       placeName: place.name,
@@ -237,6 +267,9 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         >
           {s.download}
         </Button>
+        <Button type="button" variant="secondary" data-testid="place-csv-zip" onClick={runCsvZip}>
+          {exportCopy.allCsv}
+        </Button>
         <Button
           type="button"
           variant="secondary"
@@ -255,16 +288,19 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         >
           NASA Earthdata (.ipynb)
         </Button>
-        <a
-          className="inline-flex min-h-9 items-center px-3 text-xs text-m-accent-fg hover:underline"
-          href={MATLAB_ONLINE_URL}
-          target="_blank"
-          rel="noreferrer"
-          data-testid="matlab-online"
-        >
-          {s.online}
-        </a>
       </div>
+      <p className="text-xs text-m-fg2" data-testid="place-csv-hint">
+        {exportCopy.allCsvHint}
+      </p>
+      <a
+        className="inline-flex min-h-9 items-center text-xs text-m-accent-fg hover:underline"
+        href={MATLAB_ONLINE_URL}
+        target="_blank"
+        rel="noreferrer"
+        data-testid="matlab-online"
+      >
+        {exportCopy.matlabOnline}
+      </a>
       {message && (
         <div
           role="alert"

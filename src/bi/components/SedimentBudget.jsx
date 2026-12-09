@@ -3,12 +3,15 @@ import { sedimentCopy } from "../i18n/landfall/sediment";
 import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSedimentBalance } from "../sedimentBalance";
+import { csvHasMeasurements } from "@/lib/place-csv-bundle";
+import { clearPlaceModuleCsv, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import {
   placeSedimentCsv,
   sedimentWaveBalanceCsv,
   sedimentWaveBalanceMatlab,
   waveEnergyFluxKwPerM,
 } from "@/lib/sediment-budget";
+import { placeExportCopy } from "../i18n/place-exports";
 import { formatDegrees } from "../lib/formatDegrees";
 import { sourceErrorText } from "../lib/sourceErrorText";
 
@@ -127,6 +130,7 @@ function SeriesList({ lang, copy, rows }) {
 
 export default function SedimentBudget({ place, preset, lang }) {
   const copy = sedimentCopy(lang);
+  const exportCopy = placeExportCopy(lang);
   const [payload, setPayload] = useState(null);
   const [status, setStatus] = useState("loading");
   const [errorCode, setErrorCode] = useState(null);
@@ -184,6 +188,16 @@ export default function SedimentBudget({ place, preset, lang }) {
     };
   }, [payload, angleText, kText]);
 
+  const placeTable = status === "ok" && payload ? placeCsv(payload, balance) : null;
+  const m8CsvText = placeTable ? placeSedimentCsv(placeTable) : null;
+  const m8HasMeasurements = csvHasMeasurements(m8CsvText);
+  const scope = placeCsvScope(place);
+  useEffect(() => {
+    if (!scope) return undefined;
+    setPlaceModuleCsv(scope, "m8", m8HasMeasurements ? m8CsvText : null);
+    return () => clearPlaceModuleCsv(scope, "m8");
+  }, [scope, m8HasMeasurements, m8CsvText]);
+
   const formula =
     canonical == null
       ? null
@@ -225,6 +239,22 @@ export default function SedimentBudget({ place, preset, lang }) {
       )}
       {status === "ok" && payload && (
         <>
+          {m8HasMeasurements || balance ? (
+            <div data-testid="m8-csv">
+              {m8HasMeasurements && m8CsvText ? (
+                <button
+                  type="button"
+                  data-testid="m8-csv-download"
+                  className="underline"
+                  onClick={() => download("place_sediment.csv", m8CsvText, "text/csv")}
+                >
+                  {exportCopy.m8Csv}
+                </button>
+              ) : (
+                <p data-testid="m8-csv-empty">{exportCopy.m8Nothing}</p>
+              )}
+            </div>
+          ) : null}
           <p className="text-m-fg2">{copy.selectionCap}</p>
           <p>
             {copy.requested}:{" "}
@@ -310,20 +340,16 @@ export default function SedimentBudget({ place, preset, lang }) {
             >
               {copy.downloadCsv}
             </button>
-            <button
-              type="button"
-              data-testid="download-place-csv"
-              className="underline"
-              onClick={() =>
-                download(
-                  "place_sediment.csv",
-                  placeSedimentCsv(placeCsv(payload, balance)),
-                  "text/csv",
-                )
-              }
-            >
-              {copy.downloadPlaceCsv}
-            </button>
+            {m8HasMeasurements && m8CsvText ? (
+              <button
+                type="button"
+                data-testid="download-place-csv"
+                className="underline"
+                onClick={() => download("place_sediment.csv", m8CsvText, "text/csv")}
+              >
+                {copy.downloadPlaceCsv}
+              </button>
+            ) : null}
           </div>
         </>
       )}
