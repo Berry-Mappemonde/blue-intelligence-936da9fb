@@ -34,6 +34,19 @@ function canRetry(error) {
   return status == null || status === 408 || status === 429 || status >= 500;
 }
 
+// Whole live lists (no `place` filter) by request query, so a second view (the
+// Expedition refuge list) reuses what the map already loaded instead of asking again.
+const liveLists = new Map();
+const listKey = (params) => new URLSearchParams(placeSnapshotQuery(params)).toString();
+
+export function cachedPlaceSnapshot(params) {
+  return liveLists.get(listKey(params)) ?? null;
+}
+
+export function clearPlaceSnapshotCache() {
+  liveLists.clear();
+}
+
 export async function requestPlaceSnapshot(params, signal) {
   for (let attempt = 1; ; attempt++) {
     signal.throwIfAborted();
@@ -46,6 +59,7 @@ export async function requestPlaceSnapshot(params, signal) {
       if (data?.type !== "FeatureCollection" || !Array.isArray(data.features)) {
         throw new Error("Invalid place snapshot");
       }
+      if (params.place == null) liveLists.set(listKey(params), data);
       return data;
     } catch (error) {
       if (signal.aborted || attempt === MAX_ATTEMPTS || !canRetry(error)) throw error;

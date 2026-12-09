@@ -8,6 +8,7 @@ import { fieldkitRelayPath } from "@/lib/ai-brief-ledger";
 import { harbourRows, runSaltIntrusionCompute } from "@/lib/salt-intrusion";
 import {
   BUNDLED_AFTER_MS,
+  cachedPlaceSnapshot,
   readBundledPlaceSnapshot,
   requestPlaceSnapshot,
 } from "../../lib/placeSnapshotRequests";
@@ -70,11 +71,17 @@ function placesState(data, type, liveLoading) {
 }
 
 /**
- * Same source as the map lists (usePlaces): the live snapshot, with the copy
- * shipped with the app shown after BUNDLED_AFTER_MS and kept if the live one
- * fails or does not answer within SOURCE_TIMEOUT_MS.
+ * Same source as the map lists (usePlaces): the live snapshot (reused if the map
+ * already loaded it), with the copy shipped with the app shown after
+ * BUNDLED_AFTER_MS. Past SOURCE_TIMEOUT_MS the offline copy gets Retry, but the
+ * live request keeps going and replaces it if it lands.
  */
 function loadPlaces(preset, type, signal, show) {
+  const cached = cachedPlaceSnapshot({ preset, type });
+  if (cached) {
+    show(placesState(cached, type, false));
+    return;
+  }
   let liveSettled = false;
   let bundled = null;
   const readBundled = () =>
@@ -82,32 +89,38 @@ function loadPlaces(preset, type, signal, show) {
       const deadline = withDeadline(signal, SOURCE_TIMEOUT_MS);
       return readBundledPlaceSnapshot(preset, type, deadline.signal).finally(deadline.clear);
     })());
-  const timer = setTimeout(() => {
+  const showBundled = (liveLoading) =>
     readBundled().then(
       (data) => {
-        if (!liveSettled) show(placesState(data, type, true));
-      },
-      () => {},
-    );
-  }, BUNDLED_AFTER_MS);
-  signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
-  const live = withDeadline(signal, SOURCE_TIMEOUT_MS);
-  requestPlaceSnapshot({ preset, type }, live.signal)
-    .then(
-      (data) => {
-        liveSettled = true;
-        clearTimeout(timer);
-        show(placesState(data, type, false));
+        if (!liveSettled) show(placesState(data, type, liveLoading));
       },
       () => {
-        liveSettled = true;
-        clearTimeout(timer);
-        signal.throwIfAborted();
-        return readBundled().then((data) => show(placesState(data, type, false)));
+        if (!liveSettled && !liveLoading) show({ status: "error" });
       },
-    )
-    .catch(() => show({ status: "error" }))
-    .finally(live.clear);
+    );
+  const early = setTimeout(() => showBundled(true), BUNDLED_AFTER_MS);
+  const late = setTimeout(() => showBundled(false), SOURCE_TIMEOUT_MS);
+  const stopTimers = () => {
+    clearTimeout(early);
+    clearTimeout(late);
+  };
+  signal.addEventListener("abort", stopTimers, { once: true });
+  requestPlaceSnapshot({ preset, type }, signal).then(
+    (data) => {
+      liveSettled = true;
+      stopTimers();
+      show(placesState(data, type, false));
+    },
+    () => {
+      if (signal.aborted) return;
+      liveSettled = true;
+      stopTimers();
+      readBundled().then(
+        (data) => show(placesState(data, type, false)),
+        () => show({ status: "error" }),
+      );
+    },
+  );
 }
 
 function loadJson(url, signal, show) {
@@ -117,22 +130,28 @@ function loadJson(url, signal, show) {
   );
 }
 
-/** One independent source: its own request, state and Retry. Disabled when `key` is null. */
+const LOADING = { status: "loading" };
+
+/**
+ * One independent source: its own request, state and Retry. Disabled when `key`
+ * is null. State is stored with its request key, so a place change or Retry
+ * reads as loading straight away instead of showing the previous answer.
+ */
 function useSource(key, load) {
   const [revision, setRevision] = useState(0);
-  const [state, setState] = useState({ status: "loading" });
+  const requestKey = key == null ? null : `${key}#${revision}`;
+  const [state, setState] = useState({ key: null, ...LOADING });
   const loadRef = useRef(load);
   loadRef.current = load;
   useEffect(() => {
-    if (key == null) return undefined;
+    if (requestKey == null) return undefined;
     const controller = new AbortController();
-    setState({ status: "loading" });
     loadRef.current(controller.signal, (next) => {
-      if (!controller.signal.aborted) setState(next);
+      if (!controller.signal.aborted) setState({ ...next, key: requestKey });
     });
     return () => controller.abort();
-  }, [key, revision]);
-  return [state, () => setRevision((value) => value + 1)];
+  }, [requestKey]);
+  return [state.key === requestKey ? state : LOADING, () => setRevision((value) => value + 1)];
 }
 
 function fixedSources(sources) {
@@ -150,18 +169,30 @@ function fixedSources(sources) {
   };
 }
 
-function SourceLine({ text, retryLabel, onRetry, alert, title, testId }) {
+/**
+ * A polite live region. Retry moves focus to the line itself (the button goes
+ * away while the source reloads), so keyboard users are not dropped to the page.
+ */
+function SourceLine({ text, retryLabel, onRetry, title, testId }) {
+  const line = useRef(null);
   return (
-    <div className="flex items-center gap-2" data-testid={testId}>
-      <p role={alert ? "alert" : undefined} title={title}>
-        {text}
-      </p>
+    <div
+      ref={line}
+      tabIndex={-1}
+      role="status"
+      className="flex items-center gap-2"
+      data-testid={testId}
+    >
+      <p title={title}>{text}</p>
       {onRetry && (
         <Button
           variant="ghost"
           size="icon"
           className="size-7 shrink-0"
-          onClick={onRetry}
+          onClick={() => {
+            line.current?.focus();
+            onRetry();
+          }}
           aria-label={retryLabel}
           title={retryLabel}
           data-testid={testId && `${testId}-retry`}
@@ -178,13 +209,7 @@ function PlacesStatus({ state, label, loadingText, errorText, copy, places, onRe
   if (state.status === "loading") return <SourceLine text={loadingText} testId={testId} />;
   if (state.status === "error") {
     return (
-      <SourceLine
-        text={errorText}
-        alert
-        retryLabel={copy.retry}
-        onRetry={onRetry}
-        testId={testId}
-      />
+      <SourceLine text={errorText} retryLabel={copy.retry} onRetry={onRetry} testId={testId} />
     );
   }
   const snapshot = state.snapshot;
@@ -362,17 +387,13 @@ export default function ExpeditionLeadView({
       <section className="space-y-2" data-testid="watermaker-audit">
         <h3 className="text-sm font-medium">{copy.watermakerTitle}</h3>
         <p className="text-m-fg2">{copy.watermakerBody}</p>
-        {loaded.salt.status === "error" && (
+        {loaded.salt.status !== "ok" && (
           <SourceLine
-            text={copy.saltError}
-            alert
+            text={loaded.salt.status === "error" ? copy.saltError : copy.saltLoading}
             retryLabel={copy.retry}
-            onRetry={retrySalt}
+            onRetry={loaded.salt.status === "error" ? retrySalt : undefined}
             testId="watermaker-salt-status"
           />
-        )}
-        {loaded.salt.status === "loading" && (
-          <SourceLine text={copy.saltLoading} testId="watermaker-salt-status" />
         )}
         {loaded.salt.status === "ok" && !salinity && <p>{copy.noConductance}</p>}
         {salinity && (
@@ -420,15 +441,11 @@ export default function ExpeditionLeadView({
         <div data-testid="fieldkit-audit">
           <h4 className="font-medium">{copy.fieldkitTitle}</h4>
           {loaded.fieldkit.status === "outside" && <p>{copy.fieldkitOutside}</p>}
-          {loaded.fieldkit.status === "loading" && (
-            <SourceLine text={copy.fieldkitLoading} testId="fieldkit-status" />
-          )}
-          {loaded.fieldkit.status === "error" && (
+          {(loaded.fieldkit.status === "loading" || loaded.fieldkit.status === "error") && (
             <SourceLine
-              text={copy.fieldkitError}
-              alert
+              text={loaded.fieldkit.status === "error" ? copy.fieldkitError : copy.fieldkitLoading}
               retryLabel={copy.retry}
-              onRetry={retryFieldkit}
+              onRetry={loaded.fieldkit.status === "error" ? retryFieldkit : undefined}
               testId="fieldkit-status"
             />
           )}

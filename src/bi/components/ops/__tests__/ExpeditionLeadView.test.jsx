@@ -7,6 +7,7 @@ import { makeT } from "../../../i18n";
 import { DEMO_VESSEL_LABEL } from "@/lib/demo-vessel";
 import { assembleFieldKit, projectStation, projectStationIds, projectTail } from "@/lib/fieldkit";
 import { emptySaltErrors, projectSaltReport } from "@/lib/salt-intrusion";
+import { clearPlaceSnapshotCache, requestPlaceSnapshot } from "../../../lib/placeSnapshotRequests";
 
 const apiGet = vi.hoisted(() =>
   vi.fn(async () => {
@@ -64,6 +65,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  clearPlaceSnapshotCache();
   apiGet.mockReset().mockImplementation(async () => {
     throw new Error("offline");
   });
@@ -258,7 +260,7 @@ describe("Expedition lead sources load independently", () => {
     expect(view.getByTestId("haven-port-road-town-live")).toBeTruthy();
   });
 
-  it("falls back to the bundled list when the live places request hangs past the timeout", async () => {
+  it("keeps the offline copy with Retry when the live places request hangs past the timeout", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     apiGet.mockImplementation((_path, { signal }) => hang(signal));
     vi.stubGlobal(
@@ -280,7 +282,8 @@ describe("Expedition lead sources load independently", () => {
     expect(view.queryByTestId("haven-ports-status-retry")).toBeNull();
 
     await act(() => vi.advanceTimersByTimeAsync(SOURCE_TIMEOUT_MS));
-    expect(apiGet.mock.calls[0][1].signal.aborted).toBe(true);
+    // The live request keeps going: a cold snapshot can still land after the deadline.
+    expect(apiGet.mock.calls[0][1].signal.aborted).toBe(false);
     expect(view.getByTestId("haven-port-road-town-bundled")).toBeTruthy();
     expect(view.getByTestId("haven-ports-status").textContent).toContain("Offline copy");
     expect(view.getByTestId("haven-ports-status-retry")).toBeTruthy();
@@ -312,12 +315,87 @@ describe("Expedition lead sources load independently", () => {
     expect(view.container.textContent).not.toContain("Aucun port ni marina");
     const retry = view.getByTestId("haven-ports-status-retry");
     expect(retry.getAttribute("aria-label")).toBe("Réessayer");
+    expect(view.getByTestId("haven-ports-status").getAttribute("role")).toBe("status");
     live = true;
     fireEvent.click(retry);
+    expect(document.activeElement).toBe(view.getByTestId("haven-ports-status"));
+    expect(view.getByTestId("haven-ports-status").textContent).toBe("Chargement des ports…");
     expect((await view.findByTestId("haven-port-road-town-live")).textContent).toContain(
       "Road Town live",
     );
     expect(view.queryByTestId("haven-ports-status")).toBeNull();
     expect(view.getByTestId("haven-marinas-status-retry")).toBeTruthy();
+  });
+
+  it("swaps in a live list that lands after the deadline and drops the offline label", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    apiGet.mockImplementation(
+      (_path, { params, signal }) =>
+        new Promise((resolve, reject) => {
+          const timer = setTimeout(() => resolve({ data: liveSnapshot(params.type) }), 20_000);
+          signal.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(signal.reason);
+          });
+        }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        const path = String(url);
+        if (path.startsWith("/data/places-v1/world/")) return json(bundledSnapshot(typeOf(path)));
+        return json({ error: { code: "UPSTREAM_OUTAGE" } }, 502);
+      }),
+    );
+    const view = render(<ExpeditionLeadView lang="en" place={roadTown} preset="world" />);
+    await act(() => vi.advanceTimersByTimeAsync(SOURCE_TIMEOUT_MS));
+    expect(view.getByTestId("haven-port-road-town-bundled")).toBeTruthy();
+    expect(view.getByTestId("haven-ports-status-retry")).toBeTruthy();
+
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(view.getByTestId("haven-port-road-town-live").textContent).toContain("Road Town live");
+    expect(view.queryByTestId("haven-port-road-town-bundled")).toBeNull();
+    expect(view.queryByTestId("haven-ports-status")).toBeNull();
+    expect(view.container.textContent).not.toContain("Offline copy");
+  });
+
+  it("reuses the live list the map already loaded instead of asking again", async () => {
+    apiGet.mockImplementation(async (_path, { params }) => ({ data: liveSnapshot(params.type) }));
+    const controller = new AbortController();
+    await requestPlaceSnapshot({ preset: "world", type: "port" }, controller.signal);
+    await requestPlaceSnapshot({ preset: "world", type: "marina" }, controller.signal);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ error: { code: "UPSTREAM_OUTAGE" } }, 502)),
+    );
+    const view = render(<ExpeditionLeadView lang="en" place={roadTown} preset="world" />);
+    expect(view.getByTestId("haven-port-road-town-live")).toBeTruthy();
+    expect(apiGet).toHaveBeenCalledTimes(2);
+  });
+
+  it("never shows the previous place's saltwater answer after a place change", async () => {
+    const saltBodies = [];
+    apiGet.mockImplementation(async (_path, { params }) => ({ data: liveSnapshot(params.type) }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, { signal } = {}) => {
+        if (String(url).includes("lat=18.4239")) {
+          saltBodies.push(url);
+          return json({ error: { code: "UPSTREAM_OUTAGE" } }, 502);
+        }
+        return hang(signal);
+      }),
+    );
+    const view = render(<ExpeditionLeadView lang="en" place={roadTown} preset="world" />);
+    await waitFor(() =>
+      expect(view.getByTestId("watermaker-salt-status").textContent).toBe(
+        "Saltwater observations are unavailable right now.",
+      ),
+    );
+    view.rerender(<ExpeditionLeadView lang="en" place={place} preset="world" />);
+    // First render after the change: loading, not the old place's "unavailable".
+    expect(view.getByTestId("watermaker-salt-status").textContent).toBe(
+      "Loading saltwater observations…",
+    );
   });
 });
