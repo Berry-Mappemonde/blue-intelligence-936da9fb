@@ -300,7 +300,10 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         data-testid="matlab-online"
       >
         {exportCopy.matlabOnline}
-      </a>
+      </a>{" "}
+      <span className="text-xs text-m-fg2" data-testid="matlab-sign-in">
+        {exportCopy.matlabSignIn}
+      </span>
       {message && (
         <div
           role="alert"

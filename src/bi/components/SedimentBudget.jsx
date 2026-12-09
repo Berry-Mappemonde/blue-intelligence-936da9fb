@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sedimentCopy } from "../i18n/landfall/sediment";
 import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSedimentBalance } from "../sedimentBalance";
 import { csvHasMeasurements } from "@/lib/place-csv-bundle";
-import { clearPlaceModuleCsv, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
+import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import {
   placeSedimentCsv,
   sedimentWaveBalanceCsv,
@@ -192,11 +192,12 @@ export default function SedimentBudget({ place, preset, lang }) {
   const m8CsvText = placeTable ? placeSedimentCsv(placeTable) : null;
   const m8HasMeasurements = csvHasMeasurements(m8CsvText);
   const scope = placeCsvScope(place);
+  const previousScope = useRef("");
   useEffect(() => {
-    if (!scope) return undefined;
+    noteModuleScope(previousScope, scope, "m8");
+    if (!scope || status !== "ok") return;
     setPlaceModuleCsv(scope, "m8", m8HasMeasurements ? m8CsvText : null);
-    return () => clearPlaceModuleCsv(scope, "m8");
-  }, [scope, m8HasMeasurements, m8CsvText]);
+  }, [scope, status, m8HasMeasurements, m8CsvText]);
 
   const formula =
     canonical == null

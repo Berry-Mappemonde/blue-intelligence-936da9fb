@@ -1007,7 +1007,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               testId="accordion-m6"
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-                <MultiHazard lang={lang} />
+                <MultiHazard lang={lang} place={place} />
               </Suspense>
             </AccordionSection>
             <AccordionSection

@@ -56,9 +56,11 @@ describe("place AI brief and MATLAB export", () => {
     expect(online).toHaveAttribute("target", "_blank");
     expect(online.textContent).toMatch(/generic demo script/);
     expect(online.textContent).toMatch(/GitHub repository/);
-    expect(online.textContent).toMatch(/MathWorks asks for sign-in/);
+    expect(online.textContent).not.toMatch(/MathWorks/);
+    expect(screen.getByTestId("matlab-sign-in").textContent).toBe("MathWorks asks for sign-in.");
     expect(screen.getByTestId("place-csv-zip").textContent).toBe("All CSVs for this place");
-    expect(screen.getByTestId("place-csv-hint").textContent).toMatch(/named absent in the README/);
+    expect(screen.getByTestId("place-csv-hint").textContent).toMatch(/named absent/);
+    expect(screen.getByTestId("place-csv-hint").textContent).toMatch(/not loaded/);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -96,7 +98,10 @@ describe("place AI brief and MATLAB export", () => {
     expect(online).toHaveAttribute("href", MATLAB_ONLINE_URL);
     expect(online.textContent).toMatch(/script de démonstration générique/);
     expect(online.textContent).toMatch(/dépôt GitHub/);
-    expect(online.textContent).toMatch(/connexion/);
+    expect(online.textContent).not.toMatch(/connexion/);
+    expect(screen.getByTestId("matlab-sign-in").textContent).toBe(
+      "MathWorks demande une connexion.",
+    );
     expect(screen.getByTestId("place-csv-zip").textContent).toBe("Tous les CSV de ce lieu");
   });
 
@@ -297,9 +302,10 @@ describe("place AI brief and MATLAB export", () => {
     expect(csv).toContain("3.400000");
     expect(readme).toContain("M8: present (place_sediment.csv)");
     expect(readme).toContain("M1: absent");
-    expect(readme).toContain("M6: absent");
-    expect(readme).toContain("M11: absent");
-    expect(readme).toContain("Port Call: absent");
+    expect(readme).toContain("M6: not loaded (open the module, then export again)");
+    expect(readme).toContain("M11: not loaded (open the module, then export again)");
+    expect(readme).toContain("Port Call: not loaded (open the module, then export again)");
+    expect(readme).not.toContain("Port Call: absent");
     expect(readme).toContain("Not for navigation");
     expect(readme).not.toContain("compound_flood.csv)");
   });
@@ -312,11 +318,12 @@ describe("place AI brief and MATLAB export", () => {
     const parsed = parseStoredZip(saved.bytes);
     expect(parsed.entries.map((entry) => entry.path)).toEqual(["README.txt"]);
     const readme = new TextDecoder().decode(parsed.entries[0]?.data);
-    expect(readme).toContain("M1 : absent");
-    expect(readme).toContain("M6 : absent");
-    expect(readme).toContain("M8 : absent");
-    expect(readme).toContain("M11 : absent");
-    expect(readme).toContain("Escale : absent");
+    expect(readme).toContain("M1 : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).toContain("M6 : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).toContain("M8 : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).toContain("M11 : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).toContain("Escale : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).not.toContain("absent");
     expect(readme).toContain("Ne pas utiliser pour la navigation");
     expect(readme).not.toMatch(/\.csv\)/);
   });

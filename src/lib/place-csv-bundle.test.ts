@@ -130,6 +130,7 @@ describe("place CSV archive", () => {
     expect(built.filename).toBe("place-csvs-san-juan-harbor.zip");
     expect(built.included).toEqual(["m1", "m8", "port-call"]);
     expect(built.absent).toEqual(["m6", "m11"]);
+    expect(built.notLoaded).toEqual([]);
     expect(pathsOf(built)).toEqual(
       ["README.txt", "compound_flood.csv", "place_sediment.csv", "port-call.csv"].sort((a, b) =>
         a < b ? -1 : a > b ? 1 : 0,
@@ -158,6 +159,9 @@ M6 : absent
 M8 : présent (place_sediment.csv)
 M11 : absent
 Escale : présent (port-call.csv)
+
+CSV files are UTF-8.
+Les fichiers CSV sont en UTF-8.
 `);
     expect(textOf(built, "README.txt")).not.toContain(STAMP);
     expect(textOf(built, "README.txt")).not.toMatch(/\d{4}-\d{2}-\d{2}/);
@@ -189,6 +193,7 @@ Escale : présent (port-call.csv)
 
     expect(built.included).toEqual([]);
     expect(built.absent).toEqual(["m1", "m6", "m8", "m11", "port-call"]);
+    expect(built.notLoaded).toEqual([]);
     expect(pathsOf(built)).toEqual(["README.txt"]);
     expect(built.filename).toBe("place-csvs-road-town-jetty-port-of-road-town.zip");
     const readme = textOf(built, "README.txt");
@@ -216,5 +221,45 @@ Escale : présent (port-call.csv)
     const parsed = parseStoredZip(built.zip);
     expect(parsed.entries.map((entry) => entry.path)).toEqual(["README.txt"]);
     expect(new TextDecoder().decode(parsed.entries[0]?.data)).toBe(readme);
+    expect(readme).toContain("CSV files are UTF-8.");
+    expect(readme).toContain("Les fichiers CSV sont en UTF-8.");
+  });
+
+  it("names a module that was never opened as not loaded, not absent", () => {
+    const built = buildPlaceCsvBundle({
+      placeName: "San Juan Harbor",
+      generatedAt: STAMP,
+      csvByModule: {},
+    });
+    expect(built.included).toEqual([]);
+    expect(built.absent).toEqual([]);
+    expect(built.notLoaded).toEqual(["m1", "m6", "m8", "m11", "port-call"]);
+    const readme = textOf(built, "README.txt");
+    expect(readme).toContain("Port Call: not loaded (open the module, then export again)");
+    expect(readme).toContain("Escale : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).not.toContain("absent");
+  });
+
+  it("does not count a numeric site id, a user-input value, or strip a quoted carriage return", () => {
+    const gaugeOnly =
+      "site_id,turbidity,discharge_m3_s,ssc_mg_per_l,proxy_unitless,qs_t_per_day\n01646500,,,,,\n";
+    expect(csvHasMeasurements(gaugeOnly)).toBe(false);
+    expect(csvHasMeasurements(`${gaugeOnly.slice(0, -1).replace(",,,,,", ",3.4,,,,")}\n`)).toBe(
+      true,
+    );
+    const userInput = "fact_id,kind,value\nport:draft,user_input,2.4\n";
+    expect(csvHasMeasurements(userInput)).toBe(false);
+    const limitation = "fact_id,tag,value\nm1:note,limitation,see text\n";
+    expect(csvHasMeasurements(limitation)).toBe(false);
+    const measured = "fact_id,tag,value\nm1:level,measured,0.42\n";
+    expect(csvHasMeasurements(measured)).toBe(true);
+
+    const quoted = 'label,value\n"b\rc",1\n';
+    const built = buildPlaceCsvBundle({
+      placeName: "San Juan Harbor",
+      generatedAt: STAMP,
+      csvByModule: { m1: quoted },
+    });
+    expect(textOf(built, "compound_flood.csv")).toBe('label,value\n"b\rc",1\n');
   });
 });

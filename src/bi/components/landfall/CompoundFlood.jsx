@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fieldkitRelayPath } from "@/lib/ai-brief-ledger";
@@ -16,7 +16,7 @@ import {
 } from "@/lib/compound-flood";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { csvHasMeasurements } from "@/lib/place-csv-bundle";
-import { clearPlaceModuleCsv, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
+import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import { mapObservation, waterBbox } from "@/lib/usgs-water";
 import { M1_STRINGS } from "../../i18n/landfall/m1";
 import NotForNavigationBanner from "../NotForNavigationBanner";
@@ -228,12 +228,13 @@ export default function CompoundFlood({
   }, [clearModule, upsertFact, load.status, facts]);
 
   const scope = placeCsvScope(place);
+  const previousScope = useRef("");
   useEffect(() => {
-    if (!scope) return undefined;
+    noteModuleScope(previousScope, scope, "m1");
+    if (!scope || load.status !== "ready") return;
     const csv = buildCompoundFloodCsv(facts);
     setPlaceModuleCsv(scope, "m1", csvHasMeasurements(csv) ? csv : null);
-    return () => clearPlaceModuleCsv(scope, "m1");
-  }, [scope, facts]);
+  }, [scope, load.status, facts]);
 
   const tagLabel = (tag) =>
     tag === "measured" ? s.tagMeasured : tag === "derived" ? s.tagDerived : s.tagAbsent;

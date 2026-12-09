@@ -134,7 +134,7 @@ describe("sediment budget panel", () => {
     expect(view.queryByTestId("m8-csv-download")).toBeNull();
     expect(view.queryByTestId("download-place-csv")).toBeNull();
     expect(view.getByTestId("download-csv")).toBeTruthy();
-    expect(readPlaceModuleCsvs(placeCsvScope(place)).m8).toBeUndefined();
+    expect(readPlaceModuleCsvs(placeCsvScope(place)).m8).toBeNull();
     expect(view.getByTestId("not-for-navigation").textContent).toBe("Not for navigation");
   });
 

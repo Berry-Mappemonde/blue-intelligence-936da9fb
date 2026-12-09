@@ -10,7 +10,7 @@ import {
   portCallFactToLedger,
 } from "@/lib/port-call";
 import { csvHasMeasurements } from "@/lib/place-csv-bundle";
-import { clearPlaceModuleCsv, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
+import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import AccordionSection from "../../AccordionSection";
 import { portCallCopy } from "../../i18n/ops/port-call";
 
@@ -247,11 +247,12 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
   }, [load, place.lat, place.lon, tpSignature]);
 
   const scope = placeCsvScope(place);
+  const previousScope = useRef("");
   useEffect(() => {
-    if (!scope) return undefined;
-    const csv = model ? buildPortCallCsv(model.facts) : null;
-    setPlaceModuleCsv(scope, "port-call", csv && csvHasMeasurements(csv) ? csv : null);
-    return () => clearPlaceModuleCsv(scope, "port-call");
+    noteModuleScope(previousScope, scope, "port-call");
+    if (!scope || !model) return;
+    const csv = buildPortCallCsv(model.facts);
+    setPlaceModuleCsv(scope, "port-call", csvHasMeasurements(csv) ? csv : null);
   }, [scope, model]);
 
   useEffect(() => {
