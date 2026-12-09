@@ -21,11 +21,12 @@ export default function ProjectList({
   onRetry,
 }) {
   const q = (searchQuery || "").toLowerCase();
+  const wantedFunder = organizationKey(funderFilter);
   const features = (projects.features || []).filter(
     (f) =>
       (funderFilter === "All" ||
-        organizationKey(publishedText(f.properties, "funder", lang)) ===
-          organizationKey(funderFilter)) &&
+        (wantedFunder !== "" &&
+          organizationKey(publishedText(f.properties, "funder", lang)) === wantedFunder)) &&
       (categoryFilter === "All" || f.properties.category_group === categoryFilter) &&
       (!q ||
         `${f.properties.title} ${f.properties.description} ${publishedText(f.properties, "funder", lang) || ""} ${f.properties.location || ""}`

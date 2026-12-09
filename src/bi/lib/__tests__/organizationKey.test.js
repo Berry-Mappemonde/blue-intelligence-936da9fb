@@ -13,6 +13,17 @@ describe("organisation name key", () => {
     );
     expect(organizationKey("U.S. Congress")).toBe(organizationKey("US Congress"));
     expect(organizationKey("Sea Legacy")).toBe(organizationKey("SeaLegacy"));
+    expect(organizationKey("MSC Ocean Stewardship Fund - Science & Research Fund")).toBe(
+      organizationKey("MSC Ocean Stewardship Fund - Science and Research Fund"),
+    );
+    expect(organizationKey("X & Y")).toBe(organizationKey("X and Y"));
+    expect(organizationKey("X & Y")).not.toBe(organizationKey("X Y"));
+    const hawaii = organizationKey("Hawaii");
+    expect(organizationKey("Hawai'i")).toBe(hawaii);
+    expect(organizationKey("Hawai\u02BBi")).toBe(hawaii);
+    expect(organizationKey("Surfrider Foundation O\u02BBahu Chapter")).toBe(
+      organizationKey("Surfrider Foundation Oahu Chapter"),
+    );
   });
 
   it("keeps a different word or digit as a different organisation", () => {

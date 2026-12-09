@@ -4,11 +4,16 @@
 
 export function organizationKey(value) {
   if (value == null) return "";
-  return String(value)
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "");
+  return (
+    String(value)
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      // "&" is the word "and", not noise. A modifier letter such as the
+      // Hawaiian ʻokina is not a base letter, so it folds away too.
+      .replace(/&/g, " and ")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+|\p{Lm}/gu, "")
+  );
 }
 
 // Equal counts keep the spelling that sorts first in English. The label is

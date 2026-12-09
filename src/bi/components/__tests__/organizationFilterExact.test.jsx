@@ -69,8 +69,10 @@ describe("organisation filter matches one normalised name", () => {
     const map = fs.readFileSync(path.join(here, "..", "map", "useProjectsLayer.jsx"), "utf8");
     expect(list).not.toContain(".includes(funderFilter)");
     expect(map).not.toContain(".includes(funderFilter)");
-    expect(list).toContain('organizationKey(publishedText(f.properties, "funder", lang))');
-    expect(map).toContain('organizationKey(publishedText(f.properties, "funder", lang))');
+    expect(list).toContain("const wantedFunder = organizationKey(funderFilter);");
+    expect(map).toContain("const wantedFunder = organizationKey(funderFilter);");
+    expect(list).toContain('wantedFunder !== ""');
+    expect(map).toContain('wantedFunder !== ""');
   });
 
   it.each(["en", "fr"])("groups Oceans 5 spellings into one entry in %s", (lang) => {
@@ -260,5 +262,28 @@ describe("organisation filter matches one normalised name", () => {
       />,
     );
     expect(listed()).toEqual([expect.stringContaining("Arcadia coast")]);
+  });
+
+  it("a punctuation-only choice matches no project, including one with no funder", () => {
+    render(
+      <ProjectList
+        t={makeT("en")}
+        lang="en"
+        projects={{
+          type: "FeatureCollection",
+          features: [
+            row("empty", "", { title: "No funder" }),
+            row("dots", "...", { title: "Dots only" }),
+            row("real", "Oceans 5", { title: "Alpha reef" }),
+          ],
+        }}
+        funderFilter="..."
+        searchQuery=""
+        categoryFilter="All"
+        state={{ status: "ready" }}
+      />,
+    );
+    expect(screen.queryAllByTestId(/^project-row-/)).toHaveLength(0);
+    expect(screen.getByTestId("project-list").textContent).toMatch(/Projects\s*0/);
   });
 });
