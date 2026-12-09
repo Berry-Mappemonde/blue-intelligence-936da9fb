@@ -15,6 +15,14 @@ const capture = JSON.parse(
   readFileSync("src/lib/fixtures/ai-brief-road-town-2026-12-09.json", "utf8"),
 ) as { lang: "en"; ledger: unknown };
 
+function post(): Request {
+  return new Request("https://lovable.blueintelligence.online/api/ai-brief", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(capture),
+  });
+}
+
 function roadTown(): PlaceLedger {
   const parsed = parseBriefRequest(capture);
   if (!parsed.ok) throw new Error(parsed.message);
@@ -234,10 +242,98 @@ describe("Road Town AI brief (live 422 INVALID_OUTPUT)", () => {
     expect(body.brief).toContain("0.107231746061 m");
   });
 
-  it("leaves room for a full Road Town selection in the token budget", () => {
-    const compact = claims(exactClaims(roadTown()));
-    // About 3 characters per token for numeric JSON; 800 tokens could not hold this reply.
-    expect(compact.length / 3).toBeGreaterThan(800);
-    expect(AI_BRIEF_MAX_TOKENS).toBeGreaterThanOrEqual(compact.length / 2);
+  it("leaves room for a pretty-printed full Road Town selection in the token budget", () => {
+    // Measured for a faithful Road Town reply: about 771 tokens compact, about 1,260 pretty-printed.
+    // Two characters per token over-estimates both, so this stays a conservative floor.
+    const pretty = claims(exactClaims(roadTown()), 2);
+    expect(AI_BRIEF_MAX_TOKENS).toBeGreaterThanOrEqual(Math.ceil(pretty.length / 2));
+  });
+
+  it("accepts a dimensionless unit copied with a trailing space, as for other units", () => {
+    const ledger = roadTown();
+    const draft = claims([
+      { factId: "fact:tsunami-p50", value: null, unit: "1 ", status: "no-data" },
+      { factId: "fact:wind-speed", value: 15.2, unit: "kn ", status: "observed" },
+    ]);
+    expect(validateModelBrief(ledger, draft)).toMatchObject({ ok: true });
+  });
+
+  for (const empty of ["", null] as const) {
+    it(`treats ${JSON.stringify(empty)} model content as an invalid draft: logged, repaired once, then the sourced list`, async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      let calls = 0;
+      const handler = createAiBriefHandler({
+        env: { LOVABLE_API_KEY: "lovable-gateway-test-key" },
+        store: createMemoryRelayStore(),
+        fetcher: (async () => {
+          calls += 1;
+          return new Response(
+            JSON.stringify({
+              choices: [{ message: { content: empty }, finish_reason: "length" }],
+              usage: {
+                prompt_tokens: 2100,
+                completion_tokens: 2048,
+                completion_tokens_details: { reasoning_tokens: 2048 },
+              },
+            }),
+            { status: 200 },
+          );
+        }) as typeof fetch,
+      });
+      const response = await handler(post());
+      const body = (await response.json()) as { brief: string };
+      expect(response.status).toBe(200);
+      expect(calls).toBe(2);
+      expect(body.brief).toContain("Sourced fact list. The model draft was not used.");
+      const entries = warn.mock.calls.map((call) => call[1] as Record<string, unknown>);
+      expect(entries.map((entry) => entry["stage"])).toEqual(["draft", "repair"]);
+      expect(entries[0]).toMatchObject({
+        code: "INVALID_OUTPUT",
+        reply: {
+          finishReason: "length",
+          promptTokens: 2100,
+          completionTokens: 2048,
+          reasoningTokens: 2048,
+        },
+      });
+      expect(JSON.stringify(warn.mock.calls)).not.toContain("lovable-gateway-test-key");
+      warn.mockRestore();
+    });
+  }
+
+  it("does not cache the sourced list, so the next request asks the model again", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const ledger = roadTown();
+    let calls = 0;
+    const handler = createAiBriefHandler({
+      env: { LOVABLE_API_KEY: "lovable-gateway-test-key" },
+      store: createMemoryRelayStore(),
+      fetcher: (async () => {
+        calls += 1;
+        const content = calls <= 2 ? "" : claims(exactClaims(ledger));
+        return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+          status: 200,
+        });
+      }) as typeof fetch,
+    });
+    const first = await handler(post());
+    const firstBody = (await first.json()) as {
+      brief: string;
+      cache: { hit: boolean; stored: boolean };
+    };
+    expect(firstBody.brief).toContain("Sourced fact list");
+    expect(firstBody.cache).toMatchObject({ hit: false, stored: false });
+    const second = await handler(post());
+    const secondBody = (await second.json()) as {
+      brief: string;
+      cache: { hit: boolean; stored: boolean };
+    };
+    expect(calls).toBe(3);
+    expect(secondBody.brief).not.toContain("Sourced fact list");
+    expect(secondBody.cache).toMatchObject({ hit: false, stored: true });
+    const third = await handler(post());
+    expect(((await third.json()) as { cache: { hit: boolean } }).cache.hit).toBe(true);
+    expect(calls).toBe(3);
+    warn.mockRestore();
   });
 });

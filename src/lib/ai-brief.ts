@@ -591,7 +591,7 @@ export function validateModelBrief(ledger: PlaceLedger, raw: string): BriefVerdi
 const DIMENSIONLESS: FactUnit = "1";
 /** A copied `"unit": "1"` field is a unit, not a measurement; only that exact field is masked. */
 function maskDimensionlessUnitFields(raw: string): string {
-  return raw.replace(/("unit"\s*:\s*)"1"/g, '$1""');
+  return raw.replace(/("unit"\s*:\s*)"\s*1\s*"/g, '$1""');
 }
 
 export function formatFact(fact: LedgerFact, lang: "en" | "fr"): string {
