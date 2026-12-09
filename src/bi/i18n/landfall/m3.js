@@ -18,6 +18,9 @@ export const M3_I18N = {
     alert: "Bleaching alert recomputed by this app (daily HotSpot and recomputed DHW, 7-day max)",
     alertFromPublished:
       "Bleaching alert recomputed by this app (daily HotSpot and published DHW, 7-day max)",
+    alertFromHotspot:
+      "Bleaching alert recomputed by this app (daily HotSpot only, 7-day max; DHW only counts once HotSpot reaches 1 °C)",
+    unitCWeeks: "°C-weeks",
     baaPublished: "Bleaching alert published by NOAA CRW (7-day max)",
     baaCode: "code",
     baaUndocumented: "Not a documented CRW code",
@@ -26,9 +29,9 @@ export const M3_I18N = {
     category: "Marine heatwave",
     duration: "Duration",
     noEvent: "No marine heatwave of at least 5 days in this series.",
-    mpa: "The 4 °C-week and 8 °C-week classes apply to marine protected areas in this region (ProtectedSeas AMP panel).",
+    mpa: "Alert Levels 1–5 (HotSpot ≥ 1 °C and DHW ≥ 4 °C-weeks) apply to marine protected areas in this region (ProtectedSeas AMP panel).",
     mpaNamed:
-      "The 4 °C-week and 8 °C-week classes apply to this marine protected area and to others in the region (ProtectedSeas AMP panel).",
+      "Alert Levels 1–5 (HotSpot ≥ 1 °C and DHW ≥ 4 °C-weeks) apply to this marine protected area and to others in the region (ProtectedSeas AMP panel).",
     showMpa: "Show in the MPA panel",
     exportMatlab: "Download mhw_dhw.m",
     exportCsv: "Download CRW CSV",
@@ -65,9 +68,12 @@ export const M3_I18N = {
     coralTempNote:
       "Le jeu CoastWatch ERDDAP noaacrwsstDaily est CoralTemp à 5 km, pas l’OISST Reynolds à 0,25°.",
     alert:
-      "Alerte de blanchissement recalculée par l’application (HotSpot quotidien et DHW recalculés, maximum sur 7 jours)",
+      "Alerte de blanchissement recalculée par l’application (HotSpot quotidien et DHW recalculé, maximum sur 7 jours)",
     alertFromPublished:
-      "Alerte de blanchissement recalculée par l’application (HotSpot quotidien et DHW publiés, maximum sur 7 jours)",
+      "Alerte de blanchissement recalculée par l’application (HotSpot quotidien et DHW publié, maximum sur 7 jours)",
+    alertFromHotspot:
+      "Alerte de blanchissement recalculée par l’application (HotSpot quotidien seul, maximum sur 7 jours ; les DHW ne comptent qu’à partir d’un HotSpot de 1 °C)",
+    unitCWeeks: "°C-semaines",
     baaPublished: "Alerte de blanchissement publiée par NOAA CRW (maximum sur 7 jours)",
     baaCode: "code",
     baaUndocumented: "Code CRW non documenté",
@@ -76,9 +82,9 @@ export const M3_I18N = {
     category: "Canicule marine",
     duration: "Durée",
     noEvent: "Aucune canicule marine d’au moins 5 jours dans cette série.",
-    mpa: "Les classes à 4 °C-semaines et 8 °C-semaines s’appliquent aux aires marines protégées de la région (panneau AMP ProtectedSeas).",
+    mpa: "Les alertes de niveau 1 à 5 (HotSpot ≥ 1 °C et DHW ≥ 4 °C-semaines) s’appliquent aux aires marines protégées de la région (panneau AMP ProtectedSeas).",
     mpaNamed:
-      "Les classes à 4 °C-semaines et 8 °C-semaines s’appliquent à cette aire marine protégée et aux autres de la région (panneau AMP ProtectedSeas).",
+      "Les alertes de niveau 1 à 5 (HotSpot ≥ 1 °C et DHW ≥ 4 °C-semaines) s’appliquent à cette aire marine protégée et aux autres de la région (panneau AMP ProtectedSeas).",
     showMpa: "Voir dans le panneau AMP",
     exportMatlab: "Télécharger mhw_dhw.m",
     exportCsv: "Télécharger le CSV CRW",

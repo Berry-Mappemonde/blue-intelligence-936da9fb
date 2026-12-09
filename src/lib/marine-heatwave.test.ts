@@ -16,6 +16,8 @@ import {
   buildM3Analysis,
   buildM3Facts,
   buildMhwDhwMatlab,
+  DHW_DISPLAY_THRESHOLDS,
+  HOTSPOT_DISPLAY_THRESHOLDS,
   coralTempLatestUrl,
   crwBaaLevel,
   crwStationFileUrl,
@@ -507,6 +509,17 @@ describe("NOAA CRW v3.1 bleaching alert levels", () => {
     expect(formatM3Number(29, "fr")).toBe("29");
   });
 
+  it("never rounds a displayed value up onto a level boundary", () => {
+    expect(formatM3Number(3.996, "en")).toBe("4");
+    expect(formatM3Number(3.996, "en", DHW_DISPLAY_THRESHOLDS)).toBe("3.99");
+    expect(formatM3Number(7.999, "fr", DHW_DISPLAY_THRESHOLDS)).toBe("7,99");
+    expect(formatM3Number(19.995, "en", DHW_DISPLAY_THRESHOLDS)).toBe("19.99");
+    expect(formatM3Number(4.004, "en", DHW_DISPLAY_THRESHOLDS)).toBe("4");
+    expect(formatM3Number(14.3286, "en", DHW_DISPLAY_THRESHOLDS)).toBe("14.33");
+    expect(formatM3Number(0.996, "en", HOTSPOT_DISPLAY_THRESHOLDS)).toBe("0.99");
+    expect(formatM3Number(1.004, "en", HOTSPOT_DISPLAY_THRESHOLDS)).toBe("1");
+  });
+
   it("Road Town: recomputed 14.33 °C-weeks with HotSpot below 1 is Watch, as NOAA published", () => {
     const rows = roadTownRows();
     const analysis = buildM3Analysis({
@@ -522,7 +535,8 @@ describe("NOAA CRW v3.1 bleaching alert levels", () => {
     expect(analysis.dhw?.publishedBaa).toBe(1);
     expect(analysis.dhw?.publishedBaaLevel).toBe("bleaching-watch");
     expect(analysis.dhw?.alert).toBe("bleaching-watch");
-    expect(analysis.dhw?.alertSource).toBe("recomputed");
+    // Watch depends on HotSpot only; DHW is not part of the decision below 1 °C.
+    expect(analysis.dhw?.alertSource).toBe("hotspot");
     // Raw values stay untouched in facts and exports.
     const dhwFact = analysis.facts.find((fact) => fact.factId === M3_FACT_IDS.dhwRecomputed);
     expect(dhwFact?.value).toBe(analysis.dhw?.recomputed);
@@ -540,7 +554,21 @@ describe("NOAA CRW v3.1 bleaching alert levels", () => {
     });
     expect(analysis.dhw?.recomputed).toBeCloseTo((100.3 + 1.2) / 7, 10);
     expect(analysis.dhw?.alert).toBe("alert-level-3");
+    expect(analysis.dhw?.alertSource).toBe("recomputed");
     expect(analysis.dhw?.publishedBaaLevel).toBe("alert-level-3");
+  });
+
+  it("labels a level from HotSpot alone when a short series has no DHW", () => {
+    const analysis = buildM3Analysis({
+      stationId: null,
+      rows: roadTownRows().slice(-10),
+      coralTemp: null,
+      mmm: null,
+      fetchedAt: null,
+    });
+    expect(analysis.dhw?.recomputed).toBeNull();
+    expect(analysis.dhw?.alert).toBe("bleaching-watch");
+    expect(analysis.dhw?.alertSource).toBe("hotspot");
   });
 
   it("matches the BAA codes NOAA published in the fixture files", () => {

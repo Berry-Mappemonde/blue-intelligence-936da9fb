@@ -193,13 +193,18 @@ export interface M3BuildInput {
   reason?: string | null;
 }
 
+export type M3AlertSource = "recomputed" | "published" | "hotspot";
+
 export interface M3DhwSummary {
   date: string | null;
   published: number | null;
   recomputed: number | null;
   alert: CrwBaaLevel | null;
-  /** Which DHW the app's own level used: recomputed, or published when no 84-day window. */
-  alertSource: "recomputed" | "published" | null;
+  /**
+   * What the app's own level used: recomputed DHW, published DHW when no 84-day window,
+   * or HotSpot only (No Stress and Watch do not depend on DHW).
+   */
+  alertSource: M3AlertSource | null;
   hotspot: number | null;
   /** CRW BAA_7day_max code and its level, from the same row and date as `published`. */
   publishedBaa: number | null;
@@ -573,11 +578,31 @@ export function baa7DayMaxAt(
   return CRW_BAA_LEVELS[best] ?? null;
 }
 
-/** Display-only rounding (max 2 decimals, EN/FR). Facts, ledger and exports keep raw values. */
-export function formatM3Number(value: number, lang: string = "en"): string {
+/** Level boundaries a displayed value must not be rounded up onto. */
+export const DHW_DISPLAY_THRESHOLDS = [
+  DHW_ALERT_LEVEL_1_C_WEEKS,
+  DHW_ALERT_LEVEL_2_C_WEEKS,
+  DHW_ALERT_LEVEL_3_C_WEEKS,
+  DHW_ALERT_LEVEL_4_C_WEEKS,
+  DHW_ALERT_LEVEL_5_C_WEEKS,
+] as const;
+export const HOTSPOT_DISPLAY_THRESHOLDS = [0, 1] as const;
+
+/**
+ * Display-only rounding (max 2 decimals, EN/FR). A value just below a level boundary is
+ * rounded down instead (3.996 shows as 3.99, not 4). Facts, ledger and exports keep raw values.
+ */
+export function formatM3Number(
+  value: number,
+  lang: string = "en",
+  thresholds: readonly number[] = [],
+): string {
+  let shown = Math.round(value * 100) / 100;
+  if (thresholds.some((limit) => value < limit && shown >= limit))
+    shown = Math.floor(value * 100) / 100;
   return new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-GB", {
     maximumFractionDigits: 2,
-  }).format(value);
+  }).format(shown);
 }
 
 export function percentileLinear(values: number[], percentile: number): number | null {
@@ -795,8 +820,14 @@ export function buildM3Analysis(input: M3BuildInput): M3Analysis {
       ? baa7DayMaxAt(rows, last, (i) => rows[i]?.dhw ?? null)
       : null;
   const alert = recomputedAlert ?? publishedDhwAlert;
-  const alertSource =
-    recomputedAlert !== null ? "recomputed" : publishedDhwAlert !== null ? "published" : null;
+  const alertSource: M3AlertSource | null =
+    alert === "no-stress" || alert === "bleaching-watch"
+      ? "hotspot"
+      : recomputedAlert !== null
+        ? "recomputed"
+        : publishedDhwAlert !== null
+          ? "published"
+          : null;
   const publishedBaa = latest?.baa ?? null;
   const recent = hobday.events[hobday.events.length - 1] ?? null;
   const observedAt = latest ? `${latest.date}T12:00:00.000Z` : input.fetchedAt;
@@ -934,19 +965,19 @@ export function coralTempNote(): { en: string; fr: string } {
   };
 }
 
-function alertNote(source: "recomputed" | "published" | null): { en: string; fr: string } {
+function alertNote(source: M3AlertSource | null): { en: string; fr: string } {
   const en =
     source === "recomputed"
       ? "recomputed DHW"
       : source === "published"
         ? "published DHW"
-        : "no DHW";
+        : "no DHW (not needed below a HotSpot of 1 °C)";
   const fr =
     source === "recomputed"
-      ? "des DHW recalculés"
+      ? "du DHW recalculé"
       : source === "published"
-        ? "des DHW publiés"
-        : "sans DHW";
+        ? "du DHW publié"
+        : "sans DHW (inutile sous un HotSpot de 1 °C)";
   return {
     en: `NOAA CRW v3.1 scale, 7-day maximum of daily levels from the daily HotSpot and the ${en}: No Stress (HotSpot ≤ 0), Bleaching Watch (0 < HotSpot < 1), then with HotSpot ≥ 1: Bleaching Warning (DHW < 4), Alert Level 1 (4–8), 2 (8–12), 3 (12–16), 4 (16–20), 5 (≥ 20 °C-weeks). The published BAA code is kept as NOAA published it.`,
     fr: `Échelle NOAA CRW v3.1, maximum sur 7 jours des niveaux quotidiens, à partir du HotSpot quotidien et ${fr} : pas de stress (HotSpot ≤ 0), veille (0 < HotSpot < 1), puis avec HotSpot ≥ 1 : avertissement (DHW < 4), alerte de niveau 1 (4–8), 2 (8–12), 3 (12–16), 4 (16–20), 5 (≥ 20 °C-semaines). Le code BAA publié est conservé tel que la NOAA l’a publié.`,

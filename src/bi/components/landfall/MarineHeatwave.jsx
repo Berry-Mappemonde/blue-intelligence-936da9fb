@@ -5,7 +5,9 @@ import {
   buildCrwCsv,
   buildM3Analysis,
   buildMhwDhwMatlab,
+  DHW_DISPLAY_THRESHOLDS,
   formatM3Number,
+  HOTSPOT_DISPLAY_THRESHOLDS,
   m3FactToLedger,
   M3_FACT_IDS,
 } from "@/lib/marine-heatwave";
@@ -67,12 +69,16 @@ function factValue(analysis, factId) {
   return analysis?.facts?.find((fact) => fact.factId === factId) ?? null;
 }
 
-function showValue(fact, absent, lang) {
+function showValue(fact, copy, lang, thresholds) {
   if (!fact || fact.value === null || fact.value === undefined || fact.kind === "absent")
-    return absent;
+    return copy.absent;
   const shown =
-    typeof fact.value === "number" ? formatM3Number(fact.value, lang) : String(fact.value);
-  return fact.unit ? `${shown} ${fact.unit}` : shown;
+    typeof fact.value === "number"
+      ? formatM3Number(fact.value, lang, thresholds)
+      : String(fact.value);
+  // Display-only unit translation; facts and exports keep "°C-weeks".
+  const unit = fact.unit === "°C-weeks" ? copy.unitCWeeks : fact.unit;
+  return unit ? `${shown} ${unit}` : shown;
 }
 
 function download(filename, text, type) {
@@ -189,9 +195,14 @@ export default function MarineHeatwave({ place, lang = "en" }) {
       : `${baaLevel ? copy[ALERT_KEY[baaLevel]] : copy.baaUndocumented} (${copy.baaCode} ${baa})`;
   const alertId = typeof alert?.value === "string" ? alert.value : null;
   const alertLabel = alertId && ALERT_KEY[alertId] ? copy[ALERT_KEY[alertId]] : copy.absent;
+  const alertSource = analysis?.dhw?.alertSource ?? null;
   const alertHeading =
-    analysis?.dhw?.alertSource === "published" ? copy.alertFromPublished : copy.alert;
-  const levelsDiffer = alertId !== null && baa !== null && alertId !== baaLevel;
+    alertSource === "published"
+      ? copy.alertFromPublished
+      : alertSource === "hotspot"
+        ? copy.alertFromHotspot
+        : copy.alert;
+  const levelsDiffer = alertId !== null && baaLevel !== null && alertId !== baaLevel;
   const categoryLabel =
     typeof category?.value === "number" && CATEGORY_KEY[category.value]
       ? copy[CATEGORY_KEY[category.value]]
@@ -253,23 +264,29 @@ export default function MarineHeatwave({ place, lang = "en" }) {
             </p>
             <p data-testid="mhw-dhw">
               <span className="text-m-fg2">{copy.dhwPublished}</span> ·{" "}
-              <span className="font-mono">{showValue(dhw, copy.absent, lang)}</span>
+              <span className="font-mono">
+                {showValue(dhw, copy, lang, DHW_DISPLAY_THRESHOLDS)}
+              </span>
             </p>
             <p>
               <span className="text-m-fg2">{copy.dhwRecomputed}</span> ·{" "}
-              <span className="font-mono">{showValue(recomputed, copy.absent, lang)}</span>
+              <span className="font-mono">
+                {showValue(recomputed, copy, lang, DHW_DISPLAY_THRESHOLDS)}
+              </span>
             </p>
             <p>
               <span className="text-m-fg2">{copy.hotspot}</span> ·{" "}
-              <span className="font-mono">{showValue(hotspot, copy.absent, lang)}</span>
+              <span className="font-mono">
+                {showValue(hotspot, copy, lang, HOTSPOT_DISPLAY_THRESHOLDS)}
+              </span>
             </p>
             <p>
               <span className="text-m-fg2">{copy.sst}</span> ·{" "}
-              <span className="font-mono">{showValue(sst, copy.absent, lang)}</span>
+              <span className="font-mono">{showValue(sst, copy, lang)}</span>
             </p>
             <p>
               <span className="text-m-fg2">{copy.coralTemp}</span> ·{" "}
-              <span className="font-mono">{showValue(coral, copy.absent, lang)}</span>
+              <span className="font-mono">{showValue(coral, copy, lang)}</span>
             </p>
             <p className="text-m-fg2">{copy.coralTempNote}</p>
             <p data-testid="mhw-alert-published">

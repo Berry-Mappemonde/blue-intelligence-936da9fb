@@ -204,7 +204,7 @@ describe("M3 panel and story view", () => {
     expect(view.getByTestId("mhw-alert-published").textContent).toBe(
       "Bleaching alert published by NOAA CRW (7-day max) · Bleaching Watch (code 1)",
     );
-    expect(view.getByTestId("mhw-alert").textContent).toContain("recomputed DHW");
+    expect(view.getByTestId("mhw-alert").textContent).toContain("daily HotSpot only");
     expect(view.getByTestId("mhw-alert").textContent).toContain("Bleaching Watch");
     expect(view.queryByTestId("mhw-alert-differs")).toBeNull();
     expect(view.queryByTestId("mhw-mpa-link")).toBeNull();
@@ -216,6 +216,12 @@ describe("M3 panel and story view", () => {
     expect(view.getByTestId("mhw-alert-published").textContent).toContain(
       "Veille de blanchissement (code 1)",
     );
+    expect(view.getByTestId("mhw-dhw").textContent).toContain("14,33 °C-semaines");
+    expect(view.getByTestId("place-section-mhw").textContent).not.toContain("°C-weeks");
+    expect(view.getByTestId("place-section-mhw").textContent).toContain(
+      "Les alertes de niveau 1 à 5 (HotSpot ≥ 1 °C et DHW ≥ 4 °C-semaines)",
+    );
+    expect(view.getByTestId("mhw-alert").textContent).toContain("HotSpot quotidien seul");
   });
 
   it("states a disagreement between the published and recomputed levels without picking one", async () => {
@@ -228,6 +234,7 @@ describe("M3 panel and story view", () => {
       "Bleaching Watch (code 1)",
     );
     expect(view.getByTestId("mhw-alert-differs").textContent).toContain("These two levels differ");
+    expect(view.getByTestId("mhw-alert").textContent).toContain("recomputed DHW");
   });
 
   it("shows an undocumented BAA code as a code, not as a level", async () => {
@@ -237,6 +244,7 @@ describe("M3 panel and story view", () => {
         "Not a documented CRW code (code 9)",
       ),
     );
+    expect(view.queryByTestId("mhw-alert-differs")).toBeNull();
   });
 
   it("offers the MPA link at Alert Level 4 for the Virgin Islands station", async () => {
@@ -251,6 +259,9 @@ describe("M3 panel and story view", () => {
     );
     expect(view.getByTestId("mhw-alert-published").textContent).toContain("Alert Level 4 (code 6)");
     expect(view.queryByTestId("mhw-alert-differs")).toBeNull();
+    expect(view.getByTestId("place-section-mhw").textContent).toContain(
+      "Alert Levels 1–5 (HotSpot ≥ 1 °C and DHW ≥ 4 °C-weeks)",
+    );
     fireEvent.click(view.getByTestId("mhw-mpa-link"));
     expect(events[0]).toMatchObject({ stationId: "usvi", alert: "alert-level-4" });
     window.removeEventListener("bi:mhw-mpa", onMpa);
