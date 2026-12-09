@@ -148,3 +148,55 @@ describe("BI V3 cards", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("Project sites shown to visitors", () => {
+  const properties = {
+    confidence_level: "P2",
+    sites: [
+      {
+        name: "Road Town reef",
+        location: "Tortola",
+        lat: 18.42,
+        lon: -64.62,
+        verdict: "site_ok",
+        geo_source: "review",
+        evidence: "operator review",
+        site_ok: true,
+        site_id: "s-1",
+        description: "Seagrass restoration plot",
+        country: "BVI",
+      },
+      { name: "Hope Spot", "geo source": "review", "Geo-Source": "manual" },
+      { verdict: "site_ok", geo_source: "review", evidence: "operator review" },
+      "Free-text site",
+    ],
+  };
+
+  it("drops internal review keys and keeps every other published site key", () => {
+    render(<ProjectDetails properties={properties} lang="en" />);
+    const items = within(screen.getByText("Project sites").parentElement).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0].textContent).toBe(
+      "Name — Road Town reef · Location — Tortola · Latitude — 18.42 · Longitude — -64.62 · description — Seagrass restoration plot · country — BVI",
+    );
+    expect(items[1].textContent).toBe("Name — Hope Spot");
+    expect(items[2].textContent).toBe("Free-text site");
+    const card = screen.getByText("Project sites").parentElement.textContent;
+    expect(card).not.toMatch(
+      /verdict|site_ok|geo source|geo-source|evidence|operator review|site id|s-1|manual/i,
+    );
+  });
+
+  it("uses French labels for the same whitelist", () => {
+    render(<ProjectDetails properties={properties} lang="fr" />);
+    const items = within(screen.getByText("Sites du projet").parentElement).getAllByRole(
+      "listitem",
+    );
+    expect(items[0].textContent).toBe(
+      "Nom — Road Town reef · Lieu — Tortola · Latitude — 18.42 · Longitude — -64.62 · description — Seagrass restoration plot · country — BVI",
+    );
+    expect(screen.getByText("Sites du projet").parentElement.textContent).not.toMatch(
+      /verdict|site_ok|geo source|evidence/i,
+    );
+  });
+});
