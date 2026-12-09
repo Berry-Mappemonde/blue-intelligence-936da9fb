@@ -32,6 +32,8 @@ import {
   PLACE_STRINGS,
   featuredPorts,
   isUnnamed,
+  placeTitle,
+  placeTypeLabel,
   snapshotDetails,
   snapshotSummary,
   snapshotTooltip,
@@ -598,10 +600,10 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         <Icon className="size-5 text-m-accent-fg mt-1 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="text-[12px] leading-4 text-m-fg3 mb-1">
-            {s[place.type]} · {PRESETS[preset][lang]}
+            {placeTypeLabel(place, s)} · {PRESETS[preset][lang]}
           </p>
           <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.01em] break-words">
-            {isUnnamed(place) ? s.unnamed[place.type] : place.name}
+            {placeTitle(place, s)}
           </h2>
           {isUnnamed(place) && (
             <p className="text-[11px] text-m-fg3 font-mono mt-0.5" data-testid="place-source-id">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "./api";
 import { loadCapitaineriesV3 } from "./lib/capitainerieV3Fields";
-import { buildWorldMarinasQueryUrl, toBridgedPlace } from "@/lib/bi-bridges";
+import { buildWorldMarinasQueryUrl, toBridgedOffice } from "@/lib/bi-bridges";
 import { MARINA_V3_KEYS } from "@/lib/bi-certified";
 import { defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { readStoredLang } from "./lib/initialLang";
@@ -752,16 +752,7 @@ export default function App() {
     const office =
       harbormasters.find((item) => id != null && String(item.id) === String(id)) ??
       harbormasters.find((item) => item.lat === Number(lat) && item.lon === Number(lon));
-    const place = toBridgedPlace({
-      kind: "capitainerie",
-      id,
-      lat,
-      lon,
-      name: office?.name,
-      source: office?.source,
-      vhf: office?.vhf != null ? String(office.vhf) : null,
-      phone: office?.phone,
-    });
+    const place = toBridgedOffice(office, { id, lat, lon }, t("capitaineriesUnnamed"));
     onOpenPlaceAt(place, office ?? place);
     setFlyToCapitainerie({ id, lat, lon, ts: Date.now() });
   };
@@ -922,6 +913,7 @@ export default function App() {
           {view !== "review" && mode === "capitaineries" && (
             <CapitaineriesPanel
               t={t}
+              lang={lang}
               capitaineries={capitaineries}
               onFlyTo={handleOpenCapitainerie}
               onRefresh={fetchCapitaineries}

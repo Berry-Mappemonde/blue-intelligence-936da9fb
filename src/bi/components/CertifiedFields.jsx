@@ -148,6 +148,9 @@ export function OfficeDetails({ properties, lang, showContact = false }) {
       {showContact && (
         <>
           <Field properties={properties} path="telephone" lang={lang} />
+          {publishedText(properties, "telephone", lang) === null && (
+            <Field properties={properties} path="telephone_capitainerie" lang={lang} />
+          )}
           <Field properties={properties} path="canal_vhf" lang={lang} />
         </>
       )}
