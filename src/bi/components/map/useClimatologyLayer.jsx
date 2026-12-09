@@ -42,16 +42,52 @@ function roseSvg(p) {
 }
 
 function currentIcon(p) {
-  const to = Number(p.direction_to_deg) || 0;
+  const to = Number(p.direction_to_deg);
+  const kn = Number(p.speed_knots);
+  const deg = Number.isFinite(to) ? to : 0;
+  const speed = Number.isFinite(kn) ? kn : 0;
+  const size = 28;
+  const shaft = Math.max(8, Math.min(16, 6 + speed * 5));
+  const y1 = (20 - shaft).toFixed(1);
+  const html = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" style="display:block;transform:rotate(${deg}deg);overflow:visible" aria-hidden="true"><line x1="14" y1="${y1}" x2="14" y2="20" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/><line x1="14" y1="${y1}" x2="14" y2="20" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/><polygon points="14,3 19.5,12 8.5,12" fill="${COLOR}" stroke="#0f172a" stroke-width="1" stroke-linejoin="round"/></svg>`;
   return L.divIcon({
     className: "bi-climo-arrow",
-    html: `<div style="width:18px;height:18px;transform:rotate(${to}deg);color:${COLOR};font-size:14px;line-height:18px;text-align:center;">↑</div>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
+    html,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
   });
 }
 
-function waveColor(hs, stat) {
+/**
+ * Radius of one swell disk. The atlas is spaced 4°. At world zoom that cell
+ * is about 11 px, so a 3.5 px disk disappears into the sea chart. A radius
+ * of at least 6 px lets neighbouring disks meet and the Hs colour read as a field.
+ */
+export function swellRadius(zoom) {
+  const z = Number.isFinite(Number(zoom)) ? Number(zoom) : 2;
+  const cellPx = (4 * 256 * 2 ** z) / 360;
+  return Math.max(6, Math.min(11, cellPx * 0.46));
+}
+
+function swellMarkerOptions(properties, zoom) {
+  const raw = properties?.hs_m;
+  if (raw == null || raw === "") return null;
+  const hs = Number(raw);
+  if (!Number.isFinite(hs)) return null;
+  const fill = waveColor(hs, properties?.stat);
+  return {
+    pane: "climatology-raster",
+    radius: swellRadius(zoom),
+    color: "#f8fafc",
+    weight: 1,
+    opacity: 0.95,
+    fillColor: fill,
+    fillOpacity: 0.92,
+    interactive: false,
+  };
+}
+
+export function waveColor(hs, stat) {
   if (stat === "p90") {
     if (hs >= 4) return "#7f1d1d";
     if (hs >= 2.5) return "#b45309";
@@ -113,6 +149,7 @@ export default function useClimatologyLayer({
   waveStat,
   tRef,
   onPoint,
+  onCoverage,
 }) {
   const layersRef = useRef({ wind: null, wave: null, current: null, cyclones: null });
   const clickRef = useRef(null);
@@ -124,7 +161,10 @@ export default function useClimatologyLayer({
     Object.values(layersRef.current).forEach((lyr) => {
       if (lyr && map.hasLayer(lyr)) map.removeLayer(lyr);
     });
-    if (!on) return undefined;
+    if (!on) {
+      if (onCoverage) onCoverage({ wind: "off", wave: "off", current: "off", cyclones: "off" });
+      return undefined;
+    }
 
     let cancelled = false;
     const popupOpts = { ...POPUP_OPTS, maxWidth: 300 };
@@ -132,16 +172,19 @@ export default function useClimatologyLayer({
     const loadSafe = (name, fn) =>
       fn().catch((err) => {
         console.error(`[climatology] ${name} layer failed`, err);
+        return "error";
       });
 
     const loadWind = async () => {
       const { data } = await api.get("/climatology/wind.geojson", {
         params: { month, spacing_deg: 4 },
       });
-      if (cancelled) return;
+      if (cancelled) return 0;
       const group = L.layerGroup();
+      let drawn = 0;
       (data.features || []).forEach((f) => {
         const [lon, lat] = f.geometry?.coordinates || [];
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
         const p = f.properties || {};
         const icon = L.divIcon({
           className: "bi-climo-rose",
@@ -152,9 +195,11 @@ export default function useClimatologyLayer({
         const m = L.marker([lat, lon], { icon, pane: "climatology-vector", interactive: false });
         m.bindPopup(() => popupHtml("wind", p, tRef.current), popupOpts);
         group.addLayer(m);
+        drawn += 1;
       });
       layersRef.current.wind = group;
       group.addTo(map);
+      return drawn;
     };
 
     const loadWave = async () => {
@@ -163,42 +208,46 @@ export default function useClimatologyLayer({
           params: { month, stat, spacing_deg: 4 },
         });
       let { data } = await fetchWave(waveStat);
-      // July (and any p50_p90 month) has no hs_mean — a leftover "mean"
+      // A p50/p90 month has no hs_mean — a leftover "mean"
       // request paints nothing. Retry P90 so Hs is visible before meta flips.
       if (!(data.features || []).length && waveStat === "mean") {
         ({ data } = await fetchWave("p90"));
       }
-      if (cancelled) return;
+      if (cancelled) return 0;
       const group = L.layerGroup();
+      const zoom = typeof map.getZoom === "function" ? map.getZoom() : 2;
+      let drawn = 0;
       (data.features || []).forEach((f) => {
         const [lon, lat] = f.geometry?.coordinates || [];
         const p = f.properties || {};
-        const c = L.circleMarker([lat, lon], {
-          pane: "climatology-raster",
-          radius: 3.5,
-          color: waveColor(Number(p.hs_m) || 0, p.stat),
-          fillColor: waveColor(Number(p.hs_m) || 0, p.stat),
-          fillOpacity: 0.55,
-          weight: 0,
-          interactive: false,
-        });
+        const options = swellMarkerOptions(p, zoom);
+        if (!options || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        const c = L.circleMarker([lat, lon], options);
         c.bindPopup(() => popupHtml("wave", p, tRef.current), popupOpts);
         group.addLayer(c);
+        drawn += 1;
       });
       layersRef.current.wave = group;
       group.addTo(map);
+      return drawn;
     };
 
     const loadCurrent = async () => {
       const { data } = await api.get("/climatology/current.geojson", {
         params: { month, spacing_deg: 4 },
       });
-      if (cancelled) return;
+      if (cancelled) return 0;
       const group = L.layerGroup();
+      let drawn = 0;
       (data.features || []).forEach((f) => {
         const [lon, lat] = f.geometry?.coordinates || [];
         const p = f.properties || {};
         if (p.below_threshold) return;
+        if (p.speed_knots == null || p.speed_knots === "") return;
+        if (p.direction_to_deg == null || p.direction_to_deg === "") return;
+        if (!Number.isFinite(Number(p.speed_knots)) || !Number.isFinite(Number(p.direction_to_deg)))
+          return;
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
         const m = L.marker([lat, lon], {
           icon: currentIcon(p),
           pane: "climatology-vector",
@@ -206,15 +255,18 @@ export default function useClimatologyLayer({
         });
         m.bindPopup(() => popupHtml("current", p, tRef.current), popupOpts);
         group.addLayer(m);
+        drawn += 1;
       });
       layersRef.current.current = group;
       group.addTo(map);
+      return drawn;
     };
 
     const loadCyclones = async () => {
       const { data } = await api.get("/climatology/cyclones.geojson", { params: { month } });
-      if (cancelled) return;
+      if (cancelled) return 0;
       const group = L.layerGroup();
+      let drawn = 0;
       groupCycloneFeatures(data.features || []).forEach((storm) => {
         const copies = cycloneLatLngCopies(storm.coords);
         const p = storm.properties || {};
@@ -229,19 +281,28 @@ export default function useClimatologyLayer({
           });
           line.bindPopup(() => popupHtml("cyclones", p, tRef.current), popupOpts);
           group.addLayer(line);
+          drawn += 1;
         });
       });
       layersRef.current.cyclones = group;
       group.addTo(map);
+      return drawn;
     };
 
     const load = async () => {
+      const status = { wind: "off", wave: "off", current: "off", cyclones: "off" };
+      const settle = (key, job) =>
+        loadSafe(key, job).then((result) => {
+          if (cancelled) return;
+          status[key] = result === "error" ? "error" : result > 0 ? "drawn" : "empty";
+        });
       const jobs = [];
-      if (filters && filters.wind) jobs.push(loadSafe("wind", loadWind));
-      if (filters && filters.wave) jobs.push(loadSafe("wave", loadWave));
-      if (filters && filters.current) jobs.push(loadSafe("current", loadCurrent));
-      if (filters && filters.cyclones) jobs.push(loadSafe("cyclones", loadCyclones));
+      if (filters && filters.wind) jobs.push(settle("wind", loadWind));
+      if (filters && filters.wave) jobs.push(settle("wave", loadWave));
+      if (filters && filters.current) jobs.push(settle("current", loadCurrent));
+      if (filters && filters.cyclones) jobs.push(settle("cyclones", loadCyclones));
       await Promise.all(jobs);
+      if (!cancelled && onCoverage) onCoverage(status);
     };
     load();
 
@@ -278,5 +339,5 @@ export default function useClimatologyLayer({
       });
       layersRef.current = { wind: null, wave: null, current: null, cyclones: null };
     };
-  }, [mapObj, mode, month, filters, waveStat, tRef, onPoint]);
+  }, [mapObj, mode, month, filters, waveStat, tRef, onPoint, onCoverage]);
 }

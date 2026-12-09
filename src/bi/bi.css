@@ -345,6 +345,13 @@ body,
   padding: 0 !important;
   margin: 0 !important;
 }
+/* Current arrows are their own glyph. Leaflet's default div-icon is a white
+   box, which hides a small arrow on the light chart. */
+.bi-climo-arrow.leaflet-div-icon {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
 .bi-status-icon > div {
   transition: transform 0.15s ease;
 }

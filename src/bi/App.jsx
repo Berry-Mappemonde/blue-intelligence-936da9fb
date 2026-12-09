@@ -199,6 +199,7 @@ export default function App() {
   const [climoWaveStat, setClimoWaveStat] = useState("mean");
   const [climoMeta, setClimoMeta] = useState(null);
   const [climoPoint, setClimoPoint] = useState(null);
+  const [climoCoverage, setClimoCoverage] = useState(null);
   // Phase 8 — Anchorages (mouillages) layer
   const [anchorages, setAnchorages] = useState({ type: "FeatureCollection", features: [] });
   const [showAnchorages, setShowAnchoragesRaw] = useState(() => {
@@ -1032,6 +1033,7 @@ export default function App() {
               onWaveStat={setClimoWaveStat}
               meta={climoMeta}
               point={climoPoint}
+              coverage={climoCoverage}
               onOpenPlaceAt={onOpenPlaceAt}
             />
           )}
@@ -1076,6 +1078,7 @@ export default function App() {
               climoFilters={climoFilters}
               climoWaveStat={climoWaveStat}
               onClimoPoint={setClimoPoint}
+              onClimoCoverage={setClimoCoverage}
               onMarinaViewport={setMarinaBbox}
               ampLfpFilter={ampLfpFilter}
               anchorages={boundedFc(anchorages)}
