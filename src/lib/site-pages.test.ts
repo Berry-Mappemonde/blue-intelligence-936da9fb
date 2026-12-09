@@ -104,7 +104,7 @@ describe("public pages and own-domain metadata", () => {
     expect(ai).toContain("never sends the name latest");
     expect(ai).toContain("https://ai.gateway.lovable.dev/v1/chat/completions");
     expect(ai).toContain("LOVABLE_API_KEY");
-    expect(ai).toContain("800");
+    expect(ai).toContain("2048");
     expect(ai).toContain("not peer-reviewed");
     expect(ai).toContain("Weaknesses and biases");
     expect(ai).toContain("English bias");
