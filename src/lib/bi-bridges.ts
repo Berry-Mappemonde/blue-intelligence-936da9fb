@@ -1,4 +1,8 @@
 import type { OfficeV3Fields } from "./bi-certified";
+import { officeName, officePhone, officeVhf } from "./office-contact";
+
+/** English fallback for an office the source left unnamed; matches the map bubble's text. */
+export const UNNAMED_OFFICE_EN = "Harbour office (unnamed)";
 
 export interface GeoPoint {
   lat: number;
@@ -18,6 +22,7 @@ export interface HarbormasterRecord extends OfficeV3Fields {
 export interface NearestHarbormasterMatch {
   record: HarbormasterRecord;
   name: string;
+  unnamed: boolean;
   distanceKm: number;
   vhf: string | null;
   phone: string | null;
@@ -59,12 +64,16 @@ export function findNearestHarbormaster(
     if (!rec || !Number.isFinite(rec.lat) || !Number.isFinite(rec.lon)) continue;
     const dist = haversineDistanceKm(target, { lat: rec.lat, lon: rec.lon });
     if (dist <= maxRadiusKm && (!best || dist < best.distanceKm)) {
+      const props = rec as unknown as Record<string, unknown>;
+      const name = officeName(props);
       best = {
         record: rec,
-        name: (rec.name && String(rec.name).trim()) || "Harbormaster",
+        name: name ?? UNNAMED_OFFICE_EN,
+        unnamed: name === null,
         distanceKm: Number(dist.toFixed(2)),
-        vhf: rec.vhf != null && String(rec.vhf).trim() !== "" ? String(rec.vhf).trim() : null,
-        phone: rec.phone && String(rec.phone).trim() !== "" ? String(rec.phone).trim() : null,
+        // V3 records carry canal_vhf / telephone; vhf / phone are legacy.
+        vhf: officeVhf(props) ?? officeVhf({ canal_vhf: rec.vhf }),
+        phone: officePhone(props) ?? officePhone({ telephone: rec.phone }),
         source: (rec.source && String(rec.source).trim()) || "OSM",
         lat: rec.lat,
         lon: rec.lon,
@@ -86,6 +95,8 @@ export interface BridgedPlaceInput {
   country?: string;
   vhf?: string | null;
   phone?: string | null;
+  /** Translated name to show when the source has none (e.g. "Capitainerie (sans nom)"). */
+  fallbackName?: string;
 }
 
 export function toBridgedPlace(input: BridgedPlaceInput) {
@@ -97,7 +108,7 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
       ? String(input.id).trim()
       : `${lat.toFixed(4)},${lon.toFixed(4)}`;
   const fallbackNames: Record<BridgeSourceKind, string> = {
-    capitainerie: "Harbormaster",
+    capitainerie: UNNAMED_OFFICE_EN,
     anchorage: "Anchorage",
     science: "Oceanographic station",
     climo: `Coastal cell (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
@@ -109,11 +120,13 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
       : input.kind === "capitainerie" || input.kind === "anchorage"
         ? "marina"
         : "port";
+  const name = input.name && String(input.name).trim();
   return {
     id: `${input.kind}:${safeId}`,
     type: placeType,
     bridgeKind: input.kind,
-    name: (input.name && String(input.name).trim()) || fallbackNames[input.kind],
+    name: name || input.fallbackName?.trim() || fallbackNames[input.kind],
+    unnamed: !name,
     lat,
     lon,
     source: input.source || "Blue Intelligence",
@@ -121,6 +134,30 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
     vhf: input.vhf || null,
     phone: input.phone || null,
   };
+}
+
+/**
+ * Place card for a harbour office opened from the Offices list or map. Reads the
+ * fields V3 publishes (canal_vhf, telephone), never invented ones.
+ */
+export function toBridgedOffice(
+  office: Record<string, unknown> | null | undefined,
+  at: { id?: string | number; lat: number | string; lon: number | string },
+  fallbackName?: string,
+) {
+  const name = officeName(office);
+  const source = office?.["source"];
+  return toBridgedPlace({
+    kind: "capitainerie",
+    lat: Number(at.lat),
+    lon: Number(at.lon),
+    vhf: officeVhf(office),
+    phone: officePhone(office),
+    ...(at.id != null ? { id: at.id } : {}),
+    ...(name ? { name } : {}),
+    ...(fallbackName ? { fallbackName } : {}),
+    ...(typeof source === "string" && source.trim() ? { source } : {}),
+  });
 }
 
 export function buildWorldMarinasQueryUrl(params: {
