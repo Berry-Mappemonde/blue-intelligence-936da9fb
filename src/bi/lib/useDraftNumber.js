@@ -1,14 +1,17 @@
 import { useCallback, useState } from "react";
 
+const DECIMAL_TEXT = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/;
+
 /**
  * A typed decimal. Blank stays NaN (never zero). "." and "," are both
  * decimal separators. The typed characters are not rewritten here.
+ * Exponents, hex and non-finite names stay NaN.
  */
 export function parseDraftNumber(raw) {
   if (typeof raw === "number") return Number.isFinite(raw) ? raw : Number.NaN;
   if (typeof raw !== "string") return Number.NaN;
   const text = raw.trim();
-  if (text === "") return Number.NaN;
+  if (!DECIMAL_TEXT.test(text)) return Number.NaN;
   return Number(text.replace(/,/g, "."));
 }
 

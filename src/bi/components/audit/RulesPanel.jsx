@@ -20,27 +20,53 @@ function committedDecimal(rule, typed) {
   return Number.isFinite(parsed) ? String(parsed) : typed;
 }
 
-function DraftNumberInput({ rule, value, onChange, disabled, className }) {
+function decimalsOf(step) {
+  const text = String(step);
+  const dot = text.indexOf(".");
+  return dot === -1 ? 0 : text.length - dot - 1;
+}
+
+function steppedValue(shown, direction, step, min, max) {
+  const current = parseDraftNumber(String(shown ?? ""));
+  const base = Number.isFinite(current) ? current : Number(min ?? 0);
+  let next = base + direction * Number(step);
+  if (min != null && next < Number(min)) next = Number(min);
+  if (max != null && next > Number(max)) next = Number(max);
+  return String(Number(next.toFixed(decimalsOf(step))));
+}
+
+function DraftNumberInput({ rule, value, onChange, disabled, className, step, min, max }) {
   const [draft, setDraft] = useState(null);
   const shown = draft ?? (typeof value === "number" && Number.isFinite(value) ? String(value) : "");
+  const numeric = parseDraftNumber(shown);
   return (
     <input
       type="text"
-      inputMode="decimal"
+      inputMode="text"
+      role="spinbutton"
+      aria-valuetext={shown}
+      aria-valuenow={Number.isFinite(numeric) ? numeric : undefined}
+      aria-valuemin={min}
+      aria-valuemax={max}
       value={shown}
       disabled={disabled}
       className={className}
       onChange={(event) => {
         const next = event.target.value;
-        if (next.trim() === "") {
-          setDraft(null);
-          onChange("");
-          return;
-        }
         setDraft(next);
         onChange(committedDecimal(rule, next));
       }}
-      onBlur={() => setDraft(null)}
+      onBlur={() => {
+        setDraft(null);
+        if (typeof value === "number" && Number.isFinite(value)) onChange(String(value));
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        event.preventDefault();
+        const next = steppedValue(shown, event.key === "ArrowUp" ? 1 : -1, step, min, max);
+        setDraft(next);
+        onChange(next);
+      }}
     />
   );
 }
@@ -97,7 +123,10 @@ function RuleField({ rule, lang, value, onChange, error, disabled }) {
             rule={rule}
             value={value}
             disabled={disabled}
-            onChange={(raw) => onChange(coerceValue(rule, raw))}
+            step={step}
+            min={iv[0]}
+            max={iv[1]}
+            onChange={onChange}
             className={`${smallInput} w-20`}
           />
           {rule.unit && (
@@ -109,7 +138,8 @@ function RuleField({ rule, lang, value, onChange, error, disabled }) {
           rule={rule}
           value={value}
           disabled={disabled}
-          onChange={(raw) => onChange(coerceValue(rule, raw))}
+          step={step}
+          onChange={onChange}
           className={smallInput}
         />
       ) : (
@@ -169,6 +199,17 @@ export default function RulesPanel({
   };
 
   const setField = (rule, raw) => {
+    if (typeof raw === "string" && !Number.isFinite(parseDraftNumber(raw))) {
+      if (rule.interval) {
+        setErrors((e) => ({
+          ...e,
+          [rule.id]: t("rulesOutOfInterval")
+            .replace("{lo}", String(rule.interval[0]))
+            .replace("{hi}", String(rule.interval[1])),
+        }));
+      }
+      return;
+    }
     const v = coerceValue(rule, raw);
     if (!inInterval(rule, v)) {
       setErrors((e) => ({

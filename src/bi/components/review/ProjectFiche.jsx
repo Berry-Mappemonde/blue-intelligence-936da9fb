@@ -141,7 +141,7 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
                   {selectable ? (
                     <div className="flex items-center gap-2 mt-2">
                       <input
-                        inputMode="decimal"
+                        inputMode="text"
                         data-testid={`review-project-site-lat-${sid}`}
                         defaultValue={lat ?? ""}
                         placeholder="lat"
@@ -163,7 +163,7 @@ export default function ProjectFiche({ t, fiche, choices, onChoice }) {
                         }}
                       />
                       <input
-                        inputMode="decimal"
+                        inputMode="text"
                         data-testid={`review-project-site-lon-${sid}`}
                         defaultValue={lon ?? ""}
                         placeholder="lon"

@@ -367,7 +367,10 @@ export default function SaltIntrusion({ place, lang }) {
           {copy.threshold}
           <input
             className="m-field mt-1"
-            inputMode="decimal"
+            type="number"
+            min="0"
+            max="42"
+            step="0.1"
             value={threshold}
             onChange={(event) => setThreshold(event.target.value)}
             data-testid="salt-threshold"

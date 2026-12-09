@@ -13,6 +13,12 @@ describe("parseDraftNumber", () => {
     expect(parseDraftNumber("")).toBeNaN();
     expect(parseDraftNumber("   ")).toBeNaN();
     expect(parseDraftNumber("abc")).toBeNaN();
+    expect(parseDraftNumber("-")).toBeNaN();
+    expect(parseDraftNumber("1e3")).toBeNaN();
+    expect(parseDraftNumber("0x10")).toBeNaN();
+    expect(parseDraftNumber("Infinity")).toBeNaN();
+    expect(parseDraftNumber("-64.62")).toBe(-64.62);
+    expect(parseDraftNumber("-64,62")).toBe(-64.62);
     expect(parseDraftNumber(1.35)).toBe(1.35);
   });
 });
