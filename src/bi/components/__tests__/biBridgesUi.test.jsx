@@ -116,7 +116,7 @@ describe("BI coastal card bridges", () => {
       />,
     );
     const card = within(screen.getByTestId("captain-harbormaster"));
-    expect(card.getByRole("heading", { name: "Nearby Harbormaster (≤ 5 km)" })).toBeTruthy();
+    expect(card.getByRole("heading", { name: "Nearby harbour office (≤ 5 km)" })).toBeTruthy();
     expect(card.getByText(/San Juan Harbormaster · 0\.54 km/)).toBeTruthy();
     expect(card.getByText("VHF").nextElementSibling.textContent).toBe("16");
     expect(card.getByText("Phone").nextElementSibling.textContent).toBe("+1-787-729-6800");
