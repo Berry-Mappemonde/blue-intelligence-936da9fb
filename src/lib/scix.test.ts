@@ -403,6 +403,11 @@ describe("SciX panel helpers", () => {
       "Zebra tides",
     ]);
     expect(papers.map((item) => item.title)).toEqual(["Zebra tides", "Alpha harbor"]);
+    const tagged = [{ title: "<SUB>Zebra</SUB> tides" }, { title: "Alpha harbor" }];
+    expect(sortSciXPapersByTitle(tagged).map((item) => item.title)).toEqual([
+      "Alpha harbor",
+      "<SUB>Zebra</SUB> tides",
+    ]);
   });
   it("formats a copyable citation from authors, year, title and DOI or bibcode", () => {
     expect(formatSciXCitation(papers[0]!)).toBe(

@@ -12,9 +12,12 @@ export interface StoryFact {
   unit?: string | null;
   kind?: string;
   uncertainty?: number | null;
-  /** Readable name from the ledger. The sentence shows this, never the fact id. */
+  /** Name of the value. Used only to see whether the sentence already names it. */
   labelEn?: string;
   labelFr?: string;
+  /** Name of the source, from the ledger (`source.labelEn` / `source.labelFr`). */
+  sourceEn?: string;
+  sourceFr?: string;
 }
 
 /** A piece of a sentence: plain text, or a link whose href is a fact value. */
@@ -174,16 +177,22 @@ function unavailableFrench(lead: string): string {
   return `${lead} indisponible`;
 }
 
-/** Readable source names already stored on the ledger facts. Ids stay on the sentence, not in the words. */
-function sourceTag(facts: StoryFact[], lang: Lang): string {
+function names(text: string, label: string | undefined): boolean {
+  const needle = label?.trim().toLowerCase() ?? "";
+  return needle.length > 1 && text.toLowerCase().includes(needle);
+}
+
+/** Source names from the ledger. Left off when the sentence already names that source. */
+function sourceTag(facts: StoryFact[], lang: Lang, text: string): string {
   const labels: string[] = [];
   const seen = new Set<string>();
   for (const fact of facts) {
-    const raw = lang === "fr" ? fact.labelFr : fact.labelEn;
-    const label = typeof raw === "string" ? raw.trim() : "";
-    if (!label || seen.has(label)) continue;
-    seen.add(label);
-    labels.push(label);
+    const source = (lang === "fr" ? fact.sourceFr : fact.sourceEn)?.trim() ?? "";
+    if (!source || seen.has(source)) continue;
+    const factLabel = lang === "fr" ? fact.labelFr : fact.labelEn;
+    if (names(text, source) || names(text, factLabel)) continue;
+    seen.add(source);
+    labels.push(source);
   }
   if (labels.length === 0) return "";
   const word = labels.length === 1 ? "Source" : "Sources";
@@ -192,7 +201,7 @@ function sourceTag(facts: StoryFact[], lang: Lang): string {
 }
 
 function cite(text: string, fact: StoryFact, lang: Lang): StorySentence {
-  const tag = sourceTag([fact], lang);
+  const tag = sourceTag([fact], lang, text);
   return { text: tag ? `${text} ${tag}` : text, factIds: [fact.factId] };
 }
 
@@ -238,7 +247,7 @@ function valueWithUnit(fact: StoryFact): string {
 }
 
 function citeAll(text: string, facts: StoryFact[], lang: Lang): StorySentence {
-  const tag = sourceTag(facts, lang);
+  const tag = sourceTag(facts, lang, text);
   return {
     text: tag ? `${text} ${tag}` : text,
     factIds: facts.map((fact) => fact.factId),
@@ -312,7 +321,8 @@ function linkSentence(
     );
   });
   const factIds = links.map((fact) => fact.factId);
-  const tag = sourceTag(links, lang);
+  const body = parts.map((part) => (part.type === "link" ? part.label : part.text)).join("");
+  const tag = sourceTag(links, lang, body);
   parts.push({ type: "text", text: tag ? `. ${tag}` : "." });
   const text = parts.map((part) => (part.type === "link" ? part.label : part.text)).join("");
   return { text, factIds, parts };

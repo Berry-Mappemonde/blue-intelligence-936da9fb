@@ -17,5 +17,7 @@ describe("SciX title text", () => {
     );
     expect(scixTitlePlain(hostile)).not.toContain("<SUB>");
     expect(scixTitlePlain("PM&amp; <sub>2.5</sub>")).toBe("PM& 2.5");
+    expect(scixTitlePlain("&amp;lt;p&amp;gt;")).toBe("&lt;p&gt;");
+    expect(scixTitlePlain("&amp;amp;lt;p&amp;amp;gt;")).toBe("&amp;lt;p&amp;gt;");
   });
 });

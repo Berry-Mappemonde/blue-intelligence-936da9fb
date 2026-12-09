@@ -385,7 +385,10 @@ export function filterSciXPapers<
 
 export function sortSciXPapersByTitle<T extends Pick<SciXPaper, "title">>(papers: T[]): T[] {
   return [...papers].sort((a, b) =>
-    a.title.localeCompare(b.title, "en", { sensitivity: "base", numeric: true }),
+    scixTitlePlain(a.title).localeCompare(scixTitlePlain(b.title), "en", {
+      sensitivity: "base",
+      numeric: true,
+    }),
   );
 }
 

@@ -6,13 +6,20 @@ export interface ScixTitlePiece {
 
 const MARKUP = /<\/?\s*(sub|sup)\s*>/gi;
 
+const ENTITY: Record<string, string> = {
+  nbsp: " ",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+};
+
+/** One pass. `&amp;lt;` stays `&lt;`; a second pass would turn it into `<`. */
 function decodeEntities(text: string): string {
-  return text
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"');
+  return text.replace(
+    /&(nbsp|amp|lt|gt|quot);/gi,
+    (_, name: string) => ENTITY[name.toLowerCase()] ?? _,
+  );
 }
 
 function push(pieces: ScixTitlePiece[], mark: ScixTitlePiece["mark"], text: string) {

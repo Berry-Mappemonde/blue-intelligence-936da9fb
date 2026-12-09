@@ -202,6 +202,8 @@ function toStory(facts: LedgerFact[]): StoryFact[] {
     uncertainty: fact.uncertainty ?? null,
     labelEn: fact.labelEn,
     labelFr: fact.labelFr,
+    sourceEn: fact.source?.labelEn,
+    sourceFr: fact.source?.labelFr,
   }));
 }
 
@@ -266,8 +268,13 @@ describe("renderStory for a port of entry (Road Town)", () => {
           const fact = facts.find((item) => item.factId === id);
           expect(fact).toBeTruthy();
           expect(sentence.text).not.toContain(`[${id}]`);
-          const label = lang === "fr" ? fact?.labelFr : fact?.labelEn;
-          expect(label && sentence.text.includes(label)).toBe(true);
+          const source = lang === "fr" ? fact?.sourceFr : fact?.sourceEn;
+          const factLabel = lang === "fr" ? fact?.labelFr : fact?.labelEn;
+          const shown = sentence.text.toLowerCase();
+          expect(
+            (source && shown.includes(source.toLowerCase())) ||
+              (factLabel && shown.includes(factLabel.toLowerCase())),
+          ).toBe(true);
         }
       }
       const cited = new Set(story.flatMap((sentence) => sentence.factIds));
@@ -373,6 +380,8 @@ describe("renderStory for a port of entry (Road Town)", () => {
           kind: "measured",
           labelEn: "EMODnet depth",
           labelFr: "Profondeur EMODnet",
+          sourceEn: "EMODnet",
+          sourceFr: "EMODnet",
         },
         {
           factId: "depth:cmems-sdb",
@@ -382,14 +391,19 @@ describe("renderStory for a port of entry (Road Town)", () => {
           uncertainty: 1.2,
           labelEn: "Copernicus Marine indicative depth",
           labelFr: "Profondeur indicative Copernicus Marine",
+          sourceEn: "Copernicus Marine",
+          sourceFr: "Copernicus Marine",
         },
       ],
       "en",
     );
     expect(story.map((sentence) => sentence.text)).toEqual([
-      "EMODnet water depth is 18.2 m. Source: EMODnet depth.",
-      "Copernicus Marine indicative depth is 6.4 m ± 1.2, not for navigation. Source: Copernicus Marine indicative depth.",
+      "EMODnet water depth is 18.2 m.",
+      "Copernicus Marine indicative depth is 6.4 m ± 1.2, not for navigation.",
     ]);
+    expect(story.map((sentence) => sentence.text).join("\n")).not.toMatch(
+      /Source: (EMODnet depth|Wind)/,
+    );
     expect(story[0]?.text).not.toContain("[depth:emodnet]");
     expect(story.map((sentence) => sentence.factIds)).toEqual([
       ["depth:emodnet"],
@@ -433,10 +447,10 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
     const [en] = renderStory(ledger, "en");
     const [fr] = renderStory(ledger, "fr");
     expect(en?.text).toBe(
-      "The clearance record was last checked on 26 Aug 2026. Source: Clearance record checked.",
+      "The clearance record was last checked on 26 Aug 2026. Source: Port record extracted_at.",
     );
     expect(fr?.text).toBe(
-      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. Source : Vérification de la fiche de formalités.",
+      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. Source : Champ extracted_at de la fiche.",
     );
     // Display only: the ledger fact keeps the raw timestamp.
     expect(ledger).toEqual(before);
@@ -448,7 +462,7 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
       const shown = `${day.getUTCDate()} ${MONTHS_EN[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
       const [sentence] = renderStory(facts([NEWS], at), "en");
       expect(sentence?.text).toBe(
-        `The clearance record was last checked on ${shown}. Source: Clearance record checked.`,
+        `The clearance record was last checked on ${shown}. Source: Port record extracted_at.`,
       );
       expect(renderStory(facts([NEWS], at), "fr")[0]?.text).toContain(
         `le ${formatCheckedDate(at, "fr")}.`,
@@ -461,12 +475,8 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
     const ledger = facts([NEWS], CHECKED);
     const en = renderStory(ledger, "en")[1];
     const fr = renderStory(ledger, "fr")[1];
-    expect(en?.text).toBe(
-      "Official port source: gov.vg · news notice. Source: Official port source.",
-    );
-    expect(fr?.text).toBe(
-      "Source officielle du port : gov.vg · communiqué. Source : Source officielle du port.",
-    );
+    expect(en?.text).toBe("Official port source: gov.vg · news notice.");
+    expect(fr?.text).toBe("Source officielle du port : gov.vg · communiqué.");
     for (const [sentence, lang] of [
       [en, "en"],
       [fr, "fr"],
@@ -516,7 +526,7 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
       "bviports.org",
     ]);
     expect(sentence?.text).toBe(
-      "Official port sources: bvicustoms.gov.vg · entry requirements, gov.vg · DECLARATION-FOR-YACHTS-FORM.pdf, bviports.org. Source: Official port source.",
+      "Official port sources: bvicustoms.gov.vg · entry requirements, gov.vg · DECLARATION-FOR-YACHTS-FORM.pdf, bviports.org.",
     );
     expect(sentence?.text).not.toMatch(/\[[a-z0-9:_-]+\]/i);
     expect(sentence?.factIds).toEqual(["clearance:port:0", "clearance:port:1", "clearance:port:2"]);

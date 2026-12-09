@@ -37,6 +37,8 @@ export default function StoryModeView({ lang = "en" }) {
       uncertainty: fact.uncertainty,
       labelEn: fact.labelEn,
       labelFr: fact.labelFr,
+      sourceEn: fact.source?.labelEn,
+      sourceFr: fact.source?.labelFr,
     })),
     lang === "fr" ? "fr" : "en",
   );
