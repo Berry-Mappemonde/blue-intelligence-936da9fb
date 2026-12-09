@@ -1,4 +1,5 @@
-// GET-only saltwater relay. Fixed USGS IV / OGC and CO-OPS URLs, 8 s budget, no client URL.
+// GET-only saltwater relay. Fixed USGS IV / OGC and CO-OPS URLs, no client URL.
+// Each source has its own 5 s limit inside an 8 s ceiling; what arrives is kept and the rest is marked.
 import { createCloudRelayStore } from "./relay-store.server";
 import type { RelayEntry, RelayStore } from "./relay-store";
 import { createRequestBudget, type RequestBudget } from "./relay-budget";
@@ -7,6 +8,7 @@ import {
   normalizeSaltIntrusionRequest,
   RelayError,
   SALT_RELAY_TIMEOUT_MS,
+  SALT_SOURCE_TIMEOUT_MS,
   saltCoopsDatumsUrl,
   saltCoopsStationsUrl,
   saltCoopsWaterLevelUrl,
@@ -24,10 +26,13 @@ import {
   selectCoopsStation,
   type SaltSourceDocs,
   type SaltSourceErrors,
+  type SaltSourceStatus,
 } from "./salt-intrusion";
 
 const MAX_BYTES = 1_500_000;
 const CARD_TTL_SECONDS = 600;
+/** A result with a timed-out or failed source is kept only briefly so the next visitor retries. */
+export const SALT_PARTIAL_TTL_SECONDS = 60;
 const STATION_TTL_SECONDS = 7 * 86_400;
 const STATIONS_KEY = "salt:v1:coops-stations";
 const UA = "Blue-Intelligence/1.0 (read-only saltwater intrusion; lovable.blueintelligence.online)";
@@ -36,14 +41,17 @@ type Fetcher = typeof fetch;
 interface UpstreamDoc {
   doc: unknown | null;
   error: string | null;
+  status: SaltSourceStatus;
 }
 
-async function getJson(
-  fetcher: Fetcher,
-  target: string,
-  signal: AbortSignal,
-): Promise<UpstreamDoc> {
-  const url = assertSaltIntrusionUpstream(target);
+const SKIPPED: UpstreamDoc = { doc: null, error: null, status: "skipped" };
+const failed = (error: string): UpstreamDoc => ({
+  doc: null,
+  error,
+  status: error === "TIMEOUT" ? "timeout" : "error",
+});
+
+async function readJson(fetcher: Fetcher, url: URL, signal: AbortSignal): Promise<UpstreamDoc> {
   try {
     const response = await fetcher(url.toString(), {
       method: "GET",
@@ -51,20 +59,51 @@ async function getJson(
       signal,
       headers: { Accept: "application/json", "User-Agent": UA },
     });
-    if (response.status >= 300 && response.status < 400)
-      return { doc: null, error: "UPSTREAM_REDIRECT" };
-    if (response.status === 429) return { doc: null, error: "RATE_LIMIT" };
-    if (!response.ok) return { doc: null, error: "UPSTREAM_OUTAGE" };
+    if (response.status >= 300 && response.status < 400) return failed("UPSTREAM_REDIRECT");
+    if (response.status === 429) return failed("RATE_LIMIT");
+    if (!response.ok) return failed("UPSTREAM_OUTAGE");
     const text = await response.text();
-    if (text.length > MAX_BYTES) return { doc: null, error: "PARSE_FAILURE" };
+    if (text.length > MAX_BYTES) return failed("PARSE_FAILURE");
     try {
-      return { doc: JSON.parse(text) as unknown, error: null };
+      return { doc: JSON.parse(text) as unknown, error: null, status: "ok" };
     } catch {
-      return { doc: null, error: "PARSE_FAILURE" };
+      return failed("PARSE_FAILURE");
     }
-  } catch (error) {
-    if (signal.aborted) throw error;
-    return { doc: null, error: "UPSTREAM_OUTAGE" };
+  } catch {
+    return failed(signal.aborted ? "TIMEOUT" : "UPSTREAM_OUTAGE");
+  }
+}
+
+/** One source, bounded by its own limit and by the request ceiling. Never throws on timeout. */
+async function getJson(
+  fetcher: Fetcher,
+  target: string,
+  ceiling: AbortSignal,
+  timeoutMs: number = SALT_SOURCE_TIMEOUT_MS,
+): Promise<UpstreamDoc> {
+  const url = assertSaltIntrusionUpstream(target);
+  if (ceiling.aborted) return failed("TIMEOUT");
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  ceiling.addEventListener("abort", stop, { once: true });
+  const timer = setTimeout(stop, timeoutMs);
+  // Resolve on abort even if the fetcher ignores the signal, so the route cannot hang.
+  const deadline = new Promise<UpstreamDoc>((resolve) =>
+    controller.signal.addEventListener("abort", () => resolve(failed("TIMEOUT")), { once: true }),
+  );
+  try {
+    return await Promise.race([readJson(fetcher, url, controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
+    ceiling.removeEventListener("abort", stop);
+  }
+}
+
+function isIncomplete(entry: RelayEntry): boolean {
+  try {
+    return (JSON.parse(entry.text) as { incomplete?: unknown }).incomplete === true;
+  } catch {
+    return false;
   }
 }
 
@@ -91,7 +130,7 @@ export function createSaltIntrusionRelay(
               scope: store.scope,
               hit,
               stale,
-              ttlSeconds: CARD_TTL_SECONDS,
+              ttlSeconds: isIncomplete(entry) ? SALT_PARTIAL_TTL_SECONDS : CARD_TTL_SECONDS,
               expiresAt: new Date(entry.expires).toISOString(),
             },
             ...(error ? { warning: { code: error.code, message: error.message } } : {}),
@@ -113,6 +152,7 @@ export function createSaltIntrusionRelay(
           const timer = setTimeout(() => controller.abort(), SALT_RELAY_TIMEOUT_MS);
           try {
             let stationDoc: unknown | null = null;
+            // The station list is only fetched on a cache miss; a cached list counts as ok.
             let stationError: string | null = null;
             try {
               const cachedStations = await store.get(STATIONS_KEY);
@@ -127,7 +167,11 @@ export function createSaltIntrusionRelay(
               getJson(fetcher, saltIvWellsUrl(query.lat, query.lon), controller.signal),
               getJson(fetcher, saltMonitoringLocationsUrl(query.lat, query.lon), controller.signal),
               stationDoc
-                ? Promise.resolve({ doc: stationDoc, error: stationError })
+                ? Promise.resolve<UpstreamDoc>({
+                    doc: stationDoc,
+                    error: stationError,
+                    status: "ok",
+                  })
                 : getJson(fetcher, saltCoopsStationsUrl(), controller.signal),
             ]);
             if (!stationDoc && stations.doc) {
@@ -146,9 +190,6 @@ export function createSaltIntrusionRelay(
               }
             }
             const siteNumbers = pairedIvSiteNumbers(continuous.doc);
-            const series = siteNumbers.length
-              ? await getJson(fetcher, saltIvSeriesUrl(siteNumbers), controller.signal)
-              : { doc: null, error: null };
             const catalog = stationDoc ?? stations.doc;
             const selection = selectCoopsStation(
               projectCoopsStations(catalog),
@@ -156,15 +197,18 @@ export function createSaltIntrusionRelay(
               query.lon,
             );
             const stationId = selection.used ? (selection.station?.id ?? null) : null;
-            const [datums, waterLevel] = stationId
-              ? await Promise.all([
-                  getJson(fetcher, saltCoopsDatumsUrl(stationId), controller.signal),
-                  getJson(fetcher, saltCoopsWaterLevelUrl(stationId), controller.signal),
-                ])
-              : [
-                  { doc: null, error: null },
-                  { doc: null, error: null },
-                ];
+            // Second stage in parallel: the IV series and the CO-OPS calls do not depend on each other.
+            const [series, datums, waterLevel] = await Promise.all([
+              siteNumbers.length
+                ? getJson(fetcher, saltIvSeriesUrl(siteNumbers), controller.signal)
+                : SKIPPED,
+              stationId
+                ? getJson(fetcher, saltCoopsDatumsUrl(stationId), controller.signal)
+                : SKIPPED,
+              stationId
+                ? getJson(fetcher, saltCoopsWaterLevelUrl(stationId), controller.signal)
+                : SKIPPED,
+            ]);
             const errors: SaltSourceErrors = {
               ...emptySaltErrors(),
               latestContinuous: continuous.error,
@@ -186,23 +230,48 @@ export function createSaltIntrusionRelay(
               coopsDatums: datums.doc,
               coopsWaterLevel: waterLevel.doc,
             };
-            if (!anyDocument(docs))
+            const sourceStatus: Record<keyof SaltSourceErrors, SaltSourceStatus> = {
+              latestContinuous: continuous.status,
+              fieldMeasurements: field.status,
+              ivWells: wells.status,
+              ivSeries: series.status,
+              monitoringLocations: locations.status,
+              coopsStations: stations.status,
+              coopsDatums: datums.status,
+              coopsWaterLevel: waterLevel.status,
+            };
+            const statuses = Object.values(sourceStatus);
+            if (!anyDocument(docs)) {
+              if (statuses.includes("timeout"))
+                throw new RelayError("TIMEOUT", 504, "Saltwater sources timed out");
               throw new RelayError("UPSTREAM_OUTAGE", 502, "Saltwater sources are unavailable");
-            const body = projectSaltReport(docs, query, new Date(now()).toISOString(), errors);
+            }
+            const incomplete = statuses.some(
+              (status) => status === "timeout" || status === "error",
+            );
+            const body = {
+              ...projectSaltReport(docs, query, new Date(now()).toISOString(), errors),
+              sourceStatus,
+              incomplete,
+            };
             const entry: RelayEntry = {
               text: JSON.stringify(body),
               status: 200,
               headers: [["Content-Type", "application/json"]],
-              expires: now() + CARD_TTL_SECONDS * 1000,
+              expires: now() + (incomplete ? SALT_PARTIAL_TTL_SECONDS : CARD_TTL_SECONDS) * 1000,
             };
-            try {
-              await store.set(query.key, entry);
-            } catch {
-              throw new RelayError("CACHE_UNAVAILABLE", 503, "Saltwater cache is unavailable");
+            // A short-lived partial result never replaces a complete one kept as the stale fallback.
+            const keepComplete = incomplete && existing != null && !isIncomplete(existing);
+            if (!keepComplete) {
+              try {
+                await store.set(query.key, entry);
+              } catch {
+                throw new RelayError("CACHE_UNAVAILABLE", 503, "Saltwater cache is unavailable");
+              }
             }
             return entry;
           } catch (error) {
-            if (controller.signal.aborted)
+            if (controller.signal.aborted && !(error instanceof RelayError))
               throw new RelayError("TIMEOUT", 504, "Saltwater request timed out");
             throw error;
           } finally {

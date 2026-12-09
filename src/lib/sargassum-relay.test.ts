@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createMemoryRelayStore } from "./relay-store";
 import { SARGASSUM_RELAY_TIMEOUT_MS } from "./bi-relay-policy";
 import { createSargassumAfaiRelay, createSargassumForcingRelay } from "./sargassum-relay.server";
+import { createOpenMeteoGate } from "./open-meteo-gate.server";
 
 const app = "https://app.test";
 const read = (name: string) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
@@ -131,6 +132,41 @@ describe("sargassum relays", () => {
       const response = await pending;
       expect(response.status).toBe(504);
       expect((await response.json()).error.code).toBe("TIMEOUT");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("retries an Open-Meteo 429 once, then backs off for 60 s instead of hammering it", async () => {
+    vi.useFakeTimers();
+    try {
+      let clock = Date.parse("2026-12-09T12:00:00Z");
+      const fetcher = vi.fn(async (url: string) => {
+        const target = String(url);
+        if (target.startsWith("https://marine-api.open-meteo.com/"))
+          return new Response("Minutely API request limit exceeded", { status: 429 });
+        return new Response(read("sargassum-open-meteo-wind.json"), { status: 200 });
+      });
+      const gate = createOpenMeteoGate({ now: () => clock, random: () => 0 });
+      const relay = createSargassumForcingRelay(
+        createMemoryRelayStore(),
+        fetcher as unknown as typeof fetch,
+        () => clock,
+        gate,
+      );
+      const marineCalls = () =>
+        fetcher.mock.calls.filter((call) => String(call[0]).includes("marine-api")).length;
+      const first = relay(new Request(`${app}/api/sargassum-forcing?lat=18.466&lon=-66.106`));
+      await vi.advanceTimersByTimeAsync(1_000);
+      const response = await first;
+      expect(response.status).toBe(429);
+      expect((await response.json()).error.code).toBe("RATE_LIMIT");
+      expect(marineCalls()).toBe(2);
+
+      clock += 10_000;
+      const burst = await relay(new Request(`${app}/api/sargassum-forcing?lat=17.75&lon=-64.7`));
+      expect(burst.status).toBe(429);
+      expect(marineCalls()).toBe(2);
     } finally {
       vi.useRealTimers();
     }

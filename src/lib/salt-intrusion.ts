@@ -645,7 +645,14 @@ export interface SaltReport {
     waterLevelQualifier: string | null;
   };
   sourceErrors: SaltSourceErrors;
+  /** Added by the relay: per-source outcome so the card can show what did arrive. */
+  sourceStatus?: Record<keyof SaltSourceErrors, SaltSourceStatus>;
+  /** Added by the relay: true when any source timed out or failed (cached briefly). */
+  incomplete?: boolean;
 }
+
+/** `skipped` means the source was not needed (e.g. no paired site, station beyond 50 km). */
+export type SaltSourceStatus = "ok" | "timeout" | "error" | "skipped";
 
 export interface SaltSourceErrors {
   latestContinuous: string | null;

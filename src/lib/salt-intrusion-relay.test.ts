@@ -4,6 +4,7 @@ import { createMemoryRelayStore } from "./relay-store";
 import { createRequestBudget } from "./relay-budget";
 import {
   SALT_RELAY_TIMEOUT_MS,
+  SALT_SOURCE_TIMEOUT_MS,
   assertSaltIntrusionUpstream,
   saltCoopsDatumsUrl,
   saltCoopsStationsUrl,
@@ -13,7 +14,7 @@ import {
   saltLatestContinuousUrl,
   saltMonitoringLocationsUrl,
 } from "./bi-relay-policy";
-import { createSaltIntrusionRelay } from "./salt-intrusion-relay.server";
+import { SALT_PARTIAL_TTL_SECONDS, createSaltIntrusionRelay } from "./salt-intrusion-relay.server";
 
 const app = "https://app.test";
 const read = (name: string) => JSON.parse(readFileSync(`src/lib/fixtures/${name}`, "utf8"));
@@ -169,5 +170,128 @@ describe("saltwater intrusion relay", () => {
     await vi.advanceTimersByTimeAsync(8000);
     await expect(pending.then((response) => response.status)).resolves.toBe(504);
     vi.useRealTimers();
+  });
+
+  it("keeps the other sources when one hangs and marks that source as timed out", async () => {
+    vi.useFakeTimers();
+    try {
+      // The field-measurement call never settles and ignores the abort signal.
+      const fetcher = vi.fn((target: string) =>
+        String(target).includes("/field-measurements/")
+          ? new Promise<Response>(() => undefined)
+          : Promise.resolve(Response.json(fixtureFor(String(target)))),
+      );
+      const pending = relayWith(fetcher)(new Request(sanJuan));
+      let settled = false;
+      void pending.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(SALT_SOURCE_TIMEOUT_MS);
+      expect(settled).toBe(true);
+      expect(SALT_SOURCE_TIMEOUT_MS).toBeLessThan(SALT_RELAY_TIMEOUT_MS);
+      const response = await pending;
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.sourceStatus.fieldMeasurements).toBe("timeout");
+      expect(body.sourceErrors.fieldMeasurements).toBe("TIMEOUT");
+      expect(body.sourceStatus.latestContinuous).toBe("ok");
+      expect(body.sourceStatus.coopsWaterLevel).toBe("ok");
+      expect(body.incomplete).toBe(true);
+      expect(body.coops.waterLevelM).toBe(-0.044);
+      expect(
+        body.readings.some(
+          (reading: { siteId: string; value: number }) =>
+            reading.siteId === "USGS-50048565" && reading.value === 416,
+        ),
+      ).toBe(true);
+      expect(body.cache.ttlSeconds).toBe(SALT_PARTIAL_TTL_SECONDS);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops a hanging second-stage source at the 8 s ceiling and keeps the first stage", async () => {
+    vi.useFakeTimers();
+    try {
+      // Stage 1 answers after 3.5 s, so the 5 s water-level limit would end past 8 s.
+      const fetcher = vi.fn((target: string) => {
+        if (String(target).includes("datagetter")) return new Promise<Response>(() => undefined);
+        return new Promise<Response>((resolve) =>
+          setTimeout(() => resolve(Response.json(fixtureFor(String(target)))), 3_500),
+        );
+      });
+      const pending = relayWith(fetcher)(new Request(sanJuan));
+      let settled = false;
+      void pending.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(SALT_RELAY_TIMEOUT_MS);
+      expect(settled).toBe(true);
+      const body = await (await pending).json();
+      expect(body.sourceStatus.coopsWaterLevel).toBe("timeout");
+      expect(body.sourceStatus.coopsDatums).toBe("ok");
+      expect(body.coops.station.id).toBe("9755371");
+      expect(body.incomplete).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("returns a clear error when every source fails", async () => {
+    const down = vi.fn(async () => new Response("down", { status: 503 }));
+    const outage = await relayWith(down)(new Request(sanJuan));
+    expect(outage.status).toBe(502);
+    expect((await outage.json()).error).toMatchObject({
+      code: "UPSTREAM_OUTAGE",
+      source: "Saltwater intrusion",
+      retryable: true,
+    });
+
+    vi.useFakeTimers();
+    try {
+      const hanging = vi.fn(() => new Promise<Response>(() => undefined));
+      const pending = relayWith(hanging)(new Request(sanJuan));
+      await vi.advanceTimersByTimeAsync(SALT_RELAY_TIMEOUT_MS);
+      const timeout = await pending;
+      expect(timeout.status).toBe(504);
+      expect((await timeout.json()).error.code).toBe("TIMEOUT");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("caches a partial result for 60 s only and a full result for 10 minutes", async () => {
+    let clock = 1_700_000_000_000;
+    let fieldDown = true;
+    const fetcher = vi.fn(async (target: string) =>
+      fieldDown && String(target).includes("/field-measurements/")
+        ? new Response("down", { status: 503 })
+        : Response.json(fixtureFor(String(target))),
+    );
+    const store = createMemoryRelayStore();
+    const relay = createSaltIntrusionRelay(
+      store,
+      fetcher as unknown as typeof fetch,
+      () => clock,
+      createRequestBudget(30, 60_000),
+    );
+    const partial = await (await relay(new Request(sanJuan))).json();
+    expect(partial.incomplete).toBe(true);
+    expect(partial.sourceStatus.fieldMeasurements).toBe("error");
+    clock += 30_000;
+    expect((await (await relay(new Request(sanJuan))).json()).cache.hit).toBe(true);
+
+    fieldDown = false;
+    clock += 31_000;
+    const full = await (await relay(new Request(sanJuan))).json();
+    expect(full.cache.hit).toBe(false);
+    expect(full.incomplete).toBe(false);
+    expect(full.cache.ttlSeconds).toBe(600);
+    clock += 61_000;
+    expect((await (await relay(new Request(sanJuan))).json()).cache.hit).toBe(true);
+
+    // A later partial answer is returned but does not replace the complete stale fallback.
+    fieldDown = true;
+    clock += 600_000;
+    const later = await (await relay(new Request(sanJuan))).json();
+    expect(later.incomplete).toBe(true);
+    const kept = await store.get("salt:v1:18.4655,-66.1057");
+    expect(kept && JSON.parse(kept.text).incomplete).toBe(false);
   });
 });
