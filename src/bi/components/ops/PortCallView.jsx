@@ -38,6 +38,20 @@ async function readJson(url, signal) {
   return { ok: true, status: response.status, body: await response.json() };
 }
 
+/** One Escale read. A slow read stops on its own and does not cancel the others. */
+function readBounded(url, parent) {
+  const bounded = withDeadline(parent, SOURCE_TIMEOUT_MS);
+  return readJson(url, bounded.signal)
+    .catch(() => ({ ok: false, status: 0, body: null }))
+    .finally(() => bounded.clear());
+}
+
+function missedReason(result) {
+  if (result.ok) return null;
+  if (!result.status) return "timeout";
+  return `http_${result.status}`;
+}
+
 function startPortCall(input) {
   return new Promise((resolve, reject) => {
     const local = () => {
@@ -164,57 +178,55 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     let live = true;
     setLoad({ status: "loading" });
     setModel(null);
     const [west, south, east, north] = obisBbox(place.lat, place.lon);
     const point = `lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`;
     const language = lang === "fr" ? "fr" : "en";
+    const signal = controller.signal;
     Promise.all([
-      readJson(`/api/overpass?${point}&group=food`, bounded.signal),
-      readJson(`/api/overpass?${point}&group=spa`, bounded.signal),
-      readJson(`/api/overpass?${point}&group=sights`, bounded.signal),
-      readJson(`/api/macrostrat?${point}`, bounded.signal),
-      readJson(`/api/wikipedia?${point}&lang=${language}`, bounded.signal),
-      readJson(`/api/obis?${point}`, bounded.signal),
-      readJson(`/api/inaturalist?${point}&lang=${language}`, bounded.signal),
-      readJson(`/api/amp?bbox=${west},${south},${east},${north}`, bounded.signal),
-    ])
-      .then(([food, spa, sights, macro, wiki, obis, plants, amp]) => {
-        if (!live) return;
-        setLoad({
-          status: "ready",
-          food: food.ok ? food.body : null,
-          spa: spa.ok ? spa.body : null,
-          sights: sights.ok ? sights.body : null,
-          macro: macro.ok ? macro.body : null,
-          wiki: wiki.ok ? wiki.body : null,
-          obis: obis.ok ? obis.body : null,
-          plants: plants.ok ? plants.body : null,
-          amp: amp.ok ? amp.body : null,
-          foodError: food.ok ? null : `http_${food.status}`,
-          spaError: spa.ok ? null : `http_${spa.status}`,
-          sightsError: sights.ok ? null : `http_${sights.status}`,
-          macroError: macro.ok ? null : `http_${macro.status}`,
-          wikiError: wiki.ok ? null : `http_${wiki.status}`,
-          obisError: obis.ok ? null : `http_${obis.status}`,
-          plantsError: plants.ok ? null : `http_${plants.status}`,
-          ampError: amp.ok ? null : `http_${amp.status}`,
-        });
-      })
-      .catch(() => {
-        if (!live || controller.signal.aborted) return;
+      readBounded(`/api/overpass?${point}&group=food`, signal),
+      readBounded(`/api/overpass?${point}&group=spa`, signal),
+      readBounded(`/api/overpass?${point}&group=sights`, signal),
+      readBounded(`/api/macrostrat?${point}`, signal),
+      readBounded(`/api/wikipedia?${point}&lang=${language}`, signal),
+      readBounded(`/api/obis?${point}`, signal),
+      readBounded(`/api/inaturalist?${point}&lang=${language}`, signal),
+      readBounded(`/api/amp?bbox=${west},${south},${east},${north}`, signal),
+    ]).then((results) => {
+      if (!live || signal.aborted) return;
+      const [food, spa, sights, macro, wiki, obis, plants, amp] = results;
+      if (!results.some((result) => result.ok)) {
         setLoad({
           status: "error",
-          error: bounded.signal.aborted ? "TIMEOUT" : "UPSTREAM_OUTAGE",
+          error: results.some((result) => result.status === 0) ? "TIMEOUT" : "UPSTREAM_OUTAGE",
         });
-      })
-      .finally(() => bounded.clear());
+        return;
+      }
+      setLoad({
+        status: "ready",
+        food: food.ok ? food.body : null,
+        spa: spa.ok ? spa.body : null,
+        sights: sights.ok ? sights.body : null,
+        macro: macro.ok ? macro.body : null,
+        wiki: wiki.ok ? wiki.body : null,
+        obis: obis.ok ? obis.body : null,
+        plants: plants.ok ? plants.body : null,
+        amp: amp.ok ? amp.body : null,
+        foodError: missedReason(food),
+        spaError: missedReason(spa),
+        sightsError: missedReason(sights),
+        macroError: missedReason(macro),
+        wikiError: missedReason(wiki),
+        obisError: missedReason(obis),
+        plantsError: missedReason(plants),
+        ampError: missedReason(amp),
+      });
+    });
     return () => {
       live = false;
       controller.abort();
-      bounded.clear();
     };
   }, [place.lat, place.lon, lang, revision]);
 

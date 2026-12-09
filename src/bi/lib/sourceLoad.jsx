@@ -83,16 +83,15 @@ export function SourceLine({ text, retryLabel, onRetry, title, testId }) {
   );
 }
 
-/** True once `active` has stayed true for SOURCE_TIMEOUT_MS. `attempt` starts the wait over. */
-export function useLoadingGaveUp(active, attempt = 0) {
-  const [gaveUp, setGaveUp] = useState(false);
-  useEffect(() => {
-    setGaveUp(false);
-    if (!active) return undefined;
-    const timer = setTimeout(() => setGaveUp(true), SOURCE_TIMEOUT_MS);
-    return () => clearTimeout(timer);
-  }, [active, attempt]);
-  return Boolean(active) && gaveUp;
+/**
+ * Call `notice` after SOURCE_TIMEOUT_MS if the read is still open.
+ * The live request is left running; a later answer can replace the notice.
+ */
+export function noticeIfStillWaiting(signal, notice) {
+  const timer = setTimeout(() => {
+    if (!signal.aborted) notice();
+  }, SOURCE_TIMEOUT_MS);
+  return () => clearTimeout(timer);
 }
 
 /** Relay error code for a failed client read. Display maps this through sourceErrorText. */

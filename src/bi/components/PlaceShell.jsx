@@ -15,13 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
 import api from "../api";
-import {
-  SourceLine,
-  relayErrorCode,
-  useSource,
-  withDeadline,
-  SOURCE_TIMEOUT_MS,
-} from "../lib/sourceLoad";
+import { SourceLine, noticeIfStillWaiting, relayErrorCode, useSource } from "../lib/sourceLoad";
 import { sourceErrorText } from "../lib/sourceErrorText";
 import { PointCard } from "./ClimatologyPanel";
 import UsgsWater from "./UsgsWater";
@@ -371,7 +365,10 @@ function useContextRow(endpoint, place, month, revision, enabled = true) {
     : null;
   const [state, retry] = useSource(key, (signal, show) => {
     const { endpoint: path, place: here, month: selectedMonth } = args.current;
-    const bounded = withDeadline(signal, SOURCE_TIMEOUT_MS);
+    let settled = false;
+    const stopNotice = noticeIfStillWaiting(signal, () => {
+      if (!settled) show({ status: "error", data: null, error: "TIMEOUT" });
+    });
     api
       .get(path, {
         params: {
@@ -379,20 +376,19 @@ function useContextRow(endpoint, place, month, revision, enabled = true) {
           lon: here.lon,
           ...(path.includes("climatology") ? { month: selectedMonth } : {}),
         },
-        signal: bounded.signal,
+        signal,
       })
       .then(({ data }) => {
-        if (!signal.aborted) show({ status: "ok", data });
+        if (signal.aborted) return;
+        settled = true;
+        show({ status: "ok", data });
       })
       .catch((error) => {
         if (signal.aborted) return;
-        show({
-          status: "error",
-          data: null,
-          error: bounded.signal.aborted ? "TIMEOUT" : relayErrorCode(error),
-        });
+        settled = true;
+        show({ status: "error", data: null, error: relayErrorCode(error) });
       })
-      .finally(() => bounded.clear());
+      .finally(stopNotice);
   });
   return { ...state, retry };
 }

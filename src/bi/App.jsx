@@ -1006,7 +1006,6 @@ export default function App() {
                       lang={lang}
                       fiche={zoneFiche}
                       loading={ficheLoading}
-                      onRetry={() => handleSelectZone(selectedZone)}
                       onSelectPlace={onOpenPlaceAt}
                     />
                   )}

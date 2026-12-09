@@ -263,21 +263,21 @@ export default function RiverPlumes({ place, preset, lang }) {
       </p>
       {!coast.data && (
         <SourceLine
-          text={
-            coast.error || modelError
-              ? sourceErrorText(coast.error || "UPSTREAM_OUTAGE", lang)
-              : s.loading
-          }
+          text={coast.error ? sourceErrorText(coast.error, lang) : s.loading}
           retryLabel={s.retry}
-          onRetry={
-            coast.error || modelError
-              ? () => {
-                  coast.retry();
-                  if (water.error || modelError) water.retry();
-                }
-              : undefined
-          }
+          onRetry={coast.error ? coast.retry : undefined}
           testId="plume-coast-status"
+        />
+      )}
+      {modelError && (
+        <SourceLine
+          text={sourceErrorText("UPSTREAM_OUTAGE", lang)}
+          retryLabel={s.retry}
+          onRetry={() => {
+            coast.retry();
+            water.retry();
+          }}
+          testId="plume-model-status"
         />
       )}
       {water.error && (

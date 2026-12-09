@@ -12,7 +12,7 @@ import {
   stormChoices,
 } from "@/lib/storm-surge";
 import { m2Copy } from "../../i18n/landfall/m2";
-import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
+import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../../lib/sourceLoad";
 
 const HURDAT = parseHurdatSubset(hurdatRaw);
 const TAG_KEY = { measured: "tagMeasured", derived: "tagDerived", absent: "tagAbsent" };
@@ -51,6 +51,7 @@ export default function StormSurge({ place, lang }) {
   const [category, setCategory] = useState("historical");
   const [customDp, setCustomDp] = useState("");
   const [gridState, setGridState] = useState({ status: "loading", grid: null });
+  const [gridAttempt, setGridAttempt] = useState(0);
   const [nhc, setNhc] = useState({ status: "loading", data: null });
   const [nhcAttempt, setNhcAttempt] = useState(0);
 
@@ -79,7 +80,7 @@ export default function StormSurge({ place, lang }) {
       controller.abort();
       bounded.clear();
     };
-  }, [region]);
+  }, [region, gridAttempt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -265,12 +266,16 @@ export default function StormSurge({ place, lang }) {
         <p className="text-m-fg2">{copy.customDpHint}</p>
       </section>
 
-      {gridState.status === "loading" && <p className="text-m-fg2">{copy.loadingShelf}</p>}
-      {gridState.status === "error" && (
-        <p className="text-m-fg2" role="alert">
-          {copy.gridError}
-        </p>
-      )}
+      {gridState.status === "loading" || gridState.status === "error" ? (
+        <SourceLine
+          text={gridState.status === "error" ? copy.gridError : copy.loadingShelf}
+          retryLabel={copy.liveRetry}
+          onRetry={
+            gridState.status === "error" ? () => setGridAttempt((value) => value + 1) : undefined
+          }
+          testId="storm-grid-status"
+        />
+      ) : null}
 
       {scenario && (
         <>

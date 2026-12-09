@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import PlaceCard from "../PlaceShell";
 import PortCallView from "../ops/PortCallView";
+import StormSurge from "../landfall/StormSurge";
 import ClearanceSection from "../ClearanceSection";
 import SalDust from "../SalDust";
 import FormalitiesPanel from "../FormalitiesPanel";
@@ -141,6 +142,36 @@ describe("slow place sources", () => {
     await waitFor(() => expect(calls).toBeGreaterThan(before));
   });
 
+  it("keeps the answers that arrived when one Escale read is still open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal(
+      "Worker",
+      class {
+        constructor() {
+          throw new Error("worker disabled in this test");
+        }
+      },
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, init) => {
+        const target = String(url);
+        if (target.includes("group=food")) {
+          return Response.json({
+            families: [{ family: "marketplace", available: true, reason: null, elements: [] }],
+          });
+        }
+        return hang(init?.signal);
+      }),
+    );
+    const view = render(<PortCallView place={place} placeProps={{}} lang="en" />);
+    await act(() => vi.advanceTimersByTimeAsync(SOURCE_TIMEOUT_MS));
+    expect(view.queryByTestId("portcall-load-status")).toBeNull();
+    expect(view.getByTestId("portcall-family-marketplace")).toBeTruthy();
+    expect(view.getByTestId("portcall-view").textContent).toContain("The source timed out.");
+    expect(view.getByTestId("portcall-view").textContent).not.toContain("http_0");
+  });
+
   it("stops the entry-requirements loader and offers Retry", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let calls = 0;
@@ -188,10 +219,10 @@ describe("slow place sources", () => {
     await waitFor(() => expect(calls).toBeGreaterThan(before));
   });
 
-  it("replaces an endless EEZ list with a sentence and Retry", async () => {
+  it("shows the EEZ sentence from the failed request, and does not time the list itself", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const retry = vi.fn();
-    const view = render(
+    const waiting = render(
       <FormalitiesPanel
         t={makeT("en")}
         lang="en"
@@ -200,13 +231,41 @@ describe("slow place sources", () => {
         onRetryZones={retry}
       />,
     );
-    expect(view.container.textContent).toContain("Loading visible EEZ");
     await act(() => vi.advanceTimersByTimeAsync(SOURCE_TIMEOUT_MS));
-    expect(view.getByTestId("poe-zones-status").textContent).toBe(
+    expect(waiting.queryByTestId("poe-zones-status")).toBeNull();
+    expect(waiting.container.textContent).toContain("Loading visible EEZ");
+    waiting.unmount();
+    const failed = render(
+      <FormalitiesPanel
+        t={makeT("en")}
+        lang="en"
+        zones={{ items: [] }}
+        zonesError="TIMEOUT"
+        onRetryZones={retry}
+      />,
+    );
+    expect(failed.getByTestId("poe-zones-status").textContent).toBe(
       "The source took too long to answer. Try again in a minute.",
     );
-    fireEvent.click(view.getByTestId("poe-zones-status-retry"));
+    fireEvent.click(failed.getByTestId("poe-zones-status-retry"));
     expect(retry).toHaveBeenCalledOnce();
-    expect(view.container.textContent).toContain("Loading visible EEZ");
+  });
+
+  it("offers Retry when the shelf grid does not answer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        calls += 1;
+        return hang(init?.signal);
+      }),
+    );
+    const view = render(<StormSurge place={{ lat: 18.4655, lon: -66.1057 }} lang="en" />);
+    await act(() => vi.advanceTimersByTimeAsync(SOURCE_TIMEOUT_MS));
+    expect(view.getByTestId("storm-grid-status").textContent).toContain("ETOPO shelf unavailable");
+    const before = calls;
+    fireEvent.click(view.getByTestId("storm-grid-status-retry"));
+    await waitFor(() => expect(calls).toBeGreaterThan(before));
   });
 });

@@ -1,4 +1,4 @@
-import { SOURCE_TIMEOUT_MS, useSource, withDeadline } from "../lib/sourceLoad";
+import { noticeIfStillWaiting, useSource } from "../lib/sourceLoad";
 
 export const ERR = {
   en: {
@@ -21,26 +21,30 @@ export const ERR = {
 
 export function useRelay(url) {
   const [state, retry] = useSource(url || null, (signal, show) => {
-    const bounded = withDeadline(signal, SOURCE_TIMEOUT_MS);
-    fetch(url, { signal: bounded.signal })
+    let settled = false;
+    const stopNotice = noticeIfStillWaiting(signal, () => {
+      if (!settled) show({ data: null, error: "TIMEOUT" });
+    });
+    fetch(url, { signal })
       .then(async (r) => {
         const d = await r.json();
         if (!r.ok) throw new Error(d.error?.code ?? "UPSTREAM_OUTAGE");
         return d;
       })
       .then((data) => {
-        if (!signal.aborted) show({ data, error: null });
+        if (signal.aborted) return;
+        settled = true;
+        show({ data, error: null });
       })
       .catch((e) => {
         if (signal.aborted) return;
-        const code = bounded.signal.aborted
-          ? "TIMEOUT"
-          : e?.message in ERR.en
-            ? e.message
-            : "UPSTREAM_OUTAGE";
-        show({ data: null, error: code });
+        settled = true;
+        show({
+          data: null,
+          error: e?.message in ERR.en ? e.message : "UPSTREAM_OUTAGE",
+        });
       })
-      .finally(() => bounded.clear());
+      .finally(stopNotice);
   });
   return { data: state.data ?? null, error: state.error ?? null, retry };
 }

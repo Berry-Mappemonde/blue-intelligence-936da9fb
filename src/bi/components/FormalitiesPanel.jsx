@@ -2,7 +2,7 @@ import Legend from "./Legend";
 import { ArrowLeft, ChevronRight, Info, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { restoreFocus, zoneRowTestId } from "../lib/a11y";
-import { SourceLine, useLoadingGaveUp } from "../lib/sourceLoad";
+import { SourceLine } from "../lib/sourceLoad";
 import { sourceErrorText } from "../lib/sourceErrorText";
 import ZoneFiche from "./ZoneFiche";
 import { TIER_ORDER, tierGlyphSvg } from "./poeRegistry";
@@ -53,7 +53,6 @@ export default function FormalitiesPanel({
 }) {
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [zoneAttempt, setZoneAttempt] = useState(0);
   // "All zones" hands focus back to the row of the zone that was open.
   const returnToRowRef = useRef(null);
   useEffect(() => {
@@ -72,8 +71,6 @@ export default function FormalitiesPanel({
   }, [selectedZone]);
 
   const items = useMemo(() => zones?.items || [], [zones]);
-  const zonesWaiting = Boolean(zonesLoading) && items.length === 0 && !zonesError;
-  const slowZones = useLoadingGaveUp(zonesWaiting, zoneAttempt);
   const summary = zones?.summary || {};
   const byStatus = summary.by_status || {};
   const generatedCount = (byStatus.ia || 0) + (byStatus.ia_sans_source || 0);
@@ -266,20 +263,17 @@ export default function FormalitiesPanel({
         className={`flex-1 overflow-y-auto ${selectedZone || ficheLoading ? "hidden" : ""}`}
         data-testid="poe-zones-list"
       >
-        {items.length === 0 && (zonesError || slowZones) && (
+        {items.length === 0 && zonesError && (
           <div className="p-6">
             <SourceLine
-              text={sourceErrorText(zonesError || "TIMEOUT", lang)}
+              text={sourceErrorText(zonesError, lang)}
               retryLabel={t("retry")}
-              onRetry={() => {
-                setZoneAttempt((value) => value + 1);
-                onRetryZones?.();
-              }}
+              onRetry={() => onRetryZones?.()}
               testId="poe-zones-status"
             />
           </div>
         )}
-        {items.length === 0 && !zonesError && !slowZones && (
+        {items.length === 0 && !zonesError && (
           <div className="p-6 text-center text-[13px] text-m-fg3 leading-[18px]">
             {zonesLoading ? t("poeZonesLoading") : t("poeZonesEmpty")}
           </div>

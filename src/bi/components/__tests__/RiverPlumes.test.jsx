@@ -319,6 +319,43 @@ it("shows a plain sentence and Retry when the chlorophyll source does not answer
   await waitFor(() => expect(coastCalls).toBeGreaterThan(1));
 });
 
+it("keeps the chlorophyll read going after the sentence and shows the answer when it lands", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.stubGlobal("Worker", undefined);
+  let signal;
+  let release;
+  const pending = new Promise((resolve) => {
+    release = resolve;
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url, init) => {
+      const target = String(url);
+      if (target.includes("/api/coastwatch-chl")) {
+        signal = init?.signal;
+        await pending;
+        if (signal?.aborted) throw signal.reason;
+        return Response.json(
+          coastBody([{ time: "2024-02-01T00:00:00Z", value: 1.2, reason: null }], []),
+        );
+      }
+      if (target.includes("/api/usgs-proxy")) return Response.json(usgsBody([]));
+      if (target.includes("/api/hydroshare"))
+        return Response.json({ coverageTotal: 0, regionalTotal: 0, items: [], regional: [] });
+      return Response.json({ error: { code: "UPSTREAM_OUTAGE" } }, { status: 502 });
+    }),
+  );
+  const view = render(<RiverPlumes place={place} preset="pr-usvi" lang="en" />);
+  await act(() => vi.advanceTimersByTimeAsync(SOURCE_TIMEOUT_MS));
+  expect(view.getByTestId("plume-coast-status").textContent).toBe(
+    "The source took too long to answer. Try again in a minute.",
+  );
+  expect(signal.aborted).toBe(false);
+  release();
+  await waitFor(() => expect(view.getByTestId("chl-sample")).toBeTruthy());
+  expect(view.queryByTestId("plume-coast-status")).toBeNull();
+});
+
 it("labels every sentinel reason in plain words, satellite and gauge", () => {
   for (const lang of ["en", "fr"]) {
     for (const code of ["sentinel_nan", "sentinel_fill", "sentinel_mm"]) {

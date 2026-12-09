@@ -16,8 +16,6 @@ import {
 } from "./poeRegistry";
 import { zoneDisplayName } from "./map/zoneLabel";
 import { toBridgedPlace } from "../../lib/bi-bridges";
-import { SourceLine, useLoadingGaveUp } from "../lib/sourceLoad";
-import { sourceErrorText } from "../lib/sourceErrorText";
 
 /**
  * ErrorBoundary — évite l'écran blanc si un composant enfant de la fiche
@@ -320,12 +318,9 @@ export default function ZoneFiche({
   onChoice,
   onVerify,
   verifyState,
-  onRetry,
 }) {
   // Hook avant les retours anticipés : React exige des appels inconditionnels.
   const [openPort, setOpenPort] = useState(null);
-  const [ficheAttempt, setFicheAttempt] = useState(0);
-  const ficheSlow = useLoadingGaveUp(Boolean(loading), ficheAttempt);
   // Elapsed seconds while a Verify runs (the frontend does not know the stage, only the clock).
   const running = Boolean(verifyState?.running);
   const [elapsed, setElapsed] = useState(0);
@@ -358,19 +353,7 @@ export default function ZoneFiche({
         className="px-4 py-3 border-b border-m-line font-ui"
         data-testid="poe-zone-fiche-loading"
       >
-        {ficheSlow ? (
-          <SourceLine
-            text={sourceErrorText("TIMEOUT", lang)}
-            retryLabel={t("retry")}
-            onRetry={() => {
-              setFicheAttempt((value) => value + 1);
-              onRetry?.();
-            }}
-            testId="poe-fiche-status"
-          />
-        ) : (
-          <p className="text-[12px] leading-4 text-m-fg3">{t("poeFicheLoading")}</p>
-        )}
+        <p className="text-[12px] leading-4 text-m-fg3">{t("poeFicheLoading")}</p>
       </section>
     );
   }
