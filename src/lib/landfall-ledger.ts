@@ -12,6 +12,7 @@ import {
 } from "react";
 import {
   LEDGER_SCHEMA,
+  labelFrFor,
   type LedgerFact as BriefLedgerFact,
   type PlaceLedger,
   type SourceId,
@@ -137,14 +138,14 @@ function moduleFromAiBrief(fact: BriefLedgerFact): string {
   return "core";
 }
 
-/** Map an AI-brief ledger fact into the Landfall Ledger shape (English label duplicated when no FR exists). */
+/** Map an AI-brief ledger fact into the Landfall Ledger shape (English label kept when no French label exists). */
 export function landfallFactFromAiBrief(fact: BriefLedgerFact): LedgerFact {
   const moduleId = moduleFromAiBrief(fact);
   return {
     moduleId,
     factId: fact.id,
     labelEn: fact.label,
-    labelFr: fact.label,
+    labelFr: fact.labelFr?.trim() || labelFrFor(fact.label) || fact.label,
     value: fact.value,
     unit: fact.unit,
     kind: kindFromAiBrief(fact),

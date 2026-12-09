@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   AI_BRIEF_MAX_TOKENS,
+  labelFrFor,
   parseBriefRequest,
   renderAcceptedBrief,
   validateModelBrief,
@@ -335,5 +336,57 @@ describe("Road Town AI brief (live 422 INVALID_OUTPUT)", () => {
     expect(((await third.json()) as { cache: { hit: boolean } }).cache.hit).toBe(true);
     expect(calls).toBe(3);
     warn.mockRestore();
+  });
+
+  it("renders the Road Town fixture in French with French labels and status words", () => {
+    const ledger = roadTown();
+    const rendered = renderAcceptedBrief(
+      ledger,
+      ledger.facts.map((fact) => fact.id),
+      "fr",
+      "sourced-fallback",
+    );
+    expect(rendered.ok).toBe(true);
+    if (!rendered.ok) return;
+    const brief = rendered.brief;
+    expect(brief).toContain("Liste de faits sourcés");
+    expect(brief).toContain("Ce n’est pas fait pour naviguer");
+    expect(brief).toContain("Latitude exacte : 18.425766 deg (observé). Source place.");
+    expect(brief).toContain("Vitesse verticale GNSS : 0.889175805625 mm/yr (dérivé).");
+    expect(brief).toContain(
+      "Probabilité de criblage au-dessus d’un mètre en cinquante ans : absent (absent). Source slab2.",
+    );
+    expect(brief).toContain("Profondeur EMODnet : absent (à terre). Source emodnet-bathymetry.");
+    expect(brief).toContain("516.540026446 km");
+    expect(brief).toContain("38.1250366714 min");
+    expect(brief).toContain("15.2 kn");
+    expect(brief).toContain("15.2 m");
+    expect(brief).not.toContain("no value");
+    expect(brief).not.toContain("(no-data)");
+    expect(brief).not.toContain("aucune valeur");
+    expect(brief).not.toContain("Exact latitude");
+    expect(brief).not.toContain("Not for navigation");
+    for (const fact of ledger.facts) {
+      const french = labelFrFor(fact.label);
+      expect(french, fact.label).toBeTruthy();
+      expect(french!.length).toBeLessThanOrEqual(80);
+      expect(french).not.toMatch(/\d/);
+      expect(brief).toContain(`${french} :`);
+      if (fact.status) expect(brief).not.toContain(`(${fact.status})`);
+    }
+    const english = renderAcceptedBrief(
+      ledger,
+      ledger.facts.map((fact) => fact.id),
+      "en",
+      "sourced-fallback",
+    );
+    expect(english.ok).toBe(true);
+    if (!english.ok) return;
+    expect(english.brief).toContain("Not for navigation.");
+    expect(english.brief).toContain(
+      "Screening probability above one metre in fifty years: no value (no-data). Source slab2.",
+    );
+    expect(english.brief).toContain("Exact latitude: 18.425766 deg (observed). Source place.");
+    expect(english.brief).toContain("0.889175805625 mm/yr (linear-fit)");
   });
 });

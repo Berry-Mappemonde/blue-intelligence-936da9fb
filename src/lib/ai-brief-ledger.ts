@@ -16,6 +16,7 @@ import {
   GENERIC_FACT_CAP,
   TSUNAMI_FACT_CAP,
   LEDGER_SCHEMA,
+  labelFrFor,
   normalizeFactValue,
   type FactUnit,
   type LedgerFact,
@@ -152,7 +153,8 @@ export function buildLedger(
     )
       return;
     ids.add(fact.id);
-    facts.push(fact);
+    const labelFr = fact.labelFr?.trim() || labelFrFor(fact.label);
+    facts.push(labelFr ? { ...fact, labelFr } : fact);
   };
   const addText = (id: string, sourceId: SourceId, text: string) => {
     const clean = text
@@ -452,7 +454,8 @@ export function buildLedger(
     for (const fact of tsunami.facts.slice(0, TSUNAMI_FACT_CAP))
       if (!ids.has(fact.id)) {
         ids.add(fact.id);
-        facts.push(fact);
+        const labelFr = fact.labelFr?.trim() || labelFrFor(fact.label);
+        facts.push(labelFr ? { ...fact, labelFr } : fact);
       }
     for (const text of tsunami.texts) addText(text.id, text.sourceId, text.text);
   }

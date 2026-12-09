@@ -10,11 +10,14 @@ import {
   NVIDIA_NIM_MODEL_ID,
   NVIDIA_NIM_URL,
   buildGatewayMessages,
+  formatFact,
   numericTokens,
   parseBriefRequest,
   parseLedger,
   renderAcceptedBrief,
   validateModelBrief,
+  type FactUnit,
+  type LedgerFact,
   type PlaceLedger,
 } from "./ai-brief";
 import { buildLedger, collectPlaceLedger, placeRelayPaths } from "./ai-brief-ledger";
@@ -904,5 +907,133 @@ describe("guarded AI brief", () => {
     expect(french.brief).toContain("Note Blue Intelligence");
     expect(french.brief).toContain("12.4");
     expect(JSON.stringify(french)).not.toContain(nimSecret);
+  });
+});
+
+function displayFact(partial: {
+  id?: string;
+  sourceId?: LedgerFact["sourceId"];
+  label: string;
+  labelFr?: string;
+  value: number | null;
+  unit: FactUnit | "" | null;
+  status: string | null;
+}): LedgerFact {
+  return partial as LedgerFact;
+}
+
+describe("formatFact labels and statuses", () => {
+  const source = "emodnet-bathymetry" as const;
+
+  it("keeps English lines and prints French labels and status words", () => {
+    const observed = displayFact({
+      label: "Exact latitude",
+      labelFr: "Latitude exacte",
+      value: 18.425766,
+      unit: "deg",
+      status: "observed",
+      sourceId: "place",
+    });
+    expect(formatFact(observed, "en")).toBe(
+      "Exact latitude: 18.425766 deg (observed). Source place.",
+    );
+    expect(formatFact(observed, "fr")).toBe(
+      "Latitude exacte : 18.425766 deg (observé). Source place.",
+    );
+
+    const derived = displayFact({
+      id: "fact:gnss-velocity",
+      sourceId: "unavco-gnss",
+      label: "GNSS vertical velocity",
+      labelFr: "Vitesse verticale GNSS",
+      value: 0.89,
+      unit: "mm/yr",
+      status: "derived",
+    });
+    expect(formatFact(derived, "en")).toBe(
+      "GNSS vertical velocity: 0.89 mm/yr (derived). Source unavco-gnss.",
+    );
+    expect(formatFact(derived, "fr")).toBe(
+      "Vitesse verticale GNSS : 0.89 mm/yr (dérivé). Source unavco-gnss.",
+    );
+
+    const absent = displayFact({
+      label: "EMODnet depth",
+      labelFr: "Profondeur EMODnet",
+      value: null,
+      unit: "m",
+      status: "absent",
+      sourceId: source,
+    });
+    expect(formatFact(absent, "en")).toBe(
+      "EMODnet depth: no value m (absent). Source emodnet-bathymetry.",
+    );
+    const absentFr = formatFact(absent, "fr");
+    expect(absentFr).toBe("Profondeur EMODnet : absent m (absent). Source emodnet-bathymetry.");
+    expect(absentFr).not.toContain("no value");
+    expect(absentFr).not.toContain("(no-data)");
+    expect(absentFr).not.toContain("aucune valeur m");
+
+    const dimensionless = displayFact({
+      id: "fact:tsunami-p50",
+      sourceId: "slab2",
+      label: "Screening probability above one metre in fifty years",
+      labelFr: "Probabilité de criblage au-dessus d’un mètre en cinquante ans",
+      value: null,
+      unit: "1",
+      status: "no-data",
+    });
+    expect(formatFact(dimensionless, "en")).toBe(
+      "Screening probability above one metre in fifty years: no value (no-data). Source slab2.",
+    );
+    const dimFr = formatFact(dimensionless, "fr");
+    expect(dimFr).toBe(
+      "Probabilité de criblage au-dessus d’un mètre en cinquante ans : absent (absent). Source slab2.",
+    );
+    expect(dimFr).not.toContain(" 1");
+    expect(dimFr).not.toMatch(/absent 1|\(1\)/);
+    expect(dimFr).toContain("Source slab2.");
+    expect(dimFr).not.toContain("no value");
+    expect(dimFr).not.toContain("(no-data)");
+    expect(dimFr).not.toContain("aucune valeur m");
+
+    const emptyUnit = displayFact({
+      label: "SciX matches",
+      labelFr: "Correspondances SciX",
+      value: 40,
+      unit: null,
+      status: "observed",
+      sourceId: "scix",
+    });
+    expect(formatFact(emptyUnit, "en")).toBe("SciX matches: 40 (observed). Source scix.");
+    expect(formatFact(emptyUnit, "fr")).toBe("Correspondances SciX : 40 (observé). Source scix.");
+    const blankUnit = displayFact({
+      label: "SciX matches",
+      labelFr: "Correspondances SciX",
+      value: 40,
+      unit: "",
+      status: "observed",
+      sourceId: "scix",
+    });
+    expect(formatFact(blankUnit, "en")).toBe(formatFact(emptyUnit, "en"));
+    expect(formatFact(blankUnit, "fr")).toBe(formatFact(emptyUnit, "fr"));
+  });
+
+  it("prefers labelFr on the fact and still copies the number and the unit", () => {
+    const fact = displayFact({
+      label: "Wave height median",
+      labelFr: "Hauteur de vague médiane",
+      value: 1.59,
+      unit: "m",
+      status: "observed",
+      sourceId: "copernicus-marine",
+    });
+    expect(formatFact(fact, "en")).toBe(
+      "Wave height median: 1.59 m (observed). Source copernicus-marine.",
+    );
+    expect(formatFact(fact, "fr")).toBe(
+      "Hauteur de vague médiane : 1.59 m (observé). Source copernicus-marine.",
+    );
+    expect(formatFact(fact, "fr")).not.toContain("Wave height median");
   });
 });
