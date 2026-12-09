@@ -20,6 +20,11 @@ import {
   type PlaceLedger,
   type RejectionCode,
 } from "./ai-brief";
+import {
+  logAiBriefRejection,
+  type AiBriefRejectionStage,
+  type AiBriefReplyDiagnostics,
+} from "./ai-brief-log.server";
 
 const PUBLIC = {
   METHOD_NOT_ALLOWED: "AI brief accepts POST only.",
@@ -121,6 +126,31 @@ function messageText(payload: unknown): string | null {
     .join("");
   return text.trim() ? text : null;
 }
+/** finish_reason and token counts only; never message text. */
+function replyDiagnostics(payload: unknown): AiBriefReplyDiagnostics {
+  if (!payload || typeof payload !== "object") return {};
+  const choices = (payload as { choices?: unknown }).choices;
+  const first = Array.isArray(choices)
+    ? (choices[0] as Record<string, unknown> | undefined)
+    : undefined;
+  const reason = first && typeof first === "object" ? first["finish_reason"] : undefined;
+  const usage = (payload as { usage?: unknown }).usage;
+  const count = (value: unknown) =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined;
+  const record = (value: unknown) =>
+    value && typeof value === "object" ? (value as Record<string, unknown>) : undefined;
+  const u = record(usage);
+  const details = record(u?.["completion_tokens_details"]);
+  const out: AiBriefReplyDiagnostics = {};
+  if (typeof reason === "string" && /^[A-Za-z_]{1,32}$/.test(reason)) out.finishReason = reason;
+  const prompt = count(u?.["prompt_tokens"]);
+  const completion = count(u?.["completion_tokens"]);
+  const reasoning = count(details?.["reasoning_tokens"]);
+  if (prompt !== undefined) out.promptTokens = prompt;
+  if (completion !== undefined) out.completionTokens = completion;
+  if (reasoning !== undefined) out.reasoningTokens = reasoning;
+  return out;
+}
 function containsKey(value: string, key: string): boolean {
   return key.length > 0 && value.includes(key);
 }
@@ -152,6 +182,22 @@ function pinnedChatUrl(url: string, origin: string): string | null {
   } catch {
     return null;
   }
+}
+function logRejection(
+  provider: ChatProvider,
+  stage: AiBriefRejectionStage,
+  code: RejectionCode,
+  rejectedTokens: string[] = [],
+  reply?: AiBriefReplyDiagnostics,
+) {
+  logAiBriefRejection({
+    provider: provider.provider,
+    model: provider.model,
+    stage,
+    code,
+    rejectedTokens,
+    ...(reply ? { reply } : {}),
+  });
 }
 function discard(response: Response) {
   void response.body?.cancel().catch(() => undefined);
@@ -231,7 +277,10 @@ export function createAiBriefHandler(
     const ask = async (
       provider: ChatProvider,
       messages: { role: "system" | "user"; content: string }[],
-    ): Promise<{ ok: true; content: string } | { ok: false; failure: ProviderFailure }> => {
+    ): Promise<
+      | { ok: true; content: string; reply: AiBriefReplyDiagnostics }
+      | { ok: false; failure: ProviderFailure }
+    > => {
       let response: Response;
       try {
         response = await fetcher(provider.url, {
@@ -273,9 +322,11 @@ export function createAiBriefHandler(
       } catch {
         return { ok: false, failure: "fallback" };
       }
-      const content = messageText(payload);
-      if (!content || leaks(content)) return { ok: false, failure: "rejected" };
-      return { ok: true, content };
+      // An empty reply (e.g. reasoning used the whole token budget) is an invalid draft, not a
+      // terminal error: it is logged, repaired once, then replaced by the sourced fact list.
+      const content = messageText(payload) ?? "";
+      if (leaks(content)) return { ok: false, failure: "rejected" };
+      return { ok: true, content, reply: replyDiagnostics(payload) };
     };
 
     const failureResult = (failure: ProviderFailure): Draft => {
@@ -293,16 +344,21 @@ export function createAiBriefHandler(
       const first = await ask(provider, buildGatewayMessages(ledger));
       if (!first.ok) return failureResult(first.failure);
       let verdict = validateModelBrief(ledger, first.content);
+      if (!verdict.ok)
+        logRejection(provider, "draft", verdict.code, verdict.rejectedTokens, first.reply);
       if (!verdict.ok && verdict.code !== "INJECTION" && verdict.code !== "WARNING_PHRASE") {
         const repaired = await ask(provider, buildRepairMessages(ledger, verdict));
         if (!repaired.ok) return failureResult(repaired.failure);
         verdict = validateModelBrief(ledger, repaired.content);
+        if (!verdict.ok)
+          logRejection(provider, "repair", verdict.code, verdict.rejectedTokens, repaired.reply);
       }
       if (!verdict.ok && (verdict.code === "INVALID_OUTPUT" || verdict.code === "WARNING_PHRASE")) {
         const factIds = ledger.facts.map((fact) => fact.id);
         const fallback = renderAcceptedBrief(ledger, factIds, lang, "sourced-fallback");
         if (fallback.ok && !leaks(fallback.brief))
           return { ok: true, brief: fallback.brief, factIds, source: "sourced-fallback" };
+        logRejection(provider, "sourced-fallback", fallback.ok ? "INVALID_OUTPUT" : fallback.code);
       }
       if (!verdict.ok)
         return {
@@ -312,6 +368,7 @@ export function createAiBriefHandler(
         };
       const rendered = renderAcceptedBrief(ledger, verdict.factIds, lang);
       if (!rendered.ok || leaks(rendered.brief)) {
+        logRejection(provider, "render", rendered.ok ? "INVALID_OUTPUT" : rendered.code);
         return {
           ok: false,
           failure: "rejected",
@@ -337,8 +394,9 @@ export function createAiBriefHandler(
         const saved = JSON.parse(entry.text) as { factIds?: unknown; source?: unknown };
         if (!Array.isArray(saved.factIds) || !saved.factIds.every((id) => typeof id === "string"))
           return null;
-        const kind = saved.source === "sourced-fallback" ? "sourced-fallback" : "model";
-        const rendered = renderAcceptedBrief(ledger, saved.factIds, lang, kind);
+        // A sourced fact list stands in for one bad draft; the next request asks the model again.
+        if (saved.source === "sourced-fallback") return null;
+        const rendered = renderAcceptedBrief(ledger, saved.factIds, lang);
         if (!rendered.ok || leaks(rendered.brief)) return null;
         return succeeded(
           rendered.brief,
@@ -356,15 +414,11 @@ export function createAiBriefHandler(
       }
     };
 
-    const storeFacts = async (
-      provider: ChatProvider,
-      factIds: string[],
-      source?: "sourced-fallback",
-    ) => {
+    const storeFacts = async (provider: ChatProvider, factIds: string[]) => {
       let stored = false;
       try {
         const entry: RelayEntry = {
-          text: JSON.stringify(source ? { factIds, source } : { factIds }),
+          text: JSON.stringify({ factIds }),
           status: 200,
           headers: [["Content-Type", "application/json"]],
           expires: now() + AI_BRIEF_CACHE_SECONDS * 1000,
@@ -385,7 +439,7 @@ export function createAiBriefHandler(
       if (cached) return cached;
       const draft = await draftFrom(provider);
       if (draft.ok) {
-        const stored = await storeFacts(provider, draft.factIds, draft.source);
+        const stored = draft.source ? false : await storeFacts(provider, draft.factIds);
         return succeeded(
           draft.brief,
           draft.factIds,

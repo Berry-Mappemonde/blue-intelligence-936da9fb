@@ -5,17 +5,32 @@ import {
   buildCrwCsv,
   buildM3Analysis,
   buildMhwDhwMatlab,
+  DHW_DISPLAY_THRESHOLDS,
+  formatM3Number,
+  HOTSPOT_DISPLAY_THRESHOLDS,
   m3FactToLedger,
   M3_FACT_IDS,
 } from "@/lib/marine-heatwave";
 import { M3_I18N } from "../../i18n/landfall/m3";
+import { sourceErrorText } from "../../lib/sourceErrorText";
 
 const ALERT_KEY = {
+  "alert-level-5": "alertLevel5",
+  "alert-level-4": "alertLevel4",
+  "alert-level-3": "alertLevel3",
   "alert-level-2": "alertLevel2",
   "alert-level-1": "alertLevel1",
-  "below-alert-threshold": "watch",
+  "bleaching-warning": "warning",
+  "bleaching-watch": "watch",
   "no-stress": "noStress",
 };
+const MPA_LEVELS = new Set([
+  "alert-level-1",
+  "alert-level-2",
+  "alert-level-3",
+  "alert-level-4",
+  "alert-level-5",
+]);
 const CATEGORY_KEY = { 1: "moderate", 2: "strong", 3: "severe", 4: "extreme" };
 
 function startHobday(input) {
@@ -55,10 +70,16 @@ function factValue(analysis, factId) {
   return analysis?.facts?.find((fact) => fact.factId === factId) ?? null;
 }
 
-function showValue(fact, absent) {
+function showValue(fact, copy, lang, thresholds) {
   if (!fact || fact.value === null || fact.value === undefined || fact.kind === "absent")
-    return absent;
-  return fact.unit ? `${fact.value} ${fact.unit}` : String(fact.value);
+    return copy.absent;
+  const shown =
+    typeof fact.value === "number"
+      ? formatM3Number(fact.value, lang, thresholds)
+      : String(fact.value);
+  // Display-only unit translation; facts and exports keep "°C-weeks".
+  const unit = fact.unit === "°C-weeks" ? copy.unitCWeeks : fact.unit;
+  return unit ? `${shown} ${unit}` : shown;
 }
 
 function download(filename, text, type) {
@@ -166,14 +187,28 @@ export default function MarineHeatwave({ place, lang = "en" }) {
   const hotspot = factValue(analysis, M3_FACT_IDS.hotspot);
   const sst = factValue(analysis, M3_FACT_IDS.sst);
   const coral = factValue(analysis, M3_FACT_IDS.coralTemp);
-  const baa = body?.series?.length ? body.series[body.series.length - 1]?.baa : null;
+  // Published BAA comes from the same latest row as the published DHW (analysis.dhw).
+  const baa = analysis?.dhw?.publishedBaa ?? null;
+  const baaLevel = analysis?.dhw?.publishedBaaLevel ?? null;
+  const baaLabel =
+    baa === null
+      ? copy.absent
+      : `${baaLevel ? copy[ALERT_KEY[baaLevel]] : copy.baaUndocumented} (${copy.baaCode} ${baa})`;
   const alertId = typeof alert?.value === "string" ? alert.value : null;
   const alertLabel = alertId && ALERT_KEY[alertId] ? copy[ALERT_KEY[alertId]] : copy.absent;
+  const alertSource = analysis?.dhw?.alertSource ?? null;
+  const alertHeading =
+    alertSource === "published"
+      ? copy.alertFromPublished
+      : alertSource === "hotspot"
+        ? copy.alertFromHotspot
+        : copy.alert;
+  const levelsDiffer = alertId !== null && baaLevel !== null && alertId !== baaLevel;
   const categoryLabel =
     typeof category?.value === "number" && CATEGORY_KEY[category.value]
       ? copy[CATEGORY_KEY[category.value]]
       : null;
-  const showMpa = alertId === "alert-level-1" || alertId === "alert-level-2";
+  const showMpa = MPA_LEVELS.has(alertId);
 
   function openMpa() {
     window.dispatchEvent(
@@ -203,7 +238,7 @@ export default function MarineHeatwave({ place, lang = "en" }) {
         {status === "error" ? (
           <p role="alert">
             {copy.unavailable}
-            {reason ? ` (${reason})` : ""}{" "}
+            {reason ? ` ${sourceErrorText(reason, lang)}` : ""}{" "}
             <Button
               variant="ghost"
               className="text-m-fg text-xs"
@@ -230,29 +265,42 @@ export default function MarineHeatwave({ place, lang = "en" }) {
             </p>
             <p data-testid="mhw-dhw">
               <span className="text-m-fg2">{copy.dhwPublished}</span> ·{" "}
-              <span className="font-mono">{showValue(dhw, copy.absent)}</span>
+              <span className="font-mono">
+                {showValue(dhw, copy, lang, DHW_DISPLAY_THRESHOLDS)}
+              </span>
             </p>
             <p>
               <span className="text-m-fg2">{copy.dhwRecomputed}</span> ·{" "}
-              <span className="font-mono">{showValue(recomputed, copy.absent)}</span>
+              <span className="font-mono">
+                {showValue(recomputed, copy, lang, DHW_DISPLAY_THRESHOLDS)}
+              </span>
             </p>
             <p>
               <span className="text-m-fg2">{copy.hotspot}</span> ·{" "}
-              <span className="font-mono">{showValue(hotspot, copy.absent)}</span>
+              <span className="font-mono">
+                {showValue(hotspot, copy, lang, HOTSPOT_DISPLAY_THRESHOLDS)}
+              </span>
             </p>
             <p>
               <span className="text-m-fg2">{copy.sst}</span> ·{" "}
-              <span className="font-mono">{showValue(sst, copy.absent)}</span>
+              <span className="font-mono">{showValue(sst, copy, lang)}</span>
             </p>
             <p>
               <span className="text-m-fg2">{copy.coralTemp}</span> ·{" "}
-              <span className="font-mono">{showValue(coral, copy.absent)}</span>
+              <span className="font-mono">{showValue(coral, copy, lang)}</span>
             </p>
             <p className="text-m-fg2">{copy.coralTempNote}</p>
-            <p data-testid="mhw-alert">
-              <span className="text-m-fg2">{copy.alert}</span> · {alertLabel}
-              {baa === null || baa === undefined ? "" : ` · ${copy.baa} ${baa}`}
+            <p data-testid="mhw-alert-published">
+              <span className="text-m-fg2">{copy.baaPublished}</span> · {baaLabel}
             </p>
+            <p data-testid="mhw-alert">
+              <span className="text-m-fg2">{alertHeading}</span> · {alertLabel}
+            </p>
+            {levelsDiffer ? (
+              <p className="text-m-fg2" data-testid="mhw-alert-differs">
+                {copy.alertDiffers}
+              </p>
+            ) : null}
             <p>
               <span className="text-m-fg2">{copy.category}</span> ·{" "}
               {categoryLabel ? `${categoryLabel} (${category.value})` : copy.noEvent}

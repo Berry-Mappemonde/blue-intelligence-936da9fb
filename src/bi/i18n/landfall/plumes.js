@@ -7,7 +7,7 @@ export const PLUMES = {
     stale: "Stale cached data",
     measured: "Measured",
     derived: "Derived",
-    latestPass: "Latest satellite pass",
+    latestPass: "Latest satellite pass with a value",
     gridCell: "Grid cell",
     passDate: "Pass date",
     passAge: "Age:",
@@ -59,11 +59,18 @@ export const PLUMES = {
     source: "Source",
     approval: "Approval",
     dataset: "Dataset",
+    noPixelSummary: (missing, total) =>
+      `${missing} of ${total} passes had no valid pixel (cloud, land or not observed).`,
+    gaugeReasons: {
+      sentinel_mm: "No valid reading (the gauge sent a placeholder)",
+      sentinel_nan: "No valid reading (the gauge sent a placeholder)",
+      sentinel_fill: "No valid reading (the gauge sent a placeholder)",
+    },
     reasons: {
       empty: "Empty value",
-      sentinel_mm: "Sentinel MM",
-      sentinel_nan: "Sentinel NaN",
-      sentinel_fill: "Sentinel fill value",
+      sentinel_mm: "No valid pixel (cloud, land or not observed)",
+      sentinel_nan: "No valid pixel (cloud, land or not observed)",
+      sentinel_fill: "No valid pixel (cloud, land or not observed)",
       non_numeric: "Not a number",
       series_too_short:
         "The discharge series has fewer than 10 finite values, so P90 was not computed.",
@@ -86,7 +93,7 @@ export const PLUMES = {
     stale: "Données en cache anciennes",
     measured: "Mesuré",
     derived: "Dérivé",
-    latestPass: "Dernier passage satellite",
+    latestPass: "Dernier passage satellite avec une valeur",
     gridCell: "Cellule de grille",
     passDate: "Date de passage",
     passAge: "Âge :",
@@ -139,11 +146,18 @@ export const PLUMES = {
     source: "Source",
     approval: "Validation",
     dataset: "Jeu de données",
+    noPixelSummary: (missing, total) =>
+      `${missing} ${missing === "1" ? "passage" : "passages"} sur ${total} sans pixel valide (nuage, terre ou non observé).`,
+    gaugeReasons: {
+      sentinel_mm: "Aucune mesure valide (la station a envoyé une valeur de remplacement)",
+      sentinel_nan: "Aucune mesure valide (la station a envoyé une valeur de remplacement)",
+      sentinel_fill: "Aucune mesure valide (la station a envoyé une valeur de remplacement)",
+    },
     reasons: {
       empty: "Valeur vide",
-      sentinel_mm: "Sentinelle MM",
-      sentinel_nan: "Sentinelle NaN",
-      sentinel_fill: "Sentinelle de remplissage",
+      sentinel_mm: "Aucun pixel valide (nuage, terre ou non observé)",
+      sentinel_nan: "Aucun pixel valide (nuage, terre ou non observé)",
+      sentinel_fill: "Aucun pixel valide (nuage, terre ou non observé)",
       non_numeric: "Pas un nombre",
       series_too_short:
         "La série de débit a moins de 10 valeurs finies, donc le P90 n’a pas été calculé.",

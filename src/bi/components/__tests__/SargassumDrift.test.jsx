@@ -4,7 +4,7 @@ vi.mock("../../api", () => ({
   default: { get: vi.fn(() => Promise.reject(new Error("offline"))) },
 }));
 import { readFileSync } from "node:fs";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import SargassumDrift from "../SargassumDrift";
 import PlaceCard from "../PlaceShell";
 import { parseAfaiGrid, summarizeAfai } from "@/lib/sargassum-afai";
@@ -203,5 +203,39 @@ it("labels Captain and Expedition views as not for navigation and labels the Leo
   );
   expect(french.getByTestId("captain-demo-label").textContent).toContain(
     "Entrée utilisateur de démo — Leopard 46",
+  );
+});
+
+it("says what RATE_LIMIT and TIMEOUT mean instead of printing the codes, with a retry", async () => {
+  const fetcher = vi.fn(async (url) => {
+    const target = String(url);
+    if (target.includes("/api/sargassum-afai"))
+      return Response.json({ error: { code: "RATE_LIMIT" } }, { status: 429 });
+    if (target.includes("/api/sargassum-forcing"))
+      return Response.json({ error: { code: "TIMEOUT" } }, { status: 504 });
+    return Response.json({ error: { code: "UPSTREAM_OUTAGE" } }, { status: 502 });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const view = render(<SargassumDrift place={place} lang="en" />);
+  await waitFor(() =>
+    expect(view.getByTestId("sargassum-afai-error").textContent).toContain(
+      "Unavailable. Too many requests right now. Try again in a minute.",
+    ),
+  );
+  expect(view.getByTestId("sargassum-forcing-error").textContent).toContain(
+    "Unavailable. The source took too long to answer. Try again in a minute.",
+  );
+  expect(view.container.textContent).not.toMatch(/RATE_LIMIT|TIMEOUT/);
+  const calls = fetcher.mock.calls.length;
+  fireEvent.click(
+    within(view.getByTestId("sargassum-forcing-error")).getByRole("button", { name: "Retry" }),
+  );
+  await waitFor(() => expect(fetcher.mock.calls.length).toBeGreaterThan(calls));
+  cleanup();
+  const french = render(<SargassumDrift place={place} lang="fr" />);
+  await waitFor(() =>
+    expect(french.getByTestId("sargassum-afai-error").textContent).toContain(
+      "Indisponible. Trop de demandes en ce moment.",
+    ),
   );
 });

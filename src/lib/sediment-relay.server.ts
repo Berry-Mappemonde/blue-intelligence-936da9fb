@@ -1,6 +1,7 @@
 import { PartnerError } from "./geo-seismic";
 import { assertSedimentUpstream, RelayError, SEDIMENT_RELAY_TIMEOUT_MS } from "./bi-relay-policy";
 import { createPartnerRelay, sharedStore, upstreamGet, type Fetcher } from "./partner-relay.server";
+import { sharedOpenMeteoGate, type OpenMeteoGate } from "./open-meteo-gate.server";
 import type { PresetId } from "./places";
 import {
   buildGauges,
@@ -233,6 +234,7 @@ export function createSedimentRelay(
   fetcher: Fetcher = fetch,
   now: () => number = Date.now,
   timeoutMs = SEDIMENT_RELAY_TIMEOUT_MS,
+  gate: OpenMeteoGate = sharedOpenMeteoGate(),
 ) {
   return createPartnerRelay<SedimentQuery>(
     {
@@ -245,7 +247,8 @@ export function createSedimentRelay(
         const region = turbidityRegion(query.lat, query.lon);
         const [ndbc, marine, usgs] = await Promise.all([
           station ? loadNdcc(station, fetchImpl, signal) : Promise.resolve(null),
-          loadMarine(query.lat, query.lon, fetchImpl, signal),
+          // Open-Meteo marine shares the concurrency limit, 429 retry and back-off.
+          loadMarine(query.lat, query.lon, gate.wrap(fetchImpl), signal),
           loadUsgs(region, query, fetchImpl, signal),
         ]);
         const scoped = [

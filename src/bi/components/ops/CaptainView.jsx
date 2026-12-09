@@ -19,6 +19,7 @@ import { formatUtc } from "../../lib/formatUtc";
 import { findNearestHarbormaster } from "../../../lib/bi-bridges";
 import { MarinaDetails, OfficeDetails } from "../CertifiedFields";
 import { publishedText } from "../certifiedFieldsShared";
+import { PLACE_STRINGS } from "../placeShellShared";
 
 function formatMeters(value, lang) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
@@ -168,11 +169,13 @@ export default function CaptainView({
           data-testid="captain-harbormaster"
         >
           <h3 className="text-sm font-medium">
-            {lang === "fr" ? "Capitainerie à proximité (≤ 5 km)" : "Nearby Harbormaster (≤ 5 km)"}
+            {lang === "fr" ? "Capitainerie à proximité (≤ 5 km)" : "Nearby harbour office (≤ 5 km)"}
           </h3>
           <p>
-            {harbormaster.name} ·{" "}
-            {harbormaster.distanceKm.toLocaleString(lang, { minimumFractionDigits: 2 })} km
+            {harbormaster.unnamed
+              ? (PLACE_STRINGS[lang] ?? PLACE_STRINGS.en).unnamed.capitainerie
+              : harbormaster.name}{" "}
+            · {harbormaster.distanceKm.toLocaleString(lang, { minimumFractionDigits: 2 })} km
           </p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-2">
             <dt>VHF</dt>

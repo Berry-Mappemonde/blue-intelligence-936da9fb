@@ -12,40 +12,44 @@ import {
 import { useMemo, useState } from "react";
 import { formatCapitainerieSource } from "../lib/capitainerieSource";
 import { phoneQueryMatches } from "../lib/phoneMatch";
+import { officeHasPhoneOrVhf, officePhone, officeVhf, sortOffices } from "@/lib/office-contact";
 
 const LIST_CAP = 250;
 const COLOR = "#38bdf8";
 
-export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefresh }) {
+export default function CapitaineriesPanel({ t, lang = "en", capitaineries, onFlyTo, onRefresh }) {
   const [query, setQuery] = useState("");
-  const features = useMemo(() => capitaineries?.features || [], [capitaineries]);
+  // Named offices first, then unnamed ones with a contact, then the rest, before the 250 cap.
+  const features = useMemo(
+    () => sortOffices(capitaineries?.features || [], lang),
+    [capitaineries, lang],
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return features;
     return features.filter((f) => {
       const p = f.properties || {};
+      const phone = officePhone(p);
       return (
         (p.name || "").toLowerCase().includes(q) ||
         String(p.osm_id || "")
           .toLowerCase()
           .includes(q) ||
-        String(p.telephone || "")
+        String(phone || "")
           .toLowerCase()
           .includes(q) ||
         String(p.email || "")
           .toLowerCase()
           .includes(q) ||
-        phoneQueryMatches(query, p.telephone)
+        phoneQueryMatches(query, phone)
       );
     });
   }, [features, query]);
 
   const visible = filtered.slice(0, LIST_CAP);
   const truncated = filtered.length > LIST_CAP;
-  const withContact = features.filter(
-    (f) => f.properties?.telephone || f.properties?.canal_vhf,
-  ).length;
+  const withContact = features.filter((f) => officeHasPhoneOrVhf(f.properties)).length;
   const withV3 = features.filter(
     (f) =>
       f.properties?.email ||
@@ -151,6 +155,8 @@ export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefres
         {visible.map((f) => {
           const p = f.properties || {};
           const [lon, lat] = f.geometry?.coordinates || [0, 0];
+          const phone = officePhone(p);
+          const vhf = officeVhf(p);
           const hasV3 =
             p.email ||
             p.opening_hours ||
@@ -173,10 +179,8 @@ export default function CapitaineriesPanel({ t, capitaineries, onFlyTo, onRefres
                     {p.name || t("capitaineriesUnnamed")}
                   </div>
                   <div className="text-[12px] leading-4 text-m-fg3 m-num mt-0.5 truncate">
-                    {p.telephone || p.canal_vhf
-                      ? [p.telephone, p.canal_vhf ? `VHF ${p.canal_vhf}` : null]
-                          .filter(Boolean)
-                          .join(" · ")
+                    {phone || vhf
+                      ? [phone, vhf ? `VHF ${vhf}` : null].filter(Boolean).join(" · ")
                       : p.osm_id || `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`}
                   </div>
                   {hasV3 && (

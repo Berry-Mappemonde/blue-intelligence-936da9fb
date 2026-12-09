@@ -7,6 +7,7 @@ import {
 } from "./bi-relay-policy";
 import { createMemoryRelayStore } from "./relay-store";
 import { createAeronetRelay, createCamsAqRelay } from "./sal-dust-relay.server";
+import { createOpenMeteoGate } from "./open-meteo-gate.server";
 
 const app = "https://app.test";
 const read = (name: string) => readFileSync(`src/lib/fixtures/${name}`, "utf8");
@@ -146,5 +147,32 @@ describe("AERONET and CAMS relays", () => {
     const again = await relay(new Request(`${app}/api/cams-aq?lat=18.465500&lon=-66.105700`));
     expect((await again.json()).cache.hit).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a CAMS (Open-Meteo) 429 once and returns the data when the retry succeeds", async () => {
+    vi.useFakeTimers();
+    try {
+      const json = read("cams-aq-sanjuan-2026-12-04.json");
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          new Response("limit", { status: 429, headers: { "Retry-After": "1" } }),
+        )
+        .mockResolvedValueOnce(new Response(json, { status: 200 }));
+      const now = () => Date.parse("2026-12-04T02:47:15.000Z");
+      const relay = createCamsAqRelay(
+        createMemoryRelayStore(),
+        fetcher,
+        now,
+        createOpenMeteoGate({ now, random: () => 0 }),
+      );
+      const pending = relay(new Request(`${app}/api/cams-aq?lat=18.4655&lon=-66.1057`));
+      await vi.advanceTimersByTimeAsync(1_000);
+      const response = await pending;
+      expect(response.status).toBe(200);
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
