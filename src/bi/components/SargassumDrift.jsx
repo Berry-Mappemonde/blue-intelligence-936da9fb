@@ -65,6 +65,12 @@ function formatNumber(lang, value) {
   );
 }
 
+function clockFromInstant(value) {
+  if (typeof value !== "string" || !value.endsWith("Z")) return "";
+  const clock = (value.split("T")[1] ?? "").split(".")[0];
+  return /^\d{2}:\d{2}:\d{2}$/.test(clock) ? `${clock}Z` : "";
+}
+
 export default function SargassumDrift({ place, lang }) {
   const copy = sargassumCopy(lang);
   const locale = lang === "fr" ? "fr" : "en";
@@ -281,6 +287,10 @@ export default function SargassumDrift({ place, lang }) {
   const productName =
     product === "1" ? copy.product1 : product === "3" ? copy.product3 : copy.product7;
   const counts = afaiState.data?.counts;
+  const forcingClock =
+    forcingState.status === "ok" && forcingState.data?.cache?.stale === true
+      ? clockFromInstant(forcingState.data.fetchedAt)
+      : "";
 
   return (
     <section
@@ -427,6 +437,9 @@ export default function SargassumDrift({ place, lang }) {
                 <p data-testid="sargassum-no-particles">{copy.noParticles}</p>
               )}
             </div>
+          )}
+          {forcingClock && (
+            <p data-testid="sargassum-forcing-asof">{copy.forcingAsOf(forcingClock)}</p>
           )}
           {forcingState.status === "error" && (
             <p role="alert" data-testid="sargassum-forcing-error">

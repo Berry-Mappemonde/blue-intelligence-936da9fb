@@ -58,6 +58,7 @@ export interface SargassumCopy {
   dayLabel: (day: number) => string;
   coverageWindow: (half: number) => string;
   forcingWindow: (step: number, halfSteps: number) => string;
+  forcingAsOf: (time: string) => string;
 }
 
 export const sargassumStrings: { en: SargassumCopy; fr: SargassumCopy };

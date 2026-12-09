@@ -8,7 +8,7 @@ import {
   assertOpenMeteoMarineUrl,
 } from "./bi-relay-policy";
 import { createPartnerRelay, sharedStore, upstreamGet, type Fetcher } from "./partner-relay.server";
-import type { RelayStore } from "./relay-store";
+import type { RelayEntry, RelayStore } from "./relay-store";
 import { sharedOpenMeteoGate, type OpenMeteoGate } from "./open-meteo-gate.server";
 import {
   AFAI_DOMAIN,
@@ -42,6 +42,12 @@ import {
 
 export const SARGASSUM_AFAI_TTL_SECONDS = 6 * 3600;
 export const SARGASSUM_FORCING_TTL_SECONDS = 3600;
+const FORCING_STALE_WINDOW_MS = 7 * 86400000;
+
+/** Forecast slot shared by every visitor at this rounded point. */
+export function forcingModelRun(nowMs: number): string {
+  return String(Math.floor(nowMs / (SARGASSUM_FORCING_TTL_SECONDS * 1000)));
+}
 
 interface AfaiQuery {
   key: string;
@@ -117,11 +123,112 @@ export function normalizeSargassumForcingRequest(request: Request): ForcingQuery
   const center = queryPoint(lat, lon);
   const coverage = insideAfaiDomain(lat, lon) && insideAfaiDomain(center.lat, center.lon);
   return {
-    key: `sargassum-forcing:v1:${center.lat}:${center.lon}`,
+    key: `sargassum-forcing:v2:${center.lat}:${center.lon}`,
     lat: center.lat,
     lon: center.lon,
     coverage,
   };
+}
+
+function lastForcingKey(lat: number, lon: number): string {
+  return `sargassum-forcing:last:v2:${lat}:${lon}`;
+}
+
+function isStoredForcing(value: unknown): value is {
+  coverage: true;
+  fetchedAt: string;
+  currents: object;
+  wind: object;
+} {
+  if (!value || typeof value !== "object") return false;
+  const body = value as Record<string, unknown>;
+  return (
+    body.coverage === true &&
+    typeof body.fetchedAt === "string" &&
+    Number.isFinite(Date.parse(body.fetchedAt)) &&
+    !!body.currents &&
+    typeof body.currents === "object" &&
+    !!body.wind &&
+    typeof body.wind === "object"
+  );
+}
+
+function storedForcingUsable(fetchedAt: string, nowMs: number): boolean {
+  const freshEnd = Date.parse(fetchedAt) + SARGASSUM_FORCING_TTL_SECONDS * 1000;
+  return nowMs - freshEnd <= FORCING_STALE_WINDOW_MS;
+}
+
+async function rememberStoredForcing(
+  store: RelayStore,
+  lat: number,
+  lon: number,
+  response: Response,
+): Promise<Response> {
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  if (!isStoredForcing(body)) return response;
+  const entry: RelayEntry = {
+    text: JSON.stringify(body),
+    status: 200,
+    headers: [["Content-Type", "application/json"]],
+    expires: Date.parse(body.fetchedAt) + SARGASSUM_FORCING_TTL_SECONDS * 1000,
+  };
+  try {
+    await store.set(lastForcingKey(lat, lon), entry);
+  } catch {
+    return response;
+  }
+  return response;
+}
+
+async function serveStoredForcing(
+  store: RelayStore,
+  lat: number,
+  lon: number,
+  response: Response,
+  nowMs: number,
+): Promise<Response> {
+  let saved: RelayEntry | undefined;
+  try {
+    saved = await store.get(lastForcingKey(lat, lon));
+  } catch {
+    return response;
+  }
+  if (!saved) return response;
+  let payload: unknown;
+  try {
+    payload = JSON.parse(saved.text);
+  } catch {
+    return response;
+  }
+  if (!isStoredForcing(payload) || !storedForcingUsable(payload.fetchedAt, nowMs)) return response;
+  const failure = (await response.json().catch(() => null)) as {
+    error?: { code?: unknown; message?: unknown };
+  } | null;
+  const code = failure?.error?.code;
+  const message = failure?.error?.message;
+  const expiresAt = Number.isFinite(saved.expires)
+    ? new Date(saved.expires).toISOString()
+    : payload.fetchedAt;
+  return Response.json(
+    {
+      ...payload,
+      cache: {
+        scope: store.scope,
+        hit: true,
+        stale: true,
+        ttlSeconds: SARGASSUM_FORCING_TTL_SECONDS,
+        expiresAt,
+      },
+      warning: {
+        code: typeof code === "string" ? code : "RATE_LIMIT",
+        message: typeof message === "string" ? message : "Open-Meteo rate limit reached",
+      },
+    },
+    { headers: { "Cache-Control": "no-store", "X-Relay-Cache-Scope": store.scope } },
+  );
 }
 
 function outside(lat: number, lon: number) {
@@ -187,11 +294,16 @@ export const createSargassumForcingRelay = (
   fetcher?: Fetcher,
   now?: () => number,
   gate: OpenMeteoGate = sharedOpenMeteoGate(),
-) =>
-  createPartnerRelay(
+) => {
+  const clock = now ?? Date.now;
+  const relay = createPartnerRelay(
     {
       source: "Open-Meteo",
-      normalize: normalizeSargassumForcingRequest,
+      normalize: (request) => {
+        const query = normalizeSargassumForcingRequest(request);
+        const modelRun = forcingModelRun(clock());
+        return { ...query, modelRun, key: `${query.key}:${modelRun}` };
+      },
       ttlSeconds: () => SARGASSUM_FORCING_TTL_SECONDS,
       timeoutMs: SARGASSUM_RELAY_TIMEOUT_MS,
       run: async (query, fetchImpl, signal) => {
@@ -246,6 +358,7 @@ export const createSargassumForcingRelay = (
         }
         return {
           coverage: true,
+          modelRun: query.modelRun,
           requested: { lat: query.lat, lon: query.lon },
           grid: {
             stepDeg: FORCING_STEP_DEG,
@@ -269,8 +382,22 @@ export const createSargassumForcingRelay = (
     },
     store,
     fetcher,
-    now,
+    clock,
   );
+  return async (request: Request) => {
+    const response = await relay(request);
+    let query: ForcingQuery;
+    try {
+      query = normalizeSargassumForcingRequest(request);
+    } catch {
+      return response;
+    }
+    if (response.status === 429)
+      return serveStoredForcing(store, query.lat, query.lon, response, clock());
+    if (response.ok) return rememberStoredForcing(store, query.lat, query.lon, response);
+    return response;
+  };
+};
 
 let afaiRelay: ReturnType<typeof createSargassumAfaiRelay> | undefined;
 let forcingRelay: ReturnType<typeof createSargassumForcingRelay> | undefined;

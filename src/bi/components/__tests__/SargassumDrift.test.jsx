@@ -239,3 +239,56 @@ it("says what RATE_LIMIT and TIMEOUT mean instead of printing the codes, with a 
     ),
   );
 });
+
+it("labels a stored forcing field in English and French and hides the rate-limit alert", async () => {
+  const fetchedAt = "2026-12-09T15:00:00.000Z";
+  const forcing = {
+    coverage: true,
+    fetchedAt,
+    cache: { stale: true, hit: true },
+    warning: { code: "RATE_LIMIT", message: "Open-Meteo Forecast rate limit reached" },
+    currents: {
+      times: ["2026-12-04T00:00:00.000Z"],
+      nodes: [],
+      speedUnit: "m/s",
+      directionSense: "to",
+      missingSamples: 0,
+    },
+    wind: {
+      times: ["2026-12-04T00:00:00.000Z"],
+      nodes: [],
+      speedUnit: "m/s",
+      directionSense: "from",
+      missingSamples: 0,
+    },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/sargassum-afai"))
+        return Response.json({
+          coverage: true,
+          afaiTime: "2026-12-04T00:00:00Z",
+          pixels: [],
+          counts: { pixels: 0, finite: 0, missing: 0 },
+          window: { clipped: false },
+        });
+      if (target.includes("/api/sargassum-forcing")) return Response.json(forcing);
+      return Response.json({ type: "FeatureCollection", features: [] });
+    }),
+  );
+  const view = render(<SargassumDrift place={place} lang="en" />);
+  await waitFor(() =>
+    expect(view.getByTestId("sargassum-forcing-asof").textContent).toBe("data from 15:00:00Z"),
+  );
+  expect(view.queryByTestId("sargassum-forcing-error")).toBeNull();
+  expect(view.getByTestId("sargassum-forcing-asof").textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+  expect(view.getByTestId("sargassum-forcing-asof").textContent).not.toMatch(/until/i);
+  cleanup();
+  const french = render(<SargassumDrift place={place} lang="fr" />);
+  await waitFor(() =>
+    expect(french.getByTestId("sargassum-forcing-asof").textContent).toBe("données de 15:00:00Z"),
+  );
+  expect(french.queryByTestId("sargassum-forcing-error")).toBeNull();
+});

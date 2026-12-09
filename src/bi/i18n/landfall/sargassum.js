@@ -74,6 +74,7 @@ export const sargassumStrings = {
       `AFAI read: ±${half}° around the place on the native grid (server-chosen, no interpolation).`,
     forcingWindow: (step, halfSteps) =>
       `Current and wind nodes: ±${step * halfSteps}° at ${step}° spacing (server-chosen).`,
+    forcingAsOf: (time) => `data from ${time}`,
   },
   fr: {
     notForNavigation: "Ne pas utiliser pour la navigation",
@@ -150,6 +151,7 @@ export const sargassumStrings = {
       `Lecture AFAI : ±${half}° autour du lieu sur la grille native (choisie par le serveur, sans interpolation).`,
     forcingWindow: (step, halfSteps) =>
       `Nœuds de courant et de vent : ±${step * halfSteps}° au pas de ${step}° (choisi par le serveur).`,
+    forcingAsOf: (time) => `données de ${time}`,
   },
 };
 
