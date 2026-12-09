@@ -209,7 +209,7 @@ describe("Captain view", () => {
     const newYork = { lat: 40.70055389404297, lon: -74.01416778564453, name: "New York" };
     render(<CaptainView place={newYork} lang="en" capitaineries={[]} />);
     expect(screen.getByTestId("captain-harbormaster-none").textContent).toBe(
-      "No harbour office within 5 km.",
+      "No harbour office on the public map within 5 km.",
     );
     expect(screen.queryByTestId("captain-harbormaster")).toBeNull();
     cleanup();
@@ -225,7 +225,7 @@ describe("Captain view", () => {
     cleanup();
     render(<CaptainView place={newYork} lang="fr" capitaineries={[]} />);
     expect(screen.getByTestId("captain-harbormaster-none").textContent).toBe(
-      "Aucune capitainerie dans un rayon de 5 km.",
+      "Aucune capitainerie sur la carte publique dans un rayon de 5 km.",
     );
     cleanup();
     render(

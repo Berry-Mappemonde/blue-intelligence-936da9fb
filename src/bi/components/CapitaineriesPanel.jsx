@@ -147,6 +147,7 @@ export default function CapitaineriesPanel({
           <div
             className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
             data-testid="capitaineries-error"
+            role="alert"
           >
             <p>{t("capitaineriesError")}</p>
             {onRefresh && (

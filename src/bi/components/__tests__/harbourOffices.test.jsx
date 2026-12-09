@@ -199,7 +199,7 @@ describe("Offices list loading", () => {
         onRefresh={onRefresh}
       />,
     );
-    expect(screen.getByTestId("capitaineries-error")).toHaveTextContent(t("capitaineriesError"));
+    expect(screen.getByRole("alert")).toHaveTextContent(t("capitaineriesError"));
     expect(screen.queryByText(t("capitaineriesEmpty"))).toBeNull();
     expect(screen.queryByTestId("capitaineries-count")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: t("retry") }));

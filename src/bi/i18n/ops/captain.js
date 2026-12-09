@@ -35,7 +35,7 @@ export const CAPTAIN_STRINGS = {
     colon: ": ",
     meters: "m",
     v2Loading: "Loading swell, flush and anchor readings…",
-    noNearbyOffice: "No harbour office within 5 km.",
+    noNearbyOffice: "No harbour office on the public map within 5 km.",
   },
   fr: {
     notForNavigation: "Ne pas utiliser pour la navigation",
@@ -72,6 +72,6 @@ export const CAPTAIN_STRINGS = {
     colon: " : ",
     meters: "m",
     v2Loading: "Chargement des lectures de houle, de chasse et d’évitage…",
-    noNearbyOffice: "Aucune capitainerie dans un rayon de 5 km.",
+    noNearbyOffice: "Aucune capitainerie sur la carte publique dans un rayon de 5 km.",
   },
 };

@@ -348,16 +348,26 @@ export default function App() {
       }),
     [capitaineries],
   );
+  // A selected run or the review filter is not the public map, so the captain
+  // view must not say that the public map has no office nearby.
+  const officesPartial = Boolean(showReview || mapRuns.capitaineries?.id);
   // The place card forwards its Place to CaptainView.
   const cardPlace = useMemo(
     () =>
       activePlace && {
         ...activePlace,
         capitaineries: harbormasters,
-        officesLoaded: capitaineriesLoaded,
+        officesLoaded: capitaineriesLoaded && !officesPartial,
         officesFailed: capitaineriesError && !capitaineries?.features?.length,
       },
-    [activePlace, harbormasters, capitaineriesLoaded, capitaineriesError, capitaineries],
+    [
+      activePlace,
+      harbormasters,
+      capitaineriesLoaded,
+      capitaineriesError,
+      capitaineries,
+      officesPartial,
+    ],
   );
   const onOpenPlaceAt = useCallback(
     (place, properties = place) => {
