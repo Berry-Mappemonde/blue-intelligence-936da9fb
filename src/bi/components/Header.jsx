@@ -19,7 +19,7 @@ import RunSelector from "./RunSelector";
 import { reviewToggleClass, reviewToggleLabelClass } from "./headerState";
 import { HELLOASSO_MEMBERSHIP_URL } from "../config/helloasso";
 import BasemapMenu from "./BasemapMenu";
-import { phoneChromeFor } from "../i18n/phone-chrome";
+import { markHorizontalScroll, phoneChromeFor } from "../i18n/phone-chrome";
 
 // Seven data modes: projects / marinas / capitaineries / formalities / amp / science / climatology.
 // Explicit test ids (the backend source checks look for the literals).
@@ -73,8 +73,7 @@ export default function Header({
     if (phone && typeof active?.scrollIntoView === "function") {
       active.scrollIntoView({ inline: "nearest", block: "nearest" });
     }
-    const scroller = modeSwitchRef.current?.closest(".bi-controls");
-    if (scroller) scroller.dataset.scrolled = scroller.scrollLeft > 8 ? "true" : "false";
+    markHorizontalScroll(modeSwitchRef.current?.closest(".bi-controls"));
   }, [mode, lang]);
   return (
     <header className="bi-header shrink-0 flex items-center gap-2 px-4 py-2 border-b border-m-line bg-m-shell z-[1200] font-ui text-[13px]">
@@ -113,13 +112,10 @@ export default function Header({
       </div>
       <div
         className="bi-controls flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2"
-        aria-describedby="bi-header-scroll-hint"
+        role="group"
+        aria-labelledby="bi-header-scroll-hint"
         onScroll={(event) => {
-          const el = event.currentTarget;
-          const scrolled = el.scrollLeft > 8;
-          if ((el.dataset.scrolled === "true") !== scrolled) {
-            el.dataset.scrolled = scrolled ? "true" : "false";
-          }
+          markHorizontalScroll(event.currentTarget);
         }}
       >
         <nav

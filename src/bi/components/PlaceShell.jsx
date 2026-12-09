@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { phoneChromeFor } from "../i18n/phone-chrome";
+import { markHorizontalScroll, phoneChromeFor } from "../i18n/phone-chrome";
 import {
   Globe2,
   MapPin,
@@ -417,9 +417,7 @@ export function PlaceViewToggle({ lang, view, onView }) {
     if (typeof active?.scrollIntoView === "function") {
       active.scrollIntoView({ inline: "nearest", block: "nearest" });
     }
-    if (listRef.current) {
-      listRef.current.dataset.scrolled = listRef.current.scrollLeft > 8 ? "true" : "false";
-    }
+    markHorizontalScroll(listRef.current);
   }, [view, lang]);
   return (
     <div
@@ -436,11 +434,7 @@ export function PlaceViewToggle({ lang, view, onView }) {
         aria-label={s.placeView}
         aria-describedby="place-view-scroll-hint"
         onScroll={(event) => {
-          const el = event.currentTarget;
-          const scrolled = el.scrollLeft > 8;
-          if ((el.dataset.scrolled === "true") !== scrolled) {
-            el.dataset.scrolled = scrolled ? "true" : "false";
-          }
+          markHorizontalScroll(event.currentTarget);
         }}
       >
         {VISIBLE_OPS_VIEWS.map((v) => (

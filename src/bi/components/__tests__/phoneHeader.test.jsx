@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeT } from "../../i18n";
 import { phoneChrome } from "../../i18n/phone-chrome";
@@ -56,8 +56,20 @@ describe("phone header", () => {
       expect(button.textContent).not.toMatch(/…/);
     }
     expect(screen.getByRole("navigation", { name: "Switch data mode" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: phoneChrome.en.moreModes })).toBeInTheDocument();
     expect(screen.getByText(phoneChrome.en.moreModes)).toBeInTheDocument();
     expect(screen.getByTestId("header-scroll-hint")).toBeInTheDocument();
+  });
+
+  it("hides the phone chevron once the header row is scrolled to the end", () => {
+    render(<Header {...headerProps} />);
+    const row = screen.getByRole("group", { name: phoneChrome.en.moreModes });
+    Object.defineProperty(row, "scrollLeft", { configurable: true, value: 240 });
+    Object.defineProperty(row, "clientWidth", { configurable: true, value: 120 });
+    Object.defineProperty(row, "scrollWidth", { configurable: true, value: 360 });
+    fireEvent.scroll(row);
+    expect(row).toHaveAttribute("data-at-end", "true");
+    expect(row).toHaveAttribute("data-scrolled", "true");
   });
 
   it("keeps the French mode names whole", () => {
@@ -109,6 +121,13 @@ describe("place view tabs", () => {
     expect(calls.at(-1).options).toEqual({ inline: "nearest", block: "nearest" });
     expect(screen.getByTestId("place-view-scroll-hint")).toBeInTheDocument();
     expect(screen.getByText(phoneChrome.en.moreViews)).toBeInTheDocument();
+    const list = screen.getByRole("tablist", { name: "Place view" });
+    Object.defineProperty(list, "scrollLeft", { configurable: true, value: 40 });
+    Object.defineProperty(list, "clientWidth", { configurable: true, value: 200 });
+    Object.defineProperty(list, "scrollWidth", { configurable: true, value: 640 });
+    fireEvent.scroll(list);
+    expect(list).toHaveAttribute("data-at-end", "false");
+    expect(list).toHaveAttribute("data-scrolled", "true");
     for (const name of [
       "Overview",
       "Captain",
