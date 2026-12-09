@@ -2,6 +2,7 @@ import Legend from "./Legend";
 import { ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toBridgedPlace } from "../../lib/bi-bridges";
+import { listCount } from "../lib/listCount";
 
 const EMODNET_LAYERS = [
   ["bathymetry", "Bathymetry", "Bathymétrie"],
@@ -124,7 +125,12 @@ export default function SciencePanel({
               className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
               data-testid="science-count"
             >
-              {features.length} {t("scienceCount")}
+              {listCount(t, {
+                matched: filtered.length,
+                total: features.length,
+                noun: t("scienceCount"),
+                filtering: sourceFilter !== "all" || Boolean(query.trim()),
+              })}
             </span>
           )}
         </div>

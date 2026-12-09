@@ -10,7 +10,8 @@ export const PLACE_STRINGS = {
     locale: "en-GB",
     subset: "partial",
     partialHint: "Zoom in or search to see more.",
-    shownOf: "Showing {shown} of {total}",
+    // What the source sent, not the rows in the list ("Showing 250 of …" below it).
+    shownOf: "Loaded {shown} of {total}",
     placesCount: "{total} places",
     placeCount: "1 place",
     savedCopy: "Offline copy ({date})",
@@ -52,7 +53,7 @@ export const PLACE_STRINGS = {
     locale: "fr-FR",
     subset: "partiel",
     partialHint: "Zoomez ou cherchez pour en voir plus.",
-    shownOf: "{shown} sur {total} affichés",
+    shownOf: "{shown} sur {total} chargés",
     placesCount: "{total} lieux",
     placeCount: "1 lieu",
     savedCopy: "Copie hors ligne ({date})",
@@ -90,7 +91,7 @@ export function snapshotSummary(snapshot, s) {
   const n = (value) => Number(value).toLocaleString(s.locale);
   const count = (template) =>
     template.replace("{shown}", n(snapshot.returned)).replace("{total}", n(snapshot.total));
-  // "Showing X of Y" already says the list is cut; the how-to sits in the tooltip.
+  // "Loaded X of Y" already says the list is cut; the how-to sits in the tooltip.
   const size = snapshot.truncated
     ? count(s.shownOf)
     : count(snapshot.total === 1 ? s.placeCount : s.placesCount);
