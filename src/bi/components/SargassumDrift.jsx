@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { sargassumCopy } from "../i18n/landfall/sargassum";
+import { formatForcingAge, formatForcingWhen, sargassumCopy } from "../i18n/landfall/sargassum";
 import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSargassumDrift } from "../sargassumRun";
@@ -63,12 +63,6 @@ function formatNumber(lang, value) {
   return new Intl.NumberFormat(lang, { maximumSignificantDigits: 6, useGrouping: false }).format(
     value,
   );
-}
-
-function clockFromInstant(value) {
-  if (typeof value !== "string" || !value.endsWith("Z")) return "";
-  const clock = (value.split("T")[1] ?? "").split(".")[0];
-  return /^\d{2}:\d{2}:\d{2}$/.test(clock) ? `${clock}Z` : "";
 }
 
 export default function SargassumDrift({ place, lang }) {
@@ -287,10 +281,17 @@ export default function SargassumDrift({ place, lang }) {
   const productName =
     product === "1" ? copy.product1 : product === "3" ? copy.product3 : copy.product7;
   const counts = afaiState.data?.counts;
-  const forcingClock =
+  const forcingStale =
     forcingState.status === "ok" && forcingState.data?.cache?.stale === true
-      ? clockFromInstant(forcingState.data.fetchedAt)
-      : "";
+      ? forcingState.data
+      : null;
+  const forcingWhen = forcingStale ? formatForcingWhen(forcingStale.fetchedAt, lang) : "";
+  const forcingAge = forcingStale
+    ? formatForcingAge(forcingStale.fetchedAt, Date.now(), lang)
+    : "";
+  const forecastStart = forcingStale
+    ? formatForcingWhen(forcingStale.currents?.times?.[0], lang)
+    : "";
 
   return (
     <section
@@ -438,8 +439,8 @@ export default function SargassumDrift({ place, lang }) {
               )}
             </div>
           )}
-          {forcingClock && (
-            <p data-testid="sargassum-forcing-asof">{copy.forcingAsOf(forcingClock)}</p>
+          {forcingWhen && forcingAge && (
+            <p data-testid="sargassum-forcing-asof">{copy.forcingAsOf(forcingWhen, forcingAge)}</p>
           )}
           {forcingState.status === "error" && (
             <p role="alert" data-testid="sargassum-forcing-error">
@@ -487,6 +488,7 @@ export default function SargassumDrift({ place, lang }) {
           )}
           {runState.status === "ok" && runState.result && (
             <div className="space-y-1" data-testid="sargassum-result">
+              {forecastStart && <p data-testid="sargassum-forecast-start">{copy.forecastStart(forecastStart)}</p>}
               {runState.result.risks.map((risk) => (
                 <p key={risk.day} data-testid={`sargassum-risk-${risk.day}`}>
                   {copy.dayLabel(risk.day)}:{" "}

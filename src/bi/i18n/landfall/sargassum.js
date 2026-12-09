@@ -74,7 +74,10 @@ export const sargassumStrings = {
       `AFAI read: ±${half}° around the place on the native grid (server-chosen, no interpolation).`,
     forcingWindow: (step, halfSteps) =>
       `Current and wind nodes: ±${step * halfSteps}° at ${step}° spacing (server-chosen).`,
-    forcingAsOf: (time) => `data from ${time}`,
+    forcingAsOf: (when, age) =>
+      `Open-Meteo is busy. Showing the field fetched ${when} UTC (${age}).`,
+    forecastStart: (when) =>
+      `Arrival days count from ${when} UTC, the first hour of this field.`,
   },
   fr: {
     notForNavigation: "Ne pas utiliser pour la navigation",
@@ -151,9 +154,47 @@ export const sargassumStrings = {
       `Lecture AFAI : ±${half}° autour du lieu sur la grille native (choisie par le serveur, sans interpolation).`,
     forcingWindow: (step, halfSteps) =>
       `Nœuds de courant et de vent : ±${step * halfSteps}° au pas de ${step}° (choisi par le serveur).`,
-    forcingAsOf: (time) => `données de ${time}`,
+    forcingAsOf: (when, age) =>
+      `Open-Meteo est saturé. Champ récupéré le ${when} UTC (${age}).`,
+    forecastStart: (when) =>
+      `Les jours d'arrivée sont comptés depuis le ${when} UTC, première heure de ce champ.`,
   },
 };
+
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_FR = [
+  "janv.",
+  "févr.",
+  "mars",
+  "avr.",
+  "mai",
+  "juin",
+  "juil.",
+  "août",
+  "sept.",
+  "oct.",
+  "nov.",
+  "déc.",
+];
+
+export function formatForcingWhen(iso, lang) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = date.getUTCDate();
+  const month = (lang === "fr" ? MONTHS_FR : MONTHS_EN)[date.getUTCMonth()];
+  const hh = String(date.getUTCHours()).padStart(2, "0");
+  const mm = String(date.getUTCMinutes()).padStart(2, "0");
+  return lang === "fr" ? `${day} ${month} à ${hh}:${mm}` : `${day} ${month} ${hh}:${mm}`;
+}
+
+export function formatForcingAge(iso, nowMs, lang) {
+  const fetched = Date.parse(iso);
+  if (!Number.isFinite(fetched)) return "";
+  const minutes = Math.max(0, Math.round((nowMs - fetched) / 60000));
+  if (minutes < 60) return lang === "fr" ? `il y a ${minutes} min` : `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  return lang === "fr" ? `il y a ${hours} h` : `${hours} h ago`;
+}
 
 export function sargassumCopy(lang) {
   return lang === "fr" ? sargassumStrings.fr : sargassumStrings.en;

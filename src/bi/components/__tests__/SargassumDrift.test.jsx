@@ -278,17 +278,25 @@ it("labels a stored forcing field in English and French and hides the rate-limit
       return Response.json({ type: "FeatureCollection", features: [] });
     }),
   );
-  const view = render(<SargassumDrift place={place} lang="en" />);
-  await waitFor(() =>
-    expect(view.getByTestId("sargassum-forcing-asof").textContent).toBe("data from 15:00:00Z"),
-  );
-  expect(view.queryByTestId("sargassum-forcing-error")).toBeNull();
-  expect(view.getByTestId("sargassum-forcing-asof").textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
-  expect(view.getByTestId("sargassum-forcing-asof").textContent).not.toMatch(/until/i);
-  cleanup();
-  const french = render(<SargassumDrift place={place} lang="fr" />);
-  await waitFor(() =>
-    expect(french.getByTestId("sargassum-forcing-asof").textContent).toBe("données de 15:00:00Z"),
-  );
-  expect(french.queryByTestId("sargassum-forcing-error")).toBeNull();
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date("2026-12-09T18:00:00.000Z"));
+  try {
+    const view = render(<SargassumDrift place={place} lang="en" />);
+    await waitFor(() =>
+      expect(view.getByTestId("sargassum-forcing-asof").textContent).toBe(
+        "Open-Meteo is busy. Showing the field fetched 9 Dec 15:00 UTC (3 h ago).",
+      ),
+    );
+    expect(view.queryByTestId("sargassum-forcing-error")).toBeNull();
+    cleanup();
+    const french = render(<SargassumDrift place={place} lang="fr" />);
+    await waitFor(() =>
+      expect(french.getByTestId("sargassum-forcing-asof").textContent).toBe(
+        "Open-Meteo est saturé. Champ récupéré le 9 déc. à 15:00 UTC (il y a 3 h).",
+      ),
+    );
+    expect(french.queryByTestId("sargassum-forcing-error")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });

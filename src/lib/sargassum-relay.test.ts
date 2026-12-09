@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { createMemoryRelayStore } from "./relay-store";
 import { SARGASSUM_RELAY_TIMEOUT_MS } from "./bi-relay-policy";
 import {
+  SARGASSUM_FORCING_STALE_WINDOW_MS,
   SARGASSUM_FORCING_TTL_SECONDS,
   createSargassumAfaiRelay,
   createSargassumForcingRelay,
-  forcingModelRun,
 } from "./sargassum-relay.server";
 import { createOpenMeteoGate } from "./open-meteo-gate.server";
 
@@ -266,7 +266,7 @@ describe("sargassum relays", () => {
     const stored = await first.json();
     expect(stored.cache.hit).toBe(false);
     expect(stored.cache.stale).toBe(false);
-    expect(stored.modelRun).toBe(forcingModelRun(Date.parse("2026-12-09T12:00:00Z")));
+    expect(stored.modelRun).toBeUndefined();
     expect(stored.grid.requestedPoints).toBe(121);
     expect(fetcher).toHaveBeenCalledTimes(2);
     for (const call of fetcher.mock.calls) {
@@ -349,7 +349,7 @@ describe("sargassum relays", () => {
       expect(body.cache.stale).toBe(true);
       expect(body.warning.code).toBe("RATE_LIMIT");
       expect(body.fetchedAt).toBe(stored.fetchedAt);
-      expect(body.modelRun).toBe(stored.modelRun);
+      expect(body.modelRun).toBeUndefined();
       expect(body.currents.nodes[0].eastMs[0]).toBeCloseTo(stored.currents.nodes[0].eastMs[0], 10);
       expect(body.grid.requestedPoints).toBe(121);
       const callsAfterLimit = fetcher.mock.calls.length;
@@ -367,7 +367,7 @@ describe("sargassum relays", () => {
       expect((await other.json()).error.code).toBe("RATE_LIMIT");
       expect(fetcher).toHaveBeenCalledTimes(callsAfterLimit);
 
-      clock += 7 * 86400000 + SARGASSUM_FORCING_TTL_SECONDS * 1000 + 1;
+      clock += SARGASSUM_FORCING_STALE_WINDOW_MS + 1;
       const expired = relay(new Request(`${app}/api/sargassum-forcing?lat=18.4256&lon=-64.6231`));
       await vi.advanceTimersByTimeAsync(1_000);
       const missed = await expired;
