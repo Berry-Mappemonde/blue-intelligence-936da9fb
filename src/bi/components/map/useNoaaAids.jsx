@@ -19,11 +19,19 @@ function parseBbox(map) {
 
 /**
  * NOAA ENC Direct lights / buoys — US waters only (the backend filters).
+ * An empty feature list is a view with nothing to draw. A failed read is not.
  */
-export default function useNoaaAids({ mapObj, enabled }) {
+export function isNoaaAidsViewEmpty(features) {
+  if (!Array.isArray(features)) return false;
+  return !features.some((feature) => feature?.geometry?.type === "Point");
+}
+
+export default function useNoaaAids({ mapObj, enabled, onEmpty }) {
   const groupRef = useRef(null);
   const timerRef = useRef(null);
   const lastKey = useRef("");
+  const onEmptyRef = useRef(onEmpty);
+  onEmptyRef.current = onEmpty;
 
   useEffect(() => {
     const map = mapObj.current;
@@ -35,6 +43,7 @@ export default function useNoaaAids({ mapObj, enabled }) {
       if (map.hasLayer(group)) map.removeLayer(group);
       group.clearLayers();
       lastKey.current = "";
+      onEmptyRef.current?.(false);
       return undefined;
     }
     if (!map.hasLayer(group)) group.addTo(map);
@@ -46,8 +55,9 @@ export default function useNoaaAids({ mapObj, enabled }) {
       try {
         const { data } = await api.get("/noaa/aids", { params: { bbox } });
         group.clearLayers();
+        const features = data?.features;
         const zoom = map.getZoom();
-        for (const f of data?.features || []) {
+        for (const f of features || []) {
           if (f.geometry?.type !== "Point") continue;
           const [lon, lat] = f.geometry.coordinates;
           const p = f.properties || {};
@@ -59,8 +69,10 @@ export default function useNoaaAids({ mapObj, enabled }) {
           );
           group.addLayer(m);
         }
+        onEmptyRef.current?.(isNoaaAidsViewEmpty(features));
       } catch (_) {
         lastKey.current = "";
+        onEmptyRef.current?.(false);
       }
     };
 

@@ -23,6 +23,8 @@ export default function SettingsPanel({
   showNoaa = false,
   tsunamiOn = false,
   onToggleTsunami,
+  overlayNotice = null,
+  noaaEmpty = false,
 }) {
   return (
     <aside
@@ -64,6 +66,8 @@ export default function SettingsPanel({
           showNoaa={showNoaa}
           tsunamiOn={tsunamiOn}
           onToggleTsunami={onToggleTsunami}
+          overlayNotice={overlayNotice}
+          noaaEmpty={noaaEmpty}
         />
       </div>
       <footer className="mt-auto shrink-0 border-t border-white/10 px-3 pb-2 pt-2">

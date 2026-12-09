@@ -114,6 +114,8 @@ export default function MapView({
   layoutKey,
   mapRun = null,
   showReview = false,
+  onOverlayNotice,
+  onNoaaEmpty,
 }) {
   const mapRef = useRef(null);
   const mapObj = useRef(null);
@@ -417,6 +419,7 @@ export default function MapView({
   useBiOverlay({
     mapObj,
     enabled: shouldShowBiOverlay({ overlayOn, nauticalAllowed, mode }),
+    onNotice: onOverlayNotice,
   });
   useSafetyIsobath({ glMap, enabled: nauticalActive && nauticalAllowed, meters: safetyM });
 
@@ -453,7 +456,11 @@ export default function MapView({
     sourceFilter: scienceSourceFilter,
   });
   useScienceWms({ mapObj, enabled: nauticalAllowed ? scienceWms : {} });
-  useNoaaAids({ mapObj, enabled: nauticalAllowed && noaaAidsOn && mode === "capitaineries" });
+  useNoaaAids({
+    mapObj,
+    enabled: nauticalAllowed && noaaAidsOn && mode === "capitaineries",
+    onEmpty: onNoaaEmpty,
+  });
   useTsunamiHazardLayer({ mapObj, enabled: tsunamiOn, tRef });
   useClimatologyLayer({
     mapObj,

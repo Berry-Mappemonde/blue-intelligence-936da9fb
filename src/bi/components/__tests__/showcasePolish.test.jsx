@@ -454,7 +454,7 @@ describe("layers panel", async () => {
   });
   it("shows the EMODnet hint on keyboard focus", async () => {
     render(<MapLayersSidebar t={makeT("en")} scienceWms={DEFAULT_SCIENCE_WMS} safetyM={2} />);
-    expect(screen.getByTestId("emodnet-wms-box")).not.toHaveTextContent("French Antilles");
+    expect(screen.getByTestId("emodnet-wms-hint")).toHaveTextContent("French Antilles");
     fireEvent.focus(screen.getByRole("button", { name: "EMODnet layer coverage" }));
     expect(await screen.findByRole("tooltip")).toHaveTextContent("French Antilles");
     expect(screen.getByTestId("map-wms-bathymetry")).toBeInTheDocument();

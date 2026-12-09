@@ -2,6 +2,7 @@ import Legend from "./Legend";
 import { ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toBridgedPlace } from "../../lib/bi-bridges";
+import { mapLayersHelp } from "../i18n/mapLayersHelp";
 import { listCount } from "../lib/listCount";
 
 const EMODNET_LAYERS = [
@@ -176,19 +177,27 @@ export default function SciencePanel({
           ))}
         </div>
         {onToggleWms && (
-          <div role="group" aria-label="EMODnet" className="flex flex-wrap gap-1">
-            {EMODNET_LAYERS.map(([id, en, fr]) => (
-              <button
-                key={id}
-                type="button"
-                className="nav-tab border border-m-line rounded-md"
-                aria-pressed={Boolean(scienceWms?.[id])}
-                onClick={() => onToggleWms(id, !scienceWms?.[id])}
-              >
-                {lang === "fr" ? fr : en}
-              </button>
-            ))}
-          </div>
+          <>
+            <div role="group" aria-label="EMODnet" className="flex flex-wrap gap-1">
+              {EMODNET_LAYERS.map(([id, en, fr]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="nav-tab border border-m-line rounded-md"
+                  aria-pressed={Boolean(scienceWms?.[id])}
+                  onClick={() => onToggleWms(id, !scienceWms?.[id])}
+                >
+                  {lang === "fr" ? fr : en}
+                </button>
+              ))}
+            </div>
+            <p
+              data-testid="science-wms-not-filter"
+              className="mt-1 text-[12px] leading-4 text-m-fg3"
+            >
+              {mapLayersHelp(lang).scienceLayersNote}
+            </p>
+          </>
         )}
         <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="science-legend">
           <div className="m-details-body mt-1.5 space-y-1">

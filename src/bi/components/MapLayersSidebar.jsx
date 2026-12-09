@@ -1,6 +1,7 @@
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { buildEoWmtsCatalog, defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
+import { mapLayersHelp } from "../i18n/mapLayersHelp";
 import { SAFETY_DEPTHS_M } from "./map/safetyIsobathSpec";
 
 const WMS_LAYERS = [
@@ -64,8 +65,17 @@ export default function MapLayersSidebar({
   showNoaa = false,
   tsunamiOn = false,
   onToggleTsunami,
+  overlayNotice = null,
+  noaaEmpty = false,
 }) {
   const eoCatalog = buildEoWmtsCatalog(eoDateUtc);
+  const help = mapLayersHelp(lang);
+  const overlayCopy =
+    overlayNotice === "zoom"
+      ? help.biOverlayZoom
+      : overlayNotice === "unavailable"
+        ? help.biOverlayUnavailable
+        : null;
   return (
     <section data-testid="map-layers-sidebar" className="space-y-2">
       <div>
@@ -80,6 +90,14 @@ export default function MapLayersSidebar({
           />
           <span>{t("overlayBiToggle")}</span>
         </label>
+        {overlayCopy ? (
+          <p
+            data-testid="overlay-bi-notice"
+            className="mb-0.5 ml-[22px] text-[11px] leading-[14px] text-m-fg3"
+          >
+            {overlayCopy}
+          </p>
+        ) : null}
         <label className={`${ROW} justify-between`}>
           <span>{t("safetyIsobath")}</span>
           <select
@@ -129,16 +147,32 @@ export default function MapLayersSidebar({
           </ul>
         )}
         {showNoaa ? (
-          <label className={ROW}>
-            <input
-              type="checkbox"
-              data-testid="noaa-aids-toggle"
-              className={BOX}
-              checked={!!noaaAidsOn}
-              onChange={(e) => onToggleNoaaAids && onToggleNoaaAids(e.target.checked)}
-            />
-            <span>{t("noaaAidsToggle")}</span>
-          </label>
+          <>
+            <label className={ROW}>
+              <input
+                type="checkbox"
+                data-testid="noaa-aids-toggle"
+                className={BOX}
+                checked={!!noaaAidsOn}
+                onChange={(e) => onToggleNoaaAids && onToggleNoaaAids(e.target.checked)}
+              />
+              <span>{t("noaaAidsToggle")}</span>
+            </label>
+            <p
+              data-testid="noaa-aids-us-only"
+              className="mb-0.5 ml-[22px] text-[11px] leading-[14px] text-m-fg3"
+            >
+              {help.noaaUsOnly}
+            </p>
+            {noaaAidsOn && noaaEmpty ? (
+              <p
+                data-testid="noaa-aids-empty"
+                className="mb-0.5 ml-[22px] text-[11px] leading-[14px] text-m-fg3"
+              >
+                {help.noaaEmptyView}
+              </p>
+            ) : null}
+          </>
         ) : null}
       </div>
       <div data-testid="emodnet-wms-box">
@@ -162,6 +196,9 @@ export default function MapLayersSidebar({
             </Tooltip>
           </TooltipProvider>
         </div>
+        <p data-testid="emodnet-wms-hint" className="mb-1 text-[11px] leading-[14px] text-m-fg3">
+          {t("scienceWmsHint")}
+        </p>
         {WMS_LAYERS.map((layer) => {
           const on = !!(scienceWms && scienceWms[layer.id]);
           return (
