@@ -26,8 +26,11 @@ const labels = {
     ai_disclosure: "Blue Intelligence AI disclosure",
     value_provenance: "Value provenance",
     name: "Name",
+    location: "Location",
     lat: "Latitude",
     lon: "Longitude",
+    latitude: "Latitude",
+    longitude: "Longitude",
     yes: "Yes",
     no: "No",
     not_hydrographic_chart: "This is not a hydrographic chart. Do not use for navigation.",
@@ -57,8 +60,11 @@ const labels = {
     ai_disclosure: "Déclaration IA de Blue Intelligence",
     value_provenance: "Provenance des valeurs",
     name: "Nom",
+    location: "Lieu",
     lat: "Latitude",
     lon: "Longitude",
+    latitude: "Latitude",
+    longitude: "Longitude",
     yes: "Oui",
     no: "Non",
     not_hydrographic_chart:
@@ -96,4 +102,45 @@ export function publishedText(properties, path, lang) {
     );
   }
   return null;
+}
+
+/**
+ * Internal review/QA keys that V3 publishes on each project site. They stay in the data but
+ * are never printed on the public card. Every other site key (name, location, lat/lon,
+ * description, link, country, ...) is still shown. Keys are compared case-insensitively with
+ * spaces and hyphens read as underscores, so "geo source" and "geo-source" match too.
+ */
+export const INTERNAL_SITE_KEYS = [
+  "verdict",
+  "geo_source",
+  "evidence",
+  "site_ok",
+  "site_id",
+  "id",
+  "review",
+  "review_status",
+  "reviewer",
+];
+
+const internalSiteKey = (key) =>
+  INTERNAL_SITE_KEYS.includes(
+    key
+      .trim()
+      .toLowerCase()
+      .replace(/[\s-]+/g, "_"),
+  );
+
+export function publishedSiteText(properties, path, lang) {
+  const site = publishedField(properties, path);
+  if (!site || typeof site !== "object" || Array.isArray(site))
+    return publishedText(properties, path, lang);
+  return (
+    Object.keys(site)
+      .filter((key) => !internalSiteKey(key))
+      .flatMap((key) => {
+        const text = publishedText(properties, `${path}.${key}`, lang);
+        return text === null ? [] : [`${fieldLabel(lang, key)} — ${text}`];
+      })
+      .join(" · ") || null
+  );
 }

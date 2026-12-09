@@ -4,6 +4,7 @@ import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSargassumDrift } from "../sargassumRun";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import { sourceErrorText } from "../lib/sourceErrorText";
 import {
   AFAI_HALF_DEG,
   AFAI_THRESHOLD_WANG_HU_2016,
@@ -384,8 +385,8 @@ export default function SargassumDrift({ place, lang }) {
           <p className="text-m-fg2">{copy.windageHint}</p>
           {afaiState.status === "loading" && <p>{copy.loading}</p>}
           {afaiState.status === "error" && (
-            <p role="alert">
-              {copy.error} ({afaiState.error}){" "}
+            <p role="alert" data-testid="sargassum-afai-error">
+              {copy.error}. {sourceErrorText(afaiState.error, lang)}{" "}
               <button
                 type="button"
                 className="underline"
@@ -428,8 +429,15 @@ export default function SargassumDrift({ place, lang }) {
             </div>
           )}
           {forcingState.status === "error" && (
-            <p role="alert">
-              {copy.error} ({forcingState.error})
+            <p role="alert" data-testid="sargassum-forcing-error">
+              {copy.error}. {sourceErrorText(forcingState.error, lang)}{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => setRevision((value) => value + 1)}
+              >
+                {copy.retry}
+              </button>
             </p>
           )}
           {targetNote === "none" && <p>{copy.noTargets}</p>}

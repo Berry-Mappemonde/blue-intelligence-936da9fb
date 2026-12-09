@@ -4,6 +4,7 @@ import { createMemoryRelayStore } from "./relay-store";
 import { createCrwRelay } from "./crw-relay.server";
 import { PartnerError } from "./geo-seismic";
 import {
+  CRW_BAA_LEVELS,
   CRW_TIMEOUT_MS,
   DHW_WINDOW_DAYS,
   HOBDAY_2016_DOI,
@@ -12,14 +13,20 @@ import {
   SCIENTIFIC_LIMIT,
   assertCrwUpstreamUrl,
   buildCrwCsv,
+  buildM3Analysis,
   buildM3Facts,
   buildMhwDhwMatlab,
+  DHW_DISPLAY_THRESHOLDS,
+  HOTSPOT_DISPLAY_THRESHOLDS,
   coralTempLatestUrl,
+  crwBaaLevel,
   crwStationFileUrl,
   detectMarineHeatwaves,
+  dhwAlert,
   dhwAt,
   doy366,
   doyDistance,
+  formatM3Number,
   hobdayCategory,
   m3FactToLedger,
   normalizeCrwRequest,
@@ -28,6 +35,7 @@ import {
   parseCrwText,
   percentileLinear,
   selectCrwStation,
+  type CrwRow,
   type SstSample,
 } from "./marine-heatwave";
 
@@ -253,7 +261,9 @@ describe("M3 facts, exports and ledger", () => {
     }
     expect(facts.find((fact) => fact.factId === M3_FACT_IDS.dhw)?.kind).toBe("measured");
     expect(facts.find((fact) => fact.factId === M3_FACT_IDS.dhwRecomputed)?.kind).toBe("derived");
-    expect(facts.find((fact) => fact.factId === M3_FACT_IDS.alert)?.value).toBe("alert-level-2");
+    // 26 Nov - 2 Dec 2026: every 90th-percentile HotSpot is below 1, so CRW v3.1 says Watch
+    // (NOAA published BAA code 1 for 2 Dec), even with about 13.7 °C-weeks of DHW.
+    expect(facts.find((fact) => fact.factId === M3_FACT_IDS.alert)?.value).toBe("bleaching-watch");
     expect(facts.find((fact) => fact.factId === M3_FACT_IDS.mhwCategory)?.doi).toBe(
       HOBDAY_2018_DOI,
     );
@@ -420,5 +430,178 @@ describe("CRW relay", () => {
       globalThis.postMessage = original;
       globalThis.onmessage = null;
     }
+  });
+});
+
+function roadTownRows(lastHotspot = 0.8, baa = 1): CrwRow[] {
+  // 90 consecutive days ending 2026-12-07. In the 84-day window ending on the last day,
+  // 59 days at 1.7 °C give 100.3 / 7 = 14.3286 °C-weeks; the last 7 days stay below 1 °C.
+  const start = Date.UTC(2026, 8, 9);
+  return Array.from({ length: 90 }, (_, index) => {
+    const hotspot = index >= 83 ? (index === 89 ? lastHotspot : 0.8) : index >= 24 ? 1.7 : 0.5;
+    return {
+      date: new Date(start + index * 86_400_000).toISOString().slice(0, 10),
+      sstMin: 28.9,
+      sstMax: 29.4,
+      sst90: 29.3,
+      ssta90: 1.9,
+      hotspot,
+      dhw: index === 89 ? 14.3286 : null,
+      baa: index === 89 ? baa : null,
+      nulls: [],
+    };
+  });
+}
+
+describe("NOAA CRW v3.1 bleaching alert levels", () => {
+  it("classifies the DHW boundaries only when HotSpot is at least 1 °C", () => {
+    const cases: [number, string][] = [
+      [0.5, "bleaching-warning"],
+      [3.99, "bleaching-warning"],
+      [4, "alert-level-1"],
+      [7.99, "alert-level-1"],
+      [8, "alert-level-2"],
+      [11.99, "alert-level-2"],
+      [12, "alert-level-3"],
+      [14.33, "alert-level-3"],
+      [15.99, "alert-level-3"],
+      [16, "alert-level-4"],
+      [19.99, "alert-level-4"],
+      [20, "alert-level-5"],
+      [31, "alert-level-5"],
+    ];
+    for (const [dhw, level] of cases) expect(dhwAlert(dhw, 1)).toBe(level);
+    // (sum / 7) float noise must not drop a value that is really 4 °C-weeks.
+    expect(dhwAlert(27.999999999999996 / 7, 1.2)).toBe("alert-level-1");
+  });
+
+  it("uses HotSpot for No Stress and Watch, whatever the DHW", () => {
+    expect(dhwAlert(14.33, 0)).toBe("no-stress");
+    expect(dhwAlert(14.33, -0.3)).toBe("no-stress");
+    expect(dhwAlert(14.33, 0.5)).toBe("bleaching-watch");
+    expect(dhwAlert(null, 0.5)).toBe("bleaching-watch");
+    expect(dhwAlert(14.33, 0.99)).toBe("bleaching-watch");
+    expect(dhwAlert(14.33, 1)).toBe("alert-level-3");
+    expect(dhwAlert(null, 1)).toBeNull();
+    expect(dhwAlert(14.33, null)).toBeNull();
+  });
+
+  it("names every published BAA code 0-7 and rejects anything else", () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((code) => crwBaaLevel(code))).toEqual([
+      "no-stress",
+      "bleaching-watch",
+      "bleaching-warning",
+      "alert-level-1",
+      "alert-level-2",
+      "alert-level-3",
+      "alert-level-4",
+      "alert-level-5",
+    ]);
+    expect(CRW_BAA_LEVELS).toHaveLength(8);
+    for (const code of [8, -1, 1.5, null, undefined]) expect(crwBaaLevel(code)).toBeNull();
+  });
+
+  it("rounds displayed numbers to 2 decimals in EN and FR", () => {
+    expect(formatM3Number(14.328571428571427, "en")).toBe("14.33");
+    expect(formatM3Number(14.3286, "en")).toBe("14.33");
+    expect(formatM3Number(14.328571428571427, "fr")).toBe("14,33");
+    expect(formatM3Number(0.5, "en")).toBe("0.5");
+    expect(formatM3Number(29, "fr")).toBe("29");
+  });
+
+  it("never rounds a displayed value up onto a level boundary", () => {
+    expect(formatM3Number(3.996, "en")).toBe("4");
+    expect(formatM3Number(3.996, "en", DHW_DISPLAY_THRESHOLDS)).toBe("3.99");
+    expect(formatM3Number(7.999, "fr", DHW_DISPLAY_THRESHOLDS)).toBe("7,99");
+    expect(formatM3Number(19.995, "en", DHW_DISPLAY_THRESHOLDS)).toBe("19.99");
+    expect(formatM3Number(4.004, "en", DHW_DISPLAY_THRESHOLDS)).toBe("4");
+    expect(formatM3Number(14.3286, "en", DHW_DISPLAY_THRESHOLDS)).toBe("14.33");
+    expect(formatM3Number(0.996, "en", HOTSPOT_DISPLAY_THRESHOLDS)).toBe("0.99");
+    expect(formatM3Number(1.004, "en", HOTSPOT_DISPLAY_THRESHOLDS)).toBe("1");
+  });
+
+  it("Road Town: recomputed 14.33 °C-weeks with HotSpot below 1 is Watch, as NOAA published", () => {
+    const rows = roadTownRows();
+    const analysis = buildM3Analysis({
+      stationId: "usvi",
+      rows,
+      coralTemp: null,
+      mmm: null,
+      fetchedAt: null,
+    });
+    expect(analysis.dhw?.recomputed).toBeCloseTo(14.328571428571427, 12);
+    expect(analysis.dhw?.published).toBe(14.3286);
+    expect(analysis.dhw?.date).toBe("2026-12-07");
+    expect(analysis.dhw?.publishedBaa).toBe(1);
+    expect(analysis.dhw?.publishedBaaLevel).toBe("bleaching-watch");
+    expect(analysis.dhw?.alert).toBe("bleaching-watch");
+    // Watch depends on HotSpot only; DHW is not part of the decision below 1 °C.
+    expect(analysis.dhw?.alertSource).toBe("hotspot");
+    // Raw values stay untouched in facts and exports.
+    const dhwFact = analysis.facts.find((fact) => fact.factId === M3_FACT_IDS.dhwRecomputed);
+    expect(dhwFact?.value).toBe(analysis.dhw?.recomputed);
+    expect(m3FactToLedger(dhwFact!).value).toBe(analysis.dhw?.recomputed);
+    expect(buildCrwCsv(rows)).toContain(`14.3286,${String(analysis.dhw?.recomputed)},1`);
+  });
+
+  it("Road Town: the same DHW with HotSpot of at least 1 °C is Alert Level 3", () => {
+    const analysis = buildM3Analysis({
+      stationId: "usvi",
+      rows: roadTownRows(1.2, 5),
+      coralTemp: null,
+      mmm: null,
+      fetchedAt: null,
+    });
+    expect(analysis.dhw?.recomputed).toBeCloseTo((100.3 + 1.2) / 7, 10);
+    expect(analysis.dhw?.alert).toBe("alert-level-3");
+    expect(analysis.dhw?.alertSource).toBe("recomputed");
+    expect(analysis.dhw?.publishedBaaLevel).toBe("alert-level-3");
+  });
+
+  it("labels a level from HotSpot alone when a short series has no DHW", () => {
+    const analysis = buildM3Analysis({
+      stationId: null,
+      rows: roadTownRows().slice(-10),
+      coralTemp: null,
+      mmm: null,
+      fetchedAt: null,
+    });
+    expect(analysis.dhw?.recomputed).toBeNull();
+    expect(analysis.dhw?.alert).toBe("bleaching-watch");
+    expect(analysis.dhw?.alertSource).toBe("hotspot");
+  });
+
+  it("matches the BAA codes NOAA published in the fixture files", () => {
+    for (const [name, code, level] of [
+      ["crw-puerto-rico.txt", 1, "bleaching-watch"],
+      ["crw-usvi.txt", 6, "alert-level-4"],
+    ] as const) {
+      const parsed = parseCrwText(read(name));
+      const analysis = buildM3Analysis({
+        stationId: null,
+        rows: parsed.rows,
+        coralTemp: null,
+        mmm: null,
+        fetchedAt: null,
+      });
+      expect(analysis.dhw?.publishedBaa).toBe(code);
+      expect(analysis.dhw?.publishedBaaLevel).toBe(level);
+      expect(analysis.dhw?.alert).toBe(level);
+    }
+  });
+
+  it("falls back to the published DHW only when no 84-day window exists", () => {
+    const rows = roadTownRows(1.2, 5).slice(-10);
+    rows.forEach((row, index) => (row.dhw = 14 + index * 0.05));
+    const analysis = buildM3Analysis({
+      stationId: null,
+      rows,
+      coralTemp: null,
+      mmm: null,
+      fetchedAt: null,
+    });
+    expect(analysis.dhw?.recomputed).toBeNull();
+    expect(analysis.dhw?.alertSource).toBe("published");
+    expect(analysis.dhw?.alert).toBe("alert-level-3");
   });
 });

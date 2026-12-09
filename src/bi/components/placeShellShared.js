@@ -1,7 +1,10 @@
+import { DICT } from "../i18n";
+
 export const PLACE_STRINGS = {
   en: {
     port: "Port of entry",
     marina: "Marina",
+    capitainerie: "Harbour office",
     mpa: "Marine protected area",
     exact: "Exact location",
     sampled: "Climatology sample · nearest 0.25°",
@@ -39,11 +42,18 @@ export const PLACE_STRINGS = {
     portsTagline: "Every number has a source. If we don’t know, we say so.",
     startHere: "Start here:",
     exports: "Exports & brief",
-    unnamed: { port: "Unnamed port", marina: "Unnamed marina", mpa: "Unnamed protected area" },
+    unnamed: {
+      port: "Unnamed port",
+      marina: "Unnamed marina",
+      mpa: "Unnamed protected area",
+      // Same text as the map bubble for an office without a name.
+      capitainerie: DICT.en.capitaineriesUnnamed,
+    },
   },
   fr: {
     port: "Port d’entrée",
     marina: "Marina",
+    capitainerie: "Capitainerie",
     mpa: "Aire marine protégée",
     exact: "Position exacte",
     sampled: "Échantillon climatologique · 0,25° le plus proche",
@@ -81,7 +91,12 @@ export const PLACE_STRINGS = {
     portsTagline: "Chaque chiffre a une source. Quand on ne sait pas, on le dit.",
     startHere: "Commencer ici :",
     exports: "Exports et résumé",
-    unnamed: { port: "Port sans nom", marina: "Marina sans nom", mpa: "Aire protégée sans nom" },
+    unnamed: {
+      port: "Port sans nom",
+      marina: "Marina sans nom",
+      mpa: "Aire protégée sans nom",
+      capitainerie: DICT.fr.capitaineriesUnnamed,
+    },
   },
 };
 
@@ -114,6 +129,17 @@ export function snapshotTooltip(snapshot, s) {
 }
 export function snapshotDetails(snapshot, s) {
   return `${snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${snapshot.generatedAt.slice(0, 10)} · ${snapshot.version} · ${snapshot.returned}/${snapshot.total}`;
+}
+
+/** Card type label: a harbour office opened from the Offices tab says so, not "Marina". */
+export const placeTypeLabel = (place, s) =>
+  place.bridgeKind === "capitainerie" ? s.capitainerie : s[place.type];
+
+/** Card title: the source's name, or the translated "unnamed" fallback for its kind. */
+export function placeTitle(place, s) {
+  if (place.bridgeKind === "capitainerie")
+    return place.unnamed ? s.unnamed.capitainerie : place.name;
+  return isUnnamed(place) ? s.unnamed[place.type] : place.name;
 }
 
 /** The source had no name, so the place's name fell back to its OpenStreetMap id ("way/525035692"). */

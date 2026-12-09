@@ -1,5 +1,6 @@
 import { createPartnerRelay, sharedStore, upstreamGet, type Fetcher } from "./partner-relay.server";
 import type { RelayStore } from "./relay-store";
+import { sharedOpenMeteoGate, type OpenMeteoGate } from "./open-meteo-gate.server";
 import { PartnerError } from "./geo-seismic";
 import {
   AERONET_ORIGIN,
@@ -131,6 +132,7 @@ export function createCamsAqRelay(
   store: RelayStore,
   fetcher?: Fetcher,
   now: () => number = Date.now,
+  gate: OpenMeteoGate = sharedOpenMeteoGate(),
 ) {
   return createPartnerRelay<{
     key: string;
@@ -179,7 +181,8 @@ export function createCamsAqRelay(
       },
       run: async (query, fetchImpl, signal) => {
         assertCamsAirQualityUpstream(query.upstream);
-        const response = await upstreamGet(fetchImpl, query.upstream, {
+        // Same Open-Meteo concurrency limit, 429 retry and back-off as sargassum forcing.
+        const response = await upstreamGet(gate.wrap(fetchImpl), query.upstream, {
           origin: CAMS_AQ_ORIGIN,
           accept: "application/json",
           maxBytes: 500_000,
