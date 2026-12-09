@@ -7,6 +7,7 @@ import { hypoxiaText } from "../i18n/landfall/hypoxia";
 import { startHypoxiaCompute } from "../hypoxiaCompute";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { formatDegrees } from "../lib/formatDegrees";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 
 const REASONS = {
   empty: "reasonEmpty",
@@ -150,6 +151,7 @@ export default function CoastalHypoxia({ place, lang }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setStatus("loading");
     setPayload(null);
     setResult(null);
@@ -157,7 +159,7 @@ export default function CoastalHypoxia({ place, lang }) {
     setErrorCode(null);
     fetch(
       `/api/hypoxia?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`,
-      { signal: controller.signal },
+      { signal: bounded.signal },
     )
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
@@ -172,11 +174,15 @@ export default function CoastalHypoxia({ place, lang }) {
         setStatus(body.cache?.stale ? "stale" : empty ? "no-data" : "ok");
       })
       .catch((error) => {
-        if (controller.signal.aborted || error?.name === "AbortError") return;
-        setErrorCode(error.code ?? "UPSTREAM_OUTAGE");
+        if (controller.signal.aborted) return;
+        setErrorCode(bounded.signal.aborted ? "TIMEOUT" : (error.code ?? "UPSTREAM_OUTAGE"));
         setStatus("error");
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, revision]);
 
   useEffect(() => {

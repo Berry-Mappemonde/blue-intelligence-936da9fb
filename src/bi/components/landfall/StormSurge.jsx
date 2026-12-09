@@ -12,6 +12,7 @@ import {
   stormChoices,
 } from "@/lib/storm-surge";
 import { m2Copy } from "../../i18n/landfall/m2";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 
 const HURDAT = parseHurdatSubset(hurdatRaw);
 const TAG_KEY = { measured: "tagMeasured", derived: "tagDerived", absent: "tagAbsent" };
@@ -62,26 +63,30 @@ export default function StormSurge({ place, lang }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     let live = true;
     setGridState({ status: "loading", grid: null });
-    fetchEtopoGrid((url, init) => fetch(url, init), region, controller.signal)
+    fetchEtopoGrid((url, init) => fetch(url, init), region, bounded.signal)
       .then((grid) => {
         if (live) setGridState({ status: "ok", grid });
       })
       .catch(() => {
         if (live && !controller.signal.aborted) setGridState({ status: "error", grid: null });
-      });
+      })
+      .finally(() => bounded.clear());
     return () => {
       live = false;
       controller.abort();
+      bounded.clear();
     };
   }, [region]);
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     let live = true;
     setNhc({ status: "loading", data: null });
-    fetch("/api/nhc?product=current-storms", { signal: controller.signal })
+    fetch("/api/nhc?product=current-storms", { signal: bounded.signal })
       .then((response) =>
         response.ok ? response.json() : Promise.reject(new Error(String(response.status))),
       )
@@ -90,10 +95,12 @@ export default function StormSurge({ place, lang }) {
       })
       .catch(() => {
         if (live && !controller.signal.aborted) setNhc({ status: "error", data: null });
-      });
+      })
+      .finally(() => bounded.clear());
     return () => {
       live = false;
       controller.abort();
+      bounded.clear();
     };
   }, [nhcAttempt]);
 

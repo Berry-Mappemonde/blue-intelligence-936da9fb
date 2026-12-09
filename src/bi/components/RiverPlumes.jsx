@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, ExternalLink, RefreshCw } from "lucide-react";
+import { Download, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { containsPoint, PRESETS } from "@/lib/places";
 import { waterBbox } from "@/lib/usgs-water";
@@ -7,12 +7,28 @@ import { plumeWaterSeries } from "@/lib/plume-response";
 import { buildPlumeMatlabScript, plumeCsv } from "@/lib/plume-export";
 import { plumeStrings } from "../i18n/landfall/plumes";
 import NotForNavigationBanner from "./NotForNavigationBanner";
-import { ERR, useRelay } from "./seismicShared";
+import { useRelay } from "./seismicShared";
 import { startPlumeAnalysis } from "../lib/plumeAnalysis";
 import { formatDegrees } from "../lib/formatDegrees";
+import { SourceLine } from "../lib/sourceLoad";
+import { sourceErrorText } from "../lib/sourceErrorText";
 
-const num = (lang, value) =>
-  new Intl.NumberFormat(lang, { maximumSignificantDigits: 8 }).format(value);
+/**
+ * Display only. Below 1000, three significant digits. From 1000, a whole number
+ * with locale grouping. Stored sample text and exports keep full precision.
+ */
+export function formatPlumeDisplay(lang, value) {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) return null;
+  const locale = lang === "fr" ? "fr" : "en";
+  if (Math.abs(n) >= 1000) {
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n);
+  }
+  return new Intl.NumberFormat(locale, { maximumSignificantDigits: 3 }).format(n);
+}
+
+const countText = (lang, value) =>
+  new Intl.NumberFormat(lang === "fr" ? "fr" : "en", { maximumFractionDigits: 0 }).format(value);
 const reasonText = (s, code, overrides) =>
   (code && (overrides?.[code] ?? s.reasons[code])) || code || s.unavailable;
 /** Satellite passes with no usable pixel. Counted in one summary line; the CSV keeps every row. */
@@ -41,14 +57,15 @@ function satelliteSamples(product) {
 }
 
 function Measured({ sample, lang, s, reasons }) {
+  const shown = sample.value == null ? null : formatPlumeDisplay(lang, sample.value);
   return (
     <span className="font-mono text-m-fg text-right">
-      {sample.value == null ? (
+      {shown == null ? (
         reasonText(s, sample.reason, reasons)
       ) : (
         <>
           <span className="text-m-fg3">{s.measured} </span>
-          {sample.text ?? num(lang, sample.value)} {sample.unit ?? ""}
+          {shown} {sample.unit ?? ""}
           {sample.rawText && sample.rawUnit && sample.rawUnit !== sample.unit
             ? ` (${sample.rawText} ${sample.rawUnit})`
             : ""}
@@ -63,7 +80,7 @@ function PassTime({ time, now, lang, s }) {
   const elapsedDays = Math.floor((now - pass) / 86_400_000);
   const age =
     Number.isFinite(elapsedDays) && elapsedDays >= 0
-      ? s.passAgeDays(num(lang, elapsedDays))
+      ? s.passAgeDays(countText(lang, elapsedDays))
       : s.unavailable;
   return (
     <>
@@ -99,7 +116,7 @@ function SeriesList({ samples, now, lang, s, testId }) {
       )}
       {noPixel > 0 && (
         <p className="text-xs text-m-fg2" data-testid={`${testId}-no-pixel`}>
-          {s.noPixelSummary(num(lang, noPixel), num(lang, samples.length))}
+          {s.noPixelSummary(countText(lang, noPixel), countText(lang, samples.length))}
         </p>
       )}
       <ul className="max-h-40 overflow-auto space-y-1">
@@ -139,10 +156,14 @@ function CorrelationTable({ rows, s, lang, testId }) {
             <td className="font-mono">{row.lagDays}</td>
             <td className="font-mono">{row.n}</td>
             <td className="font-mono">
-              {row.status === "ok" && row.r != null ? num(lang, row.r) : reasonText(s, row.reason)}
+              {row.status === "ok" && row.r != null
+                ? (formatPlumeDisplay(lang, row.r) ?? reasonText(s, row.reason))
+                : reasonText(s, row.reason)}
             </td>
             <td className="font-mono">
-              {row.ci ? `[${num(lang, row.ci[0])}, ${num(lang, row.ci[1])}]` : s.noInterval}
+              {row.ci
+                ? `[${formatPlumeDisplay(lang, row.ci[0])}, ${formatPlumeDisplay(lang, row.ci[1])}]`
+                : s.noInterval}
             </td>
           </tr>
         ))}
@@ -210,7 +231,6 @@ export default function RiverPlumes({ place, preset, lang }) {
     };
   }, [coast.data, water.data, place.lat, place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const error = coast.error || water.error;
   const hab =
     analysis?.hab?.state === "favourable"
       ? s.favourable
@@ -241,27 +261,36 @@ export default function RiverPlumes({ place, preset, lang }) {
       >
         {hab}
       </p>
-      {(error || modelError) && (
-        <p role="alert" className="text-m-danger-fg">
-          {ERR[lang]?.[error] ?? ERR.en.UPSTREAM_OUTAGE}{" "}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              coast.retry();
-              water.retry();
-            }}
-            className="text-m-fg text-xs h-7"
-          >
-            <RefreshCw />
-            {s.retry}
-          </Button>
-        </p>
+      {!coast.data && (
+        <SourceLine
+          text={
+            coast.error || modelError
+              ? sourceErrorText(coast.error || "UPSTREAM_OUTAGE", lang)
+              : s.loading
+          }
+          retryLabel={s.retry}
+          onRetry={
+            coast.error || modelError
+              ? () => {
+                  coast.retry();
+                  if (water.error || modelError) water.retry();
+                }
+              : undefined
+          }
+          testId="plume-coast-status"
+        />
+      )}
+      {water.error && (
+        <SourceLine
+          text={sourceErrorText(water.error, lang)}
+          retryLabel={s.retry}
+          onRetry={water.retry}
+          testId="plume-water-status"
+        />
       )}
       {(coast.data?.cache?.stale || water.data?.cache?.stale) && (
         <p className="text-amberx">{s.stale}</p>
       )}
-      {!coast.data && !coast.error && <p className="text-m-fg2">{s.loading}</p>}
 
       {coast.data?.chlorophyll && (
         <div className="space-y-1 border-t border-m-line-soft pt-2" data-testid="plume-chlorophyll">
@@ -320,7 +349,7 @@ export default function RiverPlumes({ place, preset, lang }) {
         <h4 className="font-medium">{s.discharge}</h4>
         <p className="text-m-fg2">{s.usgsNote}</p>
         {discharge.siteId && <p className="font-mono text-m-fg2">{discharge.siteId}</p>}
-        {!water.data && !water.error && <p className="text-m-fg2">{s.loading}</p>}
+        {!water.data && !water.error && <SourceLine text={s.loading} testId="plume-water-status" />}
         {water.data && !discharge.samples.length && <p className="text-m-fg2">{s.noDischarge}</p>}
         <ul className="space-y-1">
           {discharge.samples.map((sample) => (
@@ -371,20 +400,26 @@ export default function RiverPlumes({ place, preset, lang }) {
       <div className="space-y-1 border-t border-m-line-soft pt-2" data-testid="plume-fieldkit">
         <h4 className="font-medium">{s.fieldkit}</h4>
         {!covered && <p className="text-m-fg2">{s.fieldkitOutside}</p>}
-        {covered && !field.data && !field.error && <p className="text-m-fg2">{s.loading}</p>}
+        {covered && !field.data && !field.error && (
+          <SourceLine text={s.loading} testId="plume-field-status" />
+        )}
         {field.error && (
-          <p role="alert" className="text-m-danger-fg">
-            {ERR[lang]?.[field.error] ?? ERR.en.UPSTREAM_OUTAGE}
-          </p>
+          <SourceLine
+            text={sourceErrorText(field.error, lang)}
+            retryLabel={s.retry}
+            onRetry={field.retry}
+            testId="plume-field-status"
+          />
         )}
         {field.data && (
           <p className="text-m-fg2">
             {field.data.name} · {s.fieldkitDepth}:{" "}
-            {field.data.depth?.value == null ? (
+            {formatPlumeDisplay(lang, field.data.depth?.value) == null ? (
               s.fieldkitNone
             ) : (
               <span className="font-mono text-m-fg">
-                {s.measured} {field.data.depth.value} {field.data.depth.unit ?? ""}
+                {s.measured} {formatPlumeDisplay(lang, field.data.depth.value)}{" "}
+                {field.data.depth.unit ?? ""}
               </span>
             )}
             {field.data.depth?.observedAt ? ` · ${field.data.depth.observedAt}` : ""}
@@ -395,11 +430,14 @@ export default function RiverPlumes({ place, preset, lang }) {
       <div className="space-y-1 border-t border-m-line-soft pt-2" data-testid="plume-hydroshare">
         <h4 className="font-medium">{s.hydroshare}</h4>
         {hydro.error && (
-          <p role="alert" className="text-m-danger-fg">
-            {ERR[lang]?.[hydro.error] ?? ERR.en.UPSTREAM_OUTAGE}
-          </p>
+          <SourceLine
+            text={sourceErrorText(hydro.error, lang)}
+            retryLabel={s.retry}
+            onRetry={hydro.retry}
+            testId="plume-hydro-status"
+          />
         )}
-        {!hydro.data && !hydro.error && <p className="text-m-fg2">{s.loading}</p>}
+        {!hydro.data && !hydro.error && <SourceLine text={s.loading} testId="plume-hydro-status" />}
         {hydro.data && (
           <p className="text-m-fg2">
             {s.hydroCounts(hydro.data.coverageTotal ?? 0, hydro.data.regionalTotal ?? 0)}
@@ -418,7 +456,9 @@ export default function RiverPlumes({ place, preset, lang }) {
               reasonText(s, analysis.dischargeP90.reason)
             ) : (
               <span className="font-mono">
-                {num(lang, analysis.dischargeP90.p90)} · n={analysis.dischargeP90.n}
+                {formatPlumeDisplay(lang, analysis.dischargeP90.p90) ??
+                  reasonText(s, analysis.dischargeP90.reason)}{" "}
+                · n={analysis.dischargeP90.n}
               </span>
             )}
           </p>
@@ -436,7 +476,8 @@ export default function RiverPlumes({ place, preset, lang }) {
               <ul>
                 {analysis.floods.map((event) => (
                   <li key={event.peakTime} className="font-mono">
-                    {event.peakTime} · {num(lang, event.peakValue)} · n={event.n}
+                    {event.peakTime} · {formatPlumeDisplay(lang, event.peakValue) ?? s.unavailable}{" "}
+                    · n={event.n}
                   </li>
                 ))}
               </ul>
@@ -546,7 +587,7 @@ function AnomalyBlock({ title, window, now, s, lang, testId }) {
         <p>{reasonText(s, window.reason)}</p>
       ) : (
         <p className="font-mono">
-          {s.baseline}: {num(lang, window.baselineMean)} · n={window.baselineN}
+          {`${s.baseline}: ${formatPlumeDisplay(lang, window.baselineMean) ?? s.unavailable} · n=${window.baselineN}`}
         </p>
       )}
       <ul>
@@ -555,7 +596,7 @@ function AnomalyBlock({ title, window, now, s, lang, testId }) {
             <PassTime time={row.time} now={now} lang={lang} s={s} /> ·{" "}
             {row.anomaly == null
               ? reasonText(s, row.reason)
-              : `${s.anomaly} ${num(lang, row.anomaly)}`}
+              : `${s.anomaly} ${formatPlumeDisplay(lang, row.anomaly) ?? reasonText(s, row.reason)}`}
           </li>
         ))}
       </ul>

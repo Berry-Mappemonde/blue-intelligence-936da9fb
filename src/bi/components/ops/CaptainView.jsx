@@ -18,6 +18,7 @@ import NotForNavigationBanner from "../NotForNavigationBanner";
 import { formatUtc } from "../../lib/formatUtc";
 import { findNearestHarbormaster } from "../../../lib/bi-bridges";
 import { MarinaDetails, OfficeDetails } from "../CertifiedFields";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 import { publishedText } from "../certifiedFieldsShared";
 import { PLACE_STRINGS } from "../placeShellShared";
 
@@ -47,9 +48,10 @@ export default function CaptainView({
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setLoad({ status: "loading", bundle: null });
     fetch(`/api/coops?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`, {
-      signal: controller.signal,
+      signal: bounded.signal,
     })
       .then(async (response) => (response.ok ? response.json() : null))
       .then((body) => {
@@ -57,19 +59,24 @@ export default function CaptainView({
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ status: "ready", bundle: null });
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, revision]);
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setSediment({ status: "loading", cards: null });
     const params = new URLSearchParams({
       lat: String(place.lat),
       lon: String(place.lon),
       preset: presetId,
     });
-    fetch(`/api/sediment-budget?${params}`, { signal: controller.signal })
+    fetch(`/api/sediment-budget?${params}`, { signal: bounded.signal })
       .then(async (response) => {
         let body = null;
         try {
@@ -85,8 +92,12 @@ export default function CaptainView({
         if (!controller.signal.aborted) {
           setSediment({ status: "ready", cards: captainV2FromSediment(null) });
         }
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, presetId, revision]);
 
   const validation = validateDemoVessel(vessel);

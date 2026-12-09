@@ -11,6 +11,8 @@ import {
 } from "@/lib/port-call";
 import AccordionSection from "../../AccordionSection";
 import { portCallCopy } from "../../i18n/ops/port-call";
+import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../../lib/sourceLoad";
+import { sourceErrorText } from "../../lib/sourceErrorText";
 
 import { CertifiedClearance, MarinaDetails, OfficeDetails } from "../CertifiedFields";
 import { reasonText } from "./portCallShared";
@@ -162,6 +164,7 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     let live = true;
     setLoad({ status: "loading" });
     setModel(null);
@@ -169,14 +172,14 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
     const point = `lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`;
     const language = lang === "fr" ? "fr" : "en";
     Promise.all([
-      readJson(`/api/overpass?${point}&group=food`, controller.signal),
-      readJson(`/api/overpass?${point}&group=spa`, controller.signal),
-      readJson(`/api/overpass?${point}&group=sights`, controller.signal),
-      readJson(`/api/macrostrat?${point}`, controller.signal),
-      readJson(`/api/wikipedia?${point}&lang=${language}`, controller.signal),
-      readJson(`/api/obis?${point}`, controller.signal),
-      readJson(`/api/inaturalist?${point}&lang=${language}`, controller.signal),
-      readJson(`/api/amp?bbox=${west},${south},${east},${north}`, controller.signal),
+      readJson(`/api/overpass?${point}&group=food`, bounded.signal),
+      readJson(`/api/overpass?${point}&group=spa`, bounded.signal),
+      readJson(`/api/overpass?${point}&group=sights`, bounded.signal),
+      readJson(`/api/macrostrat?${point}`, bounded.signal),
+      readJson(`/api/wikipedia?${point}&lang=${language}`, bounded.signal),
+      readJson(`/api/obis?${point}`, bounded.signal),
+      readJson(`/api/inaturalist?${point}&lang=${language}`, bounded.signal),
+      readJson(`/api/amp?bbox=${west},${south},${east},${north}`, bounded.signal),
     ])
       .then(([food, spa, sights, macro, wiki, obis, plants, amp]) => {
         if (!live) return;
@@ -201,12 +204,17 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
         });
       })
       .catch(() => {
-        if (live && !controller.signal.aborted)
-          setLoad({ status: "ready", foodError: "upstream_outage" });
-      });
+        if (!live || controller.signal.aborted) return;
+        setLoad({
+          status: "error",
+          error: bounded.signal.aborted ? "TIMEOUT" : "UPSTREAM_OUTAGE",
+        });
+      })
+      .finally(() => bounded.clear());
     return () => {
       live = false;
       controller.abort();
+      bounded.clear();
     };
   }, [place.lat, place.lon, lang, revision]);
 
@@ -297,7 +305,16 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
       ) : (
         place.type === "marina" && <MarinaDetails properties={placeProps} lang={lang} />
       )}
-      {load.status === "loading" ? <p className="text-m-fg2">{copy.loading}</p> : null}
+      {load.status === "loading" || load.status === "error" ? (
+        <SourceLine
+          text={
+            load.status === "error" ? sourceErrorText(load.error || "TIMEOUT", lang) : copy.loading
+          }
+          retryLabel={copy.retry}
+          onRetry={load.status === "error" ? () => setRevision((value) => value + 1) : undefined}
+          testId="portcall-load-status"
+        />
+      ) : null}
       <AccordionSection
         id="portcall-chef"
         title={copy.chefTitle}

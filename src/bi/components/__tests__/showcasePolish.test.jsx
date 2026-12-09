@@ -146,7 +146,10 @@ describe("Clearance section", () => {
     await waitFor(() =>
       expect(screen.getByTestId("clearance-entry-sources")).toHaveTextContent("Entry rules"),
     );
-    expect(api.get).toHaveBeenCalledWith("/poe/zones/8433");
+    expect(api.get).toHaveBeenCalledWith(
+      "/poe/zones/8433",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
     for (const a of screen.getByTestId("place-clearance").querySelectorAll("a"))
       expect(a).toHaveAttribute("target", "_blank");
   });
@@ -158,10 +161,11 @@ describe("Clearance section", () => {
   it("keeps the port's sources when the zone lookup fails", async () => {
     vi.mocked(api.get).mockRejectedValue(new Error("502"));
     render(<ClearanceSection props={port} lang="en" />);
-    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    await waitFor(() => expect(screen.getByTestId("clearance-error")).toBeInTheDocument());
+    expect(screen.queryByText("Loading entry requirements…")).toBeNull();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
     expect(screen.getByTestId("clearance-port-sources")).toBeInTheDocument();
     expect(screen.queryByTestId("clearance-entry-sources")).toBeNull();
-    expect(screen.getByTestId("clearance-error")).toBeInTheDocument();
   });
   it("does not say 'no official source' above the country's official sources", async () => {
     vi.mocked(api.get).mockResolvedValue({
