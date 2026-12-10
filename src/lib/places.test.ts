@@ -176,14 +176,43 @@ describe("independent place-card sections", () => {
   });
 });
 describe("normalizePlaceKeyword", () => {
-  it("strips segments after slash and common port suffixes", () => {
+  it("strips one trailing facility word when at least two words remain", () => {
     expect(normalizePlaceKeyword("Road Town Jetty / Port of Road Town")).toBe("Road Town");
     expect(normalizePlaceKeyword("Pier 25 Marina")).toBe("Pier 25");
     expect(normalizePlaceKeyword("La Rochelle Port")).toBe("La Rochelle");
     expect(normalizePlaceKeyword("San Juan Harbor")).toBe("San Juan");
-    expect(normalizePlaceKeyword("Port of Spain")).toBe("Spain");
-    expect(normalizePlaceKeyword("New York")).toBe("New York");
+    expect(normalizePlaceKeyword("Great Kills Harbor")).toBe("Great Kills");
+    expect(normalizePlaceKeyword("La Rochelle Port de plaisance")).toBe("La Rochelle");
+    expect(normalizePlaceKeyword("Les Sables Capitainerie")).toBe("Les Sables");
+  });
+
+  it("keeps real place names whole", () => {
+    for (const name of [
+      "Port of Spain",
+      "Marina del Rey",
+      "Pearl Harbor",
+      "Bar Harbor",
+      "Harbour Island",
+      "Marina Bay",
+      "Le Port",
+      "Pier Head",
+      "Dock Road",
+      "New York",
+      "Vieux-Port",
+    ])
+      expect(normalizePlaceKeyword(name)).toBe(name);
+  });
+
+  it("uses the locality side of a slash name", () => {
+    expect(normalizePlaceKeyword("Port de plaisance des Minimes / La Rochelle")).toBe(
+      "La Rochelle",
+    );
+    expect(normalizePlaceKeyword("A / B")).toBe("A");
+  });
+
+  it("returns an empty string for blank input", () => {
     expect(normalizePlaceKeyword("  ")).toBe("");
     expect(normalizePlaceKeyword("")).toBe("");
+    expect(normalizePlaceKeyword(" / ")).toBe("");
   });
 });

@@ -17,6 +17,7 @@ import {
   sampleEtopoElevation,
   type EtopoGrid,
 } from "./tsunami-physics";
+import { escapeCsvValue as csvCell } from "./csv-escape";
 
 export const M2_MODULE_ID = "storm-surge";
 export const RHO_AIR_KG_M3 = 1.15;
@@ -718,8 +719,6 @@ function deltaPascals(mode: PressureMode, b: number, fixedPa: number, vMaxMs: nu
   if (mode === "closure") return (vMaxMs * vMaxMs * RHO_AIR_KG_M3 * Math.E) / b;
   return fixedPa;
 }
-
-import { escapeCsvValue as csvCell } from "./csv-escape";
 
 export function hurdatTrackCsv(storm: HurdatStorm, sourceUrl: string): string {
   const header = "date,time_utc,status,lat_deg,lon_deg,wind_kt,rmw_nmi,pressure_hpa,source_url";

@@ -66,7 +66,8 @@ export default function ClimatologyPanel({
   const snaps = meta?.snapshot || {};
   const copy = climatologyMapText(lang);
   const drawn = coverage?.waveDrawn;
-  const swellStat = drawn === "p90" || drawn === "p50" ? drawn : waveStat === "p90" ? "p90" : "p50";
+  const swellStat =
+    drawn === "p90" || drawn === "p50" ? drawn : waveStat === "p90" ? "p90" : "p50";
   const emptyLayers = FILTERS.filter((f) => filters?.[f.id] && coverage?.[f.id] === "empty");
   const errorLayers = FILTERS.filter((f) => filters?.[f.id] && coverage?.[f.id] === "error");
   const lat = point?.relay?.sampled?.lat ?? point?.coordinates?.latitude;

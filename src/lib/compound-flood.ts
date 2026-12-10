@@ -14,6 +14,7 @@
 // ETOPO is not an input. Under-keel clearance lives in tide-window.ts and rejects it.
 import catalog from "../data/ar6-sea-level.json";
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export const AR6_BASELINE_CENTER_YEAR = 2005;
 export const MIN_GEV_YEARS = 30;
@@ -1161,8 +1162,6 @@ export function buildCompoundFloodMatlab(input: CompoundFloodMatlabInput): strin
     "",
   ].join("\n");
 }
-
-import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export function buildCompoundFloodCsv(entries: readonly M1Fact[]): string {
   const header = [

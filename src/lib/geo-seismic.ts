@@ -2,6 +2,8 @@
 // Shared by the server relays and tests; never performs network requests.
 export class PartnerError extends Error {
   readonly searchUrl?: string;
+  /** HTTP status of the upstream answer behind this error, when there was one (drives the 5xx retry). */
+  upstreamStatus?: number;
   constructor(
     public code: string,
     public status: number,

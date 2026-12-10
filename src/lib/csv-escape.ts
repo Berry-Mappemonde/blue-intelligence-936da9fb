@@ -16,8 +16,8 @@ export function escapeCsvCell(value: string): string {
 }
 
 /** Escape a value that may be a number, string, boolean, or null. */
-export function escapeCsvValue(value: string | number | boolean | null): string {
-  if (value === null) return "";
+export function escapeCsvValue(value: string | number | boolean | null | undefined): string {
+  if (value == null) return "";
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new Error("Refusing to format a non-finite number");
     const text = JSON.stringify(value);
@@ -27,7 +27,7 @@ export function escapeCsvValue(value: string | number | boolean | null): string 
   return escapeCsvCell(String(value));
 }
 
-/** Join an array of pre-escaped cells into a CSV line. */
-export function csvLine(cells: readonly (string | number | boolean | null)[]): string {
+/** Escape each cell once and join them into a CSV line. */
+export function csvLine(cells: readonly (string | number | boolean | null | undefined)[]): string {
   return cells.map(escapeCsvValue).join(",");
 }

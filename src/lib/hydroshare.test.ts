@@ -10,8 +10,7 @@ import {
   HS_MAX_PAGES,
   HS_PAGE_SIZE,
 } from "./hydroshare";
-import { PRESETS } from "./places";
-import { normalizePlaceKeyword } from "./places";
+import { normalizePlaceKeyword, PRESETS } from "./places";
 
 const fx = (n: string) => JSON.parse(readFileSync(`src/lib/fixtures/${n}`, "utf8"));
 const PR = fx("hydroshare-puerto-rico-p1.json"),

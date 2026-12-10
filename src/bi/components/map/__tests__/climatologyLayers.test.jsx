@@ -200,8 +200,7 @@ describe("climatology swell and current at world zoom", () => {
 
   test("a leftover mean request that draws P90 reports that drawn stat", async () => {
     apiGet.mockImplementation((_url, config) => {
-      const data =
-        config?.params?.stat === "p90" ? waveP90 : { type: "FeatureCollection", features: [] };
+      const data = config?.params?.stat === "p90" ? waveP90 : { type: "FeatureCollection", features: [] };
       return Promise.resolve({ data });
     });
     const onCoverage = vi.fn();

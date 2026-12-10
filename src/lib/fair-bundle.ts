@@ -7,7 +7,7 @@ import {
 // labelled as operator context, a row count, or a constant already printed by
 // an existing MATLAB exporter. Absent facts stay empty. Sentinels become null.
 import { buildCompoundFloodMatlab } from "./compound-flood";
-import { escapeCsvCell as csvCell, escapeCsvValue as formatCell, oneLine } from "./csv-escape";
+import { escapeCsvCell as csvCell } from "./csv-escape";
 import { FAIR_BUNDLE_PATHS } from "./fair-bundle-paths";
 import { DEMO_VESSEL_LABEL } from "./demo-vessel";
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
@@ -1281,10 +1281,8 @@ function canonicalize(value: unknown): unknown {
   return value;
 }
 
-function formatNumber(value: number): string {
-  if (!Number.isFinite(value)) throw new Error("Refusing to format a non-finite number");
-  const text = JSON.stringify(value);
-  return text === "-0" ? "0" : text;
+function oneLine(value: string): string {
+  return value.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\n/g, " ");
 }
 
 function md(value: string): string {
@@ -1293,6 +1291,18 @@ function md(value: string): string {
 
 function bilingual(en: string, fr: string): string {
   return `${en}\n\n${fr}`;
+}
+
+/** Plain text for a fact value. Not CSV-escaped: table() escapes each cell once; README lines stay plain. */
+function formatCell(value: number | string | null): string {
+  if (value === null) return "";
+  return typeof value === "number" ? formatNumber(value) : value;
+}
+
+function formatNumber(value: number): string {
+  if (!Number.isFinite(value)) throw new Error("Refusing to format a non-finite number");
+  const text = JSON.stringify(value);
+  return text === "-0" ? "0" : text;
 }
 
 function matlabString(value: string): string {

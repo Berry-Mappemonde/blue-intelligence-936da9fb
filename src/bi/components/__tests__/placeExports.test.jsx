@@ -103,9 +103,7 @@ describe("place AI brief and MATLAB export", () => {
       "MathWorks demande une connexion.",
     );
     expect(screen.getByTestId("place-csv-zip").textContent).toBe("Tous les CSV de ce lieu");
-    expect(screen.getByTestId("place-csv-hint").textContent).toMatch(
-      /qui n’a signalé aucune mesure/,
-    );
+    expect(screen.getByTestId("place-csv-hint").textContent).toMatch(/qui n’a signalé aucune mesure/);
     expect(screen.getByTestId("place-csv-hint").textContent).not.toMatch(/qui a signalé/);
   });
 

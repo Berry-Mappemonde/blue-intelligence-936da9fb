@@ -251,9 +251,20 @@ export function createSedimentRelay(
           loadMarine(query.lat, query.lon, gate.wrap(fetchImpl), signal),
           loadUsgs(region, query, fetchImpl, signal),
         ]);
-        // Do not throw 502 if all scoped sources fail. Instead return a structured 200 response
-        // with per-source status so the client can display "unavailable" / "out_of_coverage" cleanly.
-        // The 502 is reserved for cache/unavailable errors, not for "no data in this region".
+        // Every source in scope for this place failed: an outage, never a cached success, so the
+        // stale entry (if any) is served with a warning and the next visitor retries.
+        // A source that answered with no data is ok and keeps the 200.
+        const scoped = [marine, ndbc, region === "none" ? null : usgs].filter(
+          (item): item is NonNullable<typeof item> => item != null,
+        );
+        const failures = scoped.flatMap((item) => (item.ok ? [] : [item.code]));
+        if (failures.length === scoped.length) {
+          if (failures.includes("TIMEOUT"))
+            throw new PartnerError("TIMEOUT", 504, "Sediment sources timed out");
+          if (failures.includes("RATE_LIMIT"))
+            throw new PartnerError("RATE_LIMIT", 429, "Sediment sources are rate limited");
+          throw new PartnerError("UPSTREAM_OUTAGE", 502, "Sediment sources are unavailable");
+        }
         const absent = {
           latest: null,
           latestReason: null,

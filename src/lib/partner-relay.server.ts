@@ -5,10 +5,8 @@ import { PartnerError } from "./geo-seismic";
 export const PARTNER_UA =
   "Blue-Intelligence/1.0 (read-only partner relay; lovable.blueintelligence.online)";
 const STALE_WINDOW_MS = 7 * 86400000;
-/** Single bounded retry for transient 5xx errors on idempotent GET calls. */
-const UPSTREAM_RETRY_5XX = true;
-const UPSTREAM_RETRY_DELAY_MS = 250;
-
+/** Wait before the single retry of an upstream 5xx. The retry uses the caller's signal, so it never outlives the relay timeout. */
+export const UPSTREAM_RETRY_DELAY_MS = 250;
 export interface UpstreamText {
   status: number;
   text: string;
@@ -43,8 +41,11 @@ async function upstreamGetOnce(
     throw new PartnerError("UPSTREAM_REDIRECT", 502, `${opts.source} redirect was not followed`);
   if (response.status === 429)
     throw new PartnerError("RATE_LIMIT", 429, `${opts.source} rate limit reached`);
-  if (!response.ok && !opts.allow?.includes(response.status))
-    throw new PartnerError("UPSTREAM_OUTAGE", 502, `${opts.source} is unavailable`);
+  if (!response.ok && !opts.allow?.includes(response.status)) {
+    const outage = new PartnerError("UPSTREAM_OUTAGE", 502, `${opts.source} is unavailable`);
+    outage.upstreamStatus = response.status;
+    throw outage;
+  }
   const declared = Number(response.headers.get("content-length") ?? 0);
   if (declared > opts.maxBytes)
     throw new PartnerError("PARSE_FAILURE", 502, `${opts.source} response too large`);
@@ -54,26 +55,43 @@ async function upstreamGetOnce(
   return { status: response.status, text };
 }
 
-/** Upstream GET with a single bounded retry for transient 5xx errors. */
+type UpstreamOptions = Parameters<typeof upstreamGetOnce>[2];
+
+/** Abortable wait: rejects with TIMEOUT as soon as the caller's signal aborts. */
+function retryWait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timedOut = () => new PartnerError("TIMEOUT", 504, "Upstream request timed out");
+    if (signal.aborted) return reject(timedOut());
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(timedOut());
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * Fixed-origin GET (see upstreamGetOnce). A 5xx that is not in `allow` is retried once after
+ * UPSTREAM_RETRY_DELAY_MS. The wait and the retry share the caller's signal, so an abort stops
+ * them and the retry can never run past the relay timeout. 4xx, redirects and 429 are not retried.
+ */
 export async function upstreamGet(
   fetcher: Fetcher,
   url: string,
-  opts: {
-    origin: string;
-    accept: string;
-    maxBytes: number;
-    signal: AbortSignal;
-    allow?: number[];
-    source: string;
-    authorization?: string;
-  },
+  opts: UpstreamOptions,
 ): Promise<UpstreamText> {
-  const first = await upstreamGetOnce(fetcher, url, opts);
-  if (!UPSTREAM_RETRY_5XX || first.status < 500 || first.status > 599) return first;
-  if (opts.signal.aborted) throw new PartnerError("TIMEOUT", 504, "Upstream request timed out");
-  await new Promise((resolve) => setTimeout(resolve, UPSTREAM_RETRY_DELAY_MS));
-  if (opts.signal.aborted) throw new PartnerError("TIMEOUT", 504, "Upstream request timed out");
-  return upstreamGetOnce(fetcher, url, opts);
+  try {
+    return await upstreamGetOnce(fetcher, url, opts);
+  } catch (error) {
+    const status = error instanceof PartnerError ? error.upstreamStatus : undefined;
+    if (status == null || status < 500 || status > 599 || opts.signal.aborted) throw error;
+    await retryWait(UPSTREAM_RETRY_DELAY_MS, opts.signal);
+    return upstreamGetOnce(fetcher, url, opts);
+  }
 }
 
 interface RelayConfig<Q extends { key: string }> {
@@ -159,7 +177,11 @@ export function createPartnerRelay<Q extends { key: string }>(
             ? error
             : new PartnerError("UPSTREAM_OUTAGE", 502, `${config.source} is unavailable`);
         const staleWindowMs = config.staleWindowMs ?? STALE_WINDOW_MS;
-        if (existing && e.code !== "CACHE_UNAVAILABLE" && now() - existing.expires <= staleWindowMs)
+        if (
+          existing &&
+          e.code !== "CACHE_UNAVAILABLE" &&
+          now() - existing.expires <= staleWindowMs
+        )
           return respond(existing, true, true, e);
         throw e;
       }
