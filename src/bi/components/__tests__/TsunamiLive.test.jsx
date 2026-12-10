@@ -142,13 +142,17 @@ describe("NEAMTHM18 block", () => {
     );
     expect(v.getByTestId("tsunami-neam").textContent).toContain("Not comparable one-to-one");
   });
-  it("San Juan shows no NEAMTHM18 block; Marseille replaces the outside-coverage text", async () => {
+  it("San Juan says it is outside NEAMTHM18; Marseille replaces the outside-coverage text", async () => {
     stub();
     const sj = render(<TsunamiScreening place={sanJuan} lang="en" title="T" />);
     await waitFor(() =>
       expect(sj.getByTestId("place-section-tsunami").getAttribute("data-coverage")).toBe("inside"),
     );
-    expect(sj.queryByTestId("tsunami-neam")).toBeNull();
+    expect(sj.getByTestId("tsunami-neam").getAttribute("data-state")).toBe("outside");
+    expect(sj.getByTestId("tsunami-neam").textContent).toContain(
+      "This place is outside that coverage.",
+    );
+    expect(sj.queryByTestId("neam-table")).toBeNull();
     cleanup();
     stub({ neam: fixture("neamthm18-marseille.json") });
     const m = render(<TsunamiScreening place={marseille} lang="en" title="T" />);
