@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { formatScienceArea, scienceWideArea, toBridgedPlace } from "../../lib/bi-bridges";
 import { mapLayersHelp } from "../i18n/mapLayersHelp";
 import { listCount } from "../lib/listCount";
+import { containsPoint } from "../../lib/places";
 
 const EMODNET_LAYERS = [
   ["bathymetry", "Bathymetry", "Bathymétrie"],
@@ -12,6 +13,34 @@ const EMODNET_LAYERS = [
 ];
 
 const LIST_CAP = 250;
+
+/** Map bounds ("w,s,e,n" or an array) as numbers, or null when unknown. */
+function parseViewport(viewport) {
+  const parts =
+    typeof viewport === "string"
+      ? viewport.split(",").map((part) => (part.trim() ? Number(part) : NaN))
+      : viewport;
+  if (!Array.isArray(parts) || parts.length !== 4 || !parts.every(Number.isFinite)) return null;
+  const [w, , e] = parts;
+  // At world zoom every record is in view: no need to filter.
+  if (e - w >= 300) return null;
+  return parts;
+}
+
+/** True when a record's point, or any point of a cruise track, is inside the map view. */
+function inViewport(feature, bbox) {
+  const p = feature.properties || {};
+  const geometry = feature.geometry || {};
+  const points =
+    geometry.type === "LineString"
+      ? geometry.coordinates || []
+      : [[p.lon ?? geometry.coordinates?.[0], p.lat ?? geometry.coordinates?.[1]]];
+  return points.some((point) => {
+    const lon = Number(point?.[0]);
+    const lat = Number(point?.[1]);
+    return Number.isFinite(lon) && Number.isFinite(lat) && containsPoint(bbox, lon, lat);
+  });
+}
 const COLOR = "#a78bfa";
 
 const SOURCE_FILTERS = [
@@ -37,12 +66,17 @@ export default function SciencePanel({
   onOpenPlaceAt,
   scienceWms,
   onToggleWms,
+  viewport = null,
   sourceFilter = "all",
   onSourceFilter,
   loading = false,
   error = false,
 }) {
   const [query, setQuery] = useState("");
+  // The list follows the map view; a search still looks everywhere.
+  const [followMap, setFollowMap] = useState(true);
+  const viewBbox = useMemo(() => parseViewport(viewport), [viewport]);
+  const byView = followMap && Boolean(viewBbox) && !query.trim();
   const [pilot, setPilot] = useState(null);
   const setSourceFilter = onSourceFilter || (() => {});
   const upstream = useMemo(() => science?.features || [], [science]);
@@ -95,7 +129,7 @@ export default function SciencePanel({
     return features.filter((f) => {
       const p = f.properties || {};
       if (sourceFilter !== "all" && p.source !== sourceFilter) return false;
-      if (!q) return true;
+      if (!q) return !byView || inViewport(f, viewBbox);
       return (
         (p.name || "").toLowerCase().includes(q) ||
         (p.provider || "").toLowerCase().includes(q) ||
@@ -108,7 +142,7 @@ export default function SciencePanel({
           .includes(q)
       );
     });
-  }, [features, query, sourceFilter]);
+  }, [features, query, sourceFilter, byView, viewBbox]);
 
   const visible = filtered.slice(0, LIST_CAP);
   const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
@@ -134,7 +168,7 @@ export default function SciencePanel({
                 matched: filtered.length,
                 total: features.length,
                 noun: t("scienceCount"),
-                filtering: sourceFilter !== "all" || Boolean(query.trim()),
+                filtering: sourceFilter !== "all" || Boolean(query.trim()) || byView,
               })}
             </span>
           )}
@@ -176,6 +210,28 @@ export default function SciencePanel({
             </button>
           ))}
         </div>
+        {viewBbox && (
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <button
+              type="button"
+              data-testid="science-follow-map"
+              onClick={() => setFollowMap((on) => !on)}
+              aria-pressed={followMap}
+              className={`min-h-7 px-2 text-[12px] leading-4 border rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${
+                followMap
+                  ? "border-m-line-strong bg-m-selected text-m-fg"
+                  : "border-m-line text-m-fg2 hover:text-m-fg hover:bg-m-raised"
+              }`}
+            >
+              {t("scienceFollowMap")}
+            </button>
+            {followMap && query.trim() && (
+              <span className="text-[11px] leading-4 text-m-fg3">
+                {t("scienceSearchEverywhere")}
+              </span>
+            )}
+          </div>
+        )}
         {onToggleWms && (
           <>
             <div role="group" aria-label="EMODnet" className="flex flex-wrap gap-1">
@@ -264,7 +320,25 @@ export default function SciencePanel({
             className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
             data-testid="science-filter-empty"
           >
-            <p>{t(query.trim() ? "scienceNoMatch" : "scienceSourceEmpty")}</p>
+            <p>
+              {t(
+                query.trim()
+                  ? "scienceNoMatch"
+                  : byView
+                    ? "scienceNoneInView"
+                    : "scienceSourceEmpty",
+              )}
+            </p>
+            {byView && (
+              <button
+                type="button"
+                data-testid="science-show-everywhere"
+                onClick={() => setFollowMap(false)}
+                className="mt-3 min-h-7 px-2 text-[12px] leading-4 border border-m-line rounded-md text-m-fg2 hover:text-m-fg hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
+              >
+                {t("scienceShowEverywhere")}
+              </button>
+            )}
             {sourceFilter !== "all" && (
               <button
                 type="button"
