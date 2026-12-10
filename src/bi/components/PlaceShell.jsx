@@ -92,15 +92,6 @@ function signedOffset(index, center, count) {
   return delta;
 }
 
-/** Keyboard-style focus; browsers without :focus-visible count every focus. */
-function isFocusVisible(element) {
-  try {
-    return element.matches(":focus-visible");
-  } catch {
-    return true;
-  }
-}
-
 function useFlagMedia(query) {
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -121,18 +112,10 @@ export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
   const worldActive = shell.preset === "world" && !shell.stopId;
   const narrow = useFlagMedia("(max-width: 767px)");
   const mid = useFlagMedia("(max-width: 1199px)");
-  const reduced = useFlagMedia("(prefers-reduced-motion: reduce)");
   const visible = narrow ? 3 : mid ? 5 : 7;
   const [center, setCenter] = useState(0);
   // Choosing a stop card holds the carousel on it; the arrows only browse.
   const [held, setHeld] = useState(false);
-  // Hover and keyboard focus pause it, tracked apart so leaving with the mouse
-  // does not resume while the keyboard is still inside.
-  const [hovered, setHovered] = useState(false);
-  const [keyboardFocus, setKeyboardFocus] = useState(false);
-  const paused = hovered || keyboardFocus;
-  // Bumped by the arrows so a manual step restarts the 6 s timer.
-  const [nudge, setNudge] = useState(0);
   const stopsRef = useRef(stops);
   stopsRef.current = stops;
   const stopKey = stops.map((stop) => stop.id).join("|");
@@ -140,18 +123,10 @@ export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
     const index = stopsRef.current.findIndex((stop) => stop.id === shell.stopId);
     if (index >= 0) setCenter(index);
   }, [shell.stopId, stopKey]);
-  useEffect(() => {
-    if (reduced || held || paused || shell.stopId || stops.length < 2) return undefined;
-    const timer = setInterval(() => {
-      setCenter((index) => (index + 1) % stops.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [reduced, held, paused, shell.stopId, stops.length, nudge]);
   const count = stops.length;
   const trackWidth = visible * ESCALE_CARD + Math.max(0, visible - 1) * ESCALE_GAP;
   const step = (direction) => {
     if (!count) return;
-    setNudge((n) => n + 1);
     setCenter((index) => (index + direction + count) % count);
   };
   return (
@@ -169,16 +144,7 @@ export function PresetBar({ shell, lang, t, stops = [], onWorld, onStop }) {
         <Globe2 className="size-4" aria-hidden="true" />
         {PRESETS.world[lang]}
       </Button>
-      <div
-        className="bi-escale-carousel flex min-w-0 flex-1 items-center justify-center gap-1.5"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        // Focus left by a mouse or touch click on an arrow is not a pause.
-        onFocus={(event) => setKeyboardFocus(isFocusVisible(event.target))}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false);
-        }}
-      >
+      <div className="bi-escale-carousel flex min-w-0 flex-1 items-center justify-center gap-1.5">
         <button
           type="button"
           className="nav-icon-btn shrink-0"
