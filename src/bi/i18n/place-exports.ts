@@ -47,7 +47,7 @@ export const placeExportStrings: { en: PlaceExportCopy; fr: PlaceExportCopy } = 
     notForNavigation: "Ne pas utiliser pour la navigation",
     allCsv: "Tous les CSV de ce lieu",
     allCsvHint:
-      "L’archive ZIP contient un CSV pour chaque module qui a des mesures. Un module qui a signalé aucune mesure est nommé absent. Un module qui n’a pas été ouvert est nommé non chargé.",
+      "L’archive ZIP contient un CSV pour chaque module qui a des mesures. Un module qui n’a signalé aucune mesure est nommé absent. Un module qui n’a pas été ouvert est nommé non chargé.",
     matlabOnline:
       "Ouvrir le script de démonstration générique du dépôt GitHub dans MATLAB Online.",
     matlabSignIn: "MathWorks demande une connexion.",
