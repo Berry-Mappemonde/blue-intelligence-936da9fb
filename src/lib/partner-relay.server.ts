@@ -133,11 +133,7 @@ export function createPartnerRelay<Q extends { key: string }>(
             ? error
             : new PartnerError("UPSTREAM_OUTAGE", 502, `${config.source} is unavailable`);
         const staleWindowMs = config.staleWindowMs ?? STALE_WINDOW_MS;
-        if (
-          existing &&
-          e.code !== "CACHE_UNAVAILABLE" &&
-          now() - existing.expires <= staleWindowMs
-        )
+        if (existing && e.code !== "CACHE_UNAVAILABLE" && now() - existing.expires <= staleWindowMs)
           return respond(existing, true, true, e);
         throw e;
       }

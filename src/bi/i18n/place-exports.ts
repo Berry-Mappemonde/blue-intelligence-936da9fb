@@ -26,8 +26,7 @@ export const placeExportStrings: { en: PlaceExportCopy; fr: PlaceExportCopy } = 
     allCsv: "All CSVs for this place",
     allCsvHint:
       "The ZIP includes a CSV for each module that has measurements. A module that reported no measurement is named absent. A module that has not been opened is named not loaded.",
-    matlabOnline:
-      "Open the generic demo script from the GitHub repository in MATLAB Online.",
+    matlabOnline: "Open the generic demo script from the GitHub repository in MATLAB Online.",
     matlabSignIn: "MathWorks asks for sign-in.",
     m8Csv: "Download M8 CSV",
     m8Nothing: "Nothing was computed for this place.",
@@ -48,8 +47,7 @@ export const placeExportStrings: { en: PlaceExportCopy; fr: PlaceExportCopy } = 
     allCsv: "Tous les CSV de ce lieu",
     allCsvHint:
       "L’archive ZIP contient un CSV pour chaque module qui a des mesures. Un module qui n’a signalé aucune mesure est nommé absent. Un module qui n’a pas été ouvert est nommé non chargé.",
-    matlabOnline:
-      "Ouvrir le script de démonstration générique du dépôt GitHub dans MATLAB Online.",
+    matlabOnline: "Ouvrir le script de démonstration générique du dépôt GitHub dans MATLAB Online.",
     matlabSignIn: "MathWorks demande une connexion.",
     m8Csv: "Télécharger le CSV M8",
     m8Nothing: "Rien n’a été calculé pour ce lieu.",

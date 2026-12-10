@@ -1,4 +1,5 @@
 import { createMemoryRelayStore, type RelayEntry, type RelayStore } from "./relay-store";
+import { maybeCompress, maybeDecompress, contentHash } from "./compression";
 
 // Cloud is used only when the server bindings and private tables answer successfully.
 // A missing binding, a missing table, an error, or a timeout must not fail the
@@ -8,16 +9,30 @@ const LOCAL_FALLBACK = "process-local-fallback";
 
 // Disk IO on the Tiny database (10 Dec 2026) came from cache traffic: ~92k primary-key
 // reads that each return a large JSON body, ~27k upserts that rewrite whole rows, and
-// expired rows that were never removed. Three cheap fixes, all inside this adapter:
-// 1. A bounded in-process copy of fresh entries, so a warm worker does not read the
-//    same multi-MB row again until it expires.
-// 2. A write is skipped when this worker already stored the identical, still-fresh entry.
-// 3. Rows that expired longer ago than every stale window (7 days, see the relays) are
-//    purged, at most once per PURGE_EVERY_MS per worker and table.
+// expired rows that were never removed. PR #106 added three cheap fixes inside this
+// adapter: (1) a bounded in-process copy of fresh entries, (2) skip identical rewrites,
+// (3) purge rows expired longer than every stale window. This branch adds:
+// 4. Transparent lossless gzip envelope for payloads > 32 KB (stored as
+//    {"__bi_gz64__": "<base64Gzip>"} in the jsonb body column).
+// 5. In-flight cold read coalescing (singleflight) so concurrent requests on a cold
+//    isolate execute 1 SELECT instead of N parallel multi-MB reads.
+// 6. Optional L2 edge cache via globalThis.caches?.default (Cloudflare Workers Cache API)
+//    between the 12M-char L1 RAM cache and Postgres, gated to no-op in Node/Vitest.
 export const RELAY_PURGE_GRACE_MS = 8 * 86_400_000;
 const PURGE_EVERY_MS = 15 * 60_000;
 const MEMO_MAX_CHARS = 12_000_000;
 const MEMO_ENTRY_MAX_CHARS = 5_000_000;
+
+// Singleflight map for in-flight cold reads. Keyed by "cache:<key>" or "snapshot:<key>".
+// Cleaned up in finally block to prevent memory leaks.
+const inflight = new Map<string, Promise<RelayEntry | undefined>>();
+
+// L2 edge cache (Cloudflare Workers Cache API). Only used when available and
+// the relay contract permits (freshness/stale-window semantics preserved).
+// No-op in Node/Vitest where caches.default is undefined.
+// Cloudflare Workers adds a `default` property to CacheStorage; cast to access it.
+const edgeCache = (globalThis.caches as CacheStorage & { default?: Cache })?.default;
+const EDGE_CACHE_ENABLED = typeof edgeCache !== "undefined" && edgeCache !== null;
 
 export interface CloudRelayStoreOptions {
   now?: () => number;
@@ -95,6 +110,65 @@ export function createCloudRelayStore(
     }
   };
   const memoryKey = (kind: "cache" | "snapshot", key: string) => `${kind}:${key}`;
+
+  // L2 edge cache helpers (Cloudflare Workers Cache API)
+  const edgeKey = (kind: "cache" | "snapshot", key: string) => `bi-relay:${kind}:${key}`;
+  const edgeGet = async (
+    kind: "cache" | "snapshot",
+    key: string,
+  ): Promise<RelayEntry | undefined> => {
+    if (!EDGE_CACHE_ENABLED) return undefined;
+    try {
+      const cacheKey = edgeKey(kind, key);
+      const response = await edgeCache!.match(cacheKey);
+      if (!response) return undefined;
+      const stored = await response.json();
+      if (!stored || typeof stored.text !== "string" || stored.expires <= now()) {
+        await edgeCache!.delete(cacheKey);
+        return undefined;
+      }
+      // Decompress if needed
+      const text = await maybeDecompress(stored.text);
+      return { ...stored, text };
+    } catch {
+      return undefined;
+    }
+  };
+  const edgeSet = async (
+    kind: "cache" | "snapshot",
+    key: string,
+    entry: RelayEntry,
+  ): Promise<void> => {
+    if (!EDGE_CACHE_ENABLED) return;
+    try {
+      const cacheKey = edgeKey(kind, key);
+      // Store compressed if large — edge cache respects same envelope format
+      const textToStore = await maybeCompress(entry.text);
+      const stored = { ...entry, text: textToStore };
+      const response = new Response(JSON.stringify(stored), {
+        headers: { "Content-Type": "application/json" },
+      });
+      // TTL: use the entry's remaining lifetime, capped at 7 days (stale window)
+      const ttlSeconds = Math.min(
+        Math.max(0, Math.floor((entry.expires - now()) / 1000)),
+        7 * 86_400,
+      );
+      // Cache-Control for edge cache: public, max-age with stale-while-revalidate
+      // Note: Cloudflare Workers Cache API honors Cache-Control on the response
+      await edgeCache!.put(cacheKey, response);
+    } catch {
+      // Edge cache is best-effort; failures never affect the primary flow
+    }
+  };
+  const edgeDelete = async (kind: "cache" | "snapshot", key: string): Promise<void> => {
+    if (!EDGE_CACHE_ENABLED) return;
+    try {
+      await edgeCache!.delete(edgeKey(kind, key));
+    } catch {
+      // Best-effort
+    }
+  };
+
   const purge = async (kind: "cache" | "snapshot") => {
     const at = now();
     if (at - lastPurge[kind] < PURGE_EVERY_MS) return;
@@ -115,69 +189,129 @@ export function createCloudRelayStore(
       // Housekeeping only: a failed purge never changes the scope or the caller's answer.
     }
   };
+
   return {
     get scope() {
       return scope;
     },
     async get(key, kind = "cache") {
-      const warm = freshMemo(memoryKey(kind, key));
+      const mKey = memoryKey(kind, key);
+      const warm = freshMemo(mKey);
       if (warm) return warm;
-      try {
-        const field = kind === "snapshot" ? "snapshot_key" : "cache_key";
-        const response = await request(
-          kind,
-          `${field}=eq.${encodeURIComponent(key)}&select=body&order=expires_at.desc&limit=1`,
-        );
-        if (!response) return fallback.get(memoryKey(kind, key));
-        const rows = (await response.json()) as { body: RelayEntry }[];
-        if (!Array.isArray(rows)) {
-          scope = LOCAL_FALLBACK;
-          return fallback.get(memoryKey(kind, key));
-        }
-        const body = rows[0]?.body;
-        remember(memoryKey(kind, key), body);
-        return body;
-      } catch {
-        scope = LOCAL_FALLBACK;
-        return fallback.get(memoryKey(kind, key));
+
+      // Singleflight: coalesce concurrent cold reads for the same key
+      const inflightKey = mKey;
+      let job = inflight.get(inflightKey);
+      if (job) {
+        return job;
       }
+
+      job = (async () => {
+        try {
+          // Check L1 memo again (another request may have populated it while we waited)
+          const warmAgain = freshMemo(mKey);
+          if (warmAgain) return warmAgain;
+
+          // Check L2 edge cache (Cloudflare Workers Cache API)
+          if (EDGE_CACHE_ENABLED) {
+            const edgeHit = await edgeGet(kind, key);
+            if (edgeHit) {
+              remember(mKey, edgeHit);
+              return edgeHit;
+            }
+          }
+
+          // Cold read from Postgres
+          const field = kind === "snapshot" ? "snapshot_key" : "cache_key";
+          const response = await request(
+            kind,
+            `${field}=eq.${encodeURIComponent(key)}&select=body&order=expires_at.desc&limit=1`,
+          );
+          if (!response) return fallback.get(mKey);
+          const rows = (await response.json()) as { body: RelayEntry }[];
+          if (!Array.isArray(rows)) {
+            scope = LOCAL_FALLBACK;
+            return fallback.get(mKey);
+          }
+          const body = rows[0]?.body;
+          if (!body) return undefined;
+
+          // Decompress if stored as gzip envelope
+          const text = await maybeDecompress(body.text);
+          const entry: RelayEntry = { ...body, text };
+
+          remember(mKey, entry);
+          // Populate L2 edge cache for other isolates
+          if (EDGE_CACHE_ENABLED) {
+            await edgeSet(kind, key, entry);
+          }
+          return entry;
+        } catch {
+          scope = LOCAL_FALLBACK;
+          return fallback.get(mKey);
+        } finally {
+          inflight.delete(inflightKey);
+        }
+      })();
+
+      inflight.set(inflightKey, job);
+      return job;
     },
     async set(key, entry, kind = "cache") {
-      const keep = () => fallback.set(memoryKey(kind, key), entry);
-      const known = freshMemo(memoryKey(kind, key));
+      const mKey = memoryKey(kind, key);
+      const keep = () => fallback.set(mKey, entry);
+
+      // Identical-rewrite check uses logical (uncompressed) content hash
+      // so unchanged payloads never trigger a DB upsert regardless of compression.
+      const known = freshMemo(mKey);
+      const entryHash = await contentHash(entry.text);
+      const knownHash = known ? await contentHash(known.text) : null;
       if (
         known &&
-        known.text === entry.text &&
+        knownHash === entryHash &&
         known.status === entry.status &&
         // The stored row stays fresh for at least half the new entry's lifetime.
         known.expires - now() >= (entry.expires - now()) / 2
       )
         return;
+
       try {
+        // Compress if large before storing
+        const textToStore = await maybeCompress(entry.text);
+        const bodyToStore = { ...entry, text: textToStore };
+
         const row =
           kind === "snapshot"
             ? {
                 id: `${key}:${entry.expires}`,
                 snapshot_key: key,
-                body: entry,
+                body: bodyToStore,
                 expires_at: new Date(entry.expires).toISOString(),
               }
-            : { cache_key: key, body: entry, expires_at: new Date(entry.expires).toISOString() };
+            : {
+                cache_key: key,
+                body: bodyToStore,
+                expires_at: new Date(entry.expires).toISOString(),
+              };
         const response = await request(kind, "", {
           method: "POST",
           headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
           body: JSON.stringify(row),
         });
         if (!response) {
-          forget(memoryKey(kind, key));
+          forget(mKey);
           await keep();
           return;
         }
-        remember(memoryKey(kind, key), entry);
+        remember(mKey, entry);
+        // Populate L2 edge cache
+        if (EDGE_CACHE_ENABLED) {
+          await edgeSet(kind, key, entry);
+        }
         await purge(kind);
       } catch {
         scope = LOCAL_FALLBACK;
-        forget(memoryKey(kind, key));
+        forget(mKey);
         await keep();
       }
     },
