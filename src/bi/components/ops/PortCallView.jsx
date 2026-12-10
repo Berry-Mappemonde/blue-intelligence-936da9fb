@@ -9,6 +9,8 @@ import {
   buildPortCallMatlab,
   portCallFactToLedger,
 } from "@/lib/port-call";
+import { csvHasMeasurements } from "@/lib/place-csv-bundle";
+import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import AccordionSection from "../../AccordionSection";
 import { portCallCopy } from "../../i18n/ops/port-call";
 import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../../lib/sourceLoad";
@@ -283,6 +285,15 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
       live = false;
     };
   }, [load, place.lat, place.lon, tpSignature]);
+
+  const scope = placeCsvScope(place);
+  const previousScope = useRef("");
+  useEffect(() => {
+    noteModuleScope(previousScope, scope, "port-call");
+    if (!scope || !model) return;
+    const csv = buildPortCallCsv(model.facts);
+    setPlaceModuleCsv(scope, "port-call", csvHasMeasurements(csv) ? csv : null);
+  }, [scope, model]);
 
   useEffect(() => {
     const api = ledgerRef.current;

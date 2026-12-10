@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { M1_SCENARIOS, readCoopsBundle } from "@/lib/compound-flood";
 import { demoVesselFromPreset } from "@/lib/demo-vessel";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import { csvHasMeasurements } from "@/lib/place-csv-bundle";
+import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import {
   M11_CARD_SCENARIO,
   buildM11Facts,
@@ -230,6 +232,15 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
     clearModule("m11");
     for (const entry of facts) upsertFact(m11FactToLedger(entry));
   }, [clearModule, upsertFact, remote.status, facts]);
+
+  const scope = placeCsvScope(place);
+  const previousScope = useRef("");
+  useEffect(() => {
+    noteModuleScope(previousScope, scope, "m11");
+    if (!scope || remote.status !== "ready") return;
+    const csv = buildPortAccessCsv(facts);
+    setPlaceModuleCsv(scope, "m11", csvHasMeasurements(csv) ? csv : null);
+  }, [scope, remote.status, facts]);
 
   const card = portAccessCard(facts, scenario);
   const datumListEmpty =
