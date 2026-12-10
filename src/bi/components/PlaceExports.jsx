@@ -15,6 +15,7 @@ import {
 } from "@/lib/matlab-export";
 
 import { PublishedAiDisclosure } from "./CertifiedFields";
+import { EXPORT_BUTTON_CLASS } from "./exportButtonClass";
 
 const COPY = {
   en: {
@@ -230,6 +231,7 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         <Button
           type="button"
           variant="secondary"
+          className={EXPORT_BUTTON_CLASS}
           data-testid="matlab-download"
           onClick={() => {
             void runMatlab();
@@ -240,6 +242,7 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         <Button
           type="button"
           variant="secondary"
+          className={EXPORT_BUTTON_CLASS}
           onClick={() =>
             downloadNotebook(buildCopernicusCdseNotebookJson, "copernicus_cdse_repro.ipynb")
           }
@@ -249,6 +252,7 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         <Button
           type="button"
           variant="secondary"
+          className={EXPORT_BUTTON_CLASS}
           onClick={() =>
             downloadNotebook(buildNasaEarthaccessNotebookJson, "nasa_earthaccess_repro.ipynb")
           }

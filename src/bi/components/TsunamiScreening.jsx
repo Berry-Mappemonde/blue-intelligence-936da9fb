@@ -32,6 +32,7 @@ import { showsNeamthm18 } from "./tsunamiLiveShared";
 import { loadSidecarsOnce, loadGridsOnce, startScreening } from "../tsunamiAssets";
 
 import { THRESHOLDS_M } from "./tsunamiThresholds";
+import { EXPORT_BUTTON_CLASS } from "./exportButtonClass";
 const PERIODS = [50, 100];
 const SOURCE_STEP = 16;
 const CATALOGUE_START = "1900-01-01";
@@ -551,7 +552,7 @@ function matlabTsunami(mode, fault, result, Mw, place, benchmark, usgsEventId) {
     usgsEventId,
   };
 }
-function MatlabExport({ input, place, s, testId }) {
+export function MatlabExport({ input, place, s, testId }) {
   const [failed, setFailed] = useState(false);
   const run = () => {
     try {
@@ -575,7 +576,7 @@ function MatlabExport({ input, place, s, testId }) {
         size="sm"
         onClick={run}
         disabled={!input}
-        className="text-xs h-8"
+        className={`${EXPORT_BUTTON_CLASS} text-xs h-8`}
         aria-describedby={input ? undefined : `${testId}-hint`}
       >
         {s.exportMatlab}
