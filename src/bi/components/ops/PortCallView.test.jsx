@@ -175,11 +175,12 @@ describe("Port call view", () => {
         </WithMeasuredTp>
       </LandfallLedgerProvider>,
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Wait for the ledger fact to arrive instead of a fixed sleep (flaky on loaded CI runners).
+    const metronome = await screen.findByTestId("portcall-metronome", {}, { timeout: 3000 });
     expect(screen.getByTestId("portcall-not-for-nav").textContent).toContain(
       "Ne pas utiliser pour la navigation",
     );
-    expect(screen.getByTestId("portcall-metronome").getAttribute("data-interval-s")).toBe("4.4");
+    expect(metronome.getAttribute("data-interval-s")).toBe("4.4");
     expect(screen.getByTestId("portcall-open-meteo").textContent).toContain("Open-Meteo.com");
     expect(screen.getByTestId("portcall-not-medical").textContent).toBe(
       "Ceci n’est pas un avis médical.",

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { sargassumCopy } from "../i18n/landfall/sargassum";
+import { formatForcingAge, formatForcingWhen, sargassumCopy } from "../i18n/landfall/sargassum";
 import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSargassumDrift } from "../sargassumRun";
@@ -42,6 +42,7 @@ async function readJson(url, signal) {
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     const error = new Error(body?.error?.code || "UPSTREAM");
+    error.body = body;
     throw error;
   }
   return body;
@@ -64,6 +65,17 @@ function formatNumber(lang, value) {
   return new Intl.NumberFormat(lang, { maximumSignificantDigits: 6, useGrouping: false }).format(
     value,
   );
+}
+
+/** Ledger caveat for risk facts computed from a stored or recorded (not live) forcing field. */
+export function oldFieldCaveat(used) {
+  const fieldStart =
+    used?.stale && used.start ? String(used.start).replace("T", " ").slice(0, 16) + " UTC" : null;
+  if (!fieldStart) return { en: "", fr: "" };
+  return {
+    en: ` Computed from a ${used.recorded ? "recorded" : "stored"} Open-Meteo field starting ${fieldStart}; arrival days count from that time, not from now.`,
+    fr: ` Calculé à partir d’un champ Open-Meteo ${used.recorded ? "enregistré" : "en cache"} commençant le ${fieldStart} ; les jours d’arrivée comptent depuis cette heure, pas depuis maintenant.`,
+  };
 }
 
 export default function SargassumDrift({ place, lang }) {
@@ -136,6 +148,8 @@ export default function SargassumDrift({ place, lang }) {
     const controller = new AbortController();
     const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setForcingState({ status: "loading", data: null, error: null });
+    // No automatic retry: after a 429 the server backs off for 60 s, and any recorded field
+    // already comes back on this first answer.
     readJson(
       `/api/sargassum-forcing?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`,
       bounded.signal,
@@ -158,6 +172,7 @@ export default function SargassumDrift({ place, lang }) {
             : error instanceof Error
               ? error.message
               : "UPSTREAM",
+          recordedTooOld: error?.body?.recordedField?.reason === "too_old",
         });
       })
       .finally(() => bounded.clear());
@@ -252,6 +267,8 @@ export default function SargassumDrift({ place, lang }) {
     });
     const result = runState.result;
     if (!result) return;
+    const used = result.forcingUsed;
+    const { en: oldFieldEn, fr: oldFieldFr } = oldFieldCaveat(used);
     for (const risk of result.risks) {
       ledger.upsertFact({
         moduleId: "sargassum",
@@ -262,8 +279,8 @@ export default function SargassumDrift({ place, lang }) {
         unit: "1",
         kind: risk.fraction == null ? "unavailable" : "computed",
         source,
-        caveatEn: "Arrival risk, not beached mass.",
-        caveatFr: "Risque d’arrivée, pas une masse échouée.",
+        caveatEn: "Arrival risk, not beached mass." + oldFieldEn,
+        caveatFr: "Risque d’arrivée, pas une masse échouée." + oldFieldFr,
       });
     }
   }, [alpha, threshold, thresholdEdited, runState.result, place.lat, place.lon]);
@@ -277,6 +294,12 @@ export default function SargassumDrift({ place, lang }) {
     )
       return;
     runRef.current?.cancel();
+    const usedData = forcingState.data;
+    const forcingUsed = {
+      stale: usedData?.cache?.stale === true,
+      recorded: usedData?.cache?.scope === "recorded-demo",
+      start: usedData?.currents?.times?.[0] ?? null,
+    };
     setRunState({ status: "running", result: null, error: null });
     const handle = startSargassumDrift({
       particles: particlesFromSeeds(seeded.particles),
@@ -287,7 +310,7 @@ export default function SargassumDrift({ place, lang }) {
     });
     runRef.current = handle;
     handle.promise.then(
-      (result) => setRunState({ status: "ok", result, error: null }),
+      (result) => setRunState({ status: "ok", result: { ...result, forcingUsed }, error: null }),
       (error) =>
         setRunState({
           status: error?.message === "CANCELLED" ? "cancelled" : "error",
@@ -300,6 +323,33 @@ export default function SargassumDrift({ place, lang }) {
   const productName =
     product === "1" ? copy.product1 : product === "3" ? copy.product3 : copy.product7;
   const counts = afaiState.data?.counts;
+  const forcingStale =
+    forcingState.status === "ok" && forcingState.data?.cache?.stale === true
+      ? forcingState.data
+      : null;
+  const forcingRecorded = forcingStale?.cache?.scope === "recorded-demo";
+  const forcingWhen = forcingStale ? formatForcingWhen(forcingStale.fetchedAt, lang) : "";
+  const forcingAge = forcingStale ? formatForcingAge(forcingStale.fetchedAt, Date.now(), lang) : "";
+  const forecastStart = forcingStale
+    ? formatForcingWhen(forcingStale.currents?.times?.[0], lang)
+    : "";
+  // Date the risk lines from the field the run actually used, not whatever forcing is loaded now.
+  const runUsed = runState.result?.forcingUsed;
+  const forecastOriginMs = runUsed
+    ? runUsed.stale
+      ? Date.parse(runUsed.start ?? "")
+      : NaN
+    : forcingStale
+      ? Date.parse(forcingStale.currents?.times?.[0] ?? "")
+      : NaN;
+  // An old field: each risk line also carries its end date, so "3-day" cannot be read as from now.
+  const riskLabel = (day) =>
+    Number.isFinite(forecastOriginMs)
+      ? copy.dayLabelBy(
+          day,
+          formatForcingWhen(new Date(forecastOriginMs + day * 86400000).toISOString(), lang),
+        )
+      : copy.dayLabel(day);
 
   return (
     <section
@@ -447,9 +497,23 @@ export default function SargassumDrift({ place, lang }) {
               )}
             </div>
           )}
+          {forcingWhen && forcingAge && (
+            <p data-testid="sargassum-forcing-asof">
+              {forcingRecorded
+                ? copy.recordedAsOf(forcingWhen, forcingAge)
+                : copy.forcingAsOf(forcingWhen, forcingAge)}
+            </p>
+          )}
+          {forcingStale && forecastStart && (
+            <p data-testid="sargassum-forcing-hour">{copy.forecastStart(forecastStart)}</p>
+          )}
           {forcingState.status === "error" && (
             <p role="alert" data-testid="sargassum-forcing-error">
-              {copy.error}. {sourceErrorText(forcingState.error, lang)}{" "}
+              {forcingState.recordedTooOld
+                ? copy.recordedTooOld
+                : forcingState.error === "RATE_LIMIT"
+                  ? copy.forcingRateLimit
+                  : `${copy.error}. ${sourceErrorText(forcingState.error, lang)}`}{" "}
               <button
                 type="button"
                 className="underline"
@@ -495,7 +559,7 @@ export default function SargassumDrift({ place, lang }) {
             <div className="space-y-1" data-testid="sargassum-result">
               {runState.result.risks.map((risk) => (
                 <p key={risk.day} data-testid={`sargassum-risk-${risk.day}`}>
-                  {copy.dayLabel(risk.day)}:{" "}
+                  {riskLabel(risk.day)}:{" "}
                   {risk.fraction == null ? copy.noParticles : `${risk.arrived}/${risk.seeded}`}
                   {risk.fraction != null && (
                     <span>
