@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import PlaceCard from "../PlaceShell";
 import { makeT } from "../../i18n";
-import { toBridgedPlace } from "@/lib/bi-bridges";
+import { placeWithMpaCard, toBridgedPlace } from "@/lib/bi-bridges";
 import { LFP_COLORS } from "../map/constants";
 
 const apiGet = vi.hoisted(() => vi.fn());
@@ -77,7 +77,7 @@ function headerOf(view) {
 
 describe("Protected-area place card", () => {
   it("shows Nelson’s Dockyard level, designation, authority and ProtectedSeas link in English", () => {
-    const view = renderCard({ place: nelsonPlace, placeProps: nelsonProps, lang: "en" });
+    const view = renderCard({ place: placeWithMpaCard(nelsonPlace, nelsonProps), lang: "en" });
     const header = headerOf(view);
     expect(header.querySelector("h2").textContent).toBe("Nelson's Dockyard National Park");
     expect(header.textContent).toContain("Marine protected area");
@@ -94,7 +94,7 @@ describe("Protected-area place card", () => {
       "Managing authority · National Parks Authority",
     );
     const link = view.getByTestId("mpa-source-link");
-    expect(link.textContent).toBe("ProtectedSeas");
+    expect(link.textContent).toBe("ProtectedSeas Navigator");
     expect(link.getAttribute("href")).toBe("https://navigatormap.org");
     expect(link.getAttribute("href")).not.toBe(nelsonProps.manager_url);
     expect(header.textContent).not.toContain("nationalparksantigua.com");
@@ -107,7 +107,7 @@ describe("Protected-area place card", () => {
   });
 
   it("shows the same Nelson card in French", () => {
-    const view = renderCard({ place: nelsonPlace, placeProps: nelsonProps, lang: "fr" });
+    const view = renderCard({ place: placeWithMpaCard(nelsonPlace, nelsonProps), lang: "fr" });
     const header = headerOf(view);
     expect(header.textContent).toContain("Aire marine protégée");
     expect(view.getByTestId("mpa-card-level").textContent).toBe(
@@ -120,6 +120,7 @@ describe("Protected-area place card", () => {
     expect(view.getByTestId("mpa-card-authority").textContent).toBe(
       "Autorité de gestion · National Parks Authority",
     );
+    expect(view.getByTestId("mpa-source-link").textContent).toBe("ProtectedSeas Navigator");
     expect(view.getByTestId("mpa-source-link").getAttribute("href")).toBe(
       "https://navigatormap.org",
     );
@@ -132,10 +133,11 @@ describe("Protected-area place card", () => {
   });
 
   it("says in English when the level, designation and authority are missing", () => {
-    const view = renderCard({ place: barePlace, placeProps: {}, lang: "en" });
+    const view = renderCard({ place: placeWithMpaCard(barePlace, { lfp: 0 }), lang: "en" });
     expect(view.getByTestId("mpa-card-level").textContent).toBe(
       "The source does not give a fishing-restriction level.",
     );
+    expect(view.getByTestId("mpa-card-level").textContent).not.toContain("0/5");
     expect(view.queryByTestId("mpa-card-level-swatch")).toBeNull();
     expect(view.getByTestId("mpa-card-designation").textContent).toBe(
       "The source does not give a designation.",
@@ -149,7 +151,7 @@ describe("Protected-area place card", () => {
   });
 
   it("says in French when the level, designation and authority are missing", () => {
-    const view = renderCard({ place: barePlace, placeProps: null, lang: "fr" });
+    const view = renderCard({ place: placeWithMpaCard(barePlace, null), lang: "fr" });
     expect(view.getByTestId("mpa-card-level").textContent).toBe(
       "La source ne donne pas le niveau de restriction de pêche.",
     );
@@ -210,7 +212,7 @@ describe("Protected-area place card", () => {
     expect(view.getByTestId("mpa-card-designation").textContent).toBe(
       "Designation · National Park",
     );
-    expect(view.getByTestId("mpa-source-link").textContent).toBe("ProtectedSeas");
+    expect(view.getByTestId("mpa-source-link").textContent).toBe("ProtectedSeas Navigator");
   });
 
   it("leaves port and marina cards unchanged", () => {

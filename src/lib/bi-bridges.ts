@@ -112,7 +112,7 @@ export interface BridgedPlaceInput {
 /** Public ProtectedSeas Navigator catalogue. */
 export const PROTECTED_SEAS_NAVIGATOR_URL = "https://navigatormap.org";
 
-export type MpaFishingLevel = 0 | 1 | 2 | 3 | 4 | 5;
+export type MpaFishingLevel = 1 | 2 | 3 | 4 | 5;
 
 export interface MpaCardFields {
   lfp: MpaFishingLevel | null;
@@ -127,13 +127,13 @@ function readMpaText(value: unknown): string | null {
   return text ? text : null;
 }
 
-/** Integer 0–5 only. A blank or a non-integer is missing, never level 0. */
+/** Published levels are 1–5. Zero, a blank, or a non-integer is missing. */
 function readMpaLevel(value: unknown): MpaFishingLevel | null {
   if (typeof value === "number") {
-    if (!Number.isInteger(value) || value < 0 || value > 5) return null;
+    if (!Number.isInteger(value) || value < 1 || value > 5) return null;
     return value as MpaFishingLevel;
   }
-  if (typeof value === "string" && /^[0-5]$/.test(value.trim())) {
+  if (typeof value === "string" && /^[1-5]$/.test(value.trim())) {
     return Number(value.trim()) as MpaFishingLevel;
   }
   return null;
@@ -177,6 +177,48 @@ export function mpaCardFields(record: Record<string, unknown> | null | undefined
     managing_authority: readMpaText(src["managing_authority"]),
     sourceUrl: readNavigatorLink(src),
   };
+}
+
+/**
+ * MPA card fields on the place the visitor already opened.
+ * `toBridgedPlace` is the one call that reads the record. The original id stays.
+ */
+export function placeWithMpaCard<T extends Record<string, unknown>>(
+  place: T,
+  properties?: Record<string, unknown> | null,
+): T & MpaCardFields {
+  const props =
+    properties && typeof properties === "object" && !Array.isArray(properties) ? properties : {};
+  const merged: Record<string, unknown> = { ...props };
+  for (const key of ["lfp", "designation", "managing_authority", "sourceUrl", "source_url"]) {
+    if (place[key] !== undefined) merged[key] = place[key];
+  }
+  const hasSource = "sourceUrl" in merged || "source_url" in merged;
+  const bridged = toBridgedPlace({
+    kind: "mpa",
+    ...(place["id"] != null ? { id: place["id"] as string | number } : {}),
+    ...(typeof place["name"] === "string" ? { name: place["name"] } : {}),
+    lat: Number(place["lat"]),
+    lon: Number(place["lon"]),
+    lfp: merged["lfp"],
+    designation: typeof merged["designation"] === "string" ? merged["designation"] : null,
+    managing_authority:
+      typeof merged["managing_authority"] === "string" ? merged["managing_authority"] : null,
+    ...(hasSource
+      ? {
+          sourceUrl: (merged["sourceUrl"] !== undefined
+            ? merged["sourceUrl"]
+            : merged["source_url"]) as string | null,
+        }
+      : {}),
+  });
+  const fields: MpaCardFields = {
+    lfp: bridged?.lfp ?? null,
+    designation: bridged?.designation ?? null,
+    managing_authority: bridged?.managing_authority ?? null,
+    sourceUrl: bridged?.sourceUrl ?? null,
+  };
+  return { ...place, ...fields };
 }
 
 export function toBridgedPlace(input: BridgedPlaceInput) {

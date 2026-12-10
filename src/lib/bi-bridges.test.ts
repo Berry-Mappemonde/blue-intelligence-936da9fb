@@ -4,6 +4,7 @@ import {
   findNearestHarbormaster,
   haversineDistanceKm,
   mpaCardFields,
+  placeWithMpaCard,
   toBridgedPlace,
 } from "./bi-bridges";
 
@@ -84,13 +85,40 @@ describe("bi-bridges", () => {
     });
   });
 
-  it("keeps a published level of 0 and leaves a missing MPA link empty", () => {
+  it("treats level 0 as missing and leaves a missing MPA link empty", () => {
     expect(mpaCardFields({ lfp: 0, designation: "  ", managing_authority: "" })).toMatchObject({
-      lfp: 0,
+      lfp: null,
       designation: null,
       managing_authority: null,
       sourceUrl: "https://navigatormap.org",
     });
+    expect(mpaCardFields({ lfp: "0" }).lfp).toBeNull();
+    expect(
+      placeWithMpaCard(
+        {
+          id: "AIAG11",
+          type: "mpa",
+          name: "Nelson's Dockyard National Park",
+          lat: 17.01,
+          lon: -61.77,
+        },
+        {
+          lfp: 1,
+          designation: "National Park",
+          managing_authority: "National Parks Authority",
+        },
+      ),
+    ).toMatchObject({
+      id: "AIAG11",
+      type: "mpa",
+      lfp: 1,
+      designation: "National Park",
+      managing_authority: "National Parks Authority",
+      sourceUrl: "https://navigatormap.org",
+    });
+    expect(
+      placeWithMpaCard({ id: "z", type: "mpa", name: "Zero", lat: 1, lon: 2 }, { lfp: 0 }).lfp,
+    ).toBeNull();
     expect(
       toBridgedPlace({
         kind: "mpa",

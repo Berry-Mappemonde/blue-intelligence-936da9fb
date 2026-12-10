@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "./api";
 import { loadCapitaineriesV3 } from "./lib/capitainerieV3Fields";
-import { buildWorldMarinasQueryUrl, mpaCardFields, toBridgedOffice } from "@/lib/bi-bridges";
+import { buildWorldMarinasQueryUrl, placeWithMpaCard, toBridgedOffice } from "@/lib/bi-bridges";
 import { MARINA_V3_KEYS } from "@/lib/bi-certified";
 import { defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { readStoredLang } from "./lib/initialLang";
@@ -400,10 +400,7 @@ export default function App() {
   }, [shell.place, shell.snapshots, liveMarinas]);
   const shownPlace = useMemo(() => {
     if (!cardPlace || cardPlace.type !== "mpa") return cardPlace;
-    return {
-      ...cardPlace,
-      ...mpaCardFields(localPlace?.properties ?? placeSourceProps),
-    };
+    return placeWithMpaCard(cardPlace, localPlace?.properties ?? placeSourceProps);
   }, [cardPlace, localPlace, placeSourceProps]);
   const boundedFc = (fc) => ({
     ...fc,

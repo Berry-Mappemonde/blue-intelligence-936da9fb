@@ -39,7 +39,6 @@ import {
   snapshotTooltip,
 } from "./placeShellShared";
 import { LFP_COLORS } from "./map/constants";
-import { mpaCardFields } from "../../lib/bi-bridges";
 import { mpaCardCopy } from "../i18n/mpaCard";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
@@ -533,23 +532,16 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
   );
 }
 
-const MPA_FIELD_KEYS = ["lfp", "designation", "managing_authority", "sourceUrl", "source_url"];
-
-function mpaRecord(place, placeProps) {
-  const record =
-    placeProps && typeof placeProps === "object" && !Array.isArray(placeProps)
-      ? { ...placeProps }
-      : {};
-  for (const key of MPA_FIELD_KEYS) {
-    if (place?.[key] !== undefined) record[key] = place[key];
-  }
-  return record;
+function shownText(value) {
+  return typeof value === "string" && value.trim() ? value : null;
 }
 
-function MpaCardFacts({ place, placeProps, lang, t }) {
-  const fields = mpaCardFields(mpaRecord(place, placeProps));
+function MpaCardFacts({ place, lang, t }) {
   const copy = mpaCardCopy(lang);
-  const level = fields.lfp;
+  const level = Number.isInteger(place?.lfp) && place.lfp >= 1 && place.lfp <= 5 ? place.lfp : null;
+  const designation = shownText(place?.designation);
+  const managingAuthority = shownText(place?.managing_authority);
+  const sourceUrl = shownText(place?.sourceUrl);
   const color = level === null ? undefined : LFP_COLORS[level];
   return (
     <div className="mt-2 space-y-1 text-[12px] leading-4" data-testid="mpa-card-facts">
@@ -574,27 +566,23 @@ function MpaCardFacts({ place, placeProps, lang, t }) {
       )}
       <p
         data-testid="mpa-card-designation"
-        className={`break-words ${fields.designation ? "text-m-fg" : "text-m-fg2"}`}
+        className={`break-words ${designation ? "text-m-fg" : "text-m-fg2"}`}
       >
-        {fields.designation
-          ? `${copy.designation} · ${fields.designation}`
-          : copy.designationMissing}
+        {designation ? `${copy.designation} · ${designation}` : copy.designationMissing}
       </p>
       <p
         data-testid="mpa-card-authority"
-        className={`break-words ${fields.managing_authority ? "text-m-fg" : "text-m-fg2"}`}
+        className={`break-words ${managingAuthority ? "text-m-fg" : "text-m-fg2"}`}
       >
-        {fields.managing_authority
-          ? `${copy.authority} · ${fields.managing_authority}`
-          : copy.authorityMissing}
+        {managingAuthority ? `${copy.authority} · ${managingAuthority}` : copy.authorityMissing}
       </p>
       <p data-testid="mpa-card-source" className="text-m-fg">
-        {fields.sourceUrl ? (
+        {sourceUrl ? (
           <>
             {copy.source}
             {" · "}
             <a
-              href={fields.sourceUrl}
+              href={sourceUrl}
               target="_blank"
               rel="noreferrer"
               className="underline text-m-accent-fg"
@@ -711,9 +699,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               {place.name}
             </p>
           )}
-          {place.type === "mpa" ? (
-            <MpaCardFacts place={place} placeProps={placeProps} lang={lang} t={t} />
-          ) : null}
+          {place.type === "mpa" ? <MpaCardFacts place={place} lang={lang} t={t} /> : null}
         </div>
         <Button
           variant="ghost"

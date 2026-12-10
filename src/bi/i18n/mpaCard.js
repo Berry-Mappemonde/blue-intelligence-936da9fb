@@ -1,7 +1,7 @@
 /**
  * Visitor copy for the protected-area place card.
  * The level phrase and the five level names stay in the shared dictionary
- * (ampLfpOf, lfp0–lfp5). Values come from the record; these lines only name
+ * (ampLfpOf, lfp1–lfp5). A level of 0 is missing. These lines only name
  * a field or say that the source left it out.
  */
 export const MPA_CARD_I18N = {
@@ -9,7 +9,7 @@ export const MPA_CARD_I18N = {
     designation: "Designation",
     authority: "Managing authority",
     source: "Source",
-    sourceName: "ProtectedSeas",
+    sourceName: "ProtectedSeas Navigator",
     levelMissing: "The source does not give a fishing-restriction level.",
     designationMissing: "The source does not give a designation.",
     authorityMissing: "The source does not give a managing authority.",
@@ -19,7 +19,7 @@ export const MPA_CARD_I18N = {
     designation: "Désignation",
     authority: "Autorité de gestion",
     source: "Source",
-    sourceName: "ProtectedSeas",
+    sourceName: "ProtectedSeas Navigator",
     levelMissing: "La source ne donne pas le niveau de restriction de pêche.",
     designationMissing: "La source ne donne pas la désignation.",
     authorityMissing: "La source ne donne pas l’autorité de gestion.",
