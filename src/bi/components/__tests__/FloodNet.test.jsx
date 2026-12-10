@@ -54,7 +54,7 @@ it("shows FloodNet sensor 44 and USGS 62620 side by side with their own units an
   vi.stubGlobal("fetch", fetcher);
   const view = render(<FloodNet place={place} preset="nyc" lang="en" title="Floods (FloodNet)" />);
   await waitFor(() => expect(view.getByTestId("usgs-62620")).toBeTruthy());
-  expect(view.getByTestId("floodnet-value").textContent).toContain("unit not stated");
+  expect(view.getByTestId("floodnet-value").textContent).toContain("unit not given by the source");
   expect(view.getByTestId("floodnet-value").textContent).toContain("0");
   expect(view.getByTestId("floodnet-series").textContent).toContain("2026-12-02T12:00:00.000Z");
   expect(view.getByTestId("floodnet-series").textContent).not.toContain("NAVD88");
@@ -75,6 +75,15 @@ it("shows FloodNet sensor 44 and USGS 62620 side by side with their own units an
         String(url).includes("parameter_code=62620"),
     ),
   ).toBe(true);
+  cleanup();
+  const french = render(
+    <FloodNet place={place} preset="nyc" lang="fr" title="Inondations (FloodNet)" />,
+  );
+  await waitFor(() =>
+    expect(french.getByTestId("floodnet-value").textContent).toContain(
+      "unité non fournie par la source",
+    ),
+  );
 });
 
 it("does not query USGS when the station has no confirming tidal metadata", async () => {
@@ -91,7 +100,7 @@ it("does not query USGS when the station has no confirming tidal metadata", asyn
   expect(
     fetcher.mock.calls.map(([url]) => String(url)).some((url) => url.includes("/api/usgs-proxy")),
   ).toBe(false);
-  expect(view.getByTestId("floodnet-value").textContent).toContain("unit not stated");
+  expect(view.getByTestId("floodnet-value").textContent).toContain("unit not given by the source");
 });
 
 it("badges an inactive station with its last measurement date in English and French", async () => {

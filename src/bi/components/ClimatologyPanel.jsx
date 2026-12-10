@@ -1,8 +1,24 @@
 import Legend from "./Legend";
 import { toBridgedPlace } from "../../lib/bi-bridges";
 import { productProvenance } from "../lib/climatologyProvenance";
-import { Cloud, Waves, Wind } from "lucide-react";
+import { climatologyMapText } from "../i18n/climatology-map";
+import { sourceErrorText } from "../lib/sourceErrorText";
+import { waveColor } from "./map/useClimatologyLayer";
+import { Cloud, Wind } from "lucide-react";
 import { fmtCoord } from "./climatologyShared";
+
+const SWELL_BANDS = {
+  p50: [
+    { id: "low", hs: 0.5, key: "waveP50Low" },
+    { id: "mid", hs: 1.5, key: "waveP50Mid" },
+    { id: "high", hs: 3, key: "waveP50High" },
+  ],
+  p90: [
+    { id: "low", hs: 1, key: "waveP90Low" },
+    { id: "mid", hs: 2.5, key: "waveP90Mid" },
+    { id: "high", hs: 4, key: "waveP90High" },
+  ],
+};
 
 const MONTHS = [
   { n: 1, fr: "Janv.", en: "Jan" },
@@ -42,10 +58,18 @@ export default function ClimatologyPanel({
   meta,
   point,
   onOpenPlaceAt,
+  coverage = null,
+  onRetry,
 }) {
   const monthLabel = MONTHS[month - 1];
   const label = lang === "en" ? monthLabel?.en : monthLabel?.fr;
   const snaps = meta?.snapshot || {};
+  const copy = climatologyMapText(lang);
+  const drawn = coverage?.waveDrawn;
+  const swellStat =
+    drawn === "p90" || drawn === "p50" ? drawn : waveStat === "p90" ? "p90" : "p50";
+  const emptyLayers = FILTERS.filter((f) => filters?.[f.id] && coverage?.[f.id] === "empty");
+  const errorLayers = FILTERS.filter((f) => filters?.[f.id] && coverage?.[f.id] === "error");
   const lat = point?.relay?.sampled?.lat ?? point?.coordinates?.latitude;
   const lon = point?.relay?.sampled?.lon ?? point?.coordinates?.longitude;
   const cellPlace =
@@ -142,41 +166,87 @@ export default function ClimatologyPanel({
             ))}
           </div>
         )}
+
+        {emptyLayers.length > 0 && (
+          <div className="mb-3 space-y-1" data-testid="climatology-layer-empty">
+            {emptyLayers.map((f) => (
+              <p key={f.id} className="text-[12px] leading-4 text-m-fg2">
+                {t(f.labelKey)}: {copy.noDataThisMonth}
+              </p>
+            ))}
+          </div>
+        )}
+        {errorLayers.length > 0 && (
+          <div className="mb-3 space-y-1" data-testid="climatology-layer-error" role="alert">
+            {errorLayers.map((f) => (
+              <p key={f.id} className="text-[12px] leading-4 text-m-fg2">
+                {t(f.labelKey)}: {sourceErrorText(null, lang)}{" "}
+                {onRetry && (
+                  <button type="button" className="m-link" onClick={onRetry}>
+                    {t("retry")}
+                  </button>
+                )}
+              </p>
+            ))}
+          </div>
+        )}
       </div>
       <div className="overflow-y-auto min-h-0 px-4 pb-3 border-b border-m-line [scrollbar-color:rgb(var(--m-line-strong))_transparent]">
         <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="climatology-legend">
-          <div className="m-details-body mt-1.5 space-y-1">
-            <div className="flex items-center gap-2">
-              <Wind
-                size={14}
-                strokeWidth={1.75}
-                className="text-accent shrink-0"
-                aria-hidden="true"
-              />
-              <span className="text-[12px] leading-4 text-m-fg2">{t("climoLegendWind")}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Waves
-                size={14}
-                strokeWidth={1.75}
-                className="text-accent shrink-0"
-                aria-hidden="true"
-              />
-              <span className="text-[12px] leading-4 text-m-fg2">{t("climoLegendWave")}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-0.5 shrink-0 bg-accent" />
-              <span className="text-[12px] leading-4 text-m-fg2">{t("climoLegendCurrent")}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Cloud
-                size={14}
-                strokeWidth={1.75}
-                className="text-accent shrink-0"
-                aria-hidden="true"
-              />
-              <span className="text-[12px] leading-4 text-m-fg2">{t("climoLegendCyclones")}</span>
-            </div>
+          <div className="m-details-body mt-1.5 space-y-2">
+            {filters?.wind && (
+              <div className="flex items-center gap-2" data-testid="climatology-legend-wind">
+                <Wind
+                  size={14}
+                  strokeWidth={1.75}
+                  className="text-accent shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="text-[12px] leading-4 text-m-fg2">{t("climoLegendWind")}</span>
+              </div>
+            )}
+            {filters?.wave && (
+              <div data-testid="climatology-legend-wave" className="space-y-1">
+                <p className="text-[12px] leading-4 text-m-fg2">{copy.legendWave}</p>
+                {SWELL_BANDS[swellStat].map((band) => (
+                  <div key={band.id} className="flex items-center gap-2">
+                    <span
+                      data-testid={`climatology-swell-swatch-${band.id}`}
+                      data-color={waveColor(band.hs, swellStat)}
+                      className="inline-block w-3 h-3 shrink-0 rounded-sm border border-m-line"
+                      style={{ backgroundColor: waveColor(band.hs, swellStat) }}
+                    />
+                    <span className="text-[12px] leading-4 text-m-fg2">{copy[band.key]}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {filters?.current && (
+              <div className="flex items-start gap-2" data-testid="climatology-legend-current">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 28 28"
+                  aria-hidden="true"
+                  className="shrink-0 mt-0.5"
+                >
+                  <polygon points="14,3 19.5,12 8.5,12" fill="#2dd4bf" stroke="#0f172a" />
+                  <line x1="14" y1="12" x2="14" y2="24" stroke="#0f172a" strokeWidth="2" />
+                </svg>
+                <span className="text-[12px] leading-4 text-m-fg2">{copy.legendCurrent}</span>
+              </div>
+            )}
+            {filters?.cyclones && (
+              <div className="flex items-center gap-2" data-testid="climatology-legend-cyclones">
+                <Cloud
+                  size={14}
+                  strokeWidth={1.75}
+                  className="text-accent shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="text-[12px] leading-4 text-m-fg2">{t("climoLegendCyclones")}</span>
+              </div>
+            )}
           </div>
         </Legend>
 

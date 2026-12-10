@@ -19,7 +19,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stubFetch() {
+function stubFetch(stationId = "9755371") {
   const calls = [];
   vi.stubGlobal(
     "fetch",
@@ -32,8 +32,8 @@ function stubFetch() {
             sampled: { lat: 18.5, lon: -66.1 },
             requested: { lat: 18.46, lon: -66.12 },
             station: {
-              id: "9755371",
-              name: "San Juan",
+              id: stationId,
+              name: stationId === "9755371" ? "San Juan" : "Charlotte Amalie",
               lat: 18.458944,
               lon: -66.11642,
               distanceKm: 1.2,
@@ -136,6 +136,7 @@ describe("PortResilience panel", () => {
     await waitFor(() =>
       expect(screen.getByTestId("m11-datum").querySelector("option[value='STND']")).toBeTruthy(),
     );
+    expect(screen.queryByTestId("m11-datum-empty")).toBeNull();
     expect(calls.some((url) => /etopo|nga\.mil/i.test(url))).toBe(false);
     expect(screen.getByTestId("m11-place-name").textContent).toContain("Road Town");
     expect(screen.getByTestId("m11-services-note").textContent).toMatch(/no non-empty berth/i);
@@ -199,5 +200,33 @@ describe("PortResilience panel", () => {
       "Entrée utilisateur de démo — Leopard 46",
     );
     expect(screen.getByTestId("m11-z-quay").value).toBe("");
+  });
+
+  it("explains an empty quay datum list when this app has no datum table for the station", async () => {
+    stubFetch("9751639");
+    const place = {
+      id: road.properties.id,
+      type: "port",
+      name: road.properties.name,
+      lat: 18.425766,
+      lon: -64.6230914,
+    };
+    render(panel("en", place));
+    await waitFor(() => expect(screen.getByTestId("m11-datum-empty")).toBeTruthy());
+    expect(
+      [...screen.getByTestId("m11-datum").querySelectorAll("option")].map((option) => option.value),
+    ).toEqual([""]);
+    expect(screen.getByTestId("m11-datum-empty").textContent).toBe(
+      "This app only holds a datum table for station 9755371 (San Juan). No datum can be selected for this station.",
+    );
+    expect(screen.getByTestId("m11-not-for-nav").textContent).toContain("Not for navigation");
+    cleanup();
+    stubFetch("9751639");
+    render(panel("fr", place));
+    await waitFor(() =>
+      expect(screen.getByTestId("m11-datum-empty").textContent).toBe(
+        "Cette application ne dispose d’une table de références que pour la station 9755371 (San Juan). Aucune référence ne peut être choisie pour cette station.",
+      ),
+    );
   });
 });

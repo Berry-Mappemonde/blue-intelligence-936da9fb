@@ -40,6 +40,39 @@ export function checkPmtilesArchive(url, fetcher = typeof fetch === "function" ?
   return archiveChecks.get(url);
 }
 
+const archiveInspects = new Map();
+
+/**
+ * Reads the archive header once. `minZoom` comes from pmtiles `bytesToHeader`
+ * (the archive's own value). HTML or a failed read is not an archive.
+ */
+export function inspectPmtilesArchive(url, fetcher = typeof fetch === "function" ? fetch : null) {
+  if (!fetcher) return Promise.resolve({ ok: false, minZoom: null });
+  if (!archiveInspects.has(url)) {
+    archiveInspects.set(url, readPmtilesArchive(url, fetcher));
+  }
+  return archiveInspects.get(url);
+}
+
+async function readPmtilesArchive(url, fetcher) {
+  try {
+    const response = await fetcher(url, { headers: { Range: "bytes=0-126" } });
+    if (!response?.ok || typeof response.arrayBuffer !== "function") {
+      return { ok: false, minZoom: null };
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!looksLikePmtiles(bytes) || bytes.length < 127) return { ok: false, minZoom: null };
+    const { bytesToHeader } = await import("pmtiles");
+    const header = bytesToHeader(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    );
+    if (!Number.isInteger(header.minZoom)) return { ok: false, minZoom: null };
+    return { ok: true, minZoom: header.minZoom };
+  } catch {
+    return { ok: false, minZoom: null };
+  }
+}
+
 export function overlayUrlFromEnv() {
   return "/tiles/bi-overlay/current.pmtiles";
 }

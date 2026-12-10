@@ -238,7 +238,7 @@ function moduleReady(value) {
   );
 }
 
-function OptionalSlot({ title, value, copy, testId }) {
+function OptionalSlot({ title, value, testId, pending }) {
   const ready = moduleReady(value);
   return (
     <section className="space-y-1" data-testid={testId}>
@@ -251,7 +251,7 @@ function OptionalSlot({ title, value, copy, testId }) {
           </span>
         </p>
       ) : (
-        <p data-testid={`${testId}-pending`}>{copy.notAvailableYet}</p>
+        <p data-testid={`${testId}-pending`}>{pending}</p>
       )}
     </section>
   );
@@ -469,8 +469,13 @@ export default function ExpeditionLeadView({
         <p data-testid="demo-vessel-label">{vesselLabel}</p>
       </section>
 
-      <OptionalSlot title={copy.m2Title} value={stormSurge} copy={copy} testId="module-m2" />
-      <OptionalSlot title={copy.m8Title} value={m8} copy={copy} testId="module-m8" />
+      <OptionalSlot
+        title={copy.m2Title}
+        value={stormSurge}
+        testId="module-m2"
+        pending={copy.m2Pending}
+      />
+      <OptionalSlot title={copy.m8Title} value={m8} testId="module-m8" pending={copy.m8Pending} />
     </div>
   );
 }

@@ -30,7 +30,18 @@ describe("MATLAB export", () => {
     expect(script).toContain("fact:latitude");
     expect(script).toContain("unit = 'deg'");
     expect(script).toContain("source = 'place'");
-    expect(script).toContain('relay + "/api/scix?');
+    expect(script).toContain('strcat(relay, "/api/scix?');
+    expect(script).toContain("weboptions('Timeout', 30, 'ContentType', 'json')");
+    expect(script).toContain("status == 502 || status == 503 || status == 504");
+    expect(script).toContain("Blue Intelligence relay failed:");
+    expect(script).toContain("biSummarize(climate, depth, scix, month);");
+    expect(script).toContain("biPlotMonths(relay, lat, lon, placeName, depth, climate);");
+    expect(script).toContain("Not for navigation.");
+    expect(script).toContain(
+      "Script snapshot: 2026-12-02T00:00:00.000Z (when this file was written, not a relay observation time)",
+    );
+    expect(script).not.toContain("fprintf('Generated:");
+    expect(script).not.toMatch(/\b16\.1\b|\b1\.73\b|\b6837\b/);
     expect(script).toContain("outside the New York FloodNet coverage");
     expect(script).not.toContain("/api/fieldkit");
     expect(script).not.toMatch(
@@ -42,8 +53,10 @@ describe("MATLAB export", () => {
       preset: "nyc",
       place: { ...DEMO_MATLAB_INPUT.place, lat: 40.7, lon: -74.0 },
     });
-    expect(nyc).toContain('relay + "/api/fieldkit?station=332"');
-    expect(nyc).toContain('relay + "/api/scix?preset=world&q=San+Juan+Harbor&lat=40.7&lon=-74"');
+    expect(nyc).toContain('strcat(relay, "/api/fieldkit?station=332")');
+    expect(nyc).toContain(
+      'strcat(relay, "/api/scix?preset=world&q=San+Juan+Harbor&lat=40.7&lon=-74")',
+    );
     expect(matlabUrlHosts(nyc)).toEqual(["lovable.blueintelligence.online"]);
     expect(MATLAB_ONLINE_URL).toBe(
       "https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m",
