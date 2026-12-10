@@ -269,7 +269,13 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         >
           {s.download}
         </Button>
-        <Button type="button" variant="secondary" data-testid="place-csv-zip" onClick={runCsvZip}>
+        <Button
+          type="button"
+          variant="secondary"
+          className={EXPORT_BUTTON_CLASS}
+          data-testid="place-csv-zip"
+          onClick={runCsvZip}
+        >
           {exportCopy.allCsv}
         </Button>
         <Button
