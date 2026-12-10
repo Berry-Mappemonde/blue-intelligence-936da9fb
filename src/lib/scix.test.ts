@@ -403,6 +403,11 @@ describe("SciX panel helpers", () => {
       "Zebra tides",
     ]);
     expect(papers.map((item) => item.title)).toEqual(["Zebra tides", "Alpha harbor"]);
+    const tagged = [{ title: "<SUB>Zebra</SUB> tides" }, { title: "Alpha harbor" }];
+    expect(sortSciXPapersByTitle(tagged).map((item) => item.title)).toEqual([
+      "Alpha harbor",
+      "<SUB>Zebra</SUB> tides",
+    ]);
   });
   it("formats a copyable citation from authors, year, title and DOI or bibcode", () => {
     expect(formatSciXCitation(papers[0]!)).toBe(
@@ -411,6 +416,15 @@ describe("SciX panel helpers", () => {
     expect(formatSciXCitation(papers[1]!)).toBe(
       "Chen, B. (2019). Alpha harbor. 2021JGRC..126..456B",
     );
+    expect(
+      formatSciXCitation({
+        authors: ["Ada, A."],
+        year: 2020,
+        title: "PM <SUB>2.5</SUB> over the harbor",
+        doi: null,
+        bibcode: "2020NatGe..13..123A",
+      }),
+    ).toBe("Ada, A. (2020). PM 2.5 over the harbor. 2020NatGe..13..123A");
   });
   it("builds a same-origin query that keeps the place in q", () => {
     const path = scixBrowserPath({

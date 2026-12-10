@@ -20,7 +20,7 @@ import {
 import { createPanes } from "./map/layerOrder";
 import { useEoWmtsLayers } from "./map/useEoWmtsLayers";
 import { installAttributionDedupe } from "./map/attribution";
-import { isEscapeKey, restoreFocus } from "../lib/a11y";
+import { attachPopupDismissal } from "./map/popupDismiss";
 import { zonePopupHtml } from "./map/zonePopup";
 import useAmpLayer, { popupHtml as ampPopupHtml, ampPointToLayer } from "./map/useAmpLayer";
 import useAnchoragesLayer from "./map/useAnchoragesLayer";
@@ -84,6 +84,8 @@ export default function MapView({
   climoFilters = DEFAULT_CLIMO_FILTERS,
   climoWaveStat = "mean",
   onClimoPoint,
+  onClimoCoverage,
+  climoReload = 0,
   onMarinaViewport,
   ampLfpFilter = "All",
   anchorages,
@@ -114,6 +116,8 @@ export default function MapView({
   layoutKey,
   mapRun = null,
   showReview = false,
+  onOverlayNotice,
+  onNoaaEmpty,
 }) {
   const mapRef = useRef(null);
   const mapObj = useRef(null);
@@ -197,26 +201,8 @@ export default function MapView({
     map.attributionControl?.setPrefix?.(
       '<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>',
     );
-    // Escape closes an open popup from anywhere and returns focus to the element
-    // that opened it (a sidebar row or port name, a marker, the map itself).
-    let popupTrigger = null;
-    let closedByKey = false;
-    map.on("popupopen", () => {
-      popupTrigger = document.activeElement;
-      closedByKey = false;
-    });
-    map.on("popupclose", () => {
-      if (closedByKey) restoreFocus(popupTrigger);
-      popupTrigger = null;
-      closedByKey = false;
-    });
-    const onEscape = (e) => {
-      if (!isEscapeKey(e) || !map._popup) return;
-      closedByKey = true;
-      map.closePopup();
-    };
-    document.addEventListener("keydown", onEscape);
-    map.once("unload", () => document.removeEventListener("keydown", onEscape));
+    // Dragging the map, clicking elsewhere, and Escape close an open popup.
+    attachPopupDismissal(map);
     const raster = rasterSpecFor(basemapRef.current);
     tileRef.current = L.tileLayer(raster.url, {
       ...RASTER_TILE_OPTIONS,
@@ -417,6 +403,7 @@ export default function MapView({
   useBiOverlay({
     mapObj,
     enabled: shouldShowBiOverlay({ overlayOn, nauticalAllowed, mode }),
+    onNotice: onOverlayNotice,
   });
   useSafetyIsobath({ glMap, enabled: nauticalActive && nauticalAllowed, meters: safetyM });
 
@@ -453,7 +440,11 @@ export default function MapView({
     sourceFilter: scienceSourceFilter,
   });
   useScienceWms({ mapObj, enabled: nauticalAllowed ? scienceWms : {} });
-  useNoaaAids({ mapObj, enabled: nauticalAllowed && noaaAidsOn && mode === "capitaineries" });
+  useNoaaAids({
+    mapObj,
+    enabled: nauticalAllowed && noaaAidsOn && mode === "capitaineries",
+    onEmpty: onNoaaEmpty,
+  });
   useTsunamiHazardLayer({ mapObj, enabled: tsunamiOn, tRef });
   useClimatologyLayer({
     mapObj,
@@ -463,6 +454,8 @@ export default function MapView({
     waveStat: climoWaveStat,
     tRef,
     onPoint: onClimoPoint,
+    onCoverage: onClimoCoverage,
+    reloadKey: climoReload,
   });
   useFormalitiesLayers({
     mapObj,
@@ -494,6 +487,7 @@ export default function MapView({
     searchQuery,
     colorOf,
     tRef,
+    lang,
   });
   useAmpLayer({
     mapObj,

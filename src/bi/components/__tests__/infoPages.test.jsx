@@ -50,6 +50,13 @@ describe("info pages navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "fr" }));
     expect(document.documentElement.lang).toBe("fr");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("À propos");
+    expect(screen.getByRole("link", { name: "Ouvrir dans MATLAB Online" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("matlab.mathworks.com"),
+    );
+    expect(screen.getAllByRole("link", { name: "Déclaration IA" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "AI disclosure" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open in MATLAB Online" })).toBeNull();
     expect(localStorage.getItem("bi.lang")).toBe("fr");
     expect(screen.getByTestId("site-footer").textContent).toContain("Blue Intelligence");
     cleanup();
