@@ -172,6 +172,43 @@ describe("slow place sources", () => {
     expect(view.getByTestId("portcall-view").textContent).not.toContain("http_0");
   });
 
+  it("names a thrown read as unreachable, not timed out", async () => {
+    vi.stubGlobal(
+      "Worker",
+      class {
+        constructor() {
+          throw new Error("worker disabled in this test");
+        }
+      },
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        const target = String(url);
+        if (target.includes("group=sights")) throw new TypeError("network down");
+        if (target.includes("group=food")) {
+          return Response.json({
+            families: [{ family: "marketplace", available: true, reason: null, elements: [] }],
+          });
+        }
+        return Response.json({});
+      }),
+    );
+    const view = render(<PortCallView place={place} placeProps={{}} lang="en" />);
+    await waitFor(() => expect(view.queryByTestId("portcall-load-status")).toBeNull());
+    const sights = view.getByTestId("portcall-sights").textContent;
+    expect(sights).toContain("The source could not be reached.");
+    expect(sights).not.toContain("timed out");
+    expect(view.getByTestId("portcall-view").textContent).not.toContain("The source timed out.");
+
+    cleanup();
+    const french = render(<PortCallView place={place} placeProps={{}} lang="fr" />);
+    await waitFor(() => expect(french.queryByTestId("portcall-load-status")).toBeNull());
+    const sightsFr = french.getByTestId("portcall-sights").textContent;
+    expect(sightsFr).toContain("La source n’a pas pu être jointe.");
+    expect(sightsFr).not.toContain("expiré");
+  });
+
   it("stops the entry-requirements loader and offers Retry", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let calls = 0;

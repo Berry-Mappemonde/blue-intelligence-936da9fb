@@ -42,14 +42,34 @@ async function readJson(url, signal) {
 function readBounded(url, parent) {
   const bounded = withDeadline(parent, SOURCE_TIMEOUT_MS);
   return readJson(url, bounded.signal)
-    .catch(() => ({ ok: false, status: 0, body: null }))
+    .catch((error) => ({
+      ok: false,
+      status: 0,
+      body: null,
+      // The deadline aborts only this read. A parent abort is a place change.
+      reason:
+        bounded.signal.aborted && !parent.aborted
+          ? "timeout"
+          : error instanceof SyntaxError
+            ? "not_json"
+            : "upstream_outage",
+    }))
     .finally(() => bounded.clear());
 }
 
 function missedReason(result) {
   if (result.ok) return null;
+  if (result.reason) return result.reason;
   if (!result.status) return "timeout";
   return `http_${result.status}`;
+}
+
+function cardError(results) {
+  const reasons = results.map((result) => missedReason(result));
+  if (reasons.every((reason) => reason === "timeout")) return "TIMEOUT";
+  if (reasons.some((reason) => reason === "upstream_outage")) return "NETWORK";
+  if (reasons.every((reason) => reason === "not_json")) return "PARSE_FAILURE";
+  return "UPSTREAM_OUTAGE";
 }
 
 function startPortCall(input) {
@@ -200,7 +220,7 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
       if (!results.some((result) => result.ok)) {
         setLoad({
           status: "error",
-          error: results.some((result) => result.status === 0) ? "TIMEOUT" : "UPSTREAM_OUTAGE",
+          error: cardError(results),
         });
         return;
       }
