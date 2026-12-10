@@ -18,6 +18,7 @@ import { placeCsvScope, readPlaceModuleCsvs } from "@/lib/place-module-csv";
 import { placeExportCopy } from "../i18n/place-exports";
 
 import { PublishedAiDisclosure } from "./CertifiedFields";
+import { EXPORT_BUTTON_CLASS } from "./exportButtonClass";
 
 const COPY = {
   en: {
@@ -260,6 +261,7 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         <Button
           type="button"
           variant="secondary"
+          className={EXPORT_BUTTON_CLASS}
           data-testid="matlab-download"
           onClick={() => {
             void runMatlab();
@@ -267,12 +269,19 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         >
           {s.download}
         </Button>
-        <Button type="button" variant="secondary" data-testid="place-csv-zip" onClick={runCsvZip}>
+        <Button
+          type="button"
+          variant="secondary"
+          className={EXPORT_BUTTON_CLASS}
+          data-testid="place-csv-zip"
+          onClick={runCsvZip}
+        >
           {exportCopy.allCsv}
         </Button>
         <Button
           type="button"
           variant="secondary"
+          className={EXPORT_BUTTON_CLASS}
           onClick={() =>
             downloadNotebook(buildCopernicusCdseNotebookJson, "copernicus_cdse_repro.ipynb")
           }
@@ -282,6 +291,7 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         <Button
           type="button"
           variant="secondary"
+          className={EXPORT_BUTTON_CLASS}
           onClick={() =>
             downloadNotebook(buildNasaEarthaccessNotebookJson, "nasa_earthaccess_repro.ipynb")
           }
