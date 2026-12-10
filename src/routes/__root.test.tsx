@@ -17,9 +17,9 @@ vi.mock("@tanstack/react-router", async () => {
 
 describe("thème sombre du document", () => {
   it("pose la classe dark sur <html> pour que les boutons d'export ne soient pas blancs au repos", () => {
-    const Shell = RootRoute.options.shellComponent as (props: {
-      children?: ReactNode;
-    }) => ReactElement;
+    const { shellComponent: Shell } = RootRoute.options as unknown as {
+      shellComponent: (props: { children?: ReactNode }) => ReactElement;
+    };
     const html = renderToStaticMarkup(<Shell>{null}</Shell>);
     expect(html).toMatch(/<html\b[^>]*\bclass="dark"/);
     // These variants keep their semantic tokens. Readable contrast comes from
