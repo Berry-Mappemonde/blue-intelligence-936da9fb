@@ -77,6 +77,7 @@ export function findNearestHarbormaster(
   if (!target || !Array.isArray(records) || records.length === 0) return null;
   let best: NearestHarbormasterMatch | null = null;
   let bestRank = Number.POSITIVE_INFINITY;
+  let bestDist = Number.POSITIVE_INFINITY; // raw, not the 2-decimal distanceKm
   for (const rec of records) {
     if (!rec || !Number.isFinite(rec.lat) || !Number.isFinite(rec.lon)) continue;
     const dist = haversineDistanceKm(target, { lat: rec.lat, lon: rec.lon });
@@ -84,8 +85,9 @@ export function findNearestHarbormaster(
     const props = rec as unknown as Record<string, unknown>;
     const rank = harbormasterRank(props);
     const name = officeName(props);
-    if (!best || rank < bestRank || (rank === bestRank && dist < best.distanceKm)) {
+    if (!best || rank < bestRank || (rank === bestRank && dist < bestDist)) {
       bestRank = rank;
+      bestDist = dist;
       best = {
         record: rec,
         name: name ?? UNNAMED_OFFICE_EN,

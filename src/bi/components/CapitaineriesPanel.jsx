@@ -13,6 +13,8 @@ import { useMemo, useState } from "react";
 import { formatCapitainerieSource } from "../lib/capitainerieSource";
 import { phoneQueryMatches } from "../lib/phoneMatch";
 import { officeHasPhoneOrVhf, officePhone, officeVhf, sortOffices } from "@/lib/office-contact";
+import { viewContains } from "../lib/mapView";
+import { formatApproxPosition } from "../lib/formatDegrees";
 
 const LIST_CAP = 250;
 const COLOR = "#38bdf8";
@@ -35,19 +37,6 @@ function getLocality(p) {
   return null;
 }
 
-/**
- * Check if a feature is within the viewport bounds.
- */
-function isInViewport(feature, center, zoom) {
-  if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lon)) return false;
-  const [lon, lat] = feature.geometry?.coordinates || [0, 0];
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
-  // Rough viewport radius in degrees based on zoom (approximate)
-  // At zoom 7, ~1.4° lat/lon per tile; viewport ~3-4 tiles wide
-  const radiusDeg = Math.max(0.5, 3 / Math.pow(2, zoom - 7));
-  return Math.abs(lat - center.lat) <= radiusDeg && Math.abs(lon - center.lon) <= radiusDeg;
-}
-
 export default function CapitaineriesPanel({
   t,
   lang = "en",
@@ -56,8 +45,7 @@ export default function CapitaineriesPanel({
   onRefresh,
   loading = false,
   error = false,
-  mapCenter = null,
-  mapZoom = null,
+  mapView = null,
 }) {
   const [query, setQuery] = useState("");
   // Named offices first, then unnamed ones with a contact, then the rest, before the 250 cap.
@@ -66,16 +54,17 @@ export default function CapitaineriesPanel({
     [capitaineries, lang],
   );
 
-  // When no search query and map is zoomed in (>= 7), prioritize features in viewport
+  // No search and the map zoomed in (>= 7): offices inside the visible bounds come first.
   const features = useMemo(() => {
     const q = query.trim();
-    if (q || !mapCenter || typeof mapZoom !== "number" || mapZoom < VIEWPORT_ZOOM_THRESHOLD) {
+    if (q || !mapView || !(mapView.zoom >= VIEWPORT_ZOOM_THRESHOLD)) {
       return baseFeatures;
     }
     const inViewport = [];
     const outOfViewport = [];
     for (const f of baseFeatures) {
-      if (isInViewport(f, mapCenter, mapZoom)) {
+      const [lon, lat] = f.geometry?.coordinates || [];
+      if (viewContains(mapView, lat, lon)) {
         inViewport.push(f);
       } else {
         outOfViewport.push(f);
@@ -83,7 +72,7 @@ export default function CapitaineriesPanel({
     }
     // Within each group, the original sortOffices order (named first, then contact, etc.) is preserved
     return [...inViewport, ...outOfViewport];
-  }, [baseFeatures, query, mapCenter, mapZoom]);
+  }, [baseFeatures, query, mapView]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -251,10 +240,15 @@ export default function CapitaineriesPanel({
             p.official_evidence;
           const locality = getLocality(p);
           const coords = `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`;
+          // No address: say the rounded position is approximate, not a place name.
           const subtitle =
             phone || vhf
               ? [phone, vhf ? `VHF ${vhf}` : null].filter(Boolean).join(" · ")
-              : locality || coords;
+              : locality ||
+                t("capitaineriesApproxPosition").replace(
+                  "{position}",
+                  formatApproxPosition(lat, lon, lang),
+                );
           return (
             <button
               key={p.id || p.osm_id || p.shom_id || p.noaa_id}

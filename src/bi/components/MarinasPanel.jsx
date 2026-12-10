@@ -3,103 +3,13 @@ import { Anchor, ExternalLink, LoaderCircle, MapPin, Search } from "lucide-react
 import { useId, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PlaceSnapshotNotice } from "./PlaceShell";
-import { byNamedFirst } from "./marinasShared";
+import { byNamedFirst, dedupeNamedMarinas, duplicatesHiddenText } from "./marinasShared";
 import { marinaSubsetLine } from "../i18n/marina-subset";
 import { anchorageCount, anchorageText } from "../i18n/anchorages";
 import { listCount } from "../lib/listCount";
 import { sourceErrorText } from "../lib/sourceErrorText";
 
 const LIST_CAP = 250;
-const DEDUP_DISTANCE_KM = 0.5; // 500 meters
-
-/**
- * Haversine distance in km between two lat/lon points.
- */
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371.0088;
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
-}
-
-/**
- * Normalize a marina name for comparison: lowercase, trim, collapse whitespace,
- * remove punctuation that doesn't affect identity.
- */
-function normalizeName(name) {
-  return String(name || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[‘’'`]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/\s+/g, " ")
-    .replace(/[.,;:!?()[\]{}]/g, "");
-}
-
-/**
- * Score a marina feature by richness of data (Google Place, website, etc.).
- * Higher score = more detailed.
- */
-function marinaRichness(p) {
-  let score = 0;
-  if (p.has_google_place) score += 10;
-  if (p.website) score += 5;
-  if (p.email) score += 3;
-  if (p.phone) score += 2;
-  if (p.opening_hours) score += 1;
-  return score;
-}
-
-/**
- * Deduplicate marinas with same normalized name within DEDUP_DISTANCE_KM.
- * Keeps the richest entry per group. Returns deduplicated array.
- */
-function deduplicateMarinas(features) {
-  if (!features.length) return features;
-  const groups = new Map();
-  for (const f of features) {
-    const p = f.properties || {};
-    const [lon, lat] = f.geometry?.coordinates || [0, 0];
-    const norm = normalizeName(p.name);
-    if (!norm) {
-      // Unnamed marinas: group by coordinate rounding (~100m)
-      const key = `unnamed:${lat.toFixed(3)},${lon.toFixed(3)}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push({ feature: f, lat, lon, richness: marinaRichness(p) });
-      continue;
-    }
-    // Named marinas: find existing group with same name within distance
-    let matched = false;
-    for (const [key, group] of groups) {
-      if (key.startsWith("unnamed:")) continue;
-      const [groupNorm] = key.split("|");
-      if (groupNorm !== norm) continue;
-      // Check distance to first entry in group
-      const [first] = group;
-      if (haversineKm(lat, lon, first.lat, first.lon) <= DEDUP_DISTANCE_KM) {
-        group.push({ feature: f, lat, lon, richness: marinaRichness(p) });
-        matched = true;
-        break;
-      }
-    }
-    if (!matched) {
-      const key = `${norm}|${lat.toFixed(4)},${lon.toFixed(4)}`;
-      groups.set(key, [{ feature: f, lat, lon, richness: marinaRichness(p) }]);
-    }
-  }
-  // Pick richest from each group
-  const deduplicated = [];
-  for (const group of groups.values()) {
-    group.sort((a, b) => b.richness - a.richness);
-    deduplicated.push(group[0].feature);
-  }
-  return deduplicated;
-}
-
 export default function MarinasPanel({
   t,
   lang = "en",
@@ -119,8 +29,9 @@ export default function MarinasPanel({
   error = false,
 }) {
   const rawFeatures = useMemo(() => marinas?.features || [], [marinas]);
-  // Deduplicate before sorting to avoid showing near-duplicates like 't Sas twice
-  const features = useMemo(() => deduplicateMarinas(rawFeatures), [rawFeatures]);
+  // Same name within 500 m listed once (e.g. 't Sas twice); unnamed entries are never merged.
+  const features = useMemo(() => dedupeNamedMarinas(rawFeatures), [rawFeatures]);
+  const hiddenDuplicates = rawFeatures.length - features.length;
   // Named marinas first (A–Z), unnamed OpenStreetMap entries after them.
   const sorted = useMemo(() => {
     const live = new Set(liveMarinas?.features);
@@ -146,8 +57,11 @@ export default function MarinasPanel({
 
   const visible = filtered.slice(0, LIST_CAP);
   const truncated = filtered.length > LIST_CAP;
-  // Use rawFeatures.length for the loaded count to preserve source total (deduplication is display-only)
-  const total = Math.max(rawFeatures.length, marinas?.snapshot?.total ?? marinas?.total ?? 0);
+  // The source total only stands in for the list when the source sent part of it
+  // (the snapshot notice says "Loaded X of Y"). Otherwise every count is the list itself,
+  // after duplicates are hidden, so the header, the search and the subset line agree.
+  const sourceTotal = marinas?.snapshot?.total ?? marinas?.total ?? 0;
+  const total = sourceTotal > rawFeatures.length ? sourceTotal : features.length;
   const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
   const anchoragesCopy = anchorageText(lang);
   const anchoragesKnown = anchoragesStatus != null;
@@ -354,6 +268,14 @@ export default function MarinasPanel({
             {t("marinasListTruncated")
               .replace("{shown}", fmtN(LIST_CAP))
               .replace("{total}", fmtN(filtered.length))}
+          </p>
+        )}
+        {!isLoading && !error && hiddenDuplicates > 0 && (
+          <p
+            className="px-4 py-2 text-[12px] leading-4 text-m-fg3 m-num"
+            data-testid="marinas-duplicates-hidden"
+          >
+            {duplicatesHiddenText(lang, hiddenDuplicates, fmtN)}
           </p>
         )}
         {visible.map((f) => {

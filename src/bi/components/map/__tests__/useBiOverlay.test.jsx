@@ -56,4 +56,10 @@ describe("biOverlayNotice", () => {
     expect(biOverlayNotice({ ok: true, minZoom: null, zoom: 2, enabled: true })).toBe(null);
     expect(biOverlayNotice({ ok: true, minZoom: 6, zoom: 2, enabled: false })).toBe(null);
   });
+
+  test("does not call the file unavailable while the layer is switched off", () => {
+    expect(biOverlayNotice({ ok: false, enabled: false })).toBe(null);
+    expect(biOverlayNotice({ ok: false, minZoom: null, zoom: 2, enabled: false })).toBe(null);
+    expect(biOverlayNotice({ ok: false, enabled: true })).toBe("unavailable");
+  });
 });
