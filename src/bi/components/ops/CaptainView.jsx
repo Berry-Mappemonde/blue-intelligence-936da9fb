@@ -13,6 +13,7 @@ import {
   underKeelClearance,
 } from "@/lib/tide-window";
 import { CAPTAIN_STRINGS } from "../../i18n/ops/captain";
+import { useDraftNumber } from "../../lib/useDraftNumber";
 import { AnchorSwingCard, FlushHazardCard, SwellCard } from "./captain-v2";
 import NotForNavigationBanner from "../NotForNavigationBanner";
 import { formatUtc } from "../../lib/formatUtc";
@@ -39,7 +40,19 @@ export default function CaptainView({
   const s = CAPTAIN_STRINGS[lang] ?? CAPTAIN_STRINGS.en;
   const ledger = useLandfallLedgerOptional();
   const [revision, setRevision] = useState(0);
-  const [vessel, setVessel] = useState(() => demoVesselFromPreset());
+  const draftM = useDraftNumber(demoVesselFromPreset().draftM);
+  const safetyMarginM = useDraftNumber(demoVesselFromPreset().safetyMarginM);
+  const chartSoundingM = useDraftNumber(demoVesselFromPreset().chartSoundingM);
+  const dockHeightAboveMllwM = useDraftNumber(demoVesselFromPreset().dockHeightAboveMllwM);
+  const vessel = useMemo(
+    () => ({
+      draftM: draftM.value,
+      safetyMarginM: safetyMarginM.value,
+      chartSoundingM: chartSoundingM.value,
+      dockHeightAboveMllwM: dockHeightAboveMllwM.value,
+    }),
+    [draftM.value, safetyMarginM.value, chartSoundingM.value, dockHeightAboveMllwM.value],
+  );
   const [load, setLoad] = useState({ status: "loading", bundle: null });
   const [sediment, setSediment] = useState({ status: "loading", cards: null });
   const presetId = resolvePreset(preset);
@@ -154,10 +167,20 @@ export default function CaptainView({
     for (const entry of facts) upsertFact(captainFactToLedger(entry));
   }, [clearModule, upsertFact, validation.ok, facts]);
 
-  function setField(key, raw) {
-    const value = raw.trim() === "" ? Number.NaN : Number(raw);
-    setVessel((current) => ({ ...current, [key]: value }));
+  function restoreDemo() {
+    const next = demoVesselFromPreset();
+    draftM.reset(next.draftM);
+    safetyMarginM.reset(next.safetyMarginM);
+    chartSoundingM.reset(next.chartSoundingM);
+    dockHeightAboveMllwM.reset(next.dockHeightAboveMllwM);
   }
+
+  const fields = [
+    [draftM, s.draft, "captain-draft"],
+    [safetyMarginM, s.margin, "captain-margin"],
+    [chartSoundingM, s.chartSounding, "captain-chart-sounding"],
+    [dockHeightAboveMllwM, s.dockHeight, "captain-dock-height"],
+  ];
 
   const tag = (kind) => {
     if (kind === "user_input") return s.userInputTag;
@@ -218,20 +241,15 @@ export default function CaptainView({
           {edited ? s.editedUserInput : s.demoUserInput}
         </legend>
         <p className="text-m-fg3">{s.userInputTag}</p>
-        {[
-          ["draftM", s.draft, "captain-draft"],
-          ["safetyMarginM", s.margin, "captain-margin"],
-          ["chartSoundingM", s.chartSounding, "captain-chart-sounding"],
-          ["dockHeightAboveMllwM", s.dockHeight, "captain-dock-height"],
-        ].map(([key, label, testId]) => (
-          <label key={key} className="flex flex-col gap-1 text-m-fg2">
+        {fields.map(([field, label, testId]) => (
+          <label key={testId} className="flex flex-col gap-1 text-m-fg2">
             {label}
             <input
               className="m-field font-mono"
               data-testid={testId}
               inputMode="decimal"
-              value={Number.isFinite(vessel[key]) ? String(vessel[key]) : ""}
-              onChange={(event) => setField(key, event.target.value)}
+              value={field.text}
+              onChange={field.onChange}
             />
           </label>
         ))}
@@ -240,12 +258,7 @@ export default function CaptainView({
             {s.invalid}
           </p>
         ) : null}
-        <Button
-          type="button"
-          variant="ghost"
-          className="text-m-fg text-xs"
-          onClick={() => setVessel(demoVesselFromPreset())}
-        >
+        <Button type="button" variant="ghost" className="text-m-fg text-xs" onClick={restoreDemo}>
           {s.reset}
         </Button>
       </fieldset>

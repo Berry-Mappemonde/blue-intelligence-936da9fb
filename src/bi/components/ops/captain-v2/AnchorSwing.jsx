@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { anchorSwingRadiusM, angleDeltaDeg, speedRatio } from "@/lib/sediment-budget";
 import { captainCopy } from "../../../i18n/ops/captain-v2";
+import { parseDraftNumber } from "../../../lib/useDraftNumber";
 import { OpenMeteoAttribution } from "../../OpenMeteoAttribution";
 import { NotForNavigation } from "./Banner";
 
@@ -24,7 +25,7 @@ function Quantity({ lang, copy, value, reason, testId, unit }) {
 export function AnchorSwing({ lang = "en", snapshot = null, embedded = false }) {
   const copy = captainCopy(lang);
   const [rodeText, setRodeText] = useState("");
-  const rode = rodeText.trim() === "" ? null : Number(rodeText);
+  const rode = rodeText.trim() === "" ? null : parseDraftNumber(rodeText);
   const radius = anchorSwingRadiusM(Number.isFinite(rode) ? rode : null);
   const adcp = snapshot?.adcpMps;
   const marine = snapshot?.marineMps;

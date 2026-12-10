@@ -7,6 +7,7 @@ import { SALT_INTRUSION_MATLAB } from "@/lib/salt-intrusion-matlab";
 import { conductanceCsv, dischargeCsv, headCsv, INTERNATIONAL_FOOT_M } from "@/lib/salt-intrusion";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { sourceErrorText } from "../lib/sourceErrorText";
+import { parseDraftNumber } from "../lib/useDraftNumber";
 import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 
 const EXCLUDED_FEED_IDS = ["nwis-gwlevels", "parameter-90410", "coops-salinity"];
@@ -70,7 +71,7 @@ export default function SaltIntrusion({ place, lang }) {
 
   useEffect(() => {
     if (!remote.report) return undefined;
-    const thresholdPsu = threshold.trim() === "" ? null : Number(threshold);
+    const thresholdPsu = threshold.trim() === "" ? null : parseDraftNumber(threshold);
     const job = startSaltCompute({
       report: remote.report,
       thresholdPsu: Number.isFinite(thresholdPsu) ? thresholdPsu : null,

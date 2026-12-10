@@ -12,6 +12,7 @@ import {
   stormChoices,
 } from "@/lib/storm-surge";
 import { m2Copy } from "../../i18n/landfall/m2";
+import { parseDraftNumber } from "../../lib/useDraftNumber";
 import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../../lib/sourceLoad";
 
 const HURDAT = parseHurdatSubset(hurdatRaw);
@@ -111,7 +112,7 @@ export default function StormSurge({ place, lang }) {
     if (!storm) return null;
     const whatIf = { trackOffsetKm: Number(offset) || 0 };
     if (category !== "historical") whatIf.category = category;
-    const delta = Number(customDp);
+    const delta = parseDraftNumber(customDp);
     if (customDp.trim() !== "" && Number.isFinite(delta)) whatIf.deltaPHpa = delta;
     return runStormSurge({
       storm,

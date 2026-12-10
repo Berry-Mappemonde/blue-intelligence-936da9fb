@@ -32,8 +32,13 @@ import { tsunamiCopy } from "../i18n/landfall/tsunami";
 import { DartBuoys, Neamthm18, OfficialBulletins } from "./TsunamiLive";
 import { showsNeamthm18 } from "./tsunamiLiveShared";
 import { loadSidecarsOnce, loadGridsOnce, startScreening } from "../tsunamiAssets";
+import { parseDraftNumber } from "../lib/useDraftNumber";
 
 import { THRESHOLDS_M } from "./tsunamiThresholds";
+function readTypedNumber(raw, parse) {
+  return typeof raw === "string" && raw.includes(",") ? parseDraftNumber(raw) : parse(raw);
+}
+
 const PERIODS = [50, 100];
 const SOURCE_STEP = 16;
 const CATALOGUE_START = "1900-01-01";
@@ -1008,8 +1013,8 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
       : usgsEvent
         ? { lat: usgsEvent.lat, lon: usgsEvent.lon }
         : null;
-  const wLat = what.lat === "" ? (evPoint?.lat ?? null) : Number(what.lat),
-    wLon = what.lon === "" ? (evPoint?.lon ?? null) : Number(what.lon);
+  const wLat = what.lat === "" ? (evPoint?.lat ?? null) : readTypedNumber(what.lat, Number),
+    wLon = what.lon === "" ? (evPoint?.lon ?? null) : readTypedNumber(what.lon, Number);
   const dWhat = useDebounced({ ...what, wLat, wLon, relation }, 250);
   const whatFault = useMemo(() => {
     if (!grids.data || !cover || dWhat.wLat == null || dWhat.wLon == null)
@@ -1017,10 +1022,10 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
     if (!insideBox(cover, dWhat.wLat, dWhat.wLon)) return { reason: s.posOutside };
     if (dWhat.geometry === "custom") {
       const f = faultFromCustom(dWhat.wLat, dWhat.wLon, dWhat.Mw, dWhat.relation, {
-        strikeDeg: parseFloat(dWhat.strike),
-        dipDeg: parseFloat(dWhat.dip),
-        rakeDeg: parseFloat(dWhat.rake),
-        depthKm: parseFloat(dWhat.depth),
+        strikeDeg: readTypedNumber(dWhat.strike, parseFloat),
+        dipDeg: readTypedNumber(dWhat.dip, parseFloat),
+        rakeDeg: readTypedNumber(dWhat.rake, parseFloat),
+        depthKm: readTypedNumber(dWhat.depth, parseFloat),
       });
       return f ? { fault: f } : { reason: s.customMissing };
     }

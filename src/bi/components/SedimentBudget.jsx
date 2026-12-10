@@ -11,6 +11,7 @@ import {
 } from "@/lib/sediment-budget";
 import { formatDegrees } from "../lib/formatDegrees";
 import { sourceErrorText } from "../lib/sourceErrorText";
+import { parseDraftNumber } from "../lib/useDraftNumber";
 import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 
 function formatQuantity(lang, value) {
@@ -46,7 +47,7 @@ function Quantity({ lang, copy, value, reason, testId, unit }) {
 function userNumber(text) {
   const trimmed = String(text ?? "").trim();
   if (!trimmed) return null;
-  const value = Number(trimmed);
+  const value = parseDraftNumber(trimmed);
   return Number.isFinite(value) ? value : null;
 }
 

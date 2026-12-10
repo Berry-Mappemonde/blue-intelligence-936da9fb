@@ -11,7 +11,65 @@ import {
   matchingProfile,
   varyRules,
 } from "../../lib/runRules";
+import { parseDraftNumber } from "../../lib/useDraftNumber";
 import { smallInput } from "./CardShell";
+
+function committedDecimal(rule, typed) {
+  if (isIntRule(rule) || !typed.includes(",")) return typed;
+  const parsed = parseDraftNumber(typed);
+  return Number.isFinite(parsed) ? String(parsed) : typed;
+}
+
+function decimalsOf(step) {
+  const text = String(step);
+  const dot = text.indexOf(".");
+  return dot === -1 ? 0 : text.length - dot - 1;
+}
+
+function steppedValue(shown, direction, step, min, max) {
+  const current = parseDraftNumber(String(shown ?? ""));
+  const base = Number.isFinite(current) ? current : Number(min ?? 0);
+  let next = base + direction * Number(step);
+  if (min != null && next < Number(min)) next = Number(min);
+  if (max != null && next > Number(max)) next = Number(max);
+  return String(Number(next.toFixed(decimalsOf(step))));
+}
+
+function DraftNumberInput({ rule, value, onChange, disabled, className, step, min, max }) {
+  const [draft, setDraft] = useState(null);
+  const shown = draft ?? (typeof value === "number" && Number.isFinite(value) ? String(value) : "");
+  const numeric = parseDraftNumber(shown);
+  return (
+    <input
+      type="text"
+      inputMode="text"
+      role="spinbutton"
+      aria-valuetext={shown}
+      aria-valuenow={Number.isFinite(numeric) ? numeric : undefined}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      value={shown}
+      disabled={disabled}
+      className={className}
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        onChange(committedDecimal(rule, next));
+      }}
+      onBlur={() => {
+        setDraft(null);
+        if (typeof value === "number" && Number.isFinite(value)) onChange(String(value));
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        event.preventDefault();
+        const next = steppedValue(shown, event.key === "ArrowUp" ? 1 : -1, step, min, max);
+        setDraft(next);
+        onChange(next);
+      }}
+    />
+  );
+}
 
 function HelpTip({ text }) {
   if (!text) return null;
@@ -61,23 +119,32 @@ function RuleField({ rule, lang, value, onChange, error, disabled }) {
             onChange={(e) => onChange(coerceValue(rule, e.target.value))}
             className="flex-1 accent-current"
           />
-          <input
-            type="number"
+          <DraftNumberInput
+            rule={rule}
+            value={value}
+            disabled={disabled}
+            step={step}
             min={iv[0]}
             max={iv[1]}
-            step={step}
-            value={value ?? ""}
-            disabled={disabled}
-            onChange={(e) => onChange(coerceValue(rule, e.target.value))}
+            onChange={onChange}
             className={`${smallInput} w-20`}
           />
           {rule.unit && (
             <span className="font-mono text-[9px] text-slate-500 w-10">{rule.unit}</span>
           )}
         </div>
+      ) : typeof rule.value === "number" ? (
+        <DraftNumberInput
+          rule={rule}
+          value={value}
+          disabled={disabled}
+          step={step}
+          onChange={onChange}
+          className={smallInput}
+        />
       ) : (
         <input
-          type={typeof rule.value === "number" ? "number" : "text"}
+          type="text"
           value={value ?? ""}
           disabled={disabled}
           onChange={(e) => onChange(coerceValue(rule, e.target.value))}
@@ -132,6 +199,22 @@ export default function RulesPanel({
   };
 
   const setField = (rule, raw) => {
+    // Number rules reject a string that is not a decimal. A text rule stores the string.
+    if (
+      typeof rule.value === "number" &&
+      typeof raw === "string" &&
+      !Number.isFinite(parseDraftNumber(raw))
+    ) {
+      if (rule.interval) {
+        setErrors((e) => ({
+          ...e,
+          [rule.id]: t("rulesOutOfInterval")
+            .replace("{lo}", String(rule.interval[0]))
+            .replace("{hi}", String(rule.interval[1])),
+        }));
+      }
+      return;
+    }
     const v = coerceValue(rule, raw);
     if (!inInterval(rule, v)) {
       setErrors((e) => ({

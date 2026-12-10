@@ -16,6 +16,7 @@ import { startSalDust } from "../salDustJob";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { formatDegrees } from "../lib/formatDegrees";
 import { sourceErrorText } from "../lib/sourceErrorText";
+import { parseDraftNumber } from "../lib/useDraftNumber";
 import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../lib/sourceLoad";
 
 const ND_WINDOW = { start: "2026-11-01", end: "2026-12-31" };
@@ -44,7 +45,7 @@ function reasonText(copy, code) {
 
 function parseVd(text) {
   if (!String(text).trim()) return { vd: null, invalid: false };
-  const value = Number(text);
+  const value = parseDraftNumber(text);
   if (!Number.isFinite(value) || value < 0) return { vd: null, invalid: true };
   return { vd: value, invalid: false };
 }
