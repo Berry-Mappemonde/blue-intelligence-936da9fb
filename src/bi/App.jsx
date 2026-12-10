@@ -68,6 +68,7 @@ const MODE_DATASETS = {
 };
 
 const EMPTY_ZONES = [];
+const EMPTY_FC = { type: "FeatureCollection", features: [] };
 const marinaId = (feature) => createPlace(feature, "marina", "list")?.id;
 const MODES = [
   "projects",
@@ -207,7 +208,9 @@ export default function App() {
   const [climoCoverage, setClimoCoverage] = useState(null);
   const [climoReload, setClimoReload] = useState(0);
   // Phase 8 — Anchorages (mouillages) layer
-  const [anchorages, setAnchorages] = useState({ type: "FeatureCollection", features: [] });
+  const [anchorages, setAnchorages] = useState(EMPTY_FC);
+  const [anchoragesStatus, setAnchoragesStatus] = useState("loading");
+  const [anchoragesErrorCode, setAnchoragesErrorCode] = useState(null);
   const [showAnchorages, setShowAnchoragesRaw] = useState(() => {
     try {
       return localStorage.getItem("bi.showAnchorages") !== "0";
@@ -565,15 +568,36 @@ export default function App() {
     }
   }, []);
 
-  // Phase 8 — anchorages fetcher
+  // A failed refresh keeps a collection already on screen.
+  const anchoragesRequestRef = useRef(0);
+  const failAnchorages = useCallback((code) => {
+    setAnchoragesErrorCode(code);
+    setAnchoragesStatus((current) =>
+      current === "ready" || current === "empty" ? current : "error",
+    );
+  }, []);
   const fetchAnchorages = useCallback(async () => {
+    const request = ++anchoragesRequestRef.current;
+    setAnchoragesStatus((current) =>
+      current === "ready" || current === "empty" ? current : "loading",
+    );
     try {
       const { data } = await api.get("/anchorages");
-      setAnchorages(data);
-    } catch (e) {
-      /* transient */
+      if (request !== anchoragesRequestRef.current) return;
+      const features =
+        data?.type === "FeatureCollection" && Array.isArray(data.features) ? data.features : null;
+      if (!features) {
+        failAnchorages("INVALID_UPSTREAM_DATA");
+        return;
+      }
+      setAnchorages({ type: "FeatureCollection", features });
+      setAnchoragesErrorCode(null);
+      setAnchoragesStatus(features.length === 0 ? "empty" : "ready");
+    } catch (error) {
+      if (request !== anchoragesRequestRef.current) return;
+      failAnchorages(projectsErrorCode(error));
     }
-  }, []);
+  }, [failAnchorages]);
 
   // Science mode — GeoJSON comes from the live science_items collection
   // (non-destructive harvest); no per-run variant and no review filter.
@@ -863,6 +887,15 @@ export default function App() {
     [presetMpas, selectPlace],
   );
 
+  const anchoragesInArea = boundedFc(anchorages);
+  const anchorageView =
+    anchoragesStatus === "ready"
+      ? anchoragesInArea.features.length > 0
+        ? "ready"
+        : "outside"
+      : anchoragesStatus;
+  const shownAnchorages = anchorageView === "ready" ? anchoragesInArea : EMPTY_FC;
+
   return (
     <div className="h-dvh w-full flex flex-col overflow-hidden bg-abyss" data-mode={mode}>
       <Header
@@ -938,6 +971,10 @@ export default function App() {
               liveMarinas={liveMarinas}
               showAnchorages={showAnchorages}
               onToggleAnchorages={setShowAnchorages}
+              anchoragesStatus={anchorageView}
+              anchoragesCount={anchoragesInArea.features.length}
+              anchoragesErrorCode={anchoragesErrorCode}
+              onRetryAnchorages={fetchAnchorages}
               query={marinaQuery}
               onQuery={setMarinaQuery}
               isLoading={!liveMarinas && shell.states.marina === "loading"}
@@ -1122,8 +1159,8 @@ export default function App() {
               climoReload={climoReload}
               onMarinaViewport={setMarinaBbox}
               ampLfpFilter={ampLfpFilter}
-              anchorages={boundedFc(anchorages)}
-              showAnchorages={showAnchorages}
+              anchorages={shownAnchorages}
+              showAnchorages={anchorageView === "ready" && showAnchorages}
               poeZones={zonesActive ? poeZones.items : EMPTY_ZONES}
               poePorts={presetPorts}
               selectedZone={zonesActive ? selectedZone : null}

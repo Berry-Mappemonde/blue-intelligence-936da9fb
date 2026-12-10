@@ -1,10 +1,12 @@
 import Legend from "./Legend";
 import { Anchor, ExternalLink, LoaderCircle, MapPin, Search } from "lucide-react";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PlaceSnapshotNotice } from "./PlaceShell";
 import { byNamedFirst } from "./marinasShared";
+import { anchorageCount, anchorageText } from "../i18n/anchorages";
 import { listCount } from "../lib/listCount";
+import { sourceErrorText } from "../lib/sourceErrorText";
 
 const LIST_CAP = 250;
 export default function MarinasPanel({
@@ -16,6 +18,10 @@ export default function MarinasPanel({
   onRefresh,
   showAnchorages,
   onToggleAnchorages,
+  anchoragesStatus,
+  anchoragesCount = 0,
+  anchoragesErrorCode = null,
+  onRetryAnchorages,
   query = "",
   onQuery,
   isLoading = false,
@@ -49,6 +55,19 @@ export default function MarinasPanel({
   const truncated = filtered.length > LIST_CAP;
   const total = Math.max(features.length, marinas?.snapshot?.total ?? marinas?.total ?? 0);
   const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
+  const anchoragesCopy = anchorageText(lang);
+  const anchoragesKnown = anchoragesStatus != null;
+  const anchoragesReady = anchoragesStatus === "ready";
+  const anchoragesLocked = anchoragesKnown && !anchoragesReady;
+  const showAnchorageLegend = !anchoragesKnown || anchoragesReady;
+  const anchorageNoteId = useId();
+  const anchorageErrorId = useId();
+  const anchorageNote =
+    anchoragesStatus === "empty"
+      ? anchoragesCopy.empty
+      : anchoragesStatus === "outside"
+        ? anchoragesCopy.emptyArea
+        : "";
 
   return (
     <aside
@@ -95,15 +114,75 @@ export default function MarinasPanel({
         </div>
 
         {onToggleAnchorages && (
-          <label className="flex items-center gap-2 min-h-7 text-m-fg2">
-            <input
-              type="checkbox"
-              checked={showAnchorages}
-              onChange={(event) => onToggleAnchorages(event.target.checked)}
-              className="accent-m-accent"
-            />
-            {lang === "fr" ? "Mouillages" : "Anchorages"}
-          </label>
+          <div data-testid="anchorages-layer">
+            <div className="flex items-start gap-2">
+              <label className="flex flex-1 items-start gap-2 min-h-7 text-m-fg2">
+                <input
+                  type="checkbox"
+                  data-testid="anchorages-checkbox"
+                  checked={anchoragesReady ? !!showAnchorages : false}
+                  disabled={anchoragesLocked}
+                  aria-describedby={
+                    anchorageNote
+                      ? anchorageNoteId
+                      : anchoragesStatus === "error"
+                        ? anchorageErrorId
+                        : undefined
+                  }
+                  onChange={(event) => {
+                    if (anchoragesLocked) return;
+                    onToggleAnchorages(event.target.checked);
+                  }}
+                  className="mt-0.5 accent-m-accent"
+                />
+                <span>{anchoragesCopy.label}</span>
+              </label>
+              {anchoragesReady && (
+                <span
+                  className="shrink-0 text-[12px] leading-4 text-m-fg3 m-num"
+                  data-testid="anchorages-count"
+                >
+                  {anchorageCount(lang, anchoragesCount)}
+                </span>
+              )}
+            </div>
+            {anchorageNote && (
+              <p
+                id={anchorageNoteId}
+                data-testid="anchorages-note"
+                className="mt-1 text-[12px] leading-4 text-m-fg3"
+              >
+                {anchorageNote}
+              </p>
+            )}
+            {anchoragesStatus === "loading" && (
+              <div
+                role="status"
+                data-testid="anchorages-loading"
+                className="mt-1 flex items-center gap-2 text-[12px] leading-4 text-m-fg3"
+              >
+                <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+                {anchoragesCopy.loading}
+              </div>
+            )}
+            {anchoragesStatus === "error" && (
+              <div
+                id={anchorageErrorId}
+                data-testid="anchorages-error"
+                className="mt-1 text-[12px] leading-4 text-m-fg2"
+              >
+                <span>{sourceErrorText(anchoragesErrorCode, lang)}</span>{" "}
+                <Button
+                  variant="ghost"
+                  onClick={onRetryAnchorages}
+                  className="text-m-fg min-h-11"
+                  data-testid="anchorages-retry"
+                >
+                  {anchoragesCopy.retry}
+                </Button>
+              </div>
+            )}
+          </div>
         )}
 
         <Legend t={t} className="m-details mt-3 text-[12px] leading-4" testId="marinas-legend">
@@ -121,13 +200,15 @@ export default function MarinasPanel({
                 {t("legendMarinaGooglePlace")}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <span
-                className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{ background: "#2dd4bf" }}
-              />
-              <span className="text-[12px] leading-4 text-m-fg2">{t("legendAnchorage")}</span>
-            </div>
+            {showAnchorageLegend && (
+              <div className="flex items-center gap-2" data-testid="legend-anchorage">
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ background: "#2dd4bf" }}
+                />
+                <span className="text-[12px] leading-4 text-m-fg2">{anchoragesCopy.legend}</span>
+              </div>
+            )}
           </div>
         </Legend>
       </div>
