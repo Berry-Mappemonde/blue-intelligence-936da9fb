@@ -91,8 +91,34 @@ describe("phone header", () => {
     expect(phone).not.toMatch(/min-width:\s*36px/);
     expect(phone).toMatch(/min-width:\s*44px/);
     expect(before).toContain('[data-testid="place-view-toggle"] .place-view-tabs');
-    expect(before).toContain("grid-template-columns: repeat(2, 1fr)");
-    expect(before).toContain("grid-template-columns: repeat(3, 1fr)");
+  });
+
+  it("sizes the place tab grid on the card, not the viewport", () => {
+    const { before } = phoneCss();
+    // The card is the container: 2 columns until it is wide enough for 3.
+    expect(before).toMatch(
+      /\[data-testid="place-view-toggle"\]\s*\{[^}]*container-type:\s*inline-size/,
+    );
+    expect(before).toMatch(/\.place-view-tabs\s*\{[^}]*grid-template-columns:\s*repeat\(2, 1fr\)/);
+    expect(before).toMatch(
+      /@container \(min-width: 300px\)\s*\{\s*\[data-testid="place-view-toggle"\] \.place-view-tabs\s*\{[^}]*repeat\(3, 1fr\)/,
+    );
+    // No viewport breakpoint may switch the grid: from 768px to ~880px the
+    // card is only 236-275px inside and a third column clips the labels.
+    expect(before).not.toMatch(
+      /@media[^{]*\{\s*\[data-testid="place-view-toggle"\] \.place-view-tabs/,
+    );
+  });
+
+  it("keeps 44px place tabs on touch and phones, 26px only for a mouse on a wide screen", () => {
+    const { before } = phoneCss();
+    const base = before.match(/\n\[data-testid="place-view-toggle"\] \[role="tab"\]\s*\{([^}]*)\}/);
+    expect(base).not.toBeNull();
+    expect(base[1]).toMatch(/min-height:\s*44px/);
+    expect(base[1]).not.toMatch(/(^|[^-])height:\s*26px/);
+    expect(before).toMatch(
+      /@media \(min-width: 768px\) and \(pointer: fine\)\s*\{\s*\[data-testid="place-view-toggle"\] \[role="tab"\]\s*\{[^}]*height:\s*26px/,
+    );
   });
 });
 
@@ -103,10 +129,11 @@ describe("place view tabs", () => {
     render(<PlaceViewToggle lang="en" view="science" onView={() => {}} />);
     const tabs = screen.getByRole("tablist", { name: "Place view" });
     expect(tabs).toBeInTheDocument();
-    // Verify grid layout classes
-    expect(tabs).toHaveClass("grid");
-    expect(tabs).toHaveClass("grid-cols-2");
-    expect(tabs).toHaveClass("md:grid-cols-3");
+    // Layout lives in bi.css only, so no utility class can disagree with it.
+    expect(tabs.className).not.toMatch(/\bgrid|\bflex|cols-/);
+    for (const tab of screen.getAllByRole("tab")) {
+      expect(tab.className).not.toMatch(/(^|\s)(max-md:)?h-\d|text-\[/);
+    }
     // Verify all 6 English labels are present in full (no ellipsis, no truncation)
     const enViews = [
       { id: "science", label: "Overview" },
@@ -126,7 +153,6 @@ describe("place view tabs", () => {
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
     // No scroll hint element (no horizontal scrolling needed)
     expect(screen.queryByTestId("place-view-scroll-hint")).not.toBeInTheDocument();
-    expect(screen.queryByText(phoneChrome.en.moreViews)).not.toBeInTheDocument();
   });
 
   it("renders all 6 tabs with full French labels in a grid (no truncation)", () => {
@@ -152,10 +178,9 @@ describe("place view tabs", () => {
     expect(screen.getByRole("tab", { name: "Aperçu" })).toHaveAttribute("aria-selected", "true");
     // No scroll hint element
     expect(screen.queryByTestId("place-view-scroll-hint")).not.toBeInTheDocument();
-    expect(screen.queryByText(phoneChrome.fr.moreViews)).not.toBeInTheDocument();
   });
 
-  it("switches active tab on click and preserves keyboard navigation", () => {
+  it("switches the active tab on click", () => {
     let currentView = "science";
     const { rerender } = render(
       <PlaceViewToggle

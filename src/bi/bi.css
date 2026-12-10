@@ -1436,22 +1436,36 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
     padding-inline: 8px;
   }
 }
-/* Place view tabs — compact 2-row grid (3 columns on desktop, 2 on mobile).
-   All 6 tabs fit without horizontal scrolling at 1440×900 and 390×844. */
+/* Place view tabs: one grid, sized on the card rather than the viewport. From
+   768px to about 880px wide the card is only 236-275px inside, so a viewport
+   breakpoint gave 3 columns that clipped "Expedition" and "Port Call".
+   3 columns need about 277px (EN, widest) or 244px (FR) of card; 300px leaves
+   room for a wider fallback font. */
+[data-testid="place-view-toggle"] {
+  container-type: inline-size;
+}
 [data-testid="place-view-toggle"] .place-view-tabs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 4px;
 }
-@media (min-width: 768px) {
+@container (min-width: 300px) {
   [data-testid="place-view-toggle"] .place-view-tabs {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+/* 44px tap targets on phones and touch screens; the compact 26px row only for
+   a mouse or trackpad on a wide screen. */
 [data-testid="place-view-toggle"] [role="tab"] {
-  height: 26px;
+  min-height: 44px;
   font-size: 11.5px;
   white-space: nowrap;
+}
+@media (min-width: 768px) and (pointer: fine) {
+  [data-testid="place-view-toggle"] [role="tab"] {
+    min-height: 0;
+    height: 26px;
+  }
 }
 .bi-phone-scroll-hint {
   display: none;

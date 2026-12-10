@@ -416,11 +416,7 @@ export function PlaceViewToggle({ lang, view, onView }) {
       className="place-view-toggle min-w-0 px-4 py-2 border-b border-m-line bg-m-shell"
       data-testid="place-view-toggle"
     >
-      <div
-        className="place-view-tabs grid grid-cols-2 md:grid-cols-3 gap-1"
-        role="tablist"
-        aria-label={s.placeView}
-      >
+      <div className="place-view-tabs" role="tablist" aria-label={s.placeView}>
         {VISIBLE_OPS_VIEWS.map((v) => (
           <button
             key={v.id}
@@ -428,7 +424,7 @@ export function PlaceViewToggle({ lang, view, onView }) {
             role="tab"
             aria-selected={view === v.id}
             data-testid={`place-view-${v.id}`}
-            className={`h-7 px-2 text-[11.5px] font-medium rounded-md whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent ${view === v.id ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:bg-m-raised hover:text-m-fg"}`}
+            className={`px-2 font-medium rounded-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent ${view === v.id ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:bg-m-raised hover:text-m-fg"}`}
             onClick={() => onView(v.id)}
           >
             {lang === "fr" ? v.labelFr : v.labelEn}
