@@ -1,7 +1,15 @@
-const nameOf = (f) => String(f?.properties?.name ?? "").trim();
+import { byMarinaListOrder, marinaListTier } from "@/lib/marina-name-rank";
+
 export function byNamedFirst(a, b) {
-  const na = nameOf(a),
-    nb = nameOf(b);
-  if (!na !== !nb) return na ? -1 : 1;
-  return na.localeCompare(nb, undefined, { sensitivity: "base" });
+  return byMarinaListOrder(a, b);
+}
+
+/** Place names stay as written. Descriptive labels get one plain title. Unnamed stay unnamed. */
+export function marinaRowTitle(feature, t) {
+  const properties = feature?.properties || {};
+  const tier = marinaListTier(properties.name, properties.osm_id ?? properties.id);
+  if (tier === 3) return t("marinasUnnamed");
+  if (tier === 2) return t("marinasOtherMooring");
+  const name = String(properties.name ?? "").trim();
+  return name || t("marinasUnnamed");
 }

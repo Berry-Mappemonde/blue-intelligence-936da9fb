@@ -3,7 +3,7 @@ import { Anchor, ExternalLink, LoaderCircle, MapPin, Search } from "lucide-react
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PlaceSnapshotNotice } from "./PlaceShell";
-import { byNamedFirst } from "./marinasShared";
+import { byNamedFirst, marinaRowTitle } from "./marinasShared";
 import { listCount } from "../lib/listCount";
 
 const LIST_CAP = 250;
@@ -22,7 +22,7 @@ export default function MarinasPanel({
   error = false,
 }) {
   const features = useMemo(() => marinas?.features || [], [marinas]);
-  // Named marinas first (A–Z), unnamed OpenStreetMap entries after them.
+  // Place names, then the word “Marina”, then descriptive labels, then unnamed rows.
   const sorted = useMemo(() => {
     const live = new Set(liveMarinas?.features);
     const rows = [...features].sort(byNamedFirst);
@@ -192,7 +192,7 @@ export default function MarinasPanel({
                 <MapPin size={14} className="text-alert mt-0.5 shrink-0" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] leading-[18px] font-medium text-m-fg truncate">
-                    {p.name || t("marinasUnnamed")}
+                    {marinaRowTitle(f, t)}
                   </div>
                   <div className="text-[12px] leading-4 tabular-nums text-m-fg3 mt-0.5 truncate">
                     {`${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`}

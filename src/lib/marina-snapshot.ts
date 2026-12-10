@@ -2,6 +2,7 @@ import { MARINA_LIMIT, parseBbox } from "./bi-relay-policy";
 
 import { MARINA_V3_KEYS, type MarinaV3Fields } from "./bi-certified";
 import { isHarbourOfficeMarinaName } from "./marina-eligibility";
+import { byMarinaListOrder } from "./marina-name-rank";
 
 const propertyKeys = [
   "id",
@@ -46,13 +47,9 @@ export function projectMarinas(data: unknown): MarinaFeature[] {
   });
 }
 
-const marinaName = (f: MarinaFeature) => String(f.properties["name"] ?? "").trim();
-/** Named marinas first (A–Z), unnamed OpenStreetMap entries after, so the capped slice leads with names. */
+/** Place names, then "Marina" alone, then descriptive labels, then unnamed. */
 export function byNamedFirst(a: MarinaFeature, b: MarinaFeature) {
-  const na = marinaName(a),
-    nb = marinaName(b);
-  if (!na !== !nb) return na ? -1 : 1;
-  return na.localeCompare(nb, undefined, { sensitivity: "base" });
+  return byMarinaListOrder(a, b);
 }
 
 export function selectMarinas(features: MarinaFeature[], params: URLSearchParams) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import { marinaRowTitle } from "../marinasShared";
 import { depthRowHtml } from "./depthRow";
 import { circleOpts, POPUP_OPTS } from "./points";
 
@@ -63,7 +64,7 @@ export default function useMarinasLayer({
       m.bindPopup(
         () => {
           const t = tRef.current;
-          const displayName = p.name || t("marinasUnnamed");
+          const displayName = marinaRowTitle(f, t);
           const website = p.website;
           const mapsUrl = hasPlace
             ? p.maps_place_url

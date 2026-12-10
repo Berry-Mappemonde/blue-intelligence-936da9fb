@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { makeT } from "../../i18n";
 import MarinasPanel from "../MarinasPanel";
-import { byNamedFirst } from "../marinasShared";
+import { byNamedFirst, marinaRowTitle } from "../marinasShared";
 import { DEFAULT_CLIMO_FILTERS, readInitialClimoFilters } from "../../lib/climoDefaults";
 import { selectMarinas } from "@/lib/marina-snapshot";
 import { SiteFooter } from "@/components/SiteMenu";
@@ -29,6 +29,24 @@ describe("Marinas list", () => {
       marina("d", "Nanny Cay", "node/4"),
     ];
     expect([...list].sort(byNamedFirst).map((f) => f.properties.id)).toEqual(["d", "b", "a", "c"]);
+  });
+
+  it("labels a descriptive OpenStreetMap name and keeps an unnamed marina unnamed", () => {
+    const marinas = {
+      type: "FeatureCollection",
+      features: [
+        marina("m-name", "Nanny Cay", "node/3"),
+        marina("m-label", "Aire de carénage", "node/10259014381"),
+        marina("m-empty", "", "node/9"),
+      ],
+    };
+    const { unmount } = render(<MarinasPanel t={t} marinas={marinas} />);
+    expect(screen.getByTestId("marina-row-m-name").textContent).toContain("Nanny Cay");
+    expect(screen.getByTestId("marina-row-m-label").textContent).toContain("Other mooring point");
+    expect(screen.getByTestId("marina-row-m-label").textContent).not.toContain("Aire de carénage");
+    expect(screen.getByTestId("marina-row-m-empty").textContent).toContain("Marina (unnamed)");
+    expect(marinaRowTitle(marinas.features[1], makeT("fr"))).toBe("Autre point de mouillage");
+    unmount();
   });
 
   it("shows coordinates, and the OpenStreetMap id only when there is no name", () => {
