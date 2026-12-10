@@ -1,8 +1,24 @@
 import type { OfficeV3Fields } from "./bi-certified";
-import { officeName, officePhone, officeVhf } from "./office-contact";
+import { officeName, officePhone, officeVhf, officeHasContact } from "./office-contact";
 
 /** English fallback for an office the source left unnamed; matches the map bubble's text. */
 export const UNNAMED_OFFICE_EN = "Harbour office (unnamed)";
+
+/**
+ * Rank for harbormaster selection: named (especially curated with contact) first,
+ * then unnamed with contact, then the rest. Lower is better.
+ */
+function harbormasterRank(props: Record<string, unknown>): number {
+  const name = officeName(props);
+  const hasContact = officeHasContact(props);
+  const isCurated = String(props?.["source"] || "").includes("curated");
+  if (name && isCurated && hasContact) return 0;
+  if (name && isCurated) return 1;
+  if (name && hasContact) return 2;
+  if (name) return 3;
+  if (hasContact) return 4;
+  return 5;
+}
 
 export interface GeoPoint {
   lat: number;
@@ -60,12 +76,18 @@ export function findNearestHarbormaster(
 ): NearestHarbormasterMatch | null {
   if (!target || !Array.isArray(records) || records.length === 0) return null;
   let best: NearestHarbormasterMatch | null = null;
+  let bestRank = Number.POSITIVE_INFINITY;
+  let bestDist = Number.POSITIVE_INFINITY; // raw, not the 2-decimal distanceKm
   for (const rec of records) {
     if (!rec || !Number.isFinite(rec.lat) || !Number.isFinite(rec.lon)) continue;
     const dist = haversineDistanceKm(target, { lat: rec.lat, lon: rec.lon });
-    if (dist <= maxRadiusKm && (!best || dist < best.distanceKm)) {
-      const props = rec as unknown as Record<string, unknown>;
-      const name = officeName(props);
+    if (dist > maxRadiusKm) continue;
+    const props = rec as unknown as Record<string, unknown>;
+    const rank = harbormasterRank(props);
+    const name = officeName(props);
+    if (!best || rank < bestRank || (rank === bestRank && dist < bestDist)) {
+      bestRank = rank;
+      bestDist = dist;
       best = {
         record: rec,
         name: name ?? UNNAMED_OFFICE_EN,

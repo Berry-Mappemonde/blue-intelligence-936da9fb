@@ -3,7 +3,7 @@ import { Anchor, ExternalLink, LoaderCircle, MapPin, Search } from "lucide-react
 import { useId, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PlaceSnapshotNotice } from "./PlaceShell";
-import { byNamedFirst } from "./marinasShared";
+import { byNamedFirst, dedupeNamedMarinas, duplicatesHiddenText } from "./marinasShared";
 import { marinaSubsetLine } from "../i18n/marina-subset";
 import { anchorageCount, anchorageText } from "../i18n/anchorages";
 import { listCount } from "../lib/listCount";
@@ -28,7 +28,10 @@ export default function MarinasPanel({
   isLoading = false,
   error = false,
 }) {
-  const features = useMemo(() => marinas?.features || [], [marinas]);
+  const rawFeatures = useMemo(() => marinas?.features || [], [marinas]);
+  // Same name within 500 m listed once (e.g. 't Sas twice); unnamed entries are never merged.
+  const features = useMemo(() => dedupeNamedMarinas(rawFeatures), [rawFeatures]);
+  const hiddenDuplicates = rawFeatures.length - features.length;
   // Named marinas first (A–Z), unnamed OpenStreetMap entries after them.
   const sorted = useMemo(() => {
     const live = new Set(liveMarinas?.features);
@@ -54,7 +57,11 @@ export default function MarinasPanel({
 
   const visible = filtered.slice(0, LIST_CAP);
   const truncated = filtered.length > LIST_CAP;
-  const total = Math.max(features.length, marinas?.snapshot?.total ?? marinas?.total ?? 0);
+  // The source total only stands in for the list when the source sent part of it
+  // (the snapshot notice says "Loaded X of Y"). Otherwise every count is the list itself,
+  // after duplicates are hidden, so the header, the search and the subset line agree.
+  const sourceTotal = marinas?.snapshot?.total ?? marinas?.total ?? 0;
+  const total = sourceTotal > rawFeatures.length ? sourceTotal : features.length;
   const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
   const anchoragesCopy = anchorageText(lang);
   const anchoragesKnown = anchoragesStatus != null;
@@ -261,6 +268,14 @@ export default function MarinasPanel({
             {t("marinasListTruncated")
               .replace("{shown}", fmtN(LIST_CAP))
               .replace("{total}", fmtN(filtered.length))}
+          </p>
+        )}
+        {!isLoading && !error && hiddenDuplicates > 0 && (
+          <p
+            className="px-4 py-2 text-[12px] leading-4 text-m-fg3 m-num"
+            data-testid="marinas-duplicates-hidden"
+          >
+            {duplicatesHiddenText(lang, hiddenDuplicates, fmtN)}
           </p>
         )}
         {visible.map((f) => {

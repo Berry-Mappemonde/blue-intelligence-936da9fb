@@ -28,6 +28,7 @@ import useCapitaineriesLayer from "./map/useCapitaineriesLayer";
 import useFormalitiesLayers from "./map/useFormalitiesLayers";
 import useMarinasLayer from "./map/useMarinasLayer";
 import useMarinaViewport from "./map/useMarinaViewport";
+import useMapView from "./map/useMapView";
 import { attachDepthOnPopup } from "./map/depthRow";
 import useNauticalBasemap from "./map/useNauticalBasemap";
 import useProjectsLayer from "./map/useProjectsLayer";
@@ -87,6 +88,7 @@ export default function MapView({
   onClimoCoverage,
   climoReload = 0,
   onMarinaViewport,
+  onMapView,
   ampLfpFilter = "All",
   anchorages,
   showAnchorages = true,
@@ -420,6 +422,7 @@ export default function MapView({
   }, [mapVisible, layoutKey]);
 
   useMarinaViewport(mapObj, onMarinaViewport);
+  useMapView(mapObj, onMapView);
   useRouteLayer(mapObj, tRef, expeditionRoute);
   useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef, onSelectPlaceRef });
   useCapitaineriesLayer({
