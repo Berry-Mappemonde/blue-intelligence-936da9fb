@@ -99,16 +99,21 @@ export async function gunzipFromBase64(base64: string): Promise<string> {
 }
 
 /**
- * Converts Uint8Array to base64 string.
+ * Converts Uint8Array to base64 string using chunked iteration to avoid
+ * V8 call-stack overflow (RangeError: Maximum call stack size exceeded)
+ * when spreading large buffers into String.fromCharCode.apply.
  * Uses btoa in browser/Workers, Buffer in Node.
  */
 function base64FromBytes(bytes: Uint8Array): string {
   if (typeof btoa === "function") {
-    // Cloudflare Workers, browsers
+    // Cloudflare Workers, browsers — chunked to avoid stack overflow on >64KB
+    const CHUNK = 8192;
     let binary = "";
-    for (let i = 0; i < bytes.length; i++) {
-      const byte = bytes[i];
-      if (byte !== undefined) binary += String.fromCharCode(byte);
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+      const chunk = bytes.subarray(i, i + CHUNK);
+      for (let j = 0; j < chunk.length; j++) {
+        binary += String.fromCharCode(chunk[j]!);
+      }
     }
     return btoa(binary);
   }
@@ -117,16 +122,19 @@ function base64FromBytes(bytes: Uint8Array): string {
 }
 
 /**
- * Converts base64 string to Uint8Array.
+ * Converts base64 string to Uint8Array using chunked iteration.
  * Uses atob in browser/Workers, Buffer in Node.
  */
 function base64ToBytes(base64: string): Uint8Array {
   if (typeof atob === "function") {
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      const charCode = binary.charCodeAt(i);
-      bytes[i] = charCode;
+    const CHUNK = 8192;
+    for (let i = 0; i < binary.length; i += CHUNK) {
+      const end = Math.min(i + CHUNK, binary.length);
+      for (let j = i; j < end; j++) {
+        bytes[j] = binary.charCodeAt(j);
+      }
     }
     return bytes;
   }
@@ -149,13 +157,24 @@ export async function maybeCompress(text: string): Promise<string | object> {
 /**
  * Unwraps a gzip envelope if present, otherwise returns the value as-is.
  * Handles both string (legacy) and object (compressed) payloads.
+ * Fail-open: if decompression fails on a corrupted row, treat as cache miss
+ * by returning a special sentinel that callers can detect, or throw a
+ * controlled error that the relay store catches and converts to undefined.
  */
 export async function maybeDecompress(value: unknown): Promise<string> {
   if (typeof value === "string") {
     return value; // Legacy uncompressed row
   }
   if (isGzipEnvelope(value)) {
-    return gunzipFromBase64(value[GZIP_WRAPPER_KEY]);
+    try {
+      return await gunzipFromBase64(value[GZIP_WRAPPER_KEY]);
+    } catch {
+      // Corrupted gzip envelope — throw a tagged error that the relay store
+      // catches and treats as a cache miss (returns undefined)
+      const err = new Error("GZIP_DECOMPRESSION_FAILED") as Error & { code: string };
+      err.code = "GZIP_DECOMPRESSION_FAILED";
+      throw err;
+    }
   }
   // Unexpected format — return JSON string to avoid data loss
   return JSON.stringify(value);

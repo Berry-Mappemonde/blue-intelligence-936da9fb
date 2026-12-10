@@ -112,7 +112,11 @@ export function createCloudRelayStore(
   const memoryKey = (kind: "cache" | "snapshot", key: string) => `${kind}:${key}`;
 
   // L2 edge cache helpers (Cloudflare Workers Cache API)
-  const edgeKey = (kind: "cache" | "snapshot", key: string) => `bi-relay:${kind}:${key}`;
+  // Cloudflare Workers Cache API requires keys to be valid https:// Request/URL objects.
+  // Raw strings cause TypeError. We use a synthetic internal origin.
+  const EDGE_CACHE_ORIGIN = "https://bi-relay-cache.internal";
+  const edgeKey = (kind: "cache" | "snapshot", key: string) =>
+    new Request(`${EDGE_CACHE_ORIGIN}/${kind}/${encodeURIComponent(key)}`, { method: "GET" });
   const edgeGet = async (
     kind: "cache" | "snapshot",
     key: string,
@@ -127,8 +131,18 @@ export function createCloudRelayStore(
         await edgeCache!.delete(cacheKey);
         return undefined;
       }
-      // Decompress if needed
-      const text = await maybeDecompress(stored.text);
+      // Decompress if needed — fail-open on corruption
+      let text: string;
+      try {
+        text = await maybeDecompress(stored.text);
+      } catch (e) {
+        const err = e as Error & { code?: string };
+        if (err.code === "GZIP_DECOMPRESSION_FAILED") {
+          await edgeCache!.delete(cacheKey);
+          return undefined;
+        }
+        throw e;
+      }
       return { ...stored, text };
     } catch {
       return undefined;
@@ -143,7 +157,13 @@ export function createCloudRelayStore(
     try {
       const cacheKey = edgeKey(kind, key);
       // Store compressed if large — edge cache respects same envelope format
-      const textToStore = await maybeCompress(entry.text);
+      // Fail-open: if compression throws, store uncompressed
+      let textToStore: string | object = entry.text;
+      try {
+        textToStore = await maybeCompress(entry.text);
+      } catch {
+        // Compression failed; store uncompressed as fallback
+      }
       const stored = { ...entry, text: textToStore };
       const response = new Response(JSON.stringify(stored), {
         headers: { "Content-Type": "application/json" },
@@ -236,8 +256,18 @@ export function createCloudRelayStore(
           const body = rows[0]?.body;
           if (!body) return undefined;
 
-          // Decompress if stored as gzip envelope
-          const text = await maybeDecompress(body.text);
+          // Decompress if stored as gzip envelope — fail-open on corruption
+          let text: string;
+          try {
+            text = await maybeDecompress(body.text);
+          } catch (e) {
+            const err = e as Error & { code?: string };
+            if (err.code === "GZIP_DECOMPRESSION_FAILED") {
+              // Corrupted row — treat as cache miss
+              return fallback.get(mKey);
+            }
+            throw e;
+          }
           const entry: RelayEntry = { ...body, text };
 
           remember(mKey, entry);
@@ -276,8 +306,13 @@ export function createCloudRelayStore(
         return;
 
       try {
-        // Compress if large before storing
-        const textToStore = await maybeCompress(entry.text);
+        // Compress if large before storing — fail-open on compression failure
+        let textToStore: string | object = entry.text;
+        try {
+          textToStore = await maybeCompress(entry.text);
+        } catch {
+          // Compression failed; store uncompressed as fallback
+        }
         const bodyToStore = { ...entry, text: textToStore };
 
         const row =
