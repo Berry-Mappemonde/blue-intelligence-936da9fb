@@ -1281,7 +1281,10 @@ function canonicalize(value: unknown): unknown {
 }
 
 function csvCell(value: string): string {
-  const text = oneLine(value);
+  const line = oneLine(value);
+  // Neutralise spreadsheet formulas in external text; plain numbers (incl. negatives) stay numeric.
+  const text =
+    /^[=+\-@\t\r]/.test(line) && !/^[-+]?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(line) ? `'${line}` : line;
   return /[",]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
