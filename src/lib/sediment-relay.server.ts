@@ -251,13 +251,20 @@ export function createSedimentRelay(
           loadMarine(query.lat, query.lon, gate.wrap(fetchImpl), signal),
           loadUsgs(region, query, fetchImpl, signal),
         ]);
-        const scoped = [
-          marine.ok,
-          ndbc == null ? null : ndbc.ok,
-          region === "none" ? null : usgs.ok,
-        ].filter((item): item is boolean => item !== null);
-        if (scoped.every((ok) => !ok))
+        // Every source in scope for this place failed: an outage, never a cached success, so the
+        // stale entry (if any) is served with a warning and the next visitor retries.
+        // A source that answered with no data is ok and keeps the 200.
+        const scoped = [marine, ndbc, region === "none" ? null : usgs].filter(
+          (item): item is NonNullable<typeof item> => item != null,
+        );
+        const failures = scoped.flatMap((item) => (item.ok ? [] : [item.code]));
+        if (failures.length === scoped.length) {
+          if (failures.includes("TIMEOUT"))
+            throw new PartnerError("TIMEOUT", 504, "Sediment sources timed out");
+          if (failures.includes("RATE_LIMIT"))
+            throw new PartnerError("RATE_LIMIT", 429, "Sediment sources are rate limited");
           throw new PartnerError("UPSTREAM_OUTAGE", 502, "Sediment sources are unavailable");
+        }
         const absent = {
           latest: null,
           latestReason: null,

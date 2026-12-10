@@ -1,4 +1,5 @@
 // Browser-safe AOML AFAI parsing. No network. Missing pixels stay null and are never filled.
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export const AFAI_DOMAIN = { latMin: 0, latMax: 38, lonMin: -98, lonMax: -38 } as const;
 export const AFAI_HALF_DEG = 0.45;
@@ -226,11 +227,6 @@ export function seedParticles(
       afai: pixel.afai,
     })),
   };
-}
-
-function csvCell(value: string): string {
-  if (/[",\n\r]/u.test(value)) return `"${value.replace(/"/gu, '""')}"`;
-  return value;
 }
 
 export function afaiCsv(pixels: readonly AfaiPixel[]): string {

@@ -5,6 +5,8 @@ import { PartnerError } from "./geo-seismic";
 export const PARTNER_UA =
   "Blue-Intelligence/1.0 (read-only partner relay; lovable.blueintelligence.online)";
 const STALE_WINDOW_MS = 7 * 86400000;
+/** Wait before the single retry of an upstream 5xx. The retry uses the caller's signal, so it never outlives the relay timeout. */
+export const UPSTREAM_RETRY_DELAY_MS = 250;
 export interface UpstreamText {
   status: number;
   text: string;
@@ -12,7 +14,7 @@ export interface UpstreamText {
 export type Fetcher = typeof fetch;
 
 /** Fixed-origin GET with manual redirects, bounded body and typed failures. `allow` lists non-2xx statuses that are valid answers (e.g. 404 = no data). */
-export async function upstreamGet(
+async function upstreamGetOnce(
   fetcher: Fetcher,
   url: string,
   opts: {
@@ -39,8 +41,11 @@ export async function upstreamGet(
     throw new PartnerError("UPSTREAM_REDIRECT", 502, `${opts.source} redirect was not followed`);
   if (response.status === 429)
     throw new PartnerError("RATE_LIMIT", 429, `${opts.source} rate limit reached`);
-  if (!response.ok && !opts.allow?.includes(response.status))
-    throw new PartnerError("UPSTREAM_OUTAGE", 502, `${opts.source} is unavailable`);
+  if (!response.ok && !opts.allow?.includes(response.status)) {
+    const outage = new PartnerError("UPSTREAM_OUTAGE", 502, `${opts.source} is unavailable`);
+    outage.upstreamStatus = response.status;
+    throw outage;
+  }
   const declared = Number(response.headers.get("content-length") ?? 0);
   if (declared > opts.maxBytes)
     throw new PartnerError("PARSE_FAILURE", 502, `${opts.source} response too large`);
@@ -48,6 +53,45 @@ export async function upstreamGet(
   if (text.length > opts.maxBytes)
     throw new PartnerError("PARSE_FAILURE", 502, `${opts.source} response too large`);
   return { status: response.status, text };
+}
+
+type UpstreamOptions = Parameters<typeof upstreamGetOnce>[2];
+
+/** Abortable wait: rejects with TIMEOUT as soon as the caller's signal aborts. */
+function retryWait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timedOut = () => new PartnerError("TIMEOUT", 504, "Upstream request timed out");
+    if (signal.aborted) return reject(timedOut());
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(timedOut());
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * Fixed-origin GET (see upstreamGetOnce). A 5xx that is not in `allow` is retried once after
+ * UPSTREAM_RETRY_DELAY_MS. The wait and the retry share the caller's signal, so an abort stops
+ * them and the retry can never run past the relay timeout. 4xx, redirects and 429 are not retried.
+ */
+export async function upstreamGet(
+  fetcher: Fetcher,
+  url: string,
+  opts: UpstreamOptions,
+): Promise<UpstreamText> {
+  try {
+    return await upstreamGetOnce(fetcher, url, opts);
+  } catch (error) {
+    const status = error instanceof PartnerError ? error.upstreamStatus : undefined;
+    if (status == null || status < 500 || status > 599 || opts.signal.aborted) throw error;
+    await retryWait(UPSTREAM_RETRY_DELAY_MS, opts.signal);
+    return upstreamGetOnce(fetcher, url, opts);
+  }
 }
 
 interface RelayConfig<Q extends { key: string }> {

@@ -9,6 +9,7 @@ import {
   RelayError,
   SALT_RELAY_TIMEOUT_MS,
   SALT_SOURCE_TIMEOUT_MS,
+  SALT_USGS_IV_ORIGIN,
   saltCoopsDatumsUrl,
   saltCoopsStationsUrl,
   saltCoopsWaterLevelUrl,
@@ -67,6 +68,10 @@ async function readJson(fetcher: Fetcher, url: URL, signal: AbortSignal): Promis
     });
     if (response.status >= 300 && response.status < 400) return failed("UPSTREAM_REDIRECT");
     if (response.status === 429) return failed("RATE_LIMIT");
+    // USGS waterservices IV answers 404 when no site matches the window: an answer, not an outage.
+    // On the OGC collections and CO-OPS a 404 means the endpoint is broken, so it stays an error.
+    if (response.status === 404 && url.origin === SALT_USGS_IV_ORIGIN)
+      return { doc: null, error: null, status: "ok" };
     if (!response.ok) return failed("UPSTREAM_OUTAGE");
     const text = await response.text();
     if (text.length > MAX_BYTES) return failed("PARSE_FAILURE");

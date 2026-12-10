@@ -237,6 +237,22 @@ describe("sediment relay", () => {
     expect(calls.every((url) => url.startsWith("https://marine-api.open-meteo.com/"))).toBe(true);
   });
 
+  it("returns structured 200 for La Rochelle (outside NDBC/USGS coverage) with marine data", async () => {
+    const calls: string[] = [];
+    const api = relay(recordedFetch(calls) as typeof fetch);
+    const response = await api(
+      new Request(`${app}/api/sediment-budget?lat=46.1574929&lon=-1.2044388&preset=world`),
+    );
+    expect(response.status).toBe(200);
+    const body = await bodyOf(response);
+    expect((body["ndbc"] as { reason: string }).reason).toBe("no-station-within-range");
+    expect((body["usgs"] as { region: string; gauges: unknown[] }).region).toBe("none");
+    expect((body["usgs"] as { gauges: unknown[] }).gauges).toEqual([]);
+    // Marine (Open-Meteo) should still work globally
+    expect((body["marine"] as { ok: boolean }).ok).toBe(true);
+    expect(calls.every((url) => url.startsWith("https://marine-api.open-meteo.com/"))).toBe(true);
+  });
+
   it("does not follow a redirect and does not cache a total outage", async () => {
     const calls: string[] = [];
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -261,8 +277,71 @@ describe("sediment relay", () => {
     const outage = await down(new Request(`${app}/api/sediment-budget?lat=48.856&lon=2.352`));
     expect(outage.status).toBe(502);
     expect((await outage.json()).error.code).toBe("UPSTREAM_OUTAGE");
-    await down(new Request(`${app}/api/sediment-budget?lat=48.856&lon=2.352`));
+    // One call plus the single 5xx retry.
     expect(failing).toHaveBeenCalledTimes(2);
+    await down(new Request(`${app}/api/sediment-budget?lat=48.856&lon=2.352`));
+    // Not cached: the second visitor goes upstream again.
+    expect(failing).toHaveBeenCalledTimes(4);
+  });
+
+  it("answers 502 when every scoped source returns 5xx at La Rochelle, and caches nothing", async () => {
+    const failing = vi.fn(async () => new Response("down", { status: 503 }));
+    const api = relay(failing as unknown as typeof fetch);
+    const url = `${app}/api/sediment-budget?lat=46.1574929&lon=-1.2044388&preset=world`;
+    const first = await api(new Request(url));
+    expect(first.status).toBe(502);
+    expect((await first.json()).error.code).toBe("UPSTREAM_OUTAGE");
+    const calls = failing.mock.calls.length;
+    const second = await api(new Request(url));
+    expect(second.status).toBe(502);
+    expect(failing.mock.calls.length).toBe(calls * 2);
+  });
+
+  it("answers 429 when the only scoped source is rate limited", async () => {
+    const limited = vi.fn(async () => new Response("slow down", { status: 429 }));
+    const passThrough = {
+      wrap: (f: typeof fetch) => f,
+      backoffUntil: () => 0,
+      active: 0,
+      queued: 0,
+    };
+    const api = createSedimentRelay(
+      createMemoryRelayStore(),
+      limited as unknown as typeof fetch,
+      () => Date.parse("2026-12-04T03:00:00Z"),
+      8_000,
+      passThrough,
+    );
+    const response = await api(new Request(`${app}/api/sediment-budget?lat=48.856&lon=2.352`));
+    expect(response.status).toBe(429);
+    expect((await response.json()).error.code).toBe("RATE_LIMIT");
+  });
+
+  it("serves the stale entry with a warning during a total outage instead of overwriting it", async () => {
+    let clock = Date.parse("2026-12-04T03:00:00Z");
+    let down = false;
+    const calls: string[] = [];
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      down ? new Response("down", { status: 500 }) : recordedFetch(calls)(input, init),
+    );
+    const api = createSedimentRelay(
+      createMemoryRelayStore(),
+      fetcher as unknown as typeof fetch,
+      () => clock,
+      8_000,
+    );
+    const url = `${app}/api/sediment-budget?lat=48.856&lon=2.352`;
+    const fresh = await api(new Request(url));
+    expect(fresh.status).toBe(200);
+    expect(((await bodyOf(fresh))["marine"] as { ok: boolean }).ok).toBe(true);
+    down = true;
+    clock += 601_000;
+    const stale = await api(new Request(url));
+    expect(stale.status).toBe(200);
+    const body = await bodyOf(stale);
+    expect((body["marine"] as { ok: boolean }).ok).toBe(true);
+    expect((body["cache"] as { stale: boolean }).stale).toBe(true);
+    expect((body["warning"] as { code: string }).code).toBe("UPSTREAM_OUTAGE");
   });
 
   it("times out instead of waiting on a hung upstream", async () => {

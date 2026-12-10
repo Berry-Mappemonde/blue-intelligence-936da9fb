@@ -16,6 +16,7 @@ import { scixTitlePieces } from "@/lib/scix-title";
 import { makeT } from "../i18n";
 import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 import { ERR } from "./seismicShared";
+import { normalizePlaceKeyword } from "@/lib/places";
 
 const S = {
   en: {
@@ -78,7 +79,7 @@ function ScixTitle({ title }) {
 }
 
 function keywordFor(preset, place) {
-  const keyword = sanitizePlaceKeyword(place?.name ?? "");
+  const keyword = sanitizePlaceKeyword(normalizePlaceKeyword(place?.name ?? ""));
   if (keyword.length >= 2) return keyword;
   if (preset === "nyc" || preset === "pr-usvi")
     return preset === "nyc" ? "New York" : "Puerto Rico";

@@ -316,6 +316,34 @@ describe("FAIR bundle", () => {
     expect(removed[column(facts, "reason_en")]).toContain("Sentinel NaN; not interpolated.");
   });
 
+  it("escapes a comma/quote string value exactly once and keeps paper.qmd plain", () => {
+    const text = (factId: string, value: string): FairFact => ({
+      moduleId: "core",
+      factId,
+      labelEn: "Text value",
+      labelFr: "Valeur texte",
+      value,
+      unit: null,
+      kind: "measured",
+      source: { id: "usgs-water", labelEn: "USGS Water", labelFr: "Eau USGS" },
+    });
+    const result = buildFairBundle({
+      place: fixture.place,
+      facts: [...fixture.facts, text("fact:quoted", 'a, "b"'), text("fact:formula", "=1+1")],
+      generatedAt: fixture.generatedAt,
+    });
+    const raw = textOf(result.files, "data/facts.csv");
+    expect(raw).toContain(',"a, ""b""",');
+    expect(raw).not.toContain('"""a');
+    const facts = parseCsv(raw);
+    expect(rowById(facts, "fact:quoted")[column(facts, "value")]).toBe('a, "b"');
+    expect(rowById(facts, "fact:formula")[column(facts, "value")]).toBe("'=1+1");
+    const paper = textOf(result.files, "paper.qmd");
+    expect(paper).toContain('| fact:quoted | a, "b" |');
+    expect(paper).toContain("| fact:formula | =1+1 |");
+    expect(paper).not.toContain('""b""');
+  });
+
   it("builds an empty ledger without filling values", () => {
     const empty = buildFairBundle({
       place: fixture.place,

@@ -12,11 +12,13 @@ import {
   formatSciXCitation,
   normalizeSciXRequest,
   parseSciX,
+  sanitizePlaceKeyword,
   scixAbsUrl,
   scixBrowserPath,
   scixSearchUrl,
   sortSciXPapersByTitle,
 } from "./scix";
+import { normalizePlaceKeyword } from "./places";
 
 const app = "https://app.test";
 const TOKEN = "test-token-not-real";
@@ -445,5 +447,18 @@ describe("SciX panel helpers", () => {
     expect(params.get("theme")).toBe("biodiversity");
     expect(params.get("sort")).toBe("newest");
     expect(path).not.toContain("adsabs");
+  });
+});
+describe("SciX place keyword normalization", () => {
+  it("normalizes compound port names via sanitizePlaceKeyword + normalizePlaceKeyword", () => {
+    const normalize = (name: string) => sanitizePlaceKeyword(normalizePlaceKeyword(name));
+    expect(normalize("Road Town Jetty / Port of Road Town")).toBe("Road Town");
+    expect(normalize("Pier 25 Marina")).toBe("Pier 25");
+    expect(normalize("La Rochelle Port")).toBe("La Rochelle");
+    expect(normalize("San Juan Harbor")).toBe("San Juan");
+  });
+  it("falls back to preset keyword when normalized name is too short", () => {
+    const normalize = (name: string) => sanitizePlaceKeyword(normalizePlaceKeyword(name));
+    expect(normalize("A / B")).toBe("A");
   });
 });
