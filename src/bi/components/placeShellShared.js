@@ -37,9 +37,9 @@ export const PLACE_STRINGS = {
     unavailable: "Place unavailable in this preset",
     search: "Search places",
     portsSearchNoMatch:
-      "No port of entry with this name in the list published here. The list does not cover every country yet, so a missing port can still be a port of entry.",
+      "No port of entry with this name in Blue Intelligence’s catalogue. The catalogue may be incomplete, so a port missing here can still be a port of entry. Check the country’s official sources.",
     portsSearchNoMatchPartial:
-      "No matching port of entry in the ports loaded here. This list does not cover the whole register. Clear the search, or try the EEZ Zones tab, or Anchorages in Marinas.",
+      "No matching port of entry in the ports loaded here, which are only part of Blue Intelligence’s catalogue. Clear the search, or try the EEZ Zones tab, or Anchorages in Marinas.",
     portsSearchClear: "Clear search",
     month: "Month",
     placeView: "Place view",
@@ -92,9 +92,9 @@ export const PLACE_STRINGS = {
     unavailable: "Lieu indisponible dans cette région",
     search: "Rechercher un lieu",
     portsSearchNoMatch:
-      "Aucun port d’entrée de ce nom dans la liste publiée ici. Elle ne couvre pas encore tous les pays : un port absent peut quand même être un port d’entrée.",
+      "Aucun port d’entrée de ce nom dans le catalogue de Blue Intelligence. Ce catalogue peut être incomplet : un port absent ici peut quand même être un port d’entrée. Vérifiez auprès des sources officielles du pays.",
     portsSearchNoMatchPartial:
-      "Aucun port d’entrée correspondant dans les ports chargés ici. Cette liste ne couvre pas tout le registre. Effacez la recherche, ou essayez l’onglet Zones ZEE, ou Mouillages dans Marinas.",
+      "Aucun port d’entrée correspondant dans les ports chargés ici, qui ne sont qu’une partie du catalogue de Blue Intelligence. Effacez la recherche, ou essayez l’onglet Zones ZEE, ou Mouillages dans Marinas.",
     portsSearchClear: "Effacer la recherche",
     month: "Mois",
     placeView: "Vue du lieu",
@@ -144,8 +144,8 @@ export function snapshotDetails(snapshot, s) {
 }
 
 /**
- * A complete list can say the name is absent from the register in use.
- * A partial list, or a list with no snapshot, cannot.
+ * A complete list says the name is not in Blue Intelligence's catalogue, which may be
+ * incomplete. A partial list, or a list with no snapshot, says only part of it is loaded.
  */
 export function portsSearchEmptyMessage(snapshot, s) {
   if (snapshot && snapshot.truncated === false) return s.portsSearchNoMatch;

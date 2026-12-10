@@ -87,7 +87,7 @@ describe("ports of entry search", () => {
     snapshot: { truncated: false },
   };
 
-  it("says Papeete is absent from a complete register, in English and French", () => {
+  it("says a name is not in our catalogue, which may be incomplete, in English and French", () => {
     const { unmount } = render(
       <PortPlaceList data={complete} status="ok" onSelect={() => {}} lang="en" />,
     );
@@ -102,15 +102,19 @@ describe("ports of entry search", () => {
     render(<PortPlaceList data={complete} status="ok" onSelect={() => {}} lang="fr" />);
     fireEvent.change(screen.getByTestId("ports-search-input"), { target: { value: "Papeete" } });
     expect(screen.getByRole("status")).toHaveTextContent(PLACE_STRINGS.fr.portsSearchNoMatch);
-    expect(PLACE_STRINGS.en.portsSearchNoMatch).toBe(
-      "No port of entry with this name in the list published here. The list does not cover every country yet, so a missing port can still be a port of entry.",
-    );
-    expect(PLACE_STRINGS.fr.portsSearchNoMatch).toBe(
-      "Aucun port d’entrée de ce nom dans la liste publiée ici. Elle ne couvre pas encore tous les pays : un port absent peut quand même être un port d’entrée.",
-    );
+    for (const lang of ["en", "fr"]) {
+      const text = PLACE_STRINGS[lang].portsSearchNoMatch;
+      // Says what the list is, that it may be incomplete, and where to check.
+      expect(text).toContain("Blue Intelligence");
+      expect(text).toMatch(/may be incomplete|peut être incomplet/);
+      expect(text).toMatch(/can still be a port of entry|peut quand même être un port d’entrée/);
+      expect(text).toMatch(/official sources|sources officielles/);
+      // Never claims to be the official register or to cover every port.
+      expect(text).not.toMatch(/register|registre|every port|tous les ports|complete list/i);
+    }
   });
 
-  it("does not claim the whole register lacks a name when the list is partial or unmarked", () => {
+  it("says only part of the catalogue is loaded when the list is partial or unmarked", () => {
     expect(portsSearchEmptyMessage({ truncated: false }, PLACE_STRINGS.en)).toBe(
       PLACE_STRINGS.en.portsSearchNoMatch,
     );
@@ -120,9 +124,11 @@ describe("ports of entry search", () => {
     expect(portsSearchEmptyMessage(null, PLACE_STRINGS.fr)).toBe(
       PLACE_STRINGS.fr.portsSearchNoMatchPartial,
     );
-    expect(PLACE_STRINGS.en.portsSearchNoMatchPartial).not.toContain(
-      "not in the official ports of entry register",
-    );
+    for (const lang of ["en", "fr"]) {
+      const text = PLACE_STRINGS[lang].portsSearchNoMatchPartial;
+      expect(text).toMatch(/only part of Blue Intelligence’s catalogue|qu’une partie du catalogue/);
+      expect(text).not.toMatch(/register|registre/i);
+    }
     render(
       <PortPlaceList
         data={{
@@ -164,7 +170,7 @@ describe("ports of entry search", () => {
     expect(screen.queryByTestId("ports-search-empty")).toBeNull();
   });
 
-  it("would find Pape'ete if the register actually listed that spelling", () => {
+  it("would find Pape'ete if the catalogue listed that spelling", () => {
     render(
       <PortPlaceList
         data={{
@@ -200,7 +206,7 @@ describe("EEZ search in ports of entry", () => {
     onSelectZone: () => {},
   };
 
-  it("says when a search matches no zone, without claiming the port register lacks the name", () => {
+  it("says when a search matches no zone, without claiming the port is not a port of entry", () => {
     const t = makeT("en");
     expect(t("poeSearchNoMatch").startsWith("No matching country or EEZ.")).toBe(true);
     render(<FormalitiesPanel {...props} t={t} lang="en" />);
