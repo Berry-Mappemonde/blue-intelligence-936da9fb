@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { formatForcingAge } from "./sargassum";
+import { formatForcingAge } from "@/bi/i18n/landfall/sargassum";
 
 it("states a forcing field's age in minutes, hours, then days", () => {
   const at = Date.parse("2026-12-10T12:00:00.000Z");
