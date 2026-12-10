@@ -20,6 +20,7 @@ import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-m
 import { mapObservation, waterBbox } from "@/lib/usgs-water";
 import { M1_STRINGS } from "../../i18n/landfall/m1";
 import NotForNavigationBanner from "../NotForNavigationBanner";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 import { formatDegrees } from "../../lib/formatDegrees";
 
 function formatValue(value, lang) {
@@ -163,24 +164,25 @@ export default function CompoundFlood({
   useEffect(() => {
     const point = { lat, lon };
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setLoad({ status: "loading", bundle: null, gnss: null, usgs: null, floodnet: null, gev: null });
     const series = Array.isArray(annualMaxima)
       ? annualMaxima.filter((value) => typeof value === "number")
       : null;
     Promise.all([
       fetch(`/api/coops?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`, {
-        signal: controller.signal,
+        signal: bounded.signal,
       })
         .then(async (response) => (response.ok ? response.json() : null))
         .catch(() => null),
-      loadGnss(point, controller.signal).catch(() => null),
-      loadUsgs(point, controller.signal).catch(() => ({
+      loadGnss(point, bounded.signal).catch(() => null),
+      loadUsgs(point, bounded.signal).catch(() => ({
         available: false,
         parameter: null,
         valueM: null,
         unit: null,
       })),
-      loadFloodNet(point, preset, controller.signal).catch(() => ({
+      loadFloodNet(point, preset, bounded.signal).catch(() => ({
         covered: false,
         depthM: null,
         unit: null,
@@ -201,8 +203,12 @@ export default function CompoundFlood({
             floodnet: null,
             gev: null,
           });
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [lat, lon, preset, revision, annualMaxima]);
 
   const facts = useMemo(

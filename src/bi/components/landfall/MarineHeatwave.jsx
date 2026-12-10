@@ -13,6 +13,7 @@ import {
 } from "@/lib/marine-heatwave";
 import { M3_I18N } from "../../i18n/landfall/m3";
 import { sourceErrorText } from "../../lib/sourceErrorText";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 
 const ALERT_KEY = {
   "alert-level-5": "alertLevel5",
@@ -134,13 +135,14 @@ export default function MarineHeatwave({ place, lang = "en" }) {
   useEffect(() => {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return undefined;
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setStatus("loading");
     setAnalysis(null);
     setRows([]);
     setBody(null);
     const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
     fetch(`/api/crw?${params}`, {
-      signal: controller.signal,
+      signal: bounded.signal,
       headers: { Accept: "application/json" },
     })
       .then(async (response) => {
@@ -173,10 +175,20 @@ export default function MarineHeatwave({ place, lang = "en" }) {
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
-        setReason(error instanceof Error ? error.message : "UPSTREAM_OUTAGE");
+        setReason(
+          bounded.signal.aborted
+            ? "TIMEOUT"
+            : error instanceof Error
+              ? error.message
+              : "UPSTREAM_OUTAGE",
+        );
         setStatus("error");
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [lat, lon, attempt]);
 
   const dhw = factValue(analysis, M3_FACT_IDS.dhw);

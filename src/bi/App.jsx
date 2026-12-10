@@ -10,6 +10,8 @@ import { useExpeditionRoute } from "./lib/expeditionRoute";
 import PlaceCard, { PresetBar, PortPlaceList } from "./components/PlaceShell";
 import { createPlace, parsePlaceLink, PLACE_MODE, PRESETS, containsPoint } from "@/lib/places";
 import { projectsErrorCode } from "./lib/projectsState";
+import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "./lib/sourceLoad";
+import { sourceErrorText } from "./lib/sourceErrorText";
 import { loadProjectCatalogue } from "./lib/projectCatalogue";
 import { Button } from "@/components/ui/button";
 import { SlidersHorizontal, X } from "lucide-react";
@@ -229,6 +231,7 @@ export default function App() {
   // Refactor 2026-06 — Formalities mode = world [EEZ -> Ports of Entry]
   const [poeZones, setPoeZones] = useState({ count: 0, summary: null, items: [] });
   const [poeZonesLoading, setPoeZonesLoading] = useState(true);
+  const [poeZonesError, setPoeZonesError] = useState(null);
   const [poePorts, setPoePorts] = useState({ type: "FeatureCollection", features: [] });
   const [selectedZone, setSelectedZone] = useState(null); // mrgid
   const [formalitiesTab, setFormalitiesTab] = useState("ports");
@@ -241,6 +244,7 @@ export default function App() {
   zoneFicheRef.current = zoneFiche;
   const zoneRequestRef = useRef(null);
   const [ficheLoading, setFicheLoading] = useState(false);
+  const [ficheError, setFicheError] = useState(null);
   const [mapEpoch, setMapEpoch] = useState(0);
   const [ampSites, setAmpSites] = useState({ type: "FeatureCollection", features: [] });
   const [flyToAmp, setFlyToAmp] = useState(null);
@@ -629,16 +633,27 @@ export default function App() {
     }
   }, []);
 
+  const zonesRequestRef = useRef(null);
   const fetchPoeZones = useCallback(async () => {
+    zonesRequestRef.current?.abort();
+    const controller = new AbortController();
+    zonesRequestRef.current = controller;
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
+    setPoeZonesLoading(true);
+    setPoeZonesError(null);
     try {
       const { data } = await api.get("/poe/zones", {
         params: showReviewRef.current ? { visible: true } : {},
+        signal: bounded.signal,
       });
-      setPoeZones(data);
-    } catch (e) {
-      /* transient */
+      if (!controller.signal.aborted) setPoeZones(data);
+    } catch {
+      if (!controller.signal.aborted)
+        setPoeZonesError(bounded.signal.aborted ? "TIMEOUT" : "UPSTREAM_OUTAGE");
     } finally {
-      setPoeZonesLoading(false);
+      bounded.clear();
+      if (zonesRequestRef.current === controller) zonesRequestRef.current = null;
+      if (!controller.signal.aborted) setPoeZonesLoading(false);
     }
   }, []);
 
@@ -850,6 +865,7 @@ export default function App() {
     selectedZoneRef.current = mrgid ?? null;
     setSelectedZone(mrgid ?? null);
     setZoneFiche(null);
+    setFicheError(null);
     setFicheLoading(mrgid != null);
     if (mrgid == null) {
       setFlyToZone(null);
@@ -857,15 +873,18 @@ export default function App() {
     }
 
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     zoneRequestRef.current = controller;
     try {
       const { data } = await api.get(`/poe/zones/${encodeURIComponent(mrgid)}`, {
-        signal: controller.signal,
+        signal: bounded.signal,
       });
       if (!controller.signal.aborted) setZoneFiche(data);
     } catch {
-      // The selected zone remains available for retry.
+      if (!controller.signal.aborted)
+        setFicheError(bounded.signal.aborted ? "TIMEOUT" : "UPSTREAM_OUTAGE");
     } finally {
+      bounded.clear();
       if (!controller.signal.aborted) {
         zoneRequestRef.current = null;
         setFicheLoading(false);
@@ -1034,6 +1053,8 @@ export default function App() {
                   lang={lang}
                   zones={poeZones}
                   zonesLoading={poeZonesLoading}
+                  zonesError={poeZonesError}
+                  onRetryZones={fetchPoeZones}
                   onSelectZone={handleSelectZone}
                 />
               ) : (
@@ -1046,13 +1067,14 @@ export default function App() {
                     {lang === "fr" ? "Toutes les zones ZEE" : "All EEZ zones"}
                   </button>
                   {!ficheLoading && !zoneFiche ? (
-                    <button
-                      type="button"
-                      className="m-link ml-2 min-h-7 text-xs"
-                      onClick={() => handleSelectZone(selectedZone)}
-                    >
-                      {t("retry")}
-                    </button>
+                    <div className="px-4 py-3">
+                      <SourceLine
+                        text={sourceErrorText(ficheError || "UPSTREAM_OUTAGE", lang)}
+                        retryLabel={t("retry")}
+                        onRetry={() => handleSelectZone(selectedZone)}
+                        testId="poe-fiche-status"
+                      />
+                    </div>
                   ) : (
                     <ZoneFiche
                       t={t}

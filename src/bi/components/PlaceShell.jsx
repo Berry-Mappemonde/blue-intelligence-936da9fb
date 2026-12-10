@@ -16,6 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
 import api from "../api";
+import { SourceLine, noticeIfStillWaiting, relayErrorCode, useSource } from "../lib/sourceLoad";
+import { sourceErrorText } from "../lib/sourceErrorText";
 import { PointCard } from "./ClimatologyPanel";
 import UsgsWater from "./UsgsWater";
 import SeismicGeodesy from "./SeismicGeodesy";
@@ -35,6 +37,7 @@ import {
   isUnnamed,
   placeTitle,
   placeTypeLabel,
+  portsSearchEmptyMessage,
   snapshotDetails,
   snapshotSummary,
   snapshotTooltip,
@@ -42,6 +45,7 @@ import {
 import { LFP_COLORS } from "./map/constants";
 import { mpaCardFields } from "../../lib/bi-bridges";
 import { mpaCardCopy } from "../i18n/mpaCard";
+import { foldSearchText, portSearchHaystack } from "../lib/searchText";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 const SedimentBudget = lazy(() => import("./SedimentBudget"));
@@ -267,6 +271,11 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
   const s = PLACE_STRINGS[lang];
   const ports = useMemo(() => [...data.features].sort(byName(lang)), [data.features, lang]);
   const featured = useMemo(() => featuredPorts(data.features), [data.features]);
+  const needle = foldSearchText(query).trim();
+  const matched = useMemo(() => {
+    if (!needle) return ports;
+    return ports.filter((feature) => foldSearchText(portSearchHaystack(feature)).includes(needle));
+  }, [ports, needle]);
   return (
     <aside className="w-[360px] max-w-full flex flex-col min-h-0 border-r border-m-line bg-m-shell text-m-fg font-ui">
       <div className="px-4 pt-4 pb-3 border-b border-m-line">
@@ -316,6 +325,7 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
             aria-hidden="true"
           />
           <input
+            data-testid="ports-search-input"
             className="m-field !pl-8"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -335,58 +345,80 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
             )}
           </div>
         )}
-        {ports
-          .filter((f) => String(f.properties.name).toLowerCase().includes(query.toLowerCase()))
-          .map((f) => (
-            <Button
-              variant="ghost"
-              key={f.properties.id}
-              onClick={() => onSelect(f)}
-              aria-current={String(selectedId) === String(f.properties.id) ? "true" : undefined}
-              className={`w-full h-auto min-h-11 justify-start gap-3 rounded-none border-b border-m-line-soft whitespace-normal text-left px-4 py-3 text-[13px] font-medium hover:bg-m-raised hover:text-m-fg focus-visible:bg-m-raised ${String(selectedId) === String(f.properties.id) ? "bg-m-selected text-m-fg shadow-[inset_2px_0_0_rgb(var(--m-accent))]" : "text-m-fg"}`}
+        {status === "ok" && needle && matched.length === 0 && (
+          <div
+            className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
+            data-testid="ports-search-empty"
+            role="status"
+          >
+            <p>{portsSearchEmptyMessage(data.snapshot, s)}</p>
+            <button
+              type="button"
+              data-testid="ports-search-clear"
+              onClick={() => setQuery("")}
+              className="mt-3 min-h-7 px-2 text-[12px] leading-4 border border-m-line rounded-md text-m-fg2 hover:text-m-fg hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
             >
-              <Anchor className="text-amberx size-4" aria-hidden="true" />
-              <span className="min-w-0">
-                <span className="block">{f.properties.name}</span>
-                {(f.properties.city || f.properties.zone_name) && (
-                  <span className="block text-[12px] font-normal text-m-fg3">
-                    {[f.properties.city, f.properties.zone_name].filter(Boolean).join(", ")}
-                  </span>
-                )}
-              </span>
-            </Button>
-          ))}
+              {s.portsSearchClear}
+            </button>
+          </div>
+        )}
+        {matched.map((f) => (
+          <Button
+            variant="ghost"
+            key={f.properties.id}
+            onClick={() => onSelect(f)}
+            aria-current={String(selectedId) === String(f.properties.id) ? "true" : undefined}
+            className={`w-full h-auto min-h-11 justify-start gap-3 rounded-none border-b border-m-line-soft whitespace-normal text-left px-4 py-3 text-[13px] font-medium hover:bg-m-raised hover:text-m-fg focus-visible:bg-m-raised ${String(selectedId) === String(f.properties.id) ? "bg-m-selected text-m-fg shadow-[inset_2px_0_0_rgb(var(--m-accent))]" : "text-m-fg"}`}
+          >
+            <Anchor className="text-amberx size-4" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block">{f.properties.name}</span>
+              {(f.properties.city || f.properties.zone_name) && (
+                <span className="block text-[12px] font-normal text-m-fg3">
+                  {[f.properties.city, f.properties.zone_name].filter(Boolean).join(", ")}
+                </span>
+              )}
+            </span>
+          </Button>
+        ))}
       </div>
     </aside>
   );
 }
 function useContextRow(endpoint, place, month, revision, enabled = true) {
-  const [state, setState] = useState({ status: "loading", data: null });
-  const pointKey = JSON.stringify([place.id, place.lat, place.lon]);
-  useEffect(() => {
-    if (!enabled) return;
-    const controller = new AbortController();
-    setState({ status: "loading", data: null });
+  const args = useRef({ endpoint, place, month });
+  args.current = { endpoint, place, month };
+  const key = enabled
+    ? [endpoint, place.id, place.lat, place.lon, month ?? "", revision].join("|")
+    : null;
+  const [state, retry] = useSource(key, (signal, show) => {
+    const { endpoint: path, place: here, month: selectedMonth } = args.current;
+    let settled = false;
+    const stopNotice = noticeIfStillWaiting(signal, () => {
+      if (!settled) show({ status: "error", data: null, error: "TIMEOUT" });
+    });
     api
-      .get(endpoint, {
+      .get(path, {
         params: {
-          lat: place.lat,
-          lon: place.lon,
-          ...(endpoint.includes("climatology") ? { month } : {}),
+          lat: here.lat,
+          lon: here.lon,
+          ...(path.includes("climatology") ? { month: selectedMonth } : {}),
         },
-        signal: controller.signal,
+        signal,
       })
       .then(({ data }) => {
-        if (!controller.signal.aborted) setState({ status: "ok", data, pointKey });
+        if (signal.aborted) return;
+        settled = true;
+        show({ status: "ok", data });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ status: "error", data: null });
-      });
-    return () => controller.abort();
-  }, [endpoint, place.lat, place.lon, pointKey, month, revision, enabled]);
-  return state.status === "ok" && state.pointKey !== pointKey
-    ? { status: "loading", data: null }
-    : state;
+      .catch((error) => {
+        if (signal.aborted) return;
+        settled = true;
+        show({ status: "error", data: null, error: relayErrorCode(error) });
+      })
+      .finally(stopNotice);
+  });
+  return { ...state, retry };
 }
 
 export function OpsViewShell({ viewId, lang }) {
@@ -508,9 +540,27 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
       sourceBadge="CDSE / EOSDIS"
     >
       <div className="text-xs text-m-fg2 space-y-2 pt-2">
-        <p>
-          <strong>Copernicus CDSE</strong> · {providerStatus(cdse)}
-        </p>
+        {cdse.status === "ok" ? (
+          <p>
+            <strong>Copernicus CDSE</strong> · {providerStatus(cdse)}
+          </p>
+        ) : (
+          <div className="space-y-1">
+            <p>
+              <strong>Copernicus CDSE</strong>
+            </p>
+            <SourceLine
+              text={
+                cdse.status === "error"
+                  ? sourceErrorText(cdse.error || "TIMEOUT", lang)
+                  : PLACE_STRINGS[lang].loading
+              }
+              retryLabel={PLACE_STRINGS[lang].retry}
+              onRetry={cdse.status === "error" ? cdse.retry : undefined}
+              testId="cdse-status"
+            />
+          </div>
+        )}
         {optical?.sceneId && (
           <p className="break-words">
             Sentinel-2 · {optical.sceneId} · {optical.observedAtUtc}
@@ -531,9 +581,27 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
             {[sar.sceneId, sar.observedAtUtc, sar.polarization].filter(Boolean).join(" · ")}
           </p>
         )}
-        <p>
-          <strong>NASA EOSDIS</strong> · {providerStatus(nasa)}
-        </p>
+        {nasa.status === "ok" ? (
+          <p>
+            <strong>NASA EOSDIS</strong> · {providerStatus(nasa)}
+          </p>
+        ) : (
+          <div className="space-y-1">
+            <p>
+              <strong>NASA EOSDIS</strong>
+            </p>
+            <SourceLine
+              text={
+                nasa.status === "error"
+                  ? sourceErrorText(nasa.error || "TIMEOUT", lang)
+                  : PLACE_STRINGS[lang].loading
+              }
+              retryLabel={PLACE_STRINGS[lang].retry}
+              onRetry={nasa.status === "error" ? nasa.retry : undefined}
+              testId="nasa-status"
+            />
+          </div>
+        )}
         {nasa.data && nasa.data.status !== "unavailable" && (
           <p>
             {Number.isFinite(imerg?.precip24hMm)
@@ -913,19 +981,20 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
                 {climate.status === "ok" ? (
                   <PointCard t={t} point={climate.data} showCoordinates={false} />
                 ) : (
-                  <p className="text-xs text-m-fg2">
-                    {s[climate.status]}
-                    {climate.status === "error" && (
-                      <Button
-                        variant="ghost"
-                        onClick={() => setRevisions((p) => ({ ...p, climate: p.climate + 1 }))}
-                        className="text-m-fg text-xs"
-                      >
-                        <RefreshCw />
-                        {s.retry}
-                      </Button>
-                    )}
-                  </p>
+                  <SourceLine
+                    text={
+                      climate.status === "error"
+                        ? sourceErrorText(climate.error || "TIMEOUT", lang)
+                        : s.loading
+                    }
+                    retryLabel={s.retry}
+                    onRetry={
+                      climate.status === "error"
+                        ? () => setRevisions((p) => ({ ...p, climate: p.climate + 1 }))
+                        : undefined
+                    }
+                    testId="climatology-status"
+                  />
                 )}
                 <p className="text-xs text-m-fg2 mt-3">{t("climoDisclaimer")}</p>
               </section>

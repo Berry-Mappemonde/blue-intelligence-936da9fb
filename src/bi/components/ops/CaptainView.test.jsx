@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRelayStore } from "@/lib/relay-store";
 import { assertSedimentUpstream } from "@/lib/bi-relay-policy";
@@ -198,6 +199,57 @@ describe("Captain view", () => {
     render(<CaptainView place={place} lang="fr" />);
     expect((await screen.findByTestId("captain-facts-absent")).textContent).toBe(
       "Aucune valeur : Marée à l’instant du tirant · Décote · Tirant d’eau sous quille.",
+    );
+  });
+
+  it("keeps 2.1, 1.2 and 2,1 while they are typed, then an empty field stays empty", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("no", { status: 503 })),
+    );
+    const user = userEvent.setup({ delay: null });
+    render(<CaptainView place={place} lang="en" />);
+    const draft = screen.getByTestId("captain-draft");
+    expect(draft).toHaveValue("1.35");
+    expect(screen.getByTestId("captain-margin")).toHaveValue("0.6");
+    expect(screen.getByTestId("captain-chart-sounding")).toHaveValue("2.5");
+    expect(screen.getByTestId("captain-dock-height")).toHaveValue("2.2");
+
+    async function typeKept(text) {
+      await user.clear(draft);
+      let typed = "";
+      for (const ch of text) {
+        typed += ch;
+        await user.type(draft, ch);
+        expect(draft).toHaveValue(typed);
+      }
+    }
+
+    await typeKept("2.1");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).toContain("2.1");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).not.toContain("21");
+
+    await typeKept("1.2");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).toContain("1.2");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).not.toContain("12");
+
+    await typeKept("2,1");
+    expect(draft).toHaveValue("2,1");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).toContain("2.1");
+
+    await user.clear(draft);
+    expect(draft).toHaveValue("");
+    expect(screen.getByText(/Check the demo ranges/)).toBeInTheDocument();
+    expect(screen.queryByTestId("captain-fact-captain:draft")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Restore Leopard 46 demo" }));
+    expect(screen.getByTestId("captain-draft")).toHaveValue("1.35");
+    expect(screen.getByTestId("captain-margin")).toHaveValue("0.6");
+    expect(screen.getByTestId("captain-chart-sounding")).toHaveValue("2.5");
+    expect(screen.getByTestId("captain-dock-height")).toHaveValue("2.2");
+    expect(screen.queryByText(/Check the demo ranges/)).toBeNull();
+    expect(screen.getByTestId("ops-not-for-navigation").textContent).toContain(
+      "Not for navigation",
     );
   });
 

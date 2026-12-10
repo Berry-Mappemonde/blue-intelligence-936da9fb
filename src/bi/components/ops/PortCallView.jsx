@@ -13,6 +13,8 @@ import { csvHasMeasurements } from "@/lib/place-csv-bundle";
 import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import AccordionSection from "../../AccordionSection";
 import { portCallCopy } from "../../i18n/ops/port-call";
+import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../../lib/sourceLoad";
+import { sourceErrorText } from "../../lib/sourceErrorText";
 
 import { CertifiedClearance, MarinaDetails, OfficeDetails } from "../CertifiedFields";
 import { reasonText } from "./portCallShared";
@@ -36,6 +38,40 @@ async function readJson(url, signal) {
   const response = await fetch(url, { signal });
   if (!response.ok) return { ok: false, status: response.status, body: null };
   return { ok: true, status: response.status, body: await response.json() };
+}
+
+/** One Escale read. A slow read stops on its own and does not cancel the others. */
+function readBounded(url, parent) {
+  const bounded = withDeadline(parent, SOURCE_TIMEOUT_MS);
+  return readJson(url, bounded.signal)
+    .catch((error) => ({
+      ok: false,
+      status: 0,
+      body: null,
+      // The deadline aborts only this read. A parent abort is a place change.
+      reason:
+        bounded.signal.aborted && !parent.aborted
+          ? "timeout"
+          : error instanceof SyntaxError
+            ? "not_json"
+            : "upstream_outage",
+    }))
+    .finally(() => bounded.clear());
+}
+
+function missedReason(result) {
+  if (result.ok) return null;
+  if (result.reason) return result.reason;
+  if (!result.status) return "timeout";
+  return `http_${result.status}`;
+}
+
+function cardError(results) {
+  const reasons = results.map((result) => missedReason(result));
+  if (reasons.every((reason) => reason === "timeout")) return "TIMEOUT";
+  if (reasons.some((reason) => reason === "upstream_outage")) return "NETWORK";
+  if (reasons.every((reason) => reason === "not_json")) return "PARSE_FAILURE";
+  return "UPSTREAM_OUTAGE";
 }
 
 function startPortCall(input) {
@@ -170,42 +206,46 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
     const [west, south, east, north] = obisBbox(place.lat, place.lon);
     const point = `lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`;
     const language = lang === "fr" ? "fr" : "en";
+    const signal = controller.signal;
     Promise.all([
-      readJson(`/api/overpass?${point}&group=food`, controller.signal),
-      readJson(`/api/overpass?${point}&group=spa`, controller.signal),
-      readJson(`/api/overpass?${point}&group=sights`, controller.signal),
-      readJson(`/api/macrostrat?${point}`, controller.signal),
-      readJson(`/api/wikipedia?${point}&lang=${language}`, controller.signal),
-      readJson(`/api/obis?${point}`, controller.signal),
-      readJson(`/api/inaturalist?${point}&lang=${language}`, controller.signal),
-      readJson(`/api/amp?bbox=${west},${south},${east},${north}`, controller.signal),
-    ])
-      .then(([food, spa, sights, macro, wiki, obis, plants, amp]) => {
-        if (!live) return;
+      readBounded(`/api/overpass?${point}&group=food`, signal),
+      readBounded(`/api/overpass?${point}&group=spa`, signal),
+      readBounded(`/api/overpass?${point}&group=sights`, signal),
+      readBounded(`/api/macrostrat?${point}`, signal),
+      readBounded(`/api/wikipedia?${point}&lang=${language}`, signal),
+      readBounded(`/api/obis?${point}`, signal),
+      readBounded(`/api/inaturalist?${point}&lang=${language}`, signal),
+      readBounded(`/api/amp?bbox=${west},${south},${east},${north}`, signal),
+    ]).then((results) => {
+      if (!live || signal.aborted) return;
+      const [food, spa, sights, macro, wiki, obis, plants, amp] = results;
+      if (!results.some((result) => result.ok)) {
         setLoad({
-          status: "ready",
-          food: food.ok ? food.body : null,
-          spa: spa.ok ? spa.body : null,
-          sights: sights.ok ? sights.body : null,
-          macro: macro.ok ? macro.body : null,
-          wiki: wiki.ok ? wiki.body : null,
-          obis: obis.ok ? obis.body : null,
-          plants: plants.ok ? plants.body : null,
-          amp: amp.ok ? amp.body : null,
-          foodError: food.ok ? null : `http_${food.status}`,
-          spaError: spa.ok ? null : `http_${spa.status}`,
-          sightsError: sights.ok ? null : `http_${sights.status}`,
-          macroError: macro.ok ? null : `http_${macro.status}`,
-          wikiError: wiki.ok ? null : `http_${wiki.status}`,
-          obisError: obis.ok ? null : `http_${obis.status}`,
-          plantsError: plants.ok ? null : `http_${plants.status}`,
-          ampError: amp.ok ? null : `http_${amp.status}`,
+          status: "error",
+          error: cardError(results),
         });
-      })
-      .catch(() => {
-        if (live && !controller.signal.aborted)
-          setLoad({ status: "ready", foodError: "upstream_outage" });
+        return;
+      }
+      setLoad({
+        status: "ready",
+        food: food.ok ? food.body : null,
+        spa: spa.ok ? spa.body : null,
+        sights: sights.ok ? sights.body : null,
+        macro: macro.ok ? macro.body : null,
+        wiki: wiki.ok ? wiki.body : null,
+        obis: obis.ok ? obis.body : null,
+        plants: plants.ok ? plants.body : null,
+        amp: amp.ok ? amp.body : null,
+        foodError: missedReason(food),
+        spaError: missedReason(spa),
+        sightsError: missedReason(sights),
+        macroError: missedReason(macro),
+        wikiError: missedReason(wiki),
+        obisError: missedReason(obis),
+        plantsError: missedReason(plants),
+        ampError: missedReason(amp),
       });
+    });
     return () => {
       live = false;
       controller.abort();
@@ -308,7 +348,16 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
       ) : (
         place.type === "marina" && <MarinaDetails properties={placeProps} lang={lang} />
       )}
-      {load.status === "loading" ? <p className="text-m-fg2">{copy.loading}</p> : null}
+      {load.status === "loading" || load.status === "error" ? (
+        <SourceLine
+          text={
+            load.status === "error" ? sourceErrorText(load.error || "TIMEOUT", lang) : copy.loading
+          }
+          retryLabel={copy.retry}
+          onRetry={load.status === "error" ? () => setRevision((value) => value + 1) : undefined}
+          testId="portcall-load-status"
+        />
+      ) : null}
       <AccordionSection
         id="portcall-chef"
         title={copy.chefTitle}

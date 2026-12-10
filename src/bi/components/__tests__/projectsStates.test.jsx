@@ -33,10 +33,12 @@ describe("project list states", () => {
     expect(html).toContain("projects-loading");
     expect(html).not.toContain("projects-empty");
   });
-  it("error shows typed code and Retry, not the empty state", () => {
+  it("error shows a plain sentence and Retry, not the code or the empty state", () => {
     const html = render({ status: "error", error: "HTTP_502" });
     expect(html).toContain("projects-retry");
-    expect(html).toContain("HTTP_502");
+    expect(html).toContain("The source returned an error, so nothing is shown. Try again later.");
+    expect(html).not.toContain("HTTP_502");
+    expect(html).not.toContain("UNKNOWN");
     expect(html).not.toContain("projects-empty");
     // Raised surface (#1f1f1f) with foreground text (#ededed): readable at rest,
     // on hover (selected #252525), and with the accent focus outline.
@@ -45,6 +47,22 @@ describe("project list states", () => {
     expect(html).toContain("hover:text-m-fg");
     expect(html).toContain("focus-visible:outline-m-accent");
     expect(html).not.toContain("bg-background");
+  });
+  it("uses the French sentence and still hides the code", () => {
+    const html = renderToStaticMarkup(
+      <ProjectList
+        t={makeT("fr")}
+        lang="fr"
+        projects={empty}
+        funderFilter="All"
+        searchQuery=""
+        categoryFilter="All"
+        state={{ status: "error", error: "HTTP_502" }}
+        onRetry={() => {}}
+      />,
+    );
+    expect(html).toContain("La source a renvoyé une erreur, donc rien n’est affiché.");
+    expect(html).not.toContain("HTTP_502");
   });
   it("empty only after a successful empty response", () => {
     expect(render({ status: "ready" })).toContain("projects-empty");
