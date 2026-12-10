@@ -155,6 +155,9 @@ export default function App() {
   const [categories, setCategories] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [capitaineries, setCapitaineries] = useState({ type: "FeatureCollection", features: [] });
+  const [capitaineriesLoaded, setCapitaineriesLoaded] = useState(false);
+  const [capitaineriesInFlight, setCapitaineriesInFlight] = useState(false);
+  const [capitaineriesError, setCapitaineriesError] = useState(false);
   const [flyToCapitainerie, setFlyToCapitainerie] = useState(null);
   // Science mode — ocean catalogues + Argo floats
   const [science, setScience] = useState({ type: "FeatureCollection", features: [] });
@@ -348,10 +351,26 @@ export default function App() {
       }),
     [capitaineries],
   );
+  // A selected run or the review filter is not the public map, so the captain
+  // view must not say that the public map has no office nearby.
+  const officesPartial = Boolean(showReview || mapRuns.capitaineries?.id);
   // The place card forwards its Place to CaptainView.
   const cardPlace = useMemo(
-    () => activePlace && { ...activePlace, capitaineries: harbormasters },
-    [activePlace, harbormasters],
+    () =>
+      activePlace && {
+        ...activePlace,
+        capitaineries: harbormasters,
+        officesLoaded: capitaineriesLoaded && !officesPartial,
+        officesFailed: capitaineriesError && !capitaineries?.features?.length,
+      },
+    [
+      activePlace,
+      harbormasters,
+      capitaineriesLoaded,
+      capitaineriesError,
+      capitaineries,
+      officesPartial,
+    ],
   );
   const onOpenPlaceAt = useCallback(
     (place, properties = place) => {
@@ -513,9 +532,10 @@ export default function App() {
   capitaineriesRef.current = capitaineries;
 
   const fetchCapitaineries = useCallback(async (force = false) => {
+    const run = mapRunsRef.current.capitaineries;
+    if (!force && !run?.id && (capitaineriesRef.current?.features?.length || 0) > 0) return;
+    setCapitaineriesInFlight(true);
     try {
-      const run = mapRunsRef.current.capitaineries;
-      if (!force && !run?.id && (capitaineriesRef.current?.features?.length || 0) > 0) return;
       const { data } = showReviewRef.current
         ? await api.get("/capitaineries", { params: { visible: true } })
         : run?.id
@@ -524,6 +544,7 @@ export default function App() {
       // Merge curated Caribbean/expedition offices when live coverage is empty or sparse
       const merged = await loadCapitaineriesV3(data?.features || []);
       setCapitaineries(merged);
+      setCapitaineriesError(false);
       if (run?.id) {
         const n = merged?.features?.length || 0;
         const key = `capitaineries:${run.id}:${n}`;
@@ -533,8 +554,12 @@ export default function App() {
           if (points.length) setFitRunBounds({ ts: Date.now(), points });
         }
       }
-    } catch (e) {
-      /* transient */
+    } catch {
+      // Keep offices already shown. The panel says the load failed only when the list is empty.
+      setCapitaineriesError(true);
+    } finally {
+      setCapitaineriesInFlight(false);
+      setCapitaineriesLoaded(true);
     }
   }, []);
 
@@ -926,6 +951,8 @@ export default function App() {
               capitaineries={capitaineries}
               onFlyTo={handleOpenCapitainerie}
               onRefresh={fetchCapitaineries}
+              loading={capitaineriesInFlight || !capitaineriesLoaded}
+              error={capitaineriesError}
             />
           )}
           {view !== "review" && mode === "formalities" && (
