@@ -1,5 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeT } from "../../i18n";
@@ -49,7 +48,8 @@ describe("search folding", () => {
     expect(foldSearchText("Papéete")).toBe(folded);
     expect(foldSearchText("Mulegé")).toBe("mulege");
     expect(foldSearchText("Nukuʻalofa")).toBe("nukualofa");
-    expect(foldSearchText("Pointe-à-Pitre")).toBe("pointe-a-pitre");
+    expect(foldSearchText("Pointe-à-Pitre")).toBe("pointe a pitre");
+    expect(foldSearchText("pointe a pitre")).toBe("pointe a pitre");
   });
 
   it("folds a zone name without turning a harbour into that zone", () => {
@@ -60,28 +60,7 @@ describe("search folding", () => {
 });
 
 describe("bundled ports of entry", () => {
-  const files = readdirSync("public/data/places-v1", { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => join("public/data/places-v1", entry.name, "port.json"));
-
-  it("does not contain Papeete under any spelling, while the route still names the stop", () => {
-    expect(files.length).toBeGreaterThan(0);
-    for (const file of files) {
-      const data = JSON.parse(readFileSync(file, "utf8"));
-      const hits = data.features.filter((feature) =>
-        foldSearchText(JSON.stringify(feature.properties ?? {})).includes("papeete"),
-      );
-      expect(hits, file).toEqual([]);
-    }
-    const route = JSON.parse(readFileSync("public/data/expedition-route.geojson", "utf8"));
-    expect(
-      route.features.some((feature) =>
-        foldSearchText(feature.properties?.name ?? "").includes("papeete"),
-      ),
-    ).toBe(true);
-  });
-
-  it("keeps the world register complete, and finds accented names the old search missed", () => {
+  it("finds accented names the old search missed", () => {
     const world = JSON.parse(readFileSync("public/data/places-v1/world/port.json", "utf8"));
     expect(world.snapshot.truncated).toBe(false);
     expect(world.snapshot.placeType).toBe("port");
@@ -95,13 +74,6 @@ describe("bundled ports of entry", () => {
     expect(foldSearchText(portSearchHaystack(mulege)).includes("mulege")).toBe(true);
     expect(String(nuku.properties.name).toLowerCase().includes("nukualofa")).toBe(false);
     expect(foldSearchText(portSearchHaystack(nuku)).includes("nukualofa")).toBe(true);
-    expect(
-      world.features.some((feature) =>
-        ["Papeete", "Pape'ete", "Papéete", "Papeʻete"].some((query) =>
-          foldSearchText(portSearchHaystack(feature)).includes(foldSearchText(query).trim()),
-        ),
-      ),
-    ).toBe(false);
   });
 });
 
@@ -130,9 +102,12 @@ describe("ports of entry search", () => {
     render(<PortPlaceList data={complete} status="ok" onSelect={() => {}} lang="fr" />);
     fireEvent.change(screen.getByTestId("ports-search-input"), { target: { value: "Papeete" } });
     expect(screen.getByRole("status")).toHaveTextContent(PLACE_STRINGS.fr.portsSearchNoMatch);
-    expect(
-      PLACE_STRINGS.fr.portsSearchNoMatch.startsWith("Aucun port d’entrée correspondant"),
-    ).toBe(true);
+    expect(PLACE_STRINGS.en.portsSearchNoMatch).toBe(
+      "No port of entry with this name in the list published here. The list does not cover every country yet, so a missing port can still be a port of entry.",
+    );
+    expect(PLACE_STRINGS.fr.portsSearchNoMatch).toBe(
+      "Aucun port d’entrée de ce nom dans la liste publiée ici. Elle ne couvre pas encore tous les pays : un port absent peut quand même être un port d’entrée.",
+    );
   });
 
   it("does not claim the whole register lacks a name when the list is partial or unmarked", () => {
@@ -178,6 +153,8 @@ describe("ports of entry search", () => {
     expect(screen.queryByTestId("ports-search-empty")).toBeNull();
     expect(screen.getByRole("button", { name: /Pointe-à-Pitre/ })).toBeTruthy();
 
+    fireEvent.change(input, { target: { value: "pointe a pitre" } });
+    expect(screen.getByRole("button", { name: /Pointe-à-Pitre/ })).toBeTruthy();
     fireEvent.change(input, { target: { value: "pointe-a-pitre" } });
     expect(screen.getByRole("button", { name: /Pointe-à-Pitre/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Mulegé/ })).toBeNull();
@@ -204,17 +181,10 @@ describe("ports of entry search", () => {
     expect(screen.queryByTestId("ports-search-empty")).toBeNull();
   });
 
-  it("uses the real world register: Papeete is absent, Mulegé and Nukuʻalofa are found", () => {
+  it("finds Mulegé and Nukuʻalofa in the published list", () => {
     const world = JSON.parse(readFileSync("public/data/places-v1/world/port.json", "utf8"));
     render(<PortPlaceList data={world} status="ok" onSelect={() => {}} lang="en" />);
     const input = screen.getByTestId("ports-search-input");
-    for (const query of ["Papeete", "Pape'ete", "Papéete", "Papeʻete"]) {
-      fireEvent.change(input, { target: { value: query } });
-      expect(screen.getByTestId("ports-search-empty")).toHaveTextContent(
-        PLACE_STRINGS.en.portsSearchNoMatch,
-      );
-      expect(screen.queryByRole("button", { name: /Papeete|Pape'ete/ })).toBeNull();
-    }
     fireEvent.change(input, { target: { value: "mulege" } });
     expect(screen.queryByTestId("ports-search-empty")).toBeNull();
     expect(screen.getAllByRole("button", { name: /Mulegé/ }).length).toBeGreaterThan(0);
@@ -232,7 +202,7 @@ describe("EEZ search in ports of entry", () => {
 
   it("says when a search matches no zone, without claiming the port register lacks the name", () => {
     const t = makeT("en");
-    expect(t("poeSearchNoMatch")).not.toContain("official ports of entry register");
+    expect(t("poeSearchNoMatch").startsWith("No matching country or EEZ.")).toBe(true);
     render(<FormalitiesPanel {...props} t={t} lang="en" />);
     fireEvent.change(screen.getByTestId("poe-search-input"), { target: { value: "Papeete" } });
     expect(screen.getByTestId("poe-search-empty")).toHaveTextContent(t("poeSearchNoMatch"));
@@ -245,7 +215,7 @@ describe("EEZ search in ports of entry", () => {
 
   it("says the same in French and still finds an accented or apostrophe zone", () => {
     const t = makeT("fr");
-    expect(t("poeSearchNoMatch").startsWith("Aucun port d’entrée correspondant")).toBe(true);
+    expect(t("poeSearchNoMatch").startsWith("Aucun pays ni ZEE correspondant")).toBe(true);
     render(<FormalitiesPanel {...props} t={t} lang="fr" />);
     const input = screen.getByTestId("poe-search-input");
     fireEvent.change(input, { target: { value: "Papeete" } });

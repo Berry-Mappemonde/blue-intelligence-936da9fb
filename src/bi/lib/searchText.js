@@ -13,7 +13,7 @@ const EXTRA_LETTERS = [
   [/ı/g, "i"],
 ];
 
-/** Case, accent and apostrophe folding for search. Does not create a place name. */
+/** Case, accent, apostrophe and hyphen folding for search. Does not create a place name. */
 export function foldSearchText(value) {
   let text = String(value ?? "")
     .normalize("NFKD")
@@ -21,7 +21,8 @@ export function foldSearchText(value) {
     .replace(APOSTROPHES, "")
     .toLowerCase();
   for (const [pattern, replacement] of EXTRA_LETTERS) text = text.replace(pattern, replacement);
-  return text;
+  // Hyphens become spaces on both the query and the name, so "pointe a pitre" matches.
+  return text.replace(/-+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 /** Name, town and zone shown on a port row. Notes and URLs stay out of the search. */
