@@ -77,7 +77,7 @@ export const M6_STRINGS = {
     kindUserInput: "Entrée utilisateur",
     licenceMissing: "La licence n’est pas indiquée sur le fait du registre.",
     absentHeading: "Modules absents",
-    moduleNotAvailable: "Module inscrit, aucune valeur dans le registre pour l'instant",
+    moduleNotAvailable: "Module inscrit, aucune valeur dans le registre pour l’instant",
     cascadeHeading: "Voies de cascade",
     noCascade: "Aucune voie de cascade : les deux aléas ne sont pas présents.",
     rankHeading: "Rang ordinal",

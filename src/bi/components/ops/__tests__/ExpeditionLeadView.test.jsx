@@ -83,7 +83,7 @@ describe("Expedition lead", () => {
     expect(view.getByTestId("watermaker-salinity").textContent).toContain("0.201");
     expect(view.getByTestId("fieldkit-audit").textContent).toContain("0");
     expect(view.getByTestId("module-m2-pending").textContent).toBe(
-      "Not shown in this view. Open the Storm surge panel.",
+      "Not shown in this view. Open the Storm surge & cyclonic setup panel.",
     );
     expect(view.getByTestId("module-m8-pending").textContent).toBe("Not shown in this view.");
     expect(view.container.textContent).not.toMatch(/under-keel|ETOPO|1\.35/i);
@@ -107,7 +107,7 @@ describe("Expedition lead", () => {
       "hors de la couverture FloodNet",
     );
     expect(french.getByTestId("module-m2-pending").textContent).toBe(
-      "Pas affiché dans cette vue. Ouvrez le panneau Surcote.",
+      "Pas affiché dans cette vue. Ouvrez le panneau Surcote et setup cyclonique.",
     );
     expect(french.getByTestId("module-m8-pending").textContent).toBe("Pas affiché dans cette vue.");
   });
@@ -177,7 +177,7 @@ describe("Expedition lead", () => {
       expect(view.getByTestId("ops-not-for-navigation").textContent).toBe("Not for navigation"),
     );
     expect(view.getByTestId("module-m2-pending").textContent).toBe(
-      "Not shown in this view. Open the Storm surge panel.",
+      "Not shown in this view. Open the Storm surge & cyclonic setup panel.",
     );
     expect(view.getByTestId("module-m8-pending").textContent).toBe("Not shown in this view.");
     fireEvent.click(view.getByTestId("place-view-captain"));

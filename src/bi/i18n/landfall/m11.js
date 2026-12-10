@@ -81,7 +81,7 @@ export const M11_STRINGS = {
     datumLabel: "Référence du quai",
     datumPlaceholder: "Choisir une référence",
     datumEmpty:
-      "Cette application ne dispose d'une table de références que pour la station 9755371 (San Juan). Aucune référence ne peut être choisie pour cette station.",
+      "Cette application ne dispose d’une table de références que pour la station 9755371 (San Juan). Aucune référence ne peut être choisie pour cette station.",
     userInputRejected:
       "Cette altitude de quai n’est pas publiée tant que le nombre et une référence publiée ne sont pas tous les deux acceptés.",
     scenarioLabel: "Scénario AR6 sur la fiche",

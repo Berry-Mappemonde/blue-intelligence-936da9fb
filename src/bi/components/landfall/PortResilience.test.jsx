@@ -225,7 +225,7 @@ describe("PortResilience panel", () => {
     render(panel("fr", place));
     await waitFor(() =>
       expect(screen.getByTestId("m11-datum-empty").textContent).toBe(
-        "Cette application ne dispose d'une table de références que pour la station 9755371 (San Juan). Aucune référence ne peut être choisie pour cette station.",
+        "Cette application ne dispose d’une table de références que pour la station 9755371 (San Juan). Aucune référence ne peut être choisie pour cette station.",
       ),
     );
   });
