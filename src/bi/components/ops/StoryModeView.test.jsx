@@ -55,28 +55,32 @@ describe("Story Mode on the Road Town card", () => {
     await waitFor(() => expect(screen.queryByTestId("story-empty")).toBeNull());
     const text = screen.getAllByTestId("story-sentence").map((node) => node.textContent);
     expect(text).toContain(
-      "The clearance record was last checked on 26 Aug 2026. [clearance:checked]",
+      "The clearance record was last checked on 26 Aug 2026. Source: Port record, date checked.",
     );
-    expect(text).toContain(
-      "No water depth here: EMODnet says the point is on land. [depth:emodnet]",
-    );
-    expect(text).toContain(
-      "No surface current climatology from Copernicus Marine here. [climatology:current]",
-    );
-    for (const node of screen.getAllByTestId("story-sentence"))
+    expect(text).toContain("No water depth here: EMODnet says the point is on land.");
+    expect(text).toContain("No surface current climatology from Copernicus Marine here.");
+    expect(text.join("\n")).not.toMatch(/Source: (Wind|Surface current|EMODnet depth)/);
+    const depth = screen
+      .getAllByTestId("story-sentence")
+      .find((node) => node.getAttribute("data-fact-ids")?.split(" ").includes("depth:emodnet"));
+    expect(depth?.textContent).not.toContain("[depth:emodnet]");
+    expect(depth?.getAttribute("data-fact-ids")).toContain("depth:emodnet");
+    for (const node of screen.getAllByTestId("story-sentence")) {
       expect(node.getAttribute("data-fact-ids")).toBeTruthy();
+      expect(node.textContent).not.toMatch(/\[[a-z0-9:_-]+\]/i);
+    }
   });
 
   it("tells the same logbook in French", async () => {
     render(<RoadTownCard lang="fr" />);
     await waitFor(() => expect(screen.queryByTestId("story-empty")).toBeNull());
     const text = screen.getAllByTestId("story-sentence").map((node) => node.textContent);
+    expect(text).toContain("Pas de profondeur d’eau ici : selon EMODnet, le point est à terre.");
     expect(text).toContain(
-      "Pas de profondeur d’eau ici : selon EMODnet, le point est à terre. [depth:emodnet]",
+      "Climatologie du vent (Copernicus Marine) : vitesse la plus probable 17 kn ; direction la plus probable 80 deg.",
     );
-    expect(text).toContain(
-      "Climatologie du vent (Copernicus Marine) : vitesse la plus probable 17 kn ; direction la plus probable 80 deg. [climatology:wind-speed] [climatology:wind-direction]",
-    );
+    expect(text.join("\n")).not.toMatch(/Source : (Vent|Courant de surface|Vitesse du vent)/);
+    expect(text.join("\n")).not.toMatch(/\[[a-z0-9:_-]+\]/i);
   });
 });
 
@@ -107,13 +111,13 @@ describe("Story Mode prints the clearance record for a reader", () => {
   it.each([
     [
       "en",
-      "The clearance record was last checked on 26 Aug 2026. [clearance:checked]",
-      "Official port source: gov.vg · news notice. [clearance:port:0]",
+      "The clearance record was last checked on 26 Aug 2026. Source: Port record, date checked.",
+      "Official port source: gov.vg · news notice. Source: Port official sources.",
     ],
     [
       "fr",
-      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. [clearance:checked]",
-      "Source officielle du port : gov.vg · communiqué. [clearance:port:0]",
+      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. Source : Fiche du port, date de vérification.",
+      "Source officielle du port : gov.vg · communiqué. Source : Sources officielles du port.",
     ],
   ])(
     "in %s: a readable date and a real link, no raw URL or timestamp",

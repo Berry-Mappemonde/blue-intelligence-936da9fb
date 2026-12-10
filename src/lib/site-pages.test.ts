@@ -63,6 +63,19 @@ describe("public pages and own-domain metadata", () => {
     expect(about).toContain(AI_BRIEF_MODEL_ID);
     expect(pagePlainText("about", "fr")).toContain("aucun financement extérieur");
     expect(pagePlainText("about", "fr")).not.toContain("No external funding.");
+    expect(pagePlainText("about", "en")).toContain("Not for navigation.");
+    const linkLabels = (lang: "en" | "fr") =>
+      pageCopy("about", lang).sections.flatMap(
+        (section) => section.links?.map((link) => link.label) ?? [],
+      );
+    expect(linkLabels("en")).toEqual(
+      expect.arrayContaining(["AI disclosure", "Open in MATLAB Online"]),
+    );
+    expect(linkLabels("fr")).toEqual(
+      expect.arrayContaining(["Déclaration IA", "Ouvrir dans MATLAB Online"]),
+    );
+    expect(linkLabels("fr")).not.toContain("AI disclosure");
+    expect(linkLabels("fr")).not.toContain("Open in MATLAB Online");
 
     const methods = pagePlainText("methods", "en");
     expect(methods).toContain("0.25");

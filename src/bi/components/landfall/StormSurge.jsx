@@ -182,24 +182,30 @@ export default function StormSurge({ place, lang }) {
       <section className="space-y-2" data-testid="storm-surge-controls">
         <h4 className="text-sm font-medium">{copy.hindcast}</h4>
         <p className="text-m-fg2 leading-5">{located ? copy.shelfLocked : copy.shelfOutside}</p>
-        {!located && (
-          <div className="flex flex-wrap gap-1" role="group" aria-label={copy.shelf}>
-            {[
-              ["pr-usvi", copy.shelfPr],
-              ["ny-bight", copy.shelfNy],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={region === id}
-                className={`px-2 py-1 rounded border min-h-8 ${region === id ? "border-m-accent-fg bg-m-selected" : "border-m-line-soft text-m-fg2"}`}
-                onClick={() => setRegion(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div
+          className="flex flex-wrap gap-1"
+          role="group"
+          aria-label={copy.shelf}
+          data-testid="storm-surge-regions"
+        >
+          {[
+            ["pr-usvi", copy.shelfPr],
+            ["ny-bight", copy.shelfNy],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={region === id}
+              disabled={Boolean(located) && id !== located}
+              className={`px-2 py-1 rounded border min-h-8 ${region === id ? "border-m-accent-fg bg-m-selected" : "border-m-line-soft text-m-fg2"}`}
+              onClick={() => {
+                if (!located) setRegion(id);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <label className="block text-m-fg2">
           {copy.storm}
           <select
