@@ -20,6 +20,7 @@ import {
 import { M11_STRINGS } from "../../i18n/landfall/m11";
 import { formatDegrees } from "../../lib/formatDegrees";
 import { useDraftNumber, withDecimalDot } from "../../lib/useDraftNumber";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 
 const SERVICE_LABEL = {
   berth: "serviceBerth",
@@ -154,16 +155,17 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
   useEffect(() => {
     const point = { id: placeId, lat: placeLat, lon: placeLon, type: placeType };
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     let live = true;
     setRemote((prev) => ({ ...prev, status: "loading" }));
     Promise.all([
       fetch(`/api/coops?lat=${encodeURIComponent(placeLat)}&lon=${encodeURIComponent(placeLon)}`, {
-        signal: controller.signal,
+        signal: bounded.signal,
       })
         .then((response) => (response.ok ? response.json() : null))
         .catch(() => null),
-      loadGnss(point, controller.signal).catch(() => ({ vUpMmPerYr: null, vUpSigmaMmPerYr: null })),
-      loadCollection(point, controller.signal).catch(() => ({
+      loadGnss(point, bounded.signal).catch(() => ({ vUpMmPerYr: null, vUpSigmaMmPerYr: null })),
+      loadCollection(point, bounded.signal).catch(() => ({
         collectionState: "unavailable",
         match: servicesForPlace(point, null),
       })),
@@ -189,6 +191,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
     return () => {
       live = false;
       controller.abort();
+      bounded.clear();
     };
   }, [placeId, placeLat, placeLon, placeType, revision]);
 

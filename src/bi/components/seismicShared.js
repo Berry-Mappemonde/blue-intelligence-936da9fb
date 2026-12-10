@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { noticeIfStillWaiting, useSource } from "../lib/sourceLoad";
 
 export const ERR = {
   en: {
@@ -20,31 +20,39 @@ export const ERR = {
 };
 
 export function useRelay(url) {
-  const [rev, setRev] = useState(0),
-    [state, setState] = useState({ data: null, error: null });
-  useEffect(() => {
-    if (!url) {
-      setState({ data: null, error: null });
-      return;
-    }
-    const c = new AbortController();
-    setState({ data: null, error: null });
-    fetch(url, { signal: c.signal })
+  const [state, retry] = useSource(url || null, (signal, show) => {
+    let settled = false;
+    const stopNotice = noticeIfStillWaiting(signal, () => {
+      // Still open after 15 s: `waiting` tells this notice apart from a real TIMEOUT answer.
+      if (!settled) show({ data: null, error: "TIMEOUT", waiting: true });
+    });
+    fetch(url, { signal })
       .then(async (r) => {
         const d = await r.json();
         if (!r.ok) throw new Error(d.error?.code ?? "UPSTREAM_OUTAGE");
         return d;
       })
       .then((data) => {
-        if (!c.signal.aborted) setState({ data, error: null });
+        if (signal.aborted) return;
+        settled = true;
+        show({ data, error: null });
       })
       .catch((e) => {
-        if (!c.signal.aborted)
-          setState({ data: null, error: e.message in ERR.en ? e.message : "UPSTREAM_OUTAGE" });
-      });
-    return () => c.abort();
-  }, [url, rev]);
-  return { ...state, retry: () => setRev((v) => v + 1) };
+        if (signal.aborted) return;
+        settled = true;
+        show({
+          data: null,
+          error: e?.message in ERR.en ? e.message : "UPSTREAM_OUTAGE",
+        });
+      })
+      .finally(stopNotice);
+  });
+  return {
+    data: state.data ?? null,
+    error: state.error ?? null,
+    waiting: state.waiting === true,
+    retry,
+  };
 }
 export const statusOf = (r, empty) =>
   r.error

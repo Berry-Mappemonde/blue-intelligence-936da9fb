@@ -12,6 +12,7 @@ import {
 import { formatDegrees } from "../lib/formatDegrees";
 import { sourceErrorText } from "../lib/sourceErrorText";
 import { parseDraftNumber } from "../lib/useDraftNumber";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 
 function formatQuantity(lang, value) {
   if (value == null || !Number.isFinite(value)) return null;
@@ -139,6 +140,7 @@ export default function SedimentBudget({ place, preset, lang }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     const presetId =
       preset === "nyc" || preset === "pr-usvi" || preset === "world" ? preset : "world";
     const params = new URLSearchParams({
@@ -148,7 +150,7 @@ export default function SedimentBudget({ place, preset, lang }) {
     });
     setStatus("loading");
     setErrorCode(null);
-    fetch(`/api/sediment-budget?${params}`, { signal: controller.signal })
+    fetch(`/api/sediment-budget?${params}`, { signal: bounded.signal })
       .then(async (response) => {
         const body = await response.json();
         if (!response.ok) throw new Error(body?.error?.code ?? "UPSTREAM_OUTAGE");
@@ -158,11 +160,15 @@ export default function SedimentBudget({ place, preset, lang }) {
         }
       })
       .catch((error) => {
-        if (controller.signal.aborted || error?.name === "AbortError") return;
+        if (controller.signal.aborted) return;
         setStatus("error");
-        setErrorCode(error?.message ?? "UPSTREAM_OUTAGE");
-      });
-    return () => controller.abort();
+        setErrorCode(bounded.signal.aborted ? "TIMEOUT" : (error?.message ?? "UPSTREAM_OUTAGE"));
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, preset, revision]);
 
   useEffect(() => {

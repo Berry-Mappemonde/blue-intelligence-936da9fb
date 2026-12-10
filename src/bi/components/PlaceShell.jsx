@@ -16,6 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
 import api from "../api";
+import { SourceLine, noticeIfStillWaiting, relayErrorCode, useSource } from "../lib/sourceLoad";
+import { sourceErrorText } from "../lib/sourceErrorText";
 import { PointCard } from "./ClimatologyPanel";
 import UsgsWater from "./UsgsWater";
 import SeismicGeodesy from "./SeismicGeodesy";
@@ -360,32 +362,39 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
   );
 }
 function useContextRow(endpoint, place, month, revision, enabled = true) {
-  const [state, setState] = useState({ status: "loading", data: null });
-  const pointKey = JSON.stringify([place.id, place.lat, place.lon]);
-  useEffect(() => {
-    if (!enabled) return;
-    const controller = new AbortController();
-    setState({ status: "loading", data: null });
+  const args = useRef({ endpoint, place, month });
+  args.current = { endpoint, place, month };
+  const key = enabled
+    ? [endpoint, place.id, place.lat, place.lon, month ?? "", revision].join("|")
+    : null;
+  const [state, retry] = useSource(key, (signal, show) => {
+    const { endpoint: path, place: here, month: selectedMonth } = args.current;
+    let settled = false;
+    const stopNotice = noticeIfStillWaiting(signal, () => {
+      if (!settled) show({ status: "error", data: null, error: "TIMEOUT" });
+    });
     api
-      .get(endpoint, {
+      .get(path, {
         params: {
-          lat: place.lat,
-          lon: place.lon,
-          ...(endpoint.includes("climatology") ? { month } : {}),
+          lat: here.lat,
+          lon: here.lon,
+          ...(path.includes("climatology") ? { month: selectedMonth } : {}),
         },
-        signal: controller.signal,
+        signal,
       })
       .then(({ data }) => {
-        if (!controller.signal.aborted) setState({ status: "ok", data, pointKey });
+        if (signal.aborted) return;
+        settled = true;
+        show({ status: "ok", data });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ status: "error", data: null });
-      });
-    return () => controller.abort();
-  }, [endpoint, place.lat, place.lon, pointKey, month, revision, enabled]);
-  return state.status === "ok" && state.pointKey !== pointKey
-    ? { status: "loading", data: null }
-    : state;
+      .catch((error) => {
+        if (signal.aborted) return;
+        settled = true;
+        show({ status: "error", data: null, error: relayErrorCode(error) });
+      })
+      .finally(stopNotice);
+  });
+  return { ...state, retry };
 }
 
 export function OpsViewShell({ viewId, lang }) {
@@ -507,9 +516,27 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
       sourceBadge="CDSE / EOSDIS"
     >
       <div className="text-xs text-m-fg2 space-y-2 pt-2">
-        <p>
-          <strong>Copernicus CDSE</strong> · {providerStatus(cdse)}
-        </p>
+        {cdse.status === "ok" ? (
+          <p>
+            <strong>Copernicus CDSE</strong> · {providerStatus(cdse)}
+          </p>
+        ) : (
+          <div className="space-y-1">
+            <p>
+              <strong>Copernicus CDSE</strong>
+            </p>
+            <SourceLine
+              text={
+                cdse.status === "error"
+                  ? sourceErrorText(cdse.error || "TIMEOUT", lang)
+                  : PLACE_STRINGS[lang].loading
+              }
+              retryLabel={PLACE_STRINGS[lang].retry}
+              onRetry={cdse.status === "error" ? cdse.retry : undefined}
+              testId="cdse-status"
+            />
+          </div>
+        )}
         {optical?.sceneId && (
           <p className="break-words">
             Sentinel-2 · {optical.sceneId} · {optical.observedAtUtc}
@@ -530,9 +557,27 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
             {[sar.sceneId, sar.observedAtUtc, sar.polarization].filter(Boolean).join(" · ")}
           </p>
         )}
-        <p>
-          <strong>NASA EOSDIS</strong> · {providerStatus(nasa)}
-        </p>
+        {nasa.status === "ok" ? (
+          <p>
+            <strong>NASA EOSDIS</strong> · {providerStatus(nasa)}
+          </p>
+        ) : (
+          <div className="space-y-1">
+            <p>
+              <strong>NASA EOSDIS</strong>
+            </p>
+            <SourceLine
+              text={
+                nasa.status === "error"
+                  ? sourceErrorText(nasa.error || "TIMEOUT", lang)
+                  : PLACE_STRINGS[lang].loading
+              }
+              retryLabel={PLACE_STRINGS[lang].retry}
+              onRetry={nasa.status === "error" ? nasa.retry : undefined}
+              testId="nasa-status"
+            />
+          </div>
+        )}
         {nasa.data && nasa.data.status !== "unavailable" && (
           <p>
             {Number.isFinite(imerg?.precip24hMm)
@@ -912,19 +957,20 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
                 {climate.status === "ok" ? (
                   <PointCard t={t} point={climate.data} showCoordinates={false} />
                 ) : (
-                  <p className="text-xs text-m-fg2">
-                    {s[climate.status]}
-                    {climate.status === "error" && (
-                      <Button
-                        variant="ghost"
-                        onClick={() => setRevisions((p) => ({ ...p, climate: p.climate + 1 }))}
-                        className="text-m-fg text-xs"
-                      >
-                        <RefreshCw />
-                        {s.retry}
-                      </Button>
-                    )}
-                  </p>
+                  <SourceLine
+                    text={
+                      climate.status === "error"
+                        ? sourceErrorText(climate.error || "TIMEOUT", lang)
+                        : s.loading
+                    }
+                    retryLabel={s.retry}
+                    onRetry={
+                      climate.status === "error"
+                        ? () => setRevisions((p) => ({ ...p, climate: p.climate + 1 }))
+                        : undefined
+                    }
+                    testId="climatology-status"
+                  />
                 )}
                 <p className="text-xs text-m-fg2 mt-3">{t("climoDisclaimer")}</p>
               </section>
