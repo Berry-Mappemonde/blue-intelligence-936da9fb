@@ -1,6 +1,7 @@
 import { RefreshCw, Database, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ERR, statusOf, useRelay } from "./seismicShared";
+import { normalizePlaceKeyword } from "@/lib/places";
 
 const S = {
   en: {
@@ -73,7 +74,7 @@ export default function HydroShare({ place, preset, lang, inAccordion = false })
       ? new URLSearchParams({
           preset,
           q:
-            place.name
+            normalizePlaceKeyword(place.name)
               .replace(/[^\p{L}\p{N} .,'()-]/gu, " ")
               .trim()
               .slice(0, 60) || "coast",

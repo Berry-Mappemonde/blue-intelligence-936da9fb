@@ -148,7 +148,7 @@ it("shows five papers, then all, and filters without leaving the relay", async (
   expect(view.getByText(/Alpha harbor/)).toBeTruthy();
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(String(fetcher.mock.calls[0][0])).toContain("scope=exact");
-  expect(String(fetcher.mock.calls[0][0])).toContain("q=Great+Kills+Harbor");
+  expect(String(fetcher.mock.calls[0][0])).toContain("q=Great+Kills");
   expect(String(fetcher.mock.calls[0][0])).not.toContain("adsabs");
 });
 
@@ -156,7 +156,7 @@ it("re-queries through /api/scix for scope, theme, sort and a submitted keyword"
   const fetcher = mock({
     outcome: "ok",
     papers: papers(2),
-    searchUrl: "https://scixplorer.org/search?q=Great+Kills+Harbor",
+    searchUrl: "https://scixplorer.org/search?q=Great+Kills",
     fetchedAt: "2026-12-02T12:00:00.000Z",
     attribution: "NASA SciX (ADS)",
     cache: { stale: false },
@@ -178,7 +178,7 @@ it("re-queries through /api/scix for scope, theme, sort and a submitted keyword"
     expect(latest).toContain("theme=tides");
     expect(latest).toContain("sort=cited");
     expect(latest).toContain("keyword=microplastic");
-    expect(latest).toContain("q=Great+Kills+Harbor");
+    expect(latest).toContain("q=Great+Kills");
     expect(latest.startsWith("/api/scix?")).toBe(true);
     expect(latest).not.toContain("adsabs");
   });
@@ -200,7 +200,7 @@ it("copies a citation and confirms it in French", async () => {
   mock({
     outcome: "ok",
     papers: papers(1),
-    searchUrl: "https://scixplorer.org/search?q=Great+Kills+Harbor",
+    searchUrl: "https://scixplorer.org/search?q=Great+Kills",
     fetchedAt: "2026-12-02T12:00:00.000Z",
     attribution: "NASA SciX (ADS)",
     cache: { stale: false },

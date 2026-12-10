@@ -3,6 +3,7 @@
 import { haversineKm } from "./geo-seismic";
 import type { LedgerFact } from "./landfall-ledger";
 import type { OverpassFamily } from "./bi-relay-policy";
+import { escapeCsvValue as csvCell } from "./csv-escape";
 
 export const EARTH_RADIUS_KM = 6371.0088;
 
@@ -1075,15 +1076,6 @@ export function assemblePortCall(input: PortCallAssembleInput): PortCallModel {
     metronome,
     facts,
   };
-}
-
-function csvCell(value: number | string | null): string {
-  if (value == null) return "";
-  // Neutralise spreadsheet formulas in external text (e.g. OpenStreetMap names); numbers stay numeric.
-  const text =
-    typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
-  if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
-  return text;
 }
 
 export function buildPortCallCsv(facts: readonly PortCallFact[]): string {

@@ -10,7 +10,7 @@ import {
   HS_MAX_PAGES,
   HS_PAGE_SIZE,
 } from "./hydroshare";
-import { PRESETS } from "./places";
+import { normalizePlaceKeyword, PRESETS } from "./places";
 
 const fx = (n: string) => JSON.parse(readFileSync(`src/lib/fixtures/${n}`, "utf8"));
 const PR = fx("hydroshare-puerto-rico-p1.json"),
@@ -121,6 +121,12 @@ describe("HydroShare relay", () => {
         new Request(`${app}/api/hydroshare?preset=world&q=Brest&lat=48.38&lon=-4.49`),
       ).bbox,
     ).toEqual([-5.5, 47.5, -3.5, 49.5]);
+  });
+  it("normalizes compound port names for world preset queries (Road Town Jetty / Port of Road Town → Road Town)", () => {
+    expect(normalizePlaceKeyword("Road Town Jetty / Port of Road Town")).toBe("Road Town");
+    expect(normalizePlaceKeyword("Pier 25 Marina")).toBe("Pier 25");
+    expect(normalizePlaceKeyword("La Rochelle Port")).toBe("La Rochelle");
+    expect(normalizePlaceKeyword("San Juan Harbor")).toBe("San Juan");
   });
   it("bounded explicit paging: ≤3 pages of ≤50, never follows upstream next URLs, caches 24 h", async () => {
     const urls: string[] = [];

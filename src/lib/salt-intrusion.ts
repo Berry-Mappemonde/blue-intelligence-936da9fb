@@ -2,6 +2,7 @@
 // Every numeric result is either a parsed source value, a unit conversion, or a labelled derivation.
 
 import { COOPS_SEARCH_RADIUS_KM, SALT_WINDOW_DEG } from "./bi-relay-policy";
+import { escapeCsvCell as csvCell, csvLine } from "./csv-escape";
 
 export const PSS78_CITATION =
   "UNESCO (1983) Algorithms for computation of fundamental properties of seawater. UNESCO technical papers in marine science 44. Practical Salinity Scale 1978.";
@@ -1336,13 +1337,6 @@ export function runSaltIntrusionCompute(
     saltFront: assessSaltFront(gauges, thresholdPsu),
     hansenRattray: hansenRattrayFramework(),
   };
-}
-
-function csvCell(value: string): string {
-  return /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
-}
-function csvLine(cells: readonly string[]): string {
-  return cells.map(csvCell).join(",");
 }
 
 export function conductanceCsv(report: SaltReport): string {

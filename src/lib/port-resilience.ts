@@ -29,6 +29,7 @@ import {
   SDB_FORBIDDEN,
 } from "./bathymetry-source";
 import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export const M11_MODULE_ID = "m11" as const;
 export const FREEBOARD_FORMULA = "F = Z_quay - (HAT + eta_T + dSLR(t) - v_up*dt)";
@@ -1420,10 +1421,6 @@ export function buildPortAccessUserInputJson(input: {
       : null,
   };
   return `${JSON.stringify(body, null, 2)}\n`;
-}
-
-function csvCell(value: string): string {
-  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
 export function buildPortAccessCsv(entries: readonly M11Fact[]): string {

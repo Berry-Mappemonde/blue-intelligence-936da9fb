@@ -416,7 +416,8 @@ describe("port call OBIS and iNaturalist", () => {
     const rows = csv.trim().split("\n").slice(1);
     expect(rows[0]).toContain('"\'=HYPERLINK(""http://x"")"');
     expect(rows[0]).toContain(",-3,");
-    expect(rows[1]).toContain(",'@SUM(A1),'+1,");
+    // labelEn "@SUM(A1)" is neutralised; value "+1" is a valid number and stays numeric
+    expect(rows[1]).toContain(",'@SUM(A1),+1,");
   });
 
   it("relays the redlist flag on the fixed OBIS host and Plantae counts from iNaturalist", async () => {
