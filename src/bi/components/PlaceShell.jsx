@@ -1231,7 +1231,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               <div className="pt-2">
                 <PlaceExports
                   place={place}
-                  placeProps={place.type === "port" ? placeProps : null}
+                  placeProps={isOfficialPortCard(place) ? placeProps : null}
                   preset={preset}
                   lang={lang}
                   month={month}

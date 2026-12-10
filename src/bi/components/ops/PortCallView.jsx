@@ -18,6 +18,7 @@ import { sourceErrorText } from "../../lib/sourceErrorText";
 
 import { CertifiedClearance, MarinaDetails, OfficeDetails } from "../CertifiedFields";
 import { reasonText } from "./portCallShared";
+import { isOfficialPortCard } from "../placeShellShared";
 
 function formatKm(lang, value) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
@@ -340,7 +341,7 @@ export default function PortCallView({ place, placeProps, lang = "en" }) {
           <RefreshCw />
         </Button>
       </div>
-      {place.type === "port" && placeProps && (
+      {isOfficialPortCard(place) && placeProps && (
         <CertifiedClearance properties={placeProps} lang={lang} />
       )}
       {place.bridgeKind === "capitainerie" ? (

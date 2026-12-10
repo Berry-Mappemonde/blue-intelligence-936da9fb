@@ -88,7 +88,7 @@ export function findNearestHarbormaster(
  * latitude or longitude) describes an area, not a point. Its map position is
  * only the centre of that box, so it must not open a coastal card there.
  */
-export const SCIENCE_POINT_MAX_SPAN_DEG = 2;
+export const SCIENCE_POINT_MAX_SPAN_DEG = 1;
 
 export interface ScienceArea {
   south: number;
@@ -116,10 +116,18 @@ export function scienceWideArea(props: { bbox?: unknown } | null | undefined): S
   return tall || wide ? { south, north, west, east } : null;
 }
 
-/** "lat -90 to 90, lon 7.83 to 180": the area a wide record covers, from its bbox. */
-export function formatScienceArea(area: ScienceArea): string {
-  const n = (v: number) => String(Number(v.toFixed(2)));
-  return `lat ${n(area.south)} to ${n(area.north)}, lon ${n(area.west)} to ${n(area.east)}`;
+/**
+ * "lat -90 to 90, lon 7.83 to 180" (FR: "lat -90 à 90, lon 7,83 à 180"): the area
+ * a wide record covers, from its bbox.
+ */
+export function formatScienceArea(area: ScienceArea, lang: string = "en"): string {
+  const fr = lang === "fr";
+  const n = (v: number) => {
+    const text = String(Number(v.toFixed(2)));
+    return fr ? text.replace(".", ",") : text;
+  };
+  const to = fr ? "à" : "to";
+  return `lat ${n(area.south)} ${to} ${n(area.north)}, lon ${n(area.west)} ${to} ${n(area.east)}`;
 }
 
 export type BridgeSourceKind =

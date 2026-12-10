@@ -163,9 +163,23 @@ describe("scienceWideArea", () => {
     expect(scienceWideArea({ bbox: [-11.333, 47, -1.133, 48] })).not.toBeNull();
   });
 
+  it("writes the area in French with French decimals", () => {
+    expect(formatScienceArea({ west: 7.83, south: -90, east: 180, north: 90 }, "fr")).toBe(
+      "lat -90 à 90, lon 7,83 à 180",
+    );
+  });
+
+  it("flags a 2° box, whose centre can be 150 km from a corner", () => {
+    expect(scienceWideArea({ bbox: [7, 43, 9, 45] })).not.toBeNull();
+  });
+
+  it("flags a box across the antimeridian (safe side)", () => {
+    expect(scienceWideArea({ bbox: [179, -20, -179, -18] })).not.toBeNull();
+  });
+
   it("keeps a small box and a record without one as a point", () => {
     expect(scienceWideArea({ bbox: [7.8, 43.3, 7.9, 43.4] })).toBeNull();
-    expect(scienceWideArea({ bbox: [7, 43, 9, 45] })).toBeNull();
+    expect(scienceWideArea({ bbox: [7.5, 43, 8.5, 44] })).toBeNull();
     expect(scienceWideArea({})).toBeNull();
     expect(scienceWideArea(null)).toBeNull();
     expect(scienceWideArea({ bbox: [1, 2, 3] })).toBeNull();

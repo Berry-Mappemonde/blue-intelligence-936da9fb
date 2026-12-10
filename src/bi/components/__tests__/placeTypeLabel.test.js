@@ -28,5 +28,6 @@ describe("place card type label", () => {
     expect(isOfficialPortCard({ type: "port", id: "snapshot-port" })).toBe(true);
     expect(isOfficialPortCard(science)).toBe(false);
     expect(isOfficialPortCard(climo)).toBe(false);
+    expect(isOfficialPortCard({ type: "port", bridgeKind: "something-new" })).toBe(false);
   });
 });

@@ -168,9 +168,13 @@ export const placeTypeLabel = (place, s) => {
   return s[place.type];
 };
 
-/** A port-type card that is an actual port, so it has an official clearance section. */
+/**
+ * A port-type card that is an actual port, so it has an official clearance
+ * section. toBridgedPlace gives every other bridged kind (Science, Climatology)
+ * the "port" type too, so only plain ports and ports of entry count.
+ */
 export const isOfficialPortCard = (place) =>
-  place.type === "port" && place.bridgeKind !== "science" && place.bridgeKind !== "climo";
+  place?.type === "port" && (!place.bridgeKind || place.bridgeKind === "eez-port");
 
 /** Card title: the source's name, or the translated "unnamed" fallback for its kind. */
 export function placeTitle(place, s) {

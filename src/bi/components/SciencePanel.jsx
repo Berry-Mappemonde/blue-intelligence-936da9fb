@@ -298,7 +298,7 @@ export default function SciencePanel({
           const lat = rawLat == null || rawLat === "" ? NaN : Number(rawLat);
           const lon = rawLon == null || rawLon === "" ? NaN : Number(rawLon);
           // A record for a wide area has only the centre of its box as a point.
-          const area = scienceWideArea(p);
+          const area = !isArgo && !isCruise ? scienceWideArea(p) : null;
           const place = toBridgedPlace({
             kind: "science",
             id: p.id ?? f.id,
@@ -389,7 +389,7 @@ export default function SciencePanel({
                   data-testid={`science-wide-area-${p.id}`}
                 >
                   {lang === "fr"
-                    ? `Zone étendue (${formatScienceArea(area)}) : pas de point unique pour une fiche côtière.`
+                    ? `Zone étendue (${formatScienceArea(area, "fr")}) : pas de point unique pour une fiche côtière.`
                     : `Wide area (${formatScienceArea(area)}): no single point for a coastal card.`}
                 </p>
               )}

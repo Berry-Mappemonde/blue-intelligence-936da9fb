@@ -134,6 +134,16 @@ describe("Shore Watchroom", () => {
     );
   });
 
+  it("does not wait for clearance on a Science point or a Climatology cell", () => {
+    for (const bridgeKind of ["science", "climo"]) {
+      const view = mount("en", { type: "port", bridgeKind, id: `${bridgeKind}:1` }, []);
+      expect(view.getByTestId("shore-clearance-not-port").textContent).toContain(
+        "not a port of entry",
+      );
+      cleanup();
+    }
+  });
+
   it("replaces the place-card placeholder with the ledger watchroom", async () => {
     apiGet.mockImplementation(async (path) => {
       if (String(path).includes("depth")) return { data: { depth_m: 12.5, on_land: false } };

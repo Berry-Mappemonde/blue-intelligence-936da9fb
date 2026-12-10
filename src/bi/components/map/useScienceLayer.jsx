@@ -69,7 +69,7 @@ function popupHtml(p, t, { isArgo, isCruise }) {
   const area = !isArgo && !isCruise ? scienceWideArea(p) : null;
   const areaRow = area
     ? `<div style="font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.45;" data-testid="science-popup-wide-area">${esc(
-        t("scienceWideAreaDot").replace("{area}", formatScienceArea(area)),
+        t("scienceWideAreaDot").replace("{area}", formatScienceArea(area, t.lang)),
       )}</div>`
     : "";
   const portalBtn = p.url

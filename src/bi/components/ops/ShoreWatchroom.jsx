@@ -7,6 +7,7 @@ import {
   shoreValueText,
 } from "@/lib/shore-watchroom";
 import { SHORE_I18N } from "../../i18n/ops/shore";
+import { isOfficialPortCard } from "../placeShellShared";
 
 const KIND_KEY = {
   measured: "kindMeasured",
@@ -110,7 +111,9 @@ export default function ShoreWatchroom({
       {SHORE_MODULES.map((moduleId) => {
         const facts = grouped[moduleId];
         const state = shoreSectionState(moduleId, facts, {
-          placeType: place?.type,
+          // A Science point or a Climatology cell is not a port: say so instead
+          // of waiting for clearance facts that never come.
+          placeType: place && isOfficialPortCard(place) ? "port" : "other",
           depthStatus,
           climateStatus,
         });
