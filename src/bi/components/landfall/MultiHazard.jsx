@@ -28,6 +28,17 @@ function rejectionText(copy, reason) {
   return copy.sentinelEmpty;
 }
 
+function rowStatus(copy, row) {
+  if (row.status === "present") return copy.statusPresent;
+  if (row.status === "stale") return copy.statusStale;
+  if (row.inRegistry) return copy.moduleNotAvailable;
+  return copy.statusAbsent;
+}
+
+function absentNote(copy, row) {
+  return row?.inRegistry ? copy.moduleNotAvailable : copy.notInRegistry;
+}
+
 export default function MultiHazard({
   lang = "en",
   surface = "science",
@@ -122,13 +133,7 @@ export default function MultiHazard({
                         {row.inRegistry ? copy.inRegistry : copy.notInRegistry}
                       </span>
                     </td>
-                    <td>
-                      {row.status === "present"
-                        ? copy.statusPresent
-                        : row.status === "stale"
-                          ? copy.statusStale
-                          : copy.statusAbsent}
-                    </td>
+                    <td>{rowStatus(copy, row)}</td>
                     <td
                       className="font-mono"
                       data-testid={`m6-value-${row.moduleId}`}
@@ -177,11 +182,14 @@ export default function MultiHazard({
               <p>{copy.noValue}</p>
             ) : (
               <ul>
-                {synthesis.absentModuleIds.map((moduleId) => (
-                  <li key={moduleId} data-testid={`m6-absent-${moduleId}`}>
-                    <span className="font-mono">{moduleId}</span> · {copy.moduleNotAvailable}
-                  </li>
-                ))}
+                {synthesis.absentModuleIds.map((moduleId) => {
+                  const row = synthesis.rows.find((item) => item.moduleId === moduleId);
+                  return (
+                    <li key={moduleId} data-testid={`m6-absent-${moduleId}`}>
+                      <span className="font-mono">{moduleId}</span> · {absentNote(copy, row)}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
