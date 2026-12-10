@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { captainCopy } from "../../../i18n/ops/captain-v2";
+import { parseDraftNumber } from "../../../lib/useDraftNumber";
 import { NotForNavigation } from "./Banner";
 
 function formatQuantity(lang, value) {
@@ -23,7 +24,7 @@ export function FlushHazard({ lang = "en", snapshot = null, embedded = false }) 
   const copy = captainCopy(lang);
   const [thresholdText, setThresholdText] = useState("");
   const trimmed = thresholdText.trim();
-  const threshold = trimmed === "" ? null : Number(trimmed);
+  const threshold = trimmed === "" ? null : parseDraftNumber(trimmed);
   const thresholdOk = threshold != null && Number.isFinite(threshold);
   const compared = snapshot?.fluxTPerDay != null ? snapshot.fluxTPerDay : snapshot?.proxy;
   let comparison = null;

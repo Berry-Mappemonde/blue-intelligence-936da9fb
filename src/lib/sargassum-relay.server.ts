@@ -11,6 +11,12 @@ import { createPartnerRelay, sharedStore, upstreamGet, type Fetcher } from "./pa
 import type { RelayStore } from "./relay-store";
 import { sharedOpenMeteoGate, type OpenMeteoGate } from "./open-meteo-gate.server";
 import {
+  SARGASSUM_DEMO_FORCING_SCOPE,
+  SARGASSUM_RECORDED_FORCING_MAX_AGE_MS,
+  recordedDemoForcing,
+  type DemoForcingRecord,
+} from "./sargassum-demo-forcing.server";
+import {
   AFAI_DOMAIN,
   HU_2015_DOI,
   WANG_HU_2016_DOI,
@@ -42,6 +48,8 @@ import {
 
 export const SARGASSUM_AFAI_TTL_SECONDS = 6 * 3600;
 export const SARGASSUM_FORCING_TTL_SECONDS = 3600;
+/** An 8-day forecast must not be served for days after its first hour is already past. */
+export const SARGASSUM_FORCING_STALE_WINDOW_MS = 24 * 3600 * 1000;
 
 interface AfaiQuery {
   key: string;
@@ -182,18 +190,102 @@ export const createSargassumAfaiRelay = (
     now,
   );
 
+function recordedForcingResponse(
+  record: DemoForcingRecord,
+  usableUntil: string,
+  failure: { code: string; message: string },
+): Response {
+  return Response.json(
+    {
+      ...record.body,
+      fetchedAt: record.fetchedAt,
+      cache: {
+        scope: SARGASSUM_DEMO_FORCING_SCOPE,
+        hit: false,
+        stale: true,
+        ttlSeconds: SARGASSUM_RECORDED_FORCING_MAX_AGE_MS / 1000,
+        expiresAt: usableUntil,
+      },
+      recorded: {
+        fetchedAt: record.fetchedAt,
+        fieldStart: record.fieldStart,
+        usableUntil,
+        maxAgeHours: SARGASSUM_RECORDED_FORCING_MAX_AGE_MS / 3600_000,
+        licence: "Open-Meteo data, CC BY 4.0",
+      },
+      warning: { code: failure.code, message: failure.message },
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Relay-Cache-Scope": SARGASSUM_DEMO_FORCING_SCOPE,
+      },
+    },
+  );
+}
+
+/**
+ * Last step after live → fresh store → stored field up to 24 h (#90). The relay only answers
+ * 429 / 5xx here when nothing stored was usable, so an old store row never blocks this step.
+ * Featured ports then get their recorded field, labelled with its real fetch time and first hour,
+ * while it is at most 48 h past its first hour. Older: the error stands and says so.
+ * The recorded field is never written to the store.
+ */
+async function recordedForcingFallback(
+  request: Request,
+  failure: Response,
+  nowMs: number,
+): Promise<Response> {
+  let query: ForcingQuery;
+  try {
+    query = normalizeSargassumForcingRequest(request);
+  } catch {
+    return failure;
+  }
+  if (!query.coverage) return failure;
+  const body = await failure
+    .clone()
+    .json()
+    .catch(() => null);
+  const error = body?.error;
+  if (!error || typeof error.code !== "string" || error.retryable !== true) return failure;
+  const lookup = await recordedDemoForcing(query.lat, query.lon, nowMs);
+  if (lookup.status === "none") return failure;
+  if (lookup.status === "too_old") {
+    return Response.json(
+      {
+        ...body,
+        recordedField: {
+          available: false,
+          reason: "too_old",
+          fetchedAt: lookup.record.fetchedAt,
+          fieldStart: lookup.record.fieldStart,
+          usableUntil: lookup.usableUntil,
+        },
+      },
+      { status: failure.status, headers: failure.headers },
+    );
+  }
+  return recordedForcingResponse(lookup.record, lookup.usableUntil, {
+    code: error.code,
+    message: typeof error.message === "string" ? error.message : "Open-Meteo is unavailable",
+  });
+}
+
 export const createSargassumForcingRelay = (
   store: RelayStore,
   fetcher?: Fetcher,
   now?: () => number,
   gate: OpenMeteoGate = sharedOpenMeteoGate(),
-) =>
-  createPartnerRelay(
+) => {
+  const clock = now ?? Date.now;
+  const relay = createPartnerRelay(
     {
       source: "Open-Meteo",
       normalize: normalizeSargassumForcingRequest,
       ttlSeconds: () => SARGASSUM_FORCING_TTL_SECONDS,
       timeoutMs: SARGASSUM_RELAY_TIMEOUT_MS,
+      staleWindowMs: SARGASSUM_FORCING_STALE_WINDOW_MS,
       run: async (query, fetchImpl, signal) => {
         if (!query.coverage) return outside(query.lat, query.lon);
         const points = forcingGrid(query.lat, query.lon);
@@ -269,8 +361,14 @@ export const createSargassumForcingRelay = (
     },
     store,
     fetcher,
-    now,
+    clock,
   );
+  return async (request: Request) => {
+    const response = await relay(request);
+    if (response.status !== 429 && response.status < 500) return response;
+    return recordedForcingFallback(request, response, clock());
+  };
+};
 
 let afaiRelay: ReturnType<typeof createSargassumAfaiRelay> | undefined;
 let forcingRelay: ReturnType<typeof createSargassumForcingRelay> | undefined;

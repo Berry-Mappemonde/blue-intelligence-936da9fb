@@ -16,6 +16,8 @@ import { startSalDust } from "../salDustJob";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { formatDegrees } from "../lib/formatDegrees";
 import { sourceErrorText } from "../lib/sourceErrorText";
+import { parseDraftNumber } from "../lib/useDraftNumber";
+import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../lib/sourceLoad";
 
 const ND_WINDOW = { start: "2026-11-01", end: "2026-12-31" };
 const JUNE_WINDOW = { start: "2020-06-01", end: "2020-06-30" };
@@ -43,7 +45,7 @@ function reasonText(copy, code) {
 
 function parseVd(text) {
   if (!String(text).trim()) return { vd: null, invalid: false };
-  const value = Number(text);
+  const value = parseDraftNumber(text);
   if (!Number.isFinite(value) || value < 0) return { vd: null, invalid: true };
   return { vd: value, invalid: false };
 }
@@ -206,6 +208,7 @@ export default function SalDust({ place, lang }) {
   const [recordedScreen, setRecordedScreen] = useState(null);
   const [liveScreen, setLiveScreen] = useState(null);
   const [workerError, setWorkerError] = useState(false);
+  const [liveAttempt, setLiveAttempt] = useState(0);
   const [live, setLive] = useState({
     status: "loading",
     cape15: null,
@@ -250,6 +253,7 @@ export default function SalDust({ place, lang }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     const jobs = [
       ["cape15", "/api/aeronet?site=Cape_San_Juan&level=1.5&season=2026-nd"],
       ["cape20", "/api/aeronet?site=Cape_San_Juan&level=2.0&season=2026-nd"],
@@ -272,7 +276,7 @@ export default function SalDust({ place, lang }) {
     Promise.all(
       jobs.map(async ([key, path]) => {
         const response = await fetch(path, {
-          signal: controller.signal,
+          signal: bounded.signal,
           headers: { Accept: "application/json" },
         });
         const body = await response.json().catch(() => null);
@@ -295,13 +299,20 @@ export default function SalDust({ place, lang }) {
           next.error = entries.find(([, body]) => body?.error)?.[1]?.error || "UPSTREAM_OUTAGE";
         setLive(next);
       })
-      .catch((error) => {
-        if (error?.name === "AbortError") return;
-        if (!controller.signal.aborted)
-          setLive((prev) => ({ ...prev, status: "error", error: "UPSTREAM_OUTAGE" }));
-      });
-    return () => controller.abort();
-  }, [place.lat, place.lon]);
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setLive((prev) => ({
+          ...prev,
+          status: "error",
+          error: bounded.signal.aborted ? "TIMEOUT" : "UPSTREAM_OUTAGE",
+        }));
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
+  }, [place.lat, place.lon, liveAttempt]);
 
   const liveJob = useMemo(() => {
     const series = [];
@@ -436,14 +447,19 @@ export default function SalDust({ place, lang }) {
 
   async function loadNearby(site) {
     setNearby((prev) => ({ ...prev, [site]: { status: "loading", body: null } }));
+    const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     try {
       const response = await fetch(`/api/aeronet?site=${site}&level=1.5&season=2026-nd`, {
+        signal: bounded.signal,
         headers: { Accept: "application/json" },
       });
       const body = await response.json().catch(() => null);
       setNearby((prev) => ({ ...prev, [site]: { status: response.ok ? "ok" : "error", body } }));
     } catch {
       setNearby((prev) => ({ ...prev, [site]: { status: "error", body: null } }));
+    } finally {
+      bounded.clear();
     }
   }
 
@@ -667,11 +683,16 @@ export default function SalDust({ place, lang }) {
         <p className="text-m-fg2">
           {copy.livePlace}: {formatDegrees(place.lat)}, {formatDegrees(place.lon)}
         </p>
-        {live.status === "loading" && <p>{copy.loading}</p>}
+        {live.status === "loading" && !live.error && (
+          <SourceLine text={copy.loading} testId="sal-live-loading" />
+        )}
         {live.error && (
-          <p data-testid="sal-live-error">
-            {copy.unavailable}. {sourceErrorText(live.error, lang)}
-          </p>
+          <SourceLine
+            text={`${copy.unavailable}. ${sourceErrorText(live.error, lang)}`}
+            retryLabel={copy.retry}
+            onRetry={() => setLiveAttempt((value) => value + 1)}
+            testId="sal-live-error"
+          />
         )}
         {live.cams?.status === "ok" && (
           <p data-testid="sal-live-cams">

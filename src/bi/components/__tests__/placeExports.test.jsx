@@ -2,7 +2,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PlaceExports from "../PlaceExports";
 import { AI_BRIEF_MODEL_ID, NVIDIA_NIM_MODEL_ID } from "@/lib/ai-brief";
+import { buildCompoundFloodCsv } from "@/lib/compound-flood";
 import { MATLAB_ONLINE_URL, matlabScriptIsRelayOnly } from "@/lib/matlab-export";
+import { clearPlaceModuleCsvs, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
+import { placeSedimentCsv } from "@/lib/sediment-budget";
+import { parseStoredZip } from "@/lib/zip-store";
 
 const place = {
   id: "port:sanjuan",
@@ -17,6 +21,7 @@ const APEX = /https?:\/\/(?:www\.)?blueintelligence\.online(?![\w.-])/i;
 
 afterEach(() => {
   cleanup();
+  clearPlaceModuleCsvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -46,7 +51,16 @@ describe("place AI brief and MATLAB export", () => {
     expect(limits).toMatch(/English bias/i);
     expect(limits).toMatch(/unit/i);
     expect(limits).toMatch(/not peer-reviewed/i);
-    expect(screen.getByTestId("matlab-online")).toHaveAttribute("href", MATLAB_ONLINE_URL);
+    const online = screen.getByTestId("matlab-online");
+    expect(online).toHaveAttribute("href", MATLAB_ONLINE_URL);
+    expect(online).toHaveAttribute("target", "_blank");
+    expect(online.textContent).toMatch(/generic demo script/);
+    expect(online.textContent).toMatch(/GitHub repository/);
+    expect(online.textContent).not.toMatch(/MathWorks/);
+    expect(screen.getByTestId("matlab-sign-in").textContent).toBe("MathWorks asks for sign-in.");
+    expect(screen.getByTestId("place-csv-zip").textContent).toBe("All CSVs for this place");
+    expect(screen.getByTestId("place-csv-hint").textContent).toMatch(/named absent/);
+    expect(screen.getByTestId("place-csv-hint").textContent).toMatch(/not loaded/);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -80,6 +94,17 @@ describe("place AI brief and MATLAB export", () => {
     expect(screen.getByTestId("ai-brief-button")).not.toBeDisabled();
     expect(screen.getByTestId("ai-brief-button").textContent).toBe("Résumé IA");
     expect(screen.getByTestId("matlab-download")).not.toBeDisabled();
+    const online = screen.getByTestId("matlab-online");
+    expect(online).toHaveAttribute("href", MATLAB_ONLINE_URL);
+    expect(online.textContent).toMatch(/script de démonstration générique/);
+    expect(online.textContent).toMatch(/dépôt GitHub/);
+    expect(online.textContent).not.toMatch(/connexion/);
+    expect(screen.getByTestId("matlab-sign-in").textContent).toBe(
+      "MathWorks demande une connexion.",
+    );
+    expect(screen.getByTestId("place-csv-zip").textContent).toBe("Tous les CSV de ce lieu");
+    expect(screen.getByTestId("place-csv-hint").textContent).toMatch(/qui n’a signalé aucune mesure/);
+    expect(screen.getByTestId("place-csv-hint").textContent).not.toMatch(/qui a signalé/);
   });
 
   it("resets a failed brief, offers retry, and leaves the .m download enabled", async () => {
@@ -222,4 +247,118 @@ describe("place AI brief and MATLAB export", () => {
     expect(calls.join("\n")).not.toContain("integrate.api.nvidia.com");
     expect(calls.join("\n")).not.toContain("ai.gateway.lovable.dev");
   });
+
+  it("downloads measurement CSVs and lists a module with no data as absent", () => {
+    const sediment = placeSedimentCsv({
+      ndbcPowerKwPerM: null,
+      marinePowerKwPerM: 2,
+      gauges: [
+        {
+          siteId: "USGS-01302020",
+          turbidity: 3.4,
+          turbidityReason: null,
+          dischargeM3s: null,
+          sscMgPerL: null,
+          sscReason: null,
+          proxy: null,
+          proxyReason: null,
+          fluxTPerDay: null,
+          fluxReason: null,
+          relativeIndexMarine: null,
+          relativeIndexNdnc: null,
+        },
+      ],
+    });
+    const emptyFlood = buildCompoundFloodCsv([
+      {
+        moduleId: "m1",
+        factId: "m1:empty",
+        labelEn: "Water level",
+        labelFr: "Niveau",
+        value: null,
+        unit: "m",
+        tag: "absent",
+        provenanceEn: "Station 9755371, no sample",
+        provenanceFr: "Station 9755371, pas d'échantillon",
+        uncertainty: null,
+        source: { id: "coops", labelEn: "CO-OPS", labelFr: "CO-OPS" },
+      },
+    ]);
+    setPlaceModuleCsv(placeCsvScope(place), "m8", sediment);
+    setPlaceModuleCsv(placeCsvScope(place), "m1", emptyFlood);
+    const saved = captureZip(() => {
+      render(<PlaceExports place={place} preset="world" lang="en" month={1} />);
+      fireEvent.click(screen.getByTestId("place-csv-zip"));
+    });
+    const parsed = parseStoredZip(saved.bytes);
+    const names = parsed.entries.map((entry) => entry.path);
+    expect(saved.filename).toBe("place-csvs-san-juan-harbor.zip");
+    expect(names).toEqual(["README.txt", "place_sediment.csv"]);
+    const readme = new TextDecoder().decode(
+      parsed.entries.find((entry) => entry.path === "README.txt")?.data,
+    );
+    const csv = new TextDecoder().decode(
+      parsed.entries.find((entry) => entry.path === "place_sediment.csv")?.data,
+    );
+    expect(csv).toBe(sediment);
+    expect(csv).toContain("3.400000");
+    expect(readme).toContain("M8: present (place_sediment.csv)");
+    expect(readme).toContain("M1: absent");
+    expect(readme).toContain("M6: not loaded (open the module, then export again)");
+    expect(readme).toContain("M11: not loaded (open the module, then export again)");
+    expect(readme).toContain("Port Call: not loaded (open the module, then export again)");
+    expect(readme).not.toContain("Port Call: absent");
+    expect(readme).toContain("Not for navigation");
+    expect(readme).not.toContain("compound_flood.csv)");
+  });
+
+  it("downloads a README-only ZIP when no module has measurements", () => {
+    const saved = captureZip(() => {
+      render(<PlaceExports place={place} preset="world" lang="fr" month={1} />);
+      fireEvent.click(screen.getByTestId("place-csv-zip"));
+    });
+    const parsed = parseStoredZip(saved.bytes);
+    expect(parsed.entries.map((entry) => entry.path)).toEqual(["README.txt"]);
+    const readme = new TextDecoder().decode(parsed.entries[0]?.data);
+    expect(readme).toContain("M1 : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).toContain("M6 : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).toContain("M8 : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).toContain("M11 : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).toContain("Escale : non chargé (ouvrez le module, puis exportez à nouveau)");
+    expect(readme).not.toContain("absent");
+    expect(readme).toContain("Ne pas utiliser pour la navigation");
+    expect(readme).not.toMatch(/\.csv\)/);
+  });
 });
+
+function captureZip(run) {
+  const OriginalBlob = globalThis.Blob;
+  const files = [];
+  globalThis.Blob = class RecordingBlob extends OriginalBlob {
+    constructor(parts, options) {
+      super(parts, options);
+      files.push({ parts, type: options?.type ?? "" });
+    }
+  };
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = () => "blob:place-csv";
+  URL.revokeObjectURL = () => undefined;
+  const originalClick = HTMLAnchorElement.prototype.click;
+  let filename = "";
+  HTMLAnchorElement.prototype.click = function click() {
+    if (this.download.endsWith(".zip")) filename = this.download;
+  };
+  try {
+    run();
+    const zip = files.find((file) => file.type === "application/zip");
+    const bytes = zip?.parts?.[0];
+    if (!(bytes instanceof Uint8Array)) throw new Error("ZIP was not downloaded");
+    return { filename, bytes };
+  } finally {
+    globalThis.Blob = OriginalBlob;
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
+    HTMLAnchorElement.prototype.click = originalClick;
+  }
+}

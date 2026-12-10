@@ -55,6 +55,8 @@ interface RelayConfig<Q extends { key: string }> {
   normalize: (request: Request) => Q;
   ttlSeconds: (q: Q) => number;
   timeoutMs: number;
+  /** How long a stored success may be served after it expires. Default is 7 days. */
+  staleWindowMs?: number;
   run: (q: Q, fetcher: Fetcher, signal: AbortSignal) => Promise<Record<string, unknown>>;
 }
 export function createPartnerRelay<Q extends { key: string }>(
@@ -130,10 +132,11 @@ export function createPartnerRelay<Q extends { key: string }>(
           error instanceof PartnerError
             ? error
             : new PartnerError("UPSTREAM_OUTAGE", 502, `${config.source} is unavailable`);
+        const staleWindowMs = config.staleWindowMs ?? STALE_WINDOW_MS;
         if (
           existing &&
           e.code !== "CACHE_UNAVAILABLE" &&
-          now() - existing.expires <= STALE_WINDOW_MS
+          now() - existing.expires <= staleWindowMs
         )
           return respond(existing, true, true, e);
         throw e;

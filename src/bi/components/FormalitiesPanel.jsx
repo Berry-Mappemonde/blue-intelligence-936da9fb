@@ -2,8 +2,11 @@ import Legend from "./Legend";
 import { ArrowLeft, ChevronRight, Info, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { restoreFocus, zoneRowTestId } from "../lib/a11y";
+import { SourceLine } from "../lib/sourceLoad";
+import { sourceErrorText } from "../lib/sourceErrorText";
 import ZoneFiche from "./ZoneFiche";
 import { TIER_ORDER, tierGlyphSvg } from "./poeRegistry";
+import { foldSearchText } from "../lib/searchText";
 import { zoneDisplayName, zoneSearchHaystack, zoneSubtitle } from "./map/zoneLabel";
 
 // Refactor 2026-06 — Formalities mode = world map [EEZ -> Ports of Entry].
@@ -28,6 +31,9 @@ const ZONE_SWATCH = {
 
 const fmtInt = (n, lang) => Number(n || 0).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB");
 
+const EMPTY_ACTION =
+  "mt-3 min-h-7 px-2 text-[12px] leading-4 border border-m-line rounded-md text-m-fg2 hover:text-m-fg hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent";
+
 /** Tier glyph (status shape + colour), shared with the cards and popups. */
 function TierGlyph({ tier }) {
   // Static SVG built by tierGlyphSvg(); no user content inside.
@@ -46,6 +52,8 @@ export default function FormalitiesPanel({
   onFlyToPort,
   onVerify,
   verifyState,
+  zonesError = null,
+  onRetryZones,
 }) {
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -71,14 +79,17 @@ export default function FormalitiesPanel({
   const byStatus = summary.by_status || {};
   const generatedCount = (byStatus.ia || 0) + (byStatus.ia_sans_source || 0);
 
+  const needle = foldSearchText(q).trim();
   const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
     return items.filter((z) => {
       if (statusFilter !== "All" && (z.status || "non_generee") !== statusFilter) return false;
       if (!needle) return true;
       return zoneSearchHaystack(z).includes(needle);
     });
-  }, [items, q, statusFilter]);
+  }, [items, needle, statusFilter]);
+  // A name missing from every zone is not the same as a status that hides some zones.
+  const searchMiss =
+    needle.length > 0 && !items.some((z) => zoneSearchHaystack(z).includes(needle));
 
   // The common case (generated from official sources) says nothing in the row; only
   // the exceptions are labelled, so the label carries information when it appears.
@@ -259,9 +270,47 @@ export default function FormalitiesPanel({
         className={`flex-1 overflow-y-auto ${selectedZone || ficheLoading ? "hidden" : ""}`}
         data-testid="poe-zones-list"
       >
-        {items.length === 0 && (
+        {items.length === 0 && zonesError && (
+          <div className="p-6">
+            <SourceLine
+              text={sourceErrorText(zonesError, lang)}
+              retryLabel={t("retry")}
+              onRetry={() => onRetryZones?.()}
+              testId="poe-zones-status"
+            />
+          </div>
+        )}
+        {items.length === 0 && !zonesError && (
           <div className="p-6 text-center text-[13px] text-m-fg3 leading-[18px]">
             {zonesLoading ? t("poeZonesLoading") : t("poeZonesEmpty")}
+          </div>
+        )}
+        {items.length > 0 && filtered.length === 0 && (
+          <div
+            className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
+            data-testid="poe-search-empty"
+            role="status"
+          >
+            <p>{searchMiss ? t("poeSearchNoMatch") : t("poeStatusNoMatch")}</p>
+            {searchMiss ? (
+              <button
+                type="button"
+                data-testid="poe-search-clear"
+                onClick={() => setQ("")}
+                className={EMPTY_ACTION}
+              >
+                {t("poeSearchClear")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="poe-status-clear"
+                onClick={() => setStatusFilter("All")}
+                className={EMPTY_ACTION}
+              >
+                {t("poeAllStatuses")}
+              </button>
+            )}
           </div>
         )}
         {filtered.map((z) => {

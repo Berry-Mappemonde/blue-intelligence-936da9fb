@@ -18,6 +18,7 @@ export interface SargassumCopy {
   cancel: string;
   loading: string;
   error: string;
+  forcingRateLimit: string;
   retry: string;
   outside: string;
   noParticles: string;
@@ -58,7 +59,14 @@ export interface SargassumCopy {
   dayLabel: (day: number) => string;
   coverageWindow: (half: number) => string;
   forcingWindow: (step: number, halfSteps: number) => string;
+  forcingAsOf: (when: string, age: string) => string;
+  forecastStart: (when: string) => string;
+  recordedAsOf: (when: string, age: string) => string;
+  recordedTooOld: string;
+  dayLabelBy: (day: number, when: string) => string;
 }
 
 export const sargassumStrings: { en: SargassumCopy; fr: SargassumCopy };
 export function sargassumCopy(lang: string): SargassumCopy;
+export function formatForcingWhen(iso: string, lang: string): string;
+export function formatForcingAge(iso: string, nowMs: number, lang: string): string;
