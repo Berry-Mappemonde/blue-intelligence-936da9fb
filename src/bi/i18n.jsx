@@ -686,7 +686,6 @@ export const DICT = {
     scienceAttribution:
       "Sextant © Ifremer/SISMER · ODATIS · EDMED © SeaDataNet · Argo (Coriolis) · CSR © SeaDataNet · WMS EMODnet",
     scienceWmsTitle: "Seabed layers (EMODnet)",
-    scienceWmsInfo: "EMODnet layer coverage",
     scienceWmsHint:
       "Bathymetry, seabed and cables from EMODnet. They cover European seas and a few overseas areas such as the French Antilles; elsewhere nothing is drawn.",
     scienceWmsBathymetry: "Shaded bathymetry",
@@ -1534,7 +1533,6 @@ export const DICT = {
     scienceWmsTitle: "Couches des fonds (EMODnet)",
     scienceWmsHint:
       "Bathymétrie, fonds et câbles d’EMODnet. Elles couvrent les mers européennes et quelques zones d’outre-mer comme les Antilles françaises ; ailleurs, rien n’est affiché.",
-    scienceWmsInfo: "Couverture des couches EMODnet",
     scienceWmsBathymetry: "Bathymétrie ombrée",
     scienceWmsCables: "Câbles sous-marins",
     scienceWmsSubstrate: "Nature des fonds",

@@ -139,6 +139,8 @@ export default function App() {
   const [storedBasemap, setStoredBasemap] = useState(readInitialBasemap);
   const [scienceSourceFilter, setScienceSourceFilter] = useState("all");
   const [overlayOn, setOverlayOn] = useState(true);
+  const [overlayNotice, setOverlayNotice] = useState(null);
+  const [noaaEmpty, setNoaaEmpty] = useState(false);
   const [showReview, setShowReviewRaw] = useState(false);
   const showReviewRef = useRef(false);
   const setShowReview = useCallback((v) => {
@@ -1104,6 +1106,8 @@ export default function App() {
               eoLayerIds={eoLayerIds}
               eoDateUtc={eoDateUtc}
               overlayOn={overlayOn}
+              onOverlayNotice={setOverlayNotice}
+              onNoaaEmpty={setNoaaEmpty}
               nauticalAllowed={nauticalAllowed}
               safetyM={safetyM}
               noaaAidsOn={noaaAidsOn}
@@ -1221,6 +1225,8 @@ export default function App() {
             tsunamiOn={tsunamiOn}
             onToggleTsunami={setTsunamiOn}
             showNoaa={mode === "capitaineries"}
+            overlayNotice={overlayNotice}
+            noaaEmpty={noaaEmpty}
             onSaved={fetchSettings}
             // 2026-08-24 bug-fix — import router-callback receives the mode
             // that was actually imported so we only refresh the affected
