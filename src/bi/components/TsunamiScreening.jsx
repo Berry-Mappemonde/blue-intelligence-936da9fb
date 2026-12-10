@@ -416,12 +416,15 @@ function Runups({ id, place, s, lang }) {
   const [attempt, setAttempt] = useState(0);
   const [waitFor, setWaitFor] = useState(null);
   const line = useRef(null);
+  // TIMEOUT here means the shared relay is still waiting, not that the read failed.
+  const stillWaiting = r.error === "TIMEOUT" && !r.data;
   useEffect(() => {
-    if (id == null || r.data || r.error) return undefined;
+    if (id == null || r.data || (r.error && !stillWaiting)) return undefined;
     const timer = setTimeout(() => setWaitFor({ id, attempt }), RUNUP_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [id, attempt, r.data, r.error]);
-  const waiting = waitFor?.id === id && waitFor?.attempt === attempt && !r.data && !r.error;
+  }, [id, attempt, r.data, r.error, stillWaiting]);
+  const waiting =
+    !r.data && (stillWaiting || (waitFor?.id === id && waitFor?.attempt === attempt && !r.error));
   const retry = () => {
     line.current?.focus();
     setAttempt((n) => n + 1);
@@ -435,19 +438,19 @@ function Runups({ id, place, s, lang }) {
         tabIndex={-1}
         role="status"
         className={
-          r.error
+          r.error && !stillWaiting
             ? "text-xs text-m-danger-fg"
             : "flex flex-wrap items-center gap-2 text-xs text-m-fg2"
         }
         data-testid={
-          r.error
+          r.error && !stillWaiting
             ? "tsunami-runups-error"
             : waiting
               ? "tsunami-runups-status"
               : "tsunami-runups-loading"
         }
       >
-        {r.error ? (
+        {r.error && !stillWaiting ? (
           <>
             {ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE}{" "}
             <Button variant="ghost" size="sm" onClick={retry} className="text-m-fg text-xs h-7">
