@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { markHorizontalScroll, phoneChromeFor } from "../i18n/phone-chrome";
 import {
   Globe2,
   MapPin,
@@ -410,17 +411,34 @@ export function OpsViewShell({ viewId, lang }) {
   );
 }
 
-function PlaceViewToggle({ lang, view, onView }) {
+export function PlaceViewToggle({ lang, view, onView }) {
   const s = PLACE_STRINGS[lang];
+  const hint = phoneChromeFor(lang).moreViews;
+  const listRef = useRef(null);
+  useEffect(() => {
+    const active = listRef.current?.querySelector('[role="tab"][aria-selected="true"]');
+    if (typeof active?.scrollIntoView === "function") {
+      active.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
+    markHorizontalScroll(listRef.current);
+  }, [view, lang]);
   return (
     <div
-      className="min-w-0 px-4 py-2 border-b border-m-line bg-m-shell"
+      className="place-view-toggle min-w-0 px-4 py-2 border-b border-m-line bg-m-shell"
       data-testid="place-view-toggle"
     >
+      <p id="place-view-scroll-hint" className="sr-only">
+        {hint}
+      </p>
       <div
-        className="flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none]"
+        ref={listRef}
+        className="place-view-tabs flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none]"
         role="tablist"
         aria-label={s.placeView}
+        aria-describedby="place-view-scroll-hint"
+        onScroll={(event) => {
+          markHorizontalScroll(event.currentTarget);
+        }}
       >
         {VISIBLE_OPS_VIEWS.map((v) => (
           <button
@@ -436,6 +454,11 @@ function PlaceViewToggle({ lang, view, onView }) {
           </button>
         ))}
       </div>
+      <span
+        className="place-view-chevron"
+        aria-hidden="true"
+        data-testid="place-view-scroll-hint"
+      />
     </div>
   );
 }
