@@ -265,8 +265,8 @@ export function clearanceLedgerFacts(input: ClearanceLedgerInput): LedgerFact[] 
         kind: "measured",
         source: sourceOf(
           "port-extracted-at",
-          "Port record extracted_at",
-          "Champ extracted_at de la fiche",
+          "Port record, date checked",
+          "Fiche du port, date de vérification",
         ),
         timestampUtc: input.extractedAt,
       }),

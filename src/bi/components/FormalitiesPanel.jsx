@@ -2,6 +2,8 @@ import Legend from "./Legend";
 import { ArrowLeft, ChevronRight, Info, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { restoreFocus, zoneRowTestId } from "../lib/a11y";
+import { SourceLine } from "../lib/sourceLoad";
+import { sourceErrorText } from "../lib/sourceErrorText";
 import ZoneFiche from "./ZoneFiche";
 import { TIER_ORDER, tierGlyphSvg } from "./poeRegistry";
 import { foldSearchText } from "../lib/searchText";
@@ -50,6 +52,8 @@ export default function FormalitiesPanel({
   onFlyToPort,
   onVerify,
   verifyState,
+  zonesError = null,
+  onRetryZones,
 }) {
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -266,7 +270,17 @@ export default function FormalitiesPanel({
         className={`flex-1 overflow-y-auto ${selectedZone || ficheLoading ? "hidden" : ""}`}
         data-testid="poe-zones-list"
       >
-        {items.length === 0 && (
+        {items.length === 0 && zonesError && (
+          <div className="p-6">
+            <SourceLine
+              text={sourceErrorText(zonesError, lang)}
+              retryLabel={t("retry")}
+              onRetry={() => onRetryZones?.()}
+              testId="poe-zones-status"
+            />
+          </div>
+        )}
+        {items.length === 0 && !zonesError && (
           <div className="p-6 text-center text-[13px] text-m-fg3 leading-[18px]">
             {zonesLoading ? t("poeZonesLoading") : t("poeZonesEmpty")}
           </div>

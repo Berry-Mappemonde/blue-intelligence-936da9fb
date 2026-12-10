@@ -12,7 +12,9 @@ import {
   scixUserKeyword,
   sortSciXPapersByTitle,
 } from "@/lib/scix";
+import { scixTitlePieces } from "@/lib/scix-title";
 import { makeT } from "../i18n";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 import { ERR } from "./seismicShared";
 
 const S = {
@@ -66,6 +68,15 @@ const CODES = new Set([
   "CACHE_UNAVAILABLE",
   "UPSTREAM_REDIRECT",
 ]);
+function ScixTitle({ title }) {
+  return scixTitlePieces(title).map((piece, index) => {
+    const key = `${piece.mark}:${index}`;
+    if (piece.mark === "sub") return <sub key={key}>{piece.text}</sub>;
+    if (piece.mark === "sup") return <sup key={key}>{piece.text}</sup>;
+    return <span key={key}>{piece.text}</span>;
+  });
+}
+
 function keywordFor(preset, place) {
   const keyword = sanitizePlaceKeyword(place?.name ?? "");
   if (keyword.length >= 2) return keyword;
@@ -78,8 +89,9 @@ function useScix(url, fallback) {
   const [state, setState] = useState({ data: null, error: null, searchUrl: fallback });
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setState({ data: null, error: null, searchUrl: fallback });
-    fetch(url, { signal: controller.signal })
+    fetch(url, { signal: bounded.signal })
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -96,14 +108,22 @@ function useScix(url, fallback) {
           setState({ data, error: null, searchUrl: data.searchUrl || fallback });
       })
       .catch((error) => {
-        if (!controller.signal.aborted)
-          setState({
-            data: null,
-            error: CODES.has(error.message) ? error.message : "UPSTREAM_OUTAGE",
-            searchUrl: error.searchUrl || fallback,
-          });
-      });
-    return () => controller.abort();
+        if (controller.signal.aborted) return;
+        setState({
+          data: null,
+          error: bounded.signal.aborted
+            ? "TIMEOUT"
+            : CODES.has(error.message)
+              ? error.message
+              : "UPSTREAM_OUTAGE",
+          searchUrl: error.searchUrl || fallback,
+        });
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [url, fallback, rev]);
   return { ...state, retry: () => setRev((value) => value + 1) };
 }
@@ -357,7 +377,7 @@ export default function SciX({ place, preset, lang, title, inAccordion = false }
                         rel="noreferrer"
                         className="text-m-accent-fg break-words"
                       >
-                        {paper.title}
+                        <ScixTitle title={paper.title} />
                         <ExternalLink className="inline size-3 ml-0.5" />
                       </a>
                       <button

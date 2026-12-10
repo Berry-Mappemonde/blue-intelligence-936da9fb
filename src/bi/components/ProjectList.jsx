@@ -3,6 +3,7 @@ import { ExternalLink, Loader2 } from "lucide-react";
 import { ProjectDetails } from "./CertifiedFields";
 import { publishedText } from "./certifiedFieldsShared";
 import { organizationKey } from "../lib/organizationKey";
+import { sourceErrorText } from "../lib/sourceErrorText";
 
 /** Rows rendered at first, and added by each "Show 100 more". */
 export const PROJECTS_PAGE = 100;
@@ -74,8 +75,7 @@ export default function ProjectList({
       {state.status === "error" && (
         <div className="px-4 py-3" role="alert" data-testid="projects-error">
           <p className="text-[13px] leading-[18px] text-m-fg">
-            {t("projectsError")}{" "}
-            <span className="text-m-fg2 m-num">({state.error || "UNKNOWN"})</span>
+            {t("projectsError")} {sourceErrorText(state.error, lang)}
           </p>
           <button
             type="button"

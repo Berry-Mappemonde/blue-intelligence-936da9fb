@@ -102,10 +102,13 @@ describe("French copy", () => {
     expect(screen.getByTestId("site-footer").textContent).toContain("Not for navigation.");
   });
   it("no longer says 'snapshot on disk' or 'snapshot sur disque'", () => {
-    expect(makeT("en")("climoSnapshotOn")).toBe("stored snapshot");
-    expect(makeT("fr")("climoSnapshotOn")).toBe("instantané enregistré");
+    expect(makeT("en")("climoSnapshotOn")).toBe("atlas on file");
+    expect(makeT("en")("climoSnapshotOff")).toBe("atlas file missing");
+    expect(makeT("en")("climoSnapshotOn")).not.toMatch(/snapshot/i);
+    expect(makeT("fr")("climoSnapshotOn")).toBe("atlas en fichier");
     expect(makeT("en")("climoSnapshotOff")).not.toMatch(/Mac/);
-    expect(makeT("fr")("climoSnapshotOff")).toBe("instantané manquant");
+    expect(makeT("fr")("climoSnapshotOff")).toBe("fichier d’atlas manquant");
+    expect(makeT("fr")("climoSnapshotOn")).not.toMatch(/instantané/);
   });
   it("explains the depth gap outside Europe in plain words", () => {
     expect(makeT("en")("marinasDepthOutside")).toMatch(/European waters only/);

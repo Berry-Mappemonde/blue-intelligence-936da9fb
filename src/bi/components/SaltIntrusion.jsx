@@ -7,6 +7,7 @@ import { SALT_INTRUSION_MATLAB } from "@/lib/salt-intrusion-matlab";
 import { conductanceCsv, dischargeCsv, headCsv, INTERNATIONAL_FOOT_M } from "@/lib/salt-intrusion";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { sourceErrorText } from "../lib/sourceErrorText";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 
 const EXCLUDED_FEED_IDS = ["nwis-gwlevels", "parameter-90410", "coops-salinity"];
 
@@ -39,10 +40,11 @@ export default function SaltIntrusion({ place, lang }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setRemote({ status: "loading", report: null, error: null });
     setDerived(null);
     const params = new URLSearchParams({ lat: String(place.lat), lon: String(place.lon) });
-    fetch(`/api/salt-intrusion?${params}`, { signal: controller.signal })
+    fetch(`/api/salt-intrusion?${params}`, { signal: bounded.signal })
       .then(async (response) => {
         const body = await response.json();
         if (!response.ok) throw new Error(body.error?.code ?? "UPSTREAM_OUTAGE");
@@ -52,10 +54,18 @@ export default function SaltIntrusion({ place, lang }) {
         if (!controller.signal.aborted) setRemote({ status: "ok", report, error: null });
       })
       .catch((error) => {
-        if (!controller.signal.aborted && error.name !== "AbortError")
-          setRemote({ status: "error", report: null, error: error.message });
-      });
-    return () => controller.abort();
+        if (controller.signal.aborted) return;
+        setRemote({
+          status: "error",
+          report: null,
+          error: bounded.signal.aborted ? "TIMEOUT" : error.message,
+        });
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, revision]);
 
   useEffect(() => {

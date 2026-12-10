@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import TsunamiScreening, { RUNUP_WAIT_MS } from "../TsunamiScreening";
 import { showsNeamthm18 } from "../tsunamiLiveShared";
 import { tsunamiFetch } from "./tsunamiFetch";
@@ -171,4 +171,34 @@ describe("tsunami panel layout and coverage", () => {
     );
     expect(view.getByTestId("tsunami-runups-retry").textContent).toBe("Réessayer");
   }, 20000);
+  it.each([
+    ["en", "The source took too long to answer. Try again in a minute.", "Retry"],
+    ["fr", "La source a mis trop de temps à répondre. Réessayez dans une minute.", "Réessayer"],
+  ])(
+    "says a real relay timeout has ended, with Retry (%s)",
+    async (lang, sentence, retry) => {
+      const base = tsunamiFetch();
+      let timeout = true;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url) => {
+          if (String(url).includes("runupsFor") && timeout) {
+            return Promise.resolve(
+              new Response(JSON.stringify({ error: { code: "TIMEOUT" } }), { status: 504 }),
+            );
+          }
+          return base(url);
+        }),
+      );
+      const view = render(<TsunamiScreening place={roadTown} lang={lang} title="Tsunami" />);
+      const line = await view.findByTestId("tsunami-runups-error");
+      expect(line).toHaveTextContent(sentence);
+      expect(line.textContent).not.toMatch(/taking longer|plus de temps que d'habitude/);
+      expect(view.queryByTestId("tsunami-runups-status")).toBeNull();
+      timeout = false;
+      fireEvent.click(within(line).getByRole("button", { name: retry }));
+      expect(await view.findByTestId("tsunami-runups")).toBeTruthy();
+    },
+    20000,
+  );
 });
