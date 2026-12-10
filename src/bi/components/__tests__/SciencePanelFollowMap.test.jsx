@@ -63,4 +63,43 @@ describe("following the map", () => {
     expect(screen.getByTestId("science-row-rt")).toBeInTheDocument();
     expect(screen.queryByTestId("science-follow-map")).toBeNull();
   });
+
+  it("does not filter when the map has not reported a view yet", () => {
+    render(<SciencePanel t={t} science={sci} viewport={null} />);
+    expect(screen.getByTestId("science-row-rt")).toBeInTheDocument();
+    expect(screen.queryByTestId("science-follow-map")).toBeNull();
+  });
+
+  it("matches a wide-area record by its box, not by the box centre", () => {
+    // Bay of Biscay: centre (-6, 45.5) is outside the La Rochelle view, the box is not.
+    const biscay = at("bb", -6, 45.5, { bbox: [-11, 43, -1, 48] });
+    // Pole to pole: says nothing about this view.
+    const azur = at("az", 93.915, 0, { bbox: [7.83, -90, 180, 90] });
+    // Its centre is in view, but its box is near-global.
+    const global = at("gl", -1.2, 46.1, { bbox: [-180, -75, 180, 75] });
+    render(
+      <SciencePanel
+        t={t}
+        science={{ type: "FeatureCollection", features: [biscay, azur, global, larochelle] }}
+        viewport={view}
+      />,
+    );
+    expect(screen.getByTestId("science-row-bb")).toBeInTheDocument();
+    expect(screen.getByTestId("science-row-lr")).toBeInTheDocument();
+    expect(screen.queryByTestId("science-row-az")).toBeNull();
+    expect(screen.queryByTestId("science-row-gl")).toBeNull();
+  });
+
+  it("treats empty coordinates as missing, not as 0", () => {
+    const blank = at("bl", 0, 0, { lat: "", lon: "" });
+    blank.geometry.coordinates = [-1.1, 46.2];
+    render(
+      <SciencePanel
+        t={t}
+        science={{ type: "FeatureCollection", features: [blank] }}
+        viewport={view}
+      />,
+    );
+    expect(screen.getByTestId("science-row-bl")).toBeInTheDocument();
+  });
 });

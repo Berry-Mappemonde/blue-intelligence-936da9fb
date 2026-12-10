@@ -27,17 +27,44 @@ function parseViewport(viewport) {
   return parts;
 }
 
-/** True when a record's point, or any point of a cruise track, is inside the map view. */
+// A wide-area record matches a view its box overlaps, unless the box is so
+// large (Azur Buoy: [7.83, -90, 180, 90]) that it says nothing about this view.
+const VIEW_MATCH_MAX_SPAN_DEG = 45;
+
+/** A coordinate, with "" and null as missing (Number("") would be 0). */
+const coord = (value) => (value == null || value === "" ? NaN : Number(value));
+
+/**
+ * True when a record belongs to the map view: its wide-area box overlaps the
+ * view, or its point (or any point of a cruise track) is inside it.
+ */
 function inViewport(feature, bbox) {
   const p = feature.properties || {};
   const geometry = feature.geometry || {};
+  const isTrack = geometry.type === "LineString" || geometry.type === "MultiLineString";
+  const area = !isTrack && p.kind !== "argo_float" ? scienceWideArea(p) : null;
+  if (area) {
+    const tooBig =
+      Math.abs(area.north - area.south) >= VIEW_MATCH_MAX_SPAN_DEG ||
+      Math.abs(area.east - area.west) >= VIEW_MATCH_MAX_SPAN_DEG;
+    if (tooBig) return false;
+    const [w, s, e, n] = bbox;
+    return !(area.east < w || area.west > e || area.north < s || area.south > n);
+  }
   const points =
     geometry.type === "LineString"
       ? geometry.coordinates || []
-      : [[p.lon ?? geometry.coordinates?.[0], p.lat ?? geometry.coordinates?.[1]]];
+      : geometry.type === "MultiLineString"
+        ? (geometry.coordinates || []).flat()
+        : [
+            [
+              Number.isFinite(coord(p.lon)) ? p.lon : geometry.coordinates?.[0],
+              Number.isFinite(coord(p.lat)) ? p.lat : geometry.coordinates?.[1],
+            ],
+          ];
   return points.some((point) => {
-    const lon = Number(point?.[0]);
-    const lat = Number(point?.[1]);
+    const lon = coord(point?.[0]);
+    const lat = coord(point?.[1]);
     return Number.isFinite(lon) && Number.isFinite(lat) && containsPoint(bbox, lon, lat);
   });
 }
