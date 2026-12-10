@@ -35,6 +35,17 @@ describe("organisation name key", () => {
     ).not.toBe(organizationKey("5 Gyres Institute"));
   });
 
+  it("keeps katakana long-vowel marks and folds a fullwidth ampersand", () => {
+    expect(organizationKey("ソニー")).toContain("\u30FC");
+    expect(organizationKey("ソニー")).not.toBe(organizationKey("ソニ"));
+    expect(organizationKey("ｿｰﾆ")).toContain("\uFF70");
+    expect(organizationKey("ｿｰﾆ")).not.toBe(organizationKey("ｿﾆ"));
+    expect(organizationKey("A \uFF06 B")).toBe(organizationKey("A & B"));
+    expect(organizationKey("A \uFF06 B")).toBe(organizationKey("A and B"));
+    expect(organizationKey("X & Y")).not.toBe(organizationKey("X et Y"));
+    expect(organizationKey("Hawai\u02BBi")).toBe(organizationKey("Hawaii"));
+  });
+
   it("does not turn a missing name into the word null", () => {
     expect(organizationKey(null)).toBe("");
     expect(organizationKey(undefined)).toBe("");

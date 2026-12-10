@@ -8,11 +8,14 @@ export function organizationKey(value) {
     String(value)
       .normalize("NFD")
       .replace(/\p{M}/gu, "")
-      // "&" is the word "and", not noise. A modifier letter such as the
-      // Hawaiian ʻokina is not a base letter, so it folds away too.
-      .replace(/&/g, " and ")
+      // "&" and the fullwidth "＆" are the word "and", not noise. A modifier
+      // letter such as the Hawaiian ʻokina is not a base letter, so it folds
+      // away. The katakana long-vowel marks stay, so those names do not merge.
+      .replace(/[&\uFF06]/g, " and ")
       .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+|\p{Lm}/gu, "")
+      .replace(/[^\p{L}\p{N}]+|\p{Lm}/gu, (match) =>
+        match === "\u30FC" || match === "\uFF70" ? match : "",
+      )
   );
 }
 
