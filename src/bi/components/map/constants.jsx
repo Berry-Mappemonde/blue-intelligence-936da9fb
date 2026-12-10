@@ -1,6 +1,8 @@
 /** Shared map-layer constants (tiles, colors, styles, helpers). */
 
 export const TILE_URLS = {
+  // Esri row/col order is {z}/{y}/{x}. Kept as the dark underlay only:
+  // the cache is not global past zoom 10 (see ESRI_DARK_GLOBAL_MAX_ZOOM).
   dark: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
   light:
     "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",

@@ -136,11 +136,11 @@ describe("basemap registry (locked)", () => {
     expect(BASEMAP_CYCLE).toEqual(["dark", "light", "sea"]);
   });
 
-  test("raster basemaps have an https tile URL", () => {
-    ["dark", "light"].forEach((k) => {
-      expect(BASEMAPS[k].kind).toBe("raster");
-      expect(BASEMAPS[k].url).toMatch(/^https:\/\//);
-    });
+  test("the light basemap is an https raster; dark is the vector style", () => {
+    expect(BASEMAPS.light.kind).toBe("raster");
+    expect(BASEMAPS.light.url).toMatch(/^https:\/\//);
+    expect(BASEMAPS.dark.kind).toBe("gl");
+    expect(BASEMAPS.dark.styleUrl).toMatch(/^https:\/\//);
   });
 
   test("the sea chart is a GL style with attribution and a warning", () => {

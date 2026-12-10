@@ -4,9 +4,10 @@ import L from "leaflet";
 import {
   BASEMAPS,
   DEFAULT_BASEMAP,
-  FALLBACK_RASTER_BASEMAP,
   OPEN_SEA_MAP,
+  applyRasterLayer,
   configureSeaStyle,
+  rasterSpecFor,
 } from "./basemaps";
 import { maplibreWorkerUrl } from "./maplibreWorker";
 
@@ -46,21 +47,41 @@ export function loadGl() {
   return glLoader;
 }
 
-let seaStyleLoader = null;
-function loadSeaStyle(styleUrl) {
-  if (!seaStyleLoader) {
-    seaStyleLoader = fetch(styleUrl)
+const styleLoaders = new Map();
+
+/** Test helper: forget cached style documents. */
+export function resetMapStyleCache() {
+  styleLoaders.clear();
+}
+
+/**
+ * The dark map gives up on a vector style once this many of its tiles have
+ * failed (MapLibre reports 401/403/429/5xx, not 404) and failures outnumber
+ * the tiles that loaded. A refused key or a rate limit fails every tile; one
+ * dropped tile on a busy network does not switch the map.
+ */
+export const DARK_TILE_ERROR_LIMIT = 3;
+/** How many recent tile results the fallback looks at. */
+export const DARK_TILE_WINDOW = 12;
+
+/** One fetch per style URL. `transform` is part of the cache key (Seamap caps zoom). */
+export function loadMapStyle(styleUrl, transform) {
+  const key = transform ? `${styleUrl}#${transform.name || "transform"}` : styleUrl;
+  let pending = styleLoaders.get(key);
+  if (!pending) {
+    pending = fetch(styleUrl)
       .then((r) => {
         if (!r.ok) throw new Error(`style ${r.status}`);
         return r.json();
       })
-      .then(configureSeaStyle)
+      .then((style) => (transform ? transform(style) : style))
       .catch((err) => {
-        seaStyleLoader = null;
+        styleLoaders.delete(key);
         throw err;
       });
+    styleLoaders.set(key, pending);
   }
-  return seaStyleLoader;
+  return pending;
 }
 
 function isWebGlFailure(err) {
@@ -68,7 +89,7 @@ function isWebGlFailure(err) {
   return /WebGL|GPUInitialization|Failed to initialize/i.test(msg);
 }
 
-/** Switch between the raster basemap and the optional Open Waters chart. */
+/** Switch the raster underlay and, for vector basemaps, the MapLibre style. */
 export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, onGlMap }) {
   const [nauticalActive, setNauticalActive] = useState(false);
 
@@ -78,18 +99,38 @@ export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, 
     if (!map || !tiles) return undefined;
 
     const conf = BASEMAPS[basemap] || BASEMAPS[DEFAULT_BASEMAP];
-    const raster = conf.kind === "raster" ? conf : BASEMAPS[FALLBACK_RASTER_BASEMAP];
-    tiles.setUrl(raster.url);
+    const spec = rasterSpecFor(basemap);
+    // The sea chart waits for the navigation warning. The dark map is not a chart.
+    const wantsGl = conf.kind === "gl" && (!conf.notForNavigation || enabled);
+    // The dark vector style is opaque: while it is mounted the Esri underlay is
+    // taken off the map, so its tiles are not downloaded unseen and its credit
+    // goes with it. It is put back whenever the raster is what is on screen.
+    const restoreUnderlay = () => {
+      applyRasterLayer(map, tiles, spec);
+      if (!map.hasLayer(tiles) && map.getPane(tiles.options.pane || "tilePane")) {
+        tiles.addTo(map);
+      }
+    };
+    restoreUnderlay();
     setNauticalActive(false);
     onGlMap(null);
-    if (conf.kind !== "gl" || !enabled) return undefined;
+    if (!wantsGl) return undefined;
 
     let cancelled = false;
     let chartLayer = null;
     let seamarks = null;
     let glMap = null;
+    let detachGl = null;
     const removeChart = () => {
-      glMap?.off("error", onChartError);
+      let credit = "";
+      try {
+        credit = chartLayer?.getAttribution?.() || "";
+      } catch {
+        credit = "";
+      }
+      if (credit) map.attributionControl?.removeAttribution?.(credit);
+      detachGl?.();
+      detachGl = null;
       chartLayer?.remove();
       chartLayer = null;
       glMap = null;
@@ -105,36 +146,127 @@ export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, 
       }).addTo(map);
       onGlMap(null);
     };
-    function onChartError(event) {
-      const error = event?.error || event;
-      if (isWebGlFailure(error)) {
-        showSeamarks(error);
-        setNauticalActive(false);
+    const showDarkRaster = (error) => {
+      if (cancelled) return;
+      console.warn("[dark map] vector styles unavailable; showing the Esri dark canvas", error);
+      removeChart();
+      restoreUnderlay();
+      setNauticalActive(false);
+      onGlMap(null);
+    };
+    function mountGl(style, attribution, onFail) {
+      if (cancelled) return;
+      removeChart();
+      const layer = L.maplibreGL({
+        style,
+        pane: "basemap-gl",
+        attributionControl: { customAttribution: attribution },
+      });
+      // WebGL can throw after the plugin appends its container but before it creates a map.
+      const onRemove = layer.onRemove.bind(layer);
+      layer.onRemove = (owner) => {
+        if (layer.getMaplibreMap()) onRemove(owner);
+        else layer.getContainer()?.remove();
+      };
+      chartLayer = layer;
+      layer.addTo(map);
+      const gl = layer.getMaplibreMap();
+      glMap = gl;
+      // Recent tile outcomes only (true = failed), so a provider that starts
+      // refusing mid-session still trips the fallback after many good tiles.
+      const recentTiles = [];
+      const noteTile = (failed) => {
+        recentTiles.push(failed);
+        if (recentTiles.length > DARK_TILE_WINDOW) recentTiles.shift();
+      };
+      const onError = (event) => {
+        const error = event?.error || event;
+        if (isWebGlFailure(error)) {
+          setNauticalActive(false);
+          onFail(error, true);
+          return;
+        }
+        // Sprite and glyph errors carry no source: they leave the map usable.
+        if (conf.notForNavigation || !(event?.sourceId || event?.tile)) return;
+        noteTile(true);
+        const tileErrors = recentTiles.filter(Boolean).length;
+        if (tileErrors >= DARK_TILE_ERROR_LIMIT && tileErrors > recentTiles.length - tileErrors) {
+          onFail(error || new Error("tiles failed"), false);
+        }
+      };
+      const onData = (event) => {
+        if (event?.tile) noteTile(false);
+      };
+      gl.on("error", onError);
+      gl.on("sourcedata", onData);
+      detachGl = () => {
+        gl.off("error", onError);
+        gl.off("sourcedata", onData);
+      };
+      if (conf.notForNavigation) {
+        setNauticalActive(true);
+        onGlMap(gl);
+        return;
       }
+      if (map.hasLayer(tiles)) map.removeLayer(tiles);
+      setNauticalActive(false);
+      onGlMap(null);
     }
 
-    Promise.all([loadGl(), loadSeaStyle(conf.styleUrl)])
-      .then(([, style]) => {
-        if (cancelled) return;
-        const layer = L.maplibreGL({
-          style,
-          pane: "basemap-gl",
-          attributionControl: { customAttribution: conf.attribution },
+    if (conf.notForNavigation) {
+      // Sea chart: Open Waters, else OpenSeaMap seamarks over the light canvas.
+      Promise.all([loadGl(), loadMapStyle(conf.styleUrl, configureSeaStyle)])
+        .then(([, style]) => {
+          try {
+            mountGl(style, conf.attribution, showSeamarks);
+          } catch (error) {
+            showSeamarks(error);
+          }
+        })
+        .catch(showSeamarks);
+    } else {
+      // Dark map: CARTO, then OpenFreeMap, then the Esri dark raster. A style
+      // moves on when its style.json fails, when MapLibre cannot mount it, or
+      // when its tiles fail (DARK_TILE_ERROR_LIMIT). WebGL failures skip
+      // straight to the raster, since no other vector style can draw either.
+      const chain = [{ url: conf.styleUrl, attribution: conf.attribution }];
+      if (conf.fallbackStyleUrl) {
+        chain.push({
+          url: conf.fallbackStyleUrl,
+          attribution: conf.fallbackAttribution || conf.attribution,
         });
-        // WebGL can throw after the plugin appends its container but before it creates a map.
-        const onRemove = layer.onRemove.bind(layer);
-        layer.onRemove = (owner) => {
-          if (layer.getMaplibreMap()) onRemove(owner);
-          else layer.getContainer()?.remove();
+      }
+      const tryDark = (index, lastError) => {
+        if (cancelled) return;
+        if (index >= chain.length) {
+          showDarkRaster(lastError);
+          return;
+        }
+        const step = chain[index];
+        let done = false;
+        const onFail = (error, webGl) => {
+          if (done || cancelled) return;
+          done = true;
+          if (webGl) {
+            showDarkRaster(error);
+            return;
+          }
+          console.warn(`[dark map] ${step.url} failed; trying the next basemap`, error);
+          removeChart();
+          tryDark(index + 1, error);
         };
-        chartLayer = layer;
-        layer.addTo(map);
-        glMap = layer.getMaplibreMap();
-        glMap.on("error", onChartError);
-        setNauticalActive(true);
-        onGlMap(glMap);
-      })
-      .catch(showSeamarks);
+        Promise.all([loadGl(), loadMapStyle(step.url)])
+          .then(([, style]) => {
+            try {
+              mountGl(style, step.attribution, onFail);
+            } catch (error) {
+              onFail(error, isWebGlFailure(error));
+            }
+          })
+          .catch((error) => onFail(error, false));
+      };
+      tryDark(0);
+    }
 
     return () => {
       cancelled = true;
