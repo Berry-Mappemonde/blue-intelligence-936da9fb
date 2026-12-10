@@ -33,6 +33,8 @@ export default function CaptainView({
   lang = "en",
   preset = "world",
   capitaineries = place.capitaineries,
+  officesLoaded = place.officesLoaded !== false,
+  officesFailed = place.officesFailed === true,
 }) {
   const s = CAPTAIN_STRINGS[lang] ?? CAPTAIN_STRINGS.en;
   const ledger = useLandfallLedgerOptional();
@@ -174,7 +176,7 @@ export default function CaptainView({
       {place.type === "marina" && place.bridgeKind !== "capitainerie" && (
         <MarinaDetails properties={placeProps} lang={lang} />
       )}
-      {harbormaster && (
+      {harbormaster ? (
         <section
           className="space-y-1 rounded-md border border-m-line p-3"
           data-testid="captain-harbormaster"
@@ -202,7 +204,15 @@ export default function CaptainView({
           </dl>
           <OfficeDetails properties={harbormaster.record} lang={lang} />
         </section>
-      )}
+      ) : officesFailed ? (
+        <p className="text-m-fg2" role="status" data-testid="captain-offices-unavailable">
+          {s.officesUnavailable}
+        </p>
+      ) : officesLoaded ? (
+        <p className="text-m-fg2" data-testid="captain-harbormaster-none">
+          {s.noNearbyOffice}
+        </p>
+      ) : null}
       <fieldset className="space-y-2 border border-m-line rounded-md p-3">
         <legend className="px-1 text-sm font-medium" data-testid="captain-demo-label">
           {edited ? s.editedUserInput : s.demoUserInput}

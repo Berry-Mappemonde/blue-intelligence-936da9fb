@@ -1,0 +1,41 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-180.0, -77.8] },
+      "properties": {
+        "kind": "climatology",
+        "month": 12,
+        "stat": "p50",
+        "hs_m": 0.41,
+        "period_s": 2.8,
+        "dir_deg": 143.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-112.0, -69.8] },
+      "properties": {
+        "kind": "climatology",
+        "month": 12,
+        "stat": "p50",
+        "hs_m": 1.5,
+        "period_s": 6.1,
+        "dir_deg": 357.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-84.0, -61.8] },
+      "properties": {
+        "kind": "climatology",
+        "month": 12,
+        "stat": "p50",
+        "hs_m": 3.01,
+        "period_s": 6.9,
+        "dir_deg": 289.4
+      }
+    }
+  ]
+}

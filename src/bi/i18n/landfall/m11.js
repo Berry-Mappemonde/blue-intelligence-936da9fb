@@ -18,6 +18,8 @@ export const M11_STRINGS = {
       "Type the quay elevation yourself and name its datum. It is not filled from a measurement or from the demo vessel.",
     datumLabel: "Quay datum",
     datumPlaceholder: "Select a datum",
+    datumEmpty:
+      "This app only holds a datum table for station 9755371 (San Juan). No datum can be selected for this station.",
     userInputRejected:
       "This quay elevation is not published until the number and a published datum are both accepted.",
     scenarioLabel: "AR6 scenario on the card",
@@ -78,6 +80,8 @@ export const M11_STRINGS = {
       "Saisissez l’altitude du quai et nommez sa référence. Elle n’est pas remplie depuis une mesure ni depuis le navire de démo.",
     datumLabel: "Référence du quai",
     datumPlaceholder: "Choisir une référence",
+    datumEmpty:
+      "Cette application ne dispose d’une table de références que pour la station 9755371 (San Juan). Aucune référence ne peut être choisie pour cette station.",
     userInputRejected:
       "Cette altitude de quai n’est pas publiée tant que le nombre et une référence publiée ne sont pas tous les deux acceptés.",
     scenarioLabel: "Scénario AR6 sur la fiche",

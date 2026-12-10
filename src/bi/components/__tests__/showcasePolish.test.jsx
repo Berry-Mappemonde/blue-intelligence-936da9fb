@@ -456,11 +456,11 @@ describe("layers panel", async () => {
       expect(makeT("fr")(key)).not.toBe(key);
     }
   });
-  it("shows the EMODnet hint on keyboard focus", async () => {
+  it("shows the EMODnet hint as text, once", () => {
     render(<MapLayersSidebar t={makeT("en")} scienceWms={DEFAULT_SCIENCE_WMS} safetyM={2} />);
-    expect(screen.getByTestId("emodnet-wms-box")).not.toHaveTextContent("French Antilles");
-    fireEvent.focus(screen.getByRole("button", { name: "EMODnet layer coverage" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("French Antilles");
+    expect(screen.getByTestId("emodnet-wms-hint")).toHaveTextContent("French Antilles");
+    expect(screen.queryByRole("button", { name: "EMODnet layer coverage" })).toBeNull();
+    expect(screen.queryByRole("tooltip")).toBeNull();
     expect(screen.getByTestId("map-wms-bathymetry")).toBeInTheDocument();
   });
 });

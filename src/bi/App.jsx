@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "./api";
 import { loadCapitaineriesV3 } from "./lib/capitainerieV3Fields";
-import { buildWorldMarinasQueryUrl, toBridgedOffice } from "@/lib/bi-bridges";
+import { buildWorldMarinasQueryUrl, mpaCardFields, toBridgedOffice } from "@/lib/bi-bridges";
 import { MARINA_V3_KEYS } from "@/lib/bi-certified";
 import { defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { readStoredLang } from "./lib/initialLang";
@@ -70,6 +70,7 @@ const MODE_DATASETS = {
 };
 
 const EMPTY_ZONES = [];
+const EMPTY_FC = { type: "FeatureCollection", features: [] };
 const marinaId = (feature) => createPlace(feature, "marina", "list")?.id;
 const MODES = [
   "projects",
@@ -141,6 +142,8 @@ export default function App() {
   const [storedBasemap, setStoredBasemap] = useState(readInitialBasemap);
   const [scienceSourceFilter, setScienceSourceFilter] = useState("all");
   const [overlayOn, setOverlayOn] = useState(true);
+  const [overlayNotice, setOverlayNotice] = useState(null);
+  const [noaaEmpty, setNoaaEmpty] = useState(false);
   const [showReview, setShowReviewRaw] = useState(false);
   const showReviewRef = useRef(false);
   const setShowReview = useCallback((v) => {
@@ -157,6 +160,9 @@ export default function App() {
   const [categories, setCategories] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [capitaineries, setCapitaineries] = useState({ type: "FeatureCollection", features: [] });
+  const [capitaineriesLoaded, setCapitaineriesLoaded] = useState(false);
+  const [capitaineriesInFlight, setCapitaineriesInFlight] = useState(false);
+  const [capitaineriesError, setCapitaineriesError] = useState(false);
   const [flyToCapitainerie, setFlyToCapitainerie] = useState(null);
   // Science mode — ocean catalogues + Argo floats
   const [science, setScience] = useState({ type: "FeatureCollection", features: [] });
@@ -201,8 +207,12 @@ export default function App() {
   const [climoWaveStat, setClimoWaveStat] = useState("mean");
   const [climoMeta, setClimoMeta] = useState(null);
   const [climoPoint, setClimoPoint] = useState(null);
+  const [climoCoverage, setClimoCoverage] = useState(null);
+  const [climoReload, setClimoReload] = useState(0);
   // Phase 8 — Anchorages (mouillages) layer
-  const [anchorages, setAnchorages] = useState({ type: "FeatureCollection", features: [] });
+  const [anchorages, setAnchorages] = useState(EMPTY_FC);
+  const [anchoragesStatus, setAnchoragesStatus] = useState("loading");
+  const [anchoragesErrorCode, setAnchoragesErrorCode] = useState(null);
   const [showAnchorages, setShowAnchoragesRaw] = useState(() => {
     try {
       return localStorage.getItem("bi.showAnchorages") !== "0";
@@ -350,10 +360,26 @@ export default function App() {
       }),
     [capitaineries],
   );
+  // A selected run or the review filter is not the public map, so the captain
+  // view must not say that the public map has no office nearby.
+  const officesPartial = Boolean(showReview || mapRuns.capitaineries?.id);
   // The place card forwards its Place to CaptainView.
   const cardPlace = useMemo(
-    () => activePlace && { ...activePlace, capitaineries: harbormasters },
-    [activePlace, harbormasters],
+    () =>
+      activePlace && {
+        ...activePlace,
+        capitaineries: harbormasters,
+        officesLoaded: capitaineriesLoaded && !officesPartial,
+        officesFailed: capitaineriesError && !capitaineries?.features?.length,
+      },
+    [
+      activePlace,
+      harbormasters,
+      capitaineriesLoaded,
+      capitaineriesError,
+      capitaineries,
+      officesPartial,
+    ],
   );
   const onOpenPlaceAt = useCallback(
     (place, properties = place) => {
@@ -402,6 +428,13 @@ export default function App() {
     );
     return { ...properties, ...liveProperties, ...liveCertified };
   }, [shell.place, shell.snapshots, liveMarinas]);
+  const shownPlace = useMemo(() => {
+    if (!cardPlace || cardPlace.type !== "mpa") return cardPlace;
+    return {
+      ...cardPlace,
+      ...mpaCardFields(localPlace?.properties ?? placeSourceProps),
+    };
+  }, [cardPlace, localPlace, placeSourceProps]);
   const boundedFc = (fc) => ({
     ...fc,
     features: (fc?.features || []).filter((f) => {
@@ -508,9 +541,10 @@ export default function App() {
   capitaineriesRef.current = capitaineries;
 
   const fetchCapitaineries = useCallback(async (force = false) => {
+    const run = mapRunsRef.current.capitaineries;
+    if (!force && !run?.id && (capitaineriesRef.current?.features?.length || 0) > 0) return;
+    setCapitaineriesInFlight(true);
     try {
-      const run = mapRunsRef.current.capitaineries;
-      if (!force && !run?.id && (capitaineriesRef.current?.features?.length || 0) > 0) return;
       const { data } = showReviewRef.current
         ? await api.get("/capitaineries", { params: { visible: true } })
         : run?.id
@@ -519,6 +553,7 @@ export default function App() {
       // Merge curated Caribbean/expedition offices when live coverage is empty or sparse
       const merged = await loadCapitaineriesV3(data?.features || []);
       setCapitaineries(merged);
+      setCapitaineriesError(false);
       if (run?.id) {
         const n = merged?.features?.length || 0;
         const key = `capitaineries:${run.id}:${n}`;
@@ -528,20 +563,45 @@ export default function App() {
           if (points.length) setFitRunBounds({ ts: Date.now(), points });
         }
       }
-    } catch (e) {
-      /* transient */
+    } catch {
+      // Keep offices already shown. The panel says the load failed only when the list is empty.
+      setCapitaineriesError(true);
+    } finally {
+      setCapitaineriesInFlight(false);
+      setCapitaineriesLoaded(true);
     }
   }, []);
 
-  // Phase 8 — anchorages fetcher
+  // A failed refresh keeps a collection already on screen.
+  const anchoragesRequestRef = useRef(0);
+  const failAnchorages = useCallback((code) => {
+    setAnchoragesErrorCode(code);
+    setAnchoragesStatus((current) =>
+      current === "ready" || current === "empty" ? current : "error",
+    );
+  }, []);
   const fetchAnchorages = useCallback(async () => {
+    const request = ++anchoragesRequestRef.current;
+    setAnchoragesStatus((current) =>
+      current === "ready" || current === "empty" ? current : "loading",
+    );
     try {
       const { data } = await api.get("/anchorages");
-      setAnchorages(data);
-    } catch (e) {
-      /* transient */
+      if (request !== anchoragesRequestRef.current) return;
+      const features =
+        data?.type === "FeatureCollection" && Array.isArray(data.features) ? data.features : null;
+      if (!features) {
+        failAnchorages("INVALID_UPSTREAM_DATA");
+        return;
+      }
+      setAnchorages({ type: "FeatureCollection", features });
+      setAnchoragesErrorCode(null);
+      setAnchoragesStatus(features.length === 0 ? "empty" : "ready");
+    } catch (error) {
+      if (request !== anchoragesRequestRef.current) return;
+      failAnchorages(projectsErrorCode(error));
     }
-  }, []);
+  }, [failAnchorages]);
 
   // Science mode — GeoJSON comes from the live science_items collection
   // (non-destructive harvest); no per-run variant and no review filter.
@@ -846,6 +906,15 @@ export default function App() {
     [presetMpas, selectPlace],
   );
 
+  const anchoragesInArea = boundedFc(anchorages);
+  const anchorageView =
+    anchoragesStatus === "ready"
+      ? anchoragesInArea.features.length > 0
+        ? "ready"
+        : "outside"
+      : anchoragesStatus;
+  const shownAnchorages = anchorageView === "ready" ? anchoragesInArea : EMPTY_FC;
+
   return (
     <div className="h-dvh w-full flex flex-col overflow-hidden bg-abyss" data-mode={mode}>
       <Header
@@ -921,6 +990,10 @@ export default function App() {
               liveMarinas={liveMarinas}
               showAnchorages={showAnchorages}
               onToggleAnchorages={setShowAnchorages}
+              anchoragesStatus={anchorageView}
+              anchoragesCount={anchoragesInArea.features.length}
+              anchoragesErrorCode={anchoragesErrorCode}
+              onRetryAnchorages={fetchAnchorages}
               query={marinaQuery}
               onQuery={setMarinaQuery}
               isLoading={!liveMarinas && shell.states.marina === "loading"}
@@ -936,6 +1009,8 @@ export default function App() {
               capitaineries={capitaineries}
               onFlyTo={handleOpenCapitainerie}
               onRefresh={fetchCapitaineries}
+              loading={capitaineriesInFlight || !capitaineriesLoaded}
+              error={capitaineriesError}
             />
           )}
           {view !== "review" && mode === "formalities" && (
@@ -1054,6 +1129,8 @@ export default function App() {
               onWaveStat={setClimoWaveStat}
               meta={climoMeta}
               point={climoPoint}
+              coverage={climoCoverage}
+              onRetry={() => setClimoReload((n) => n + 1)}
               onOpenPlaceAt={onOpenPlaceAt}
             />
           )}
@@ -1088,6 +1165,8 @@ export default function App() {
               eoLayerIds={eoLayerIds}
               eoDateUtc={eoDateUtc}
               overlayOn={overlayOn}
+              onOverlayNotice={setOverlayNotice}
+              onNoaaEmpty={setNoaaEmpty}
               nauticalAllowed={nauticalAllowed}
               safetyM={safetyM}
               noaaAidsOn={noaaAidsOn}
@@ -1098,10 +1177,12 @@ export default function App() {
               climoFilters={climoFilters}
               climoWaveStat={climoWaveStat}
               onClimoPoint={setClimoPoint}
+              onClimoCoverage={setClimoCoverage}
+              climoReload={climoReload}
               onMarinaViewport={setMarinaBbox}
               ampLfpFilter={ampLfpFilter}
-              anchorages={boundedFc(anchorages)}
-              showAnchorages={showAnchorages}
+              anchorages={shownAnchorages}
+              showAnchorages={anchorageView === "ready" && showAnchorages}
               poeZones={zonesActive ? poeZones.items : EMPTY_ZONES}
               poePorts={presetPorts}
               selectedZone={zonesActive ? selectedZone : null}
@@ -1169,10 +1250,10 @@ export default function App() {
             )
           ) : null}
         </main>
-        {cardPlace && view === "map" && (
+        {shownPlace && view === "map" && (
           <PlaceCard
-            key={`${cardPlace.type}:${cardPlace.id}`}
-            place={cardPlace}
+            key={`${shownPlace.type}:${shownPlace.id}`}
+            place={shownPlace}
             placeProps={localPlace?.properties ?? placeSourceProps}
             preset={shell.preset}
             lang={lang}
@@ -1203,6 +1284,8 @@ export default function App() {
             tsunamiOn={tsunamiOn}
             onToggleTsunami={setTsunamiOn}
             showNoaa={mode === "capitaineries"}
+            overlayNotice={overlayNotice}
+            noaaEmpty={noaaEmpty}
             onSaved={fetchSettings}
             // 2026-08-24 bug-fix — import router-callback receives the mode
             // that was actually imported so we only refresh the affected
