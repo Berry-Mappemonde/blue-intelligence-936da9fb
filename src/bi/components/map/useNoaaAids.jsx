@@ -55,6 +55,7 @@ export default function useNoaaAids({ mapObj, enabled, onEmpty }) {
       onEmptyRef.current?.(false);
       try {
         const { data } = await api.get("/noaa/aids", { params: { bbox } });
+        if (bbox !== lastKey.current) return;
         group.clearLayers();
         const features = data?.features;
         const zoom = map.getZoom();
@@ -72,6 +73,7 @@ export default function useNoaaAids({ mapObj, enabled, onEmpty }) {
         }
         onEmptyRef.current?.(isNoaaAidsViewEmpty(features));
       } catch (_) {
+        if (bbox !== lastKey.current) return;
         lastKey.current = "";
         onEmptyRef.current?.(false);
       }
