@@ -16,6 +16,37 @@ import { officeHasPhoneOrVhf, officePhone, officeVhf, sortOffices } from "@/lib/
 
 const LIST_CAP = 250;
 const COLOR = "#38bdf8";
+const VIEWPORT_ZOOM_THRESHOLD = 7;
+
+/**
+ * Extract a human-readable locality from capitainerie properties.
+ * Tries curated `locality`, then OSM address tags, then falls back to rounded coordinates.
+ */
+function getLocality(p) {
+  if (p.locality && typeof p.locality === "string" && p.locality.trim()) {
+    return p.locality.trim();
+  }
+  // OSM address tags
+  const city = p["addr:city"] || p["addr:town"] || p["addr:village"] || p["addr:hamlet"];
+  const state = p["addr:state"] || p["addr:province"] || p["addr:region"];
+  const country = p["addr:country"];
+  const parts = [city, state, country].filter(Boolean);
+  if (parts.length > 0) return parts.join(", ");
+  return null;
+}
+
+/**
+ * Check if a feature is within the viewport bounds.
+ */
+function isInViewport(feature, center, zoom) {
+  if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lon)) return false;
+  const [lon, lat] = feature.geometry?.coordinates || [0, 0];
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+  // Rough viewport radius in degrees based on zoom (approximate)
+  // At zoom 7, ~1.4° lat/lon per tile; viewport ~3-4 tiles wide
+  const radiusDeg = Math.max(0.5, 3 / Math.pow(2, zoom - 7));
+  return Math.abs(lat - center.lat) <= radiusDeg && Math.abs(lon - center.lon) <= radiusDeg;
+}
 
 export default function CapitaineriesPanel({
   t,
@@ -25,13 +56,34 @@ export default function CapitaineriesPanel({
   onRefresh,
   loading = false,
   error = false,
+  mapCenter = null,
+  mapZoom = null,
 }) {
   const [query, setQuery] = useState("");
   // Named offices first, then unnamed ones with a contact, then the rest, before the 250 cap.
-  const features = useMemo(
+  const baseFeatures = useMemo(
     () => sortOffices(capitaineries?.features || [], lang),
     [capitaineries, lang],
   );
+
+  // When no search query and map is zoomed in (>= 7), prioritize features in viewport
+  const features = useMemo(() => {
+    const q = query.trim();
+    if (q || !mapCenter || typeof mapZoom !== "number" || mapZoom < VIEWPORT_ZOOM_THRESHOLD) {
+      return baseFeatures;
+    }
+    const inViewport = [];
+    const outOfViewport = [];
+    for (const f of baseFeatures) {
+      if (isInViewport(f, mapCenter, mapZoom)) {
+        inViewport.push(f);
+      } else {
+        outOfViewport.push(f);
+      }
+    }
+    // Within each group, the original sortOffices order (named first, then contact, etc.) is preserved
+    return [...inViewport, ...outOfViewport];
+  }, [baseFeatures, query, mapCenter, mapZoom]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -197,11 +249,17 @@ export default function CapitaineriesPanel({
             p.has_clearance_desk != null ||
             p.confidence_level ||
             p.official_evidence;
+          const locality = getLocality(p);
+          const coords = `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`;
+          const subtitle =
+            phone || vhf
+              ? [phone, vhf ? `VHF ${vhf}` : null].filter(Boolean).join(" · ")
+              : locality || coords;
           return (
             <button
               key={p.id || p.osm_id || p.shom_id || p.noaa_id}
               type="button"
-              data-testid={`capitainerie-row-${p.id}`}
+              data-testid={`capitainerie-row-${p.id || p.osm_id || coords.replace(/[,.]/g, "-")}`}
               onClick={() => onFlyTo && onFlyTo(p.id, lat, lon)}
               className="w-full text-left px-4 py-2.5 border-b border-m-line-soft hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent"
               title={t("capitaineriesFlyTo")}
@@ -213,9 +271,7 @@ export default function CapitaineriesPanel({
                     {p.name || t("capitaineriesUnnamed")}
                   </div>
                   <div className="text-[12px] leading-4 text-m-fg3 m-num mt-0.5 truncate">
-                    {phone || vhf
-                      ? [phone, vhf ? `VHF ${vhf}` : null].filter(Boolean).join(" · ")
-                      : p.osm_id || `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`}
+                    {subtitle}
                   </div>
                   {hasV3 && (
                     <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px] leading-4 text-m-fg3">

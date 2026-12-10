@@ -36,6 +36,50 @@ describe("bi-bridges", () => {
     ).toBeNull();
   });
 
+  it("prioritizes named curated offices with contact over closer unnamed ones", () => {
+    const target = { lat: 46.15, lon: -1.17 }; // La Rochelle area
+    const match = findNearestHarbormaster(target, [
+      { name: "Unnamed OSM", lat: 46.145, lon: -1.168, source: "osm" }, // ~0.5 km, unnamed
+      {
+        name: "Capitainerie du Port des Minimes",
+        lat: 46.1443,
+        lon: -1.1672,
+        telephone: "+33 5 46 51 60 60",
+        canal_vhf: "9",
+        source: "curated",
+      }, // ~0.7 km, named, curated, with contact
+    ]);
+    expect(match).not.toBeNull();
+    expect(match?.name).toBe("Capitainerie du Port des Minimes");
+    expect(match?.source).toBe("curated");
+  });
+
+  it("prioritizes named offices with contact over unnamed ones with contact", () => {
+    const target = { lat: 46.15, lon: -1.17 };
+    const match = findNearestHarbormaster(target, [
+      { name: "", lat: 46.145, lon: -1.168, telephone: "+33 1 23 45 67 89", source: "osm" }, // unnamed with phone
+      {
+        name: "Named Office",
+        lat: 46.146,
+        lon: -1.169,
+        telephone: "+33 1 23 45 67 89",
+        source: "osm",
+      }, // named with phone
+    ]);
+    expect(match).not.toBeNull();
+    expect(match?.name).toBe("Named Office");
+  });
+
+  it("prioritizes unnamed with contact over unnamed without contact at same distance", () => {
+    const target = { lat: 46.15, lon: -1.17 };
+    const match = findNearestHarbormaster(target, [
+      { name: "", lat: 46.145, lon: -1.168, source: "osm" }, // unnamed, no contact
+      { name: "", lat: 46.145, lon: -1.168, telephone: "+33 1 23 45 67 89", source: "osm" }, // unnamed with phone
+    ]);
+    expect(match).not.toBeNull();
+    expect(match?.phone).toBe("+33 1 23 45 67 89");
+  });
+
   it("builds backward-compatible bridged Place objects and World marina URLs", () => {
     const p = toBridgedPlace({
       kind: "science",

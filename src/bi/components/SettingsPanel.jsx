@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteMenu } from "@/components/SiteMenu";
 import MapLayersSidebar from "./MapLayersSidebar";
+import { useEffect } from "react";
 
 // Settings are local map controls only. Imported research/admin actions and
 // full-collection exports are unavailable in the read-only public app.
@@ -26,6 +27,20 @@ export default function SettingsPanel({
   overlayNotice = null,
   noaaEmpty = false,
 }) {
+  // Close on Escape and return focus to the Map layers button (a11y)
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (event.key === "Escape") {
+        onClose?.();
+        // Return focus to the Map layers toggle button
+        const trigger = document.getElementById("bi-map-layers-toggle");
+        trigger?.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
     <aside
       id="bi-map-layers"

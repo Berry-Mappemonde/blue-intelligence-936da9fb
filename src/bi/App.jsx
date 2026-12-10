@@ -141,7 +141,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [storedBasemap, setStoredBasemap] = useState(readInitialBasemap);
   const [scienceSourceFilter, setScienceSourceFilter] = useState("all");
-  const [overlayOn, setOverlayOn] = useState(true);
+  const [overlayOn, setOverlayOn] = useState(false);
   const [overlayNotice, setOverlayNotice] = useState(null);
   const [noaaEmpty, setNoaaEmpty] = useState(false);
   const [showReview, setShowReviewRaw] = useState(false);
