@@ -199,7 +199,12 @@ export default function RulesPanel({
   };
 
   const setField = (rule, raw) => {
-    if (typeof raw === "string" && !Number.isFinite(parseDraftNumber(raw))) {
+    // Number rules reject a string that is not a decimal. A text rule stores the string.
+    if (
+      typeof rule.value === "number" &&
+      typeof raw === "string" &&
+      !Number.isFinite(parseDraftNumber(raw))
+    ) {
       if (rule.interval) {
         setErrors((e) => ({
           ...e,

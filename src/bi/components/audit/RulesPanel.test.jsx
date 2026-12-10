@@ -100,3 +100,59 @@ describe("Rules number box", () => {
     expect(screen.queryByText("Stay within [0.5, 2]")).toBeNull();
   });
 });
+
+const textRule = {
+  id: "note.label",
+  value: "abc",
+  vary: true,
+  group: "budget",
+  title: { en: "Note", fr: "Note" },
+};
+
+const textCatalog = {
+  rules: [textRule],
+  groups: [{ id: "budget", en: "Budget", fr: "Budget" }],
+  profiles: {
+    cdc_default: { label: { en: "Default" }, hint: { en: "Hint" }, overrides: {} },
+    strict: { label: { en: "Strict" }, hint: { en: "Hint" }, overrides: {} },
+    recall: { label: { en: "Recall" }, hint: { en: "Hint" }, overrides: {} },
+  },
+};
+
+function TextPanel() {
+  const [values, setValues] = useState({ [textRule.id]: textRule.value });
+  const [errors, setErrors] = useState({});
+  const [profile, setProfile] = useState("cdc_default");
+  return (
+    <RulesPanel
+      t={(key) => copy[key] ?? key}
+      lang="en"
+      mode="science"
+      catalog={textCatalog}
+      values={values}
+      setValues={setValues}
+      profile={profile}
+      lastProfile="cdc_default"
+      onSelectProfile={(next) => setProfile(next ?? "cdc_default")}
+      errors={errors}
+      setErrors={setErrors}
+      onSaveDefaults={async () => {}}
+    />
+  );
+}
+
+describe("Rules text box", () => {
+  afterEach(() => cleanup());
+
+  it("stores a typed string on a text rule", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<TextPanel />);
+    const box = screen.getByRole("textbox");
+    expect(box).toHaveValue("abc");
+
+    await user.clear(box);
+    await user.type(box, "xyz");
+    expect(box).toHaveValue("xyz");
+    expect(screen.queryByText(/Stay within/)).toBeNull();
+  });
+});
