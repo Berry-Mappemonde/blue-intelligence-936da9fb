@@ -116,7 +116,11 @@ const aboutFr: PageCopy = {
         `Le résumé de lieu, optionnel, appelle d’abord le modèle épinglé ${AI_BRIEF_MODEL_ID} via la passerelle IA de Lovable. Si cette passerelle ne peut pas répondre, le serveur peut appeler NVIDIA NIM (Nemotron) avec les mêmes contrôles de grounding, fermés en cas d’échec.`,
         "Ce n’est pas fait pour naviguer. La carte et le script MATLAB exporté sont des vues d’observations sourcées, pas une carte marine.",
       ],
-      links: aboutEn.sections[1]?.links ?? [],
+      links: [
+        { href: "https://lovable.dev", label: "Lovable" },
+        { href: "/ai-disclosure", label: "Déclaration IA" },
+        { href: MATLAB_ONLINE_URL, label: "Ouvrir dans MATLAB Online" },
+      ],
     },
   ],
 };
