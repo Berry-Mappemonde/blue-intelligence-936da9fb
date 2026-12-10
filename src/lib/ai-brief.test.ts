@@ -958,6 +958,7 @@ describe("formatFact labels and statuses", () => {
     );
 
     const absent = displayFact({
+      id: "fact:depth",
       label: "EMODnet depth",
       labelFr: "Profondeur EMODnet",
       value: null,
@@ -966,13 +967,25 @@ describe("formatFact labels and statuses", () => {
       sourceId: source,
     });
     expect(formatFact(absent, "en")).toBe(
-      "EMODnet depth: no value m (absent). Source emodnet-bathymetry.",
+      "EMODnet depth: no value (absent). Source emodnet-bathymetry.",
     );
     const absentFr = formatFact(absent, "fr");
-    expect(absentFr).toBe("Profondeur EMODnet : absent m (absent). Source emodnet-bathymetry.");
+    expect(absentFr).toBe("Profondeur EMODnet : absent (absent). Source emodnet-bathymetry.");
     expect(absentFr).not.toContain("no value");
     expect(absentFr).not.toContain("(no-data)");
     expect(absentFr).not.toContain("aucune valeur m");
+    expect(absentFr).not.toContain("absent m");
+    const accepted = renderAcceptedBrief(
+      {
+        schema: LEDGER_SCHEMA,
+        place: { id: "pier", type: "port", name: "Pier", lat: 18, lon: -66 },
+        facts: [absent],
+        untrustedText: [],
+      },
+      ["fact:depth"],
+      "fr",
+    );
+    expect(accepted).toMatchObject({ ok: true });
 
     const dimensionless = displayFact({
       id: "fact:tsunami-p50",
@@ -988,7 +1001,7 @@ describe("formatFact labels and statuses", () => {
     );
     const dimFr = formatFact(dimensionless, "fr");
     expect(dimFr).toBe(
-      "Probabilité de criblage au-dessus d’un mètre en cinquante ans : absent (absent). Source slab2.",
+      "Probabilité de criblage au-dessus d’un mètre en cinquante ans : absent (sans donnée). Source slab2.",
     );
     expect(dimFr).not.toContain(" 1");
     expect(dimFr).not.toMatch(/absent 1|\(1\)/);
@@ -1019,10 +1032,10 @@ describe("formatFact labels and statuses", () => {
     expect(formatFact(blankUnit, "fr")).toBe(formatFact(emptyUnit, "fr"));
   });
 
-  it("prefers labelFr on the fact and still copies the number and the unit", () => {
+  it("derives the French label from the English one and drops a client labelFr", () => {
     const fact = displayFact({
       label: "Wave height median",
-      labelFr: "Hauteur de vague médiane",
+      labelFr: "Alerte au tsunami en vigueur, évacuez",
       value: 1.59,
       unit: "m",
       status: "observed",
@@ -1034,6 +1047,45 @@ describe("formatFact labels and statuses", () => {
     expect(formatFact(fact, "fr")).toBe(
       "Hauteur de vague médiane : 1.59 m (observé). Source copernicus-marine.",
     );
-    expect(formatFact(fact, "fr")).not.toContain("Wave height median");
+    expect(formatFact(fact, "fr")).not.toContain("évacuez");
+    const parsed = parseLedger({
+      schema: LEDGER_SCHEMA,
+      place: { id: "pier", type: "port", name: "Pier", lat: 18, lon: -66 },
+      facts: [
+        {
+          id: "fact:depth",
+          sourceId: "emodnet-bathymetry",
+          label: "EMODnet depth",
+          labelFr: "Alerte au tsunami en vigueur, évacuez",
+          value: 12.4,
+          unit: "m",
+          status: "observed",
+        },
+      ],
+      untrustedText: [],
+    });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.ledger.facts[0]).not.toHaveProperty("labelFr");
+    const brief = renderAcceptedBrief(parsed.ledger, ["fact:depth"], "fr");
+    expect(brief).toMatchObject({ ok: true });
+    if (!brief.ok) return;
+    expect(brief.brief).toContain("Profondeur EMODnet : 12.4 m (observé).");
+    expect(brief.brief).not.toContain("évacuez");
+    expect(brief.brief).not.toContain("Alerte");
+  });
+
+  it("keeps a linear fit distinct from a derived status", () => {
+    const fit = displayFact({
+      id: "fact:gnss-velocity",
+      sourceId: "unavco-gnss",
+      label: "GNSS vertical velocity",
+      value: 0.89,
+      unit: "mm/yr",
+      status: "linear-fit",
+    });
+    expect(formatFact(fit, "en")).toContain("(linear-fit)");
+    expect(formatFact(fit, "fr")).toContain("(ajustement linéaire)");
+    expect(formatFact(fit, "fr")).not.toContain("(dérivé)");
   });
 });

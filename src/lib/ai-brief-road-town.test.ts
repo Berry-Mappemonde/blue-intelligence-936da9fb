@@ -352,9 +352,9 @@ describe("Road Town AI brief (live 422 INVALID_OUTPUT)", () => {
     expect(brief).toContain("Liste de faits sourcés");
     expect(brief).toContain("Ce n’est pas fait pour naviguer");
     expect(brief).toContain("Latitude exacte : 18.425766 deg (observé). Source place.");
-    expect(brief).toContain("Vitesse verticale GNSS : 0.889175805625 mm/yr (dérivé).");
+    expect(brief).toContain("Vitesse verticale GNSS : 0.889175805625 mm/yr (ajustement linéaire).");
     expect(brief).toContain(
-      "Probabilité de criblage au-dessus d’un mètre en cinquante ans : absent (absent). Source slab2.",
+      "Probabilité de criblage au-dessus d’un mètre en cinquante ans : absent (sans donnée). Source slab2.",
     );
     expect(brief).toContain("Profondeur EMODnet : absent (à terre). Source emodnet-bathymetry.");
     expect(brief).toContain("516.540026446 km");

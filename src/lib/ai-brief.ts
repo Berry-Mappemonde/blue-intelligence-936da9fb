@@ -148,7 +148,7 @@ export function hasWarningPhrase(text: string, ledger: PlaceLedger): boolean {
   let rest = text;
   for (const fact of ledger.facts) {
     if (fact.label) rest = rest.split(fact.label).join(" ");
-    const french = fact.labelFr?.trim() || labelFrFor(fact.label);
+    const french = labelFrFor(fact.label);
     if (french && french !== fact.label) rest = rest.split(french).join(" ");
   }
   return WARNING_PHRASE.test(rest);
@@ -161,8 +161,6 @@ export interface LedgerFact {
   id: string;
   sourceId: SourceId;
   label: string;
-  /** French display label. Older ledgers omit it; formatFact then uses the shared map. */
-  labelFr?: string;
   value: number | null;
   unit: FactUnit | null;
   status: FactStatus | null;
@@ -384,7 +382,6 @@ function parseFact(input: unknown): LedgerFact | null {
   const value = input["value"];
   const unit = input["unit"];
   const status = input["status"];
-  const labelFr = readFrenchLabel(input["labelFr"]);
   if (
     typeof id !== "string" ||
     !FACT_ID.test(id) ||
@@ -392,8 +389,7 @@ function parseFact(input: unknown): LedgerFact | null {
     !isSource(sourceId) ||
     !label ||
     /\d/.test(label) ||
-    INJECTION.test(label) ||
-    labelFr === null
+    INJECTION.test(label)
   )
     return null;
   if (!(
@@ -407,20 +403,10 @@ function parseFact(input: unknown): LedgerFact | null {
     id,
     sourceId,
     label,
-    ...(labelFr ? { labelFr } : {}),
     value: value === null ? null : normalizeFactValue(value),
     unit,
     status,
   };
-}
-
-function readFrenchLabel(value: unknown): string | undefined | null {
-  if (value == null) return undefined;
-  if (typeof value !== "string") return null;
-  const label = cleanLine(value, 80);
-  if (!label) return undefined;
-  if (/\d/.test(label) || INJECTION.test(label)) return null;
-  return label;
 }
 
 function parseText(input: unknown): UntrustedText | null {
@@ -677,7 +663,7 @@ const PERCENT_FR: Record<string, string> = {
   one: "un",
 };
 
-/** French display label for an English ledger label, when the fact itself has no labelFr. */
+/** French display label for an English ledger label. Client text is not used. */
 export function labelFrFor(label: string): string | undefined {
   const direct = LABEL_FR[label];
   if (direct) return direct;
@@ -700,9 +686,9 @@ export function labelFrFor(label: string): string | undefined {
 const STATUS_FR: Record<string, string> = {
   observed: "observé",
   derived: "dérivé",
-  "linear-fit": "dérivé",
+  "linear-fit": "ajustement linéaire",
   absent: "absent",
-  "no-data": "absent",
+  "no-data": "sans donnée",
   "on-land": "à terre",
   "at-sea": "en mer",
   Provisional: "provisoire",
@@ -732,8 +718,6 @@ function statusWord(status: string | null, lang: "en" | "fr"): string {
 
 function displayLabel(fact: LedgerFact, lang: "en" | "fr"): string {
   if (lang !== "fr") return fact.label;
-  const own = fact.labelFr?.trim();
-  if (own) return own;
   return labelFrFor(fact.label) ?? fact.label;
 }
 
@@ -755,7 +739,8 @@ export function formatFact(fact: LedgerFact, lang: "en" | "fr"): string {
   const label = displayLabel(fact, lang);
   const value =
     fact.value === null ? (lang === "fr" ? "absent" : "no value") : JSON.stringify(fact.value);
-  const unit = fact.unit && fact.unit !== DIMENSIONLESS ? ` ${fact.unit}` : "";
+  const unit =
+    fact.value !== null && fact.unit && fact.unit !== DIMENSIONLESS ? ` ${fact.unit}` : "";
   const status = statusWord(fact.status, lang);
   return lang === "fr"
     ? `${label} : ${value}${unit} (${status}). Source ${fact.sourceId}.`
@@ -791,7 +776,12 @@ export function renderAcceptedBrief(
   }
   for (const fact of facts) {
     const line = formatFact(fact, lang);
-    if (fact.unit && fact.unit !== DIMENSIONLESS && !line.includes(fact.unit))
+    if (
+      fact.value !== null &&
+      fact.unit &&
+      fact.unit !== DIMENSIONLESS &&
+      !line.includes(fact.unit)
+    )
       return { ok: false, code: "ALTERED_UNIT" };
     if (!line.includes(fact.sourceId)) return { ok: false, code: "UNKNOWN_SOURCE" };
     if (fact.status && !line.includes(statusWord(fact.status, lang)))

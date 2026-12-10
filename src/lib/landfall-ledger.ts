@@ -145,7 +145,7 @@ export function landfallFactFromAiBrief(fact: BriefLedgerFact): LedgerFact {
     moduleId,
     factId: fact.id,
     labelEn: fact.label,
-    labelFr: fact.labelFr?.trim() || labelFrFor(fact.label) || fact.label,
+    labelFr: labelFrFor(fact.label) || fact.label,
     value: fact.value,
     unit: fact.unit,
     kind: kindFromAiBrief(fact),
