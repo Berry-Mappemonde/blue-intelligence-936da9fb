@@ -162,8 +162,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  // Meridian is always dark. Without `dark`, the light shadcn tokens stay
+  // active: outline buttons are white (bg-background) under the light text
+  // inherited from bi.css, so export labels disappear until hover.
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <head>
         <HeadContent />
       </head>
