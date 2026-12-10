@@ -47,22 +47,20 @@ describe("organization sort and selection", () => {
         onChange={onChange}
       />,
     );
-    const buttons = screen.getAllByRole("button");
-    fireEvent.click(buttons[1]);
-    const select = screen.getByRole("combobox");
-    expect(
-      Array.from(select.options)
+    const values = () =>
+      screen
+        .getAllByRole("option")
         .slice(1)
-        .map((o) => o.value),
-    ).toEqual(["Beta Foundation", "Alpha Ocean", "Zeta Foundation"]);
-    fireEvent.change(select, { target: { value: "Beta Foundation" } });
+        .map((o) => o.dataset.value);
+    fireEvent.click(screen.getByTestId("org-filter-select"));
+    fireEvent.click(screen.getByTestId("org-sort-most-projects"));
+    expect(values()).toEqual(["Beta Foundation", "Alpha Ocean", "Zeta Foundation"]);
+    fireEvent.click(screen.getByRole("option", { name: /^Beta Foundation/ }));
     expect(onChange).toHaveBeenCalledWith("Beta Foundation");
-    fireEvent.click(buttons[0]);
-    expect(
-      Array.from(select.options)
-        .slice(1)
-        .map((o) => o.value),
-    ).toEqual(["Alpha Ocean", "Beta Foundation", "Zeta Foundation"]);
+    fireEvent.click(screen.getByTestId("org-filter-select"));
+    expect(screen.getByTestId("org-sort-most-projects")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("org-sort-alphabetical"));
+    expect(values()).toEqual(["Alpha Ocean", "Beta Foundation", "Zeta Foundation"]);
   });
 });
 
