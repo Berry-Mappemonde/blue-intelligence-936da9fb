@@ -65,3 +65,5 @@ export interface SargassumCopy {
 
 export const sargassumStrings: { en: SargassumCopy; fr: SargassumCopy };
 export function sargassumCopy(lang: string): SargassumCopy;
+export function formatForcingWhen(iso: string, lang: string): string;
+export function formatForcingAge(iso: string, nowMs: number, lang: string): string;
