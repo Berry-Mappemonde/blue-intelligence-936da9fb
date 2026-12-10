@@ -1436,58 +1436,22 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
     padding-inline: 8px;
   }
 }
-/* Place tabs live in a narrow card at every width. Fade the trailing edge and
-   keep a chevron in the padding so a cut-off name reads as a row you can slide. */
-[data-testid="place-view-toggle"] {
-  position: relative;
+/* Place view tabs — compact 2-row grid (3 columns on desktop, 2 on mobile).
+   All 6 tabs fit without horizontal scrolling at 1440×900 and 390×844. */
+[data-testid="place-view-toggle"] .place-view-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
 }
-[data-testid="place-view-toggle"] [role="tablist"] {
-  padding-inline-end: 28px;
-  scroll-padding-inline: 16px 36px;
-  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+@media (min-width: 768px) {
+  [data-testid="place-view-toggle"] .place-view-tabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
-[data-testid="place-view-toggle"] [role="tablist"][data-scrolled="true"] {
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 18px,
-    #000 calc(100% - 32px),
-    transparent
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 18px,
-    #000 calc(100% - 32px),
-    transparent
-  );
-}
-[data-testid="place-view-toggle"] [role="tablist"][data-at-end="true"] {
-  mask-image: none;
-  -webkit-mask-image: none;
-}
-[data-testid="place-view-toggle"] [role="tablist"][data-scrolled="true"][data-at-end="true"] {
-  mask-image: linear-gradient(to right, transparent, #000 18px);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 18px);
-}
-[data-testid="place-view-toggle"] [role="tablist"] > [role="tab"] {
-  scroll-margin-inline: 16px 36px;
-}
-[data-testid="place-view-toggle"]:has([role="tablist"][data-at-end="true"]) .place-view-chevron {
-  display: none;
-}
-.place-view-chevron {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  width: 8px;
-  height: 8px;
-  margin-top: -5px;
-  border-right: 2px solid rgb(var(--m-fg));
-  border-bottom: 2px solid rgb(var(--m-fg));
-  transform: rotate(-45deg);
-  pointer-events: none;
+[data-testid="place-view-toggle"] [role="tab"] {
+  height: 26px;
+  font-size: 11.5px;
+  white-space: nowrap;
 }
 .bi-phone-scroll-hint {
   display: none;
@@ -1546,11 +1510,6 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
   }
   .nav-group.invisible {
     display: none;
-  }
-  [data-testid="place-view-toggle"] [role="tablist"] {
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-    padding-inline-end: 28px;
   }
   .bi-tools {
     gap: 4px;

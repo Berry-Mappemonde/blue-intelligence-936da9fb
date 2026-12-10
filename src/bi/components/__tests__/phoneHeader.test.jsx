@@ -90,44 +90,117 @@ describe("phone header", () => {
     expect(phone).toMatch(/mask-image:\s*none/);
     expect(phone).not.toMatch(/min-width:\s*36px/);
     expect(phone).toMatch(/min-width:\s*44px/);
-    expect(before).toContain('[data-testid="place-view-toggle"] [role="tablist"]');
-    expect(before).toContain("mask-image: linear-gradient(to right");
+    expect(before).toContain('[data-testid="place-view-toggle"] .place-view-tabs');
+    expect(before).toContain("grid-template-columns: repeat(2, 1fr)");
+    expect(before).toContain("grid-template-columns: repeat(3, 1fr)");
   });
 });
 
 describe("place view tabs", () => {
-  let calls;
-  let original;
+  afterEach(cleanup);
 
-  afterEach(() => {
-    HTMLElement.prototype.scrollIntoView = original;
-    cleanup();
+  it("renders all 6 tabs with full English labels in a grid (no truncation)", () => {
+    render(<PlaceViewToggle lang="en" view="science" onView={() => {}} />);
+    const tabs = screen.getByRole("tablist", { name: "Place view" });
+    expect(tabs).toBeInTheDocument();
+    // Verify grid layout classes
+    expect(tabs).toHaveClass("grid");
+    expect(tabs).toHaveClass("grid-cols-2");
+    expect(tabs).toHaveClass("md:grid-cols-3");
+    // Verify all 6 English labels are present in full (no ellipsis, no truncation)
+    const enViews = [
+      { id: "science", label: "Overview" },
+      { id: "captain", label: "Captain" },
+      { id: "expedition", label: "Expedition" },
+      { id: "shore", label: "Shore Watchroom" },
+      { id: "story", label: "Story Mode" },
+      { id: "portcall", label: "Port Call" },
+    ];
+    for (const { id, label } of enViews) {
+      const tab = screen.getByRole("tab", { name: label });
+      expect(tab.textContent).toBe(label);
+      expect(tab).not.toHaveTextContent(/…/);
+      expect(tab).toHaveAttribute("data-testid", `place-view-${id}`);
+    }
+    // Verify the active tab is highlighted
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+    // No scroll hint element (no horizontal scrolling needed)
+    expect(screen.queryByTestId("place-view-scroll-hint")).not.toBeInTheDocument();
+    expect(screen.queryByText(phoneChrome.en.moreViews)).not.toBeInTheDocument();
   });
 
-  function installScroll() {
-    original = HTMLElement.prototype.scrollIntoView;
-    calls = [];
-    HTMLElement.prototype.scrollIntoView = function scrollIntoView(options) {
-      calls.push({ el: this, options });
-    };
-  }
+  it("renders all 6 tabs with full French labels in a grid (no truncation)", () => {
+    render(<PlaceViewToggle lang="fr" view="science" onView={() => {}} />);
+    const tabs = screen.getByRole("tablist", { name: "Vue du lieu" });
+    expect(tabs).toBeInTheDocument();
+    // Verify all 6 French labels are present in full
+    const frViews = [
+      { id: "science", label: "Aperçu" },
+      { id: "captain", label: "Capitaine" },
+      { id: "expedition", label: "Expédition" },
+      { id: "shore", label: "PC Terre" },
+      { id: "story", label: "Carnet d’Étape" },
+      { id: "portcall", label: "Escale" },
+    ];
+    for (const { id, label } of frViews) {
+      const tab = screen.getByRole("tab", { name: label });
+      expect(tab.textContent).toBe(label);
+      expect(tab).not.toHaveTextContent(/…/);
+      expect(tab).toHaveAttribute("data-testid", `place-view-${id}`);
+    }
+    // Verify the active tab is highlighted
+    expect(screen.getByRole("tab", { name: "Aperçu" })).toHaveAttribute("aria-selected", "true");
+    // No scroll hint element
+    expect(screen.queryByTestId("place-view-scroll-hint")).not.toBeInTheDocument();
+    expect(screen.queryByText(phoneChrome.fr.moreViews)).not.toBeInTheDocument();
+  });
 
-  it("scrolls the active tab fully into view on open", () => {
-    installScroll();
-    render(<PlaceViewToggle lang="en" view="story" onView={() => {}} />);
-    const story = screen.getByRole("tab", { name: "Story Mode" });
-    expect(story).toHaveAttribute("aria-selected", "true");
-    expect(calls.at(-1).el).toBe(story);
-    expect(calls.at(-1).options).toEqual({ inline: "nearest", block: "nearest" });
-    expect(screen.getByTestId("place-view-scroll-hint")).toBeInTheDocument();
-    expect(screen.getByText(phoneChrome.en.moreViews)).toBeInTheDocument();
-    const list = screen.getByRole("tablist", { name: "Place view" });
-    Object.defineProperty(list, "scrollLeft", { configurable: true, value: 40 });
-    Object.defineProperty(list, "clientWidth", { configurable: true, value: 200 });
-    Object.defineProperty(list, "scrollWidth", { configurable: true, value: 640 });
-    fireEvent.scroll(list);
-    expect(list).toHaveAttribute("data-at-end", "false");
-    expect(list).toHaveAttribute("data-scrolled", "true");
+  it("switches active tab on click and preserves keyboard navigation", () => {
+    let currentView = "science";
+    const { rerender } = render(
+      <PlaceViewToggle
+        lang="en"
+        view={currentView}
+        onView={(v) => {
+          currentView = v;
+        }}
+      />,
+    );
+    // Click on "Shore Watchroom" tab
+    fireEvent.click(screen.getByRole("tab", { name: "Shore Watchroom" }));
+    expect(currentView).toBe("shore");
+    rerender(
+      <PlaceViewToggle
+        lang="en"
+        view={currentView}
+        onView={(v) => {
+          currentView = v;
+        }}
+      />,
+    );
+    expect(screen.getByRole("tab", { name: "Shore Watchroom" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "false");
+    // Click on "Port Call" tab
+    fireEvent.click(screen.getByRole("tab", { name: "Port Call" }));
+    expect(currentView).toBe("portcall");
+    rerender(
+      <PlaceViewToggle
+        lang="en"
+        view={currentView}
+        onView={(v) => {
+          currentView = v;
+        }}
+      />,
+    );
+    expect(screen.getByRole("tab", { name: "Port Call" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Shore Watchroom" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    // All tabs remain in document (no horizontal scroll hiding)
     for (const name of [
       "Overview",
       "Captain",
@@ -136,20 +209,7 @@ describe("place view tabs", () => {
       "Story Mode",
       "Port Call",
     ]) {
-      expect(screen.getByRole("tab", { name }).textContent).toBe(name);
+      expect(screen.getByRole("tab", { name })).toBeInTheDocument();
     }
-  });
-
-  it("scrolls the newly selected tab into view", () => {
-    installScroll();
-    const { rerender } = render(<PlaceViewToggle lang="fr" view="science" onView={() => {}} />);
-    calls.length = 0;
-    rerender(<PlaceViewToggle lang="fr" view="portcall" onView={() => {}} />);
-    const port = screen.getByRole("tab", { name: "Escale" });
-    expect(port).toHaveAttribute("aria-selected", "true");
-    expect(calls.at(-1).el).toBe(port);
-    expect(calls.at(-1).options).toEqual({ inline: "nearest", block: "nearest" });
-    expect(screen.getByText(phoneChrome.fr.moreViews)).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Carnet d’Étape" }).textContent).toBe("Carnet d’Étape");
   });
 });

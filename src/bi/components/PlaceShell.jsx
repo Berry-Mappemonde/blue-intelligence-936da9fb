@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { markHorizontalScroll, phoneChromeFor } from "../i18n/phone-chrome";
 import {
   Globe2,
   MapPin,
@@ -412,32 +411,15 @@ export function OpsViewShell({ viewId, lang }) {
 
 export function PlaceViewToggle({ lang, view, onView }) {
   const s = PLACE_STRINGS[lang];
-  const hint = phoneChromeFor(lang).moreViews;
-  const listRef = useRef(null);
-  useEffect(() => {
-    const active = listRef.current?.querySelector('[role="tab"][aria-selected="true"]');
-    if (typeof active?.scrollIntoView === "function") {
-      active.scrollIntoView({ inline: "nearest", block: "nearest" });
-    }
-    markHorizontalScroll(listRef.current);
-  }, [view, lang]);
   return (
     <div
       className="place-view-toggle min-w-0 px-4 py-2 border-b border-m-line bg-m-shell"
       data-testid="place-view-toggle"
     >
-      <p id="place-view-scroll-hint" className="sr-only">
-        {hint}
-      </p>
       <div
-        ref={listRef}
-        className="place-view-tabs flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none]"
+        className="place-view-tabs grid grid-cols-2 md:grid-cols-3 gap-1"
         role="tablist"
         aria-label={s.placeView}
-        aria-describedby="place-view-scroll-hint"
-        onScroll={(event) => {
-          markHorizontalScroll(event.currentTarget);
-        }}
       >
         {VISIBLE_OPS_VIEWS.map((v) => (
           <button
@@ -446,18 +428,13 @@ export function PlaceViewToggle({ lang, view, onView }) {
             role="tab"
             aria-selected={view === v.id}
             data-testid={`place-view-${v.id}`}
-            className={`flex-none h-8 max-md:h-11 px-2.5 text-[12px] font-medium rounded-md whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent ${view === v.id ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:bg-m-raised hover:text-m-fg"}`}
+            className={`h-7 px-2 text-[11.5px] font-medium rounded-md whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent ${view === v.id ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:bg-m-raised hover:text-m-fg"}`}
             onClick={() => onView(v.id)}
           >
             {lang === "fr" ? v.labelFr : v.labelEn}
           </button>
         ))}
       </div>
-      <span
-        className="place-view-chevron"
-        aria-hidden="true"
-        data-testid="place-view-scroll-hint"
-      />
     </div>
   );
 }
