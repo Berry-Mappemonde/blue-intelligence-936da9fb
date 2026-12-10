@@ -6,15 +6,26 @@
  * The sea chart is Open Waters: Seamap (we do NOT depend on the
  * @openwaters/seamap npm package, GPL-3.0 — we consume the served style,
  * CC-BY 4.0; pmtiles BSD-3-Clause). The dark map is CARTO Dark Matter
- * without labels (vector, no API key); OpenFreeMap is its fallback style.
+ * without labels (vector, no API key); OpenFreeMap is its fallback style and
+ * the Esri dark raster the last resort.
  */
 import { TILE_URLS } from "./constants";
 
 export const SEAMAP_STYLE_URL = "https://tiles.openwaters.io/seamap/style.json";
-/** CARTO vector style. Raster CARTO tiles require a key; this style does not. */
+/**
+ * CARTO vector style. Raster CARTO tiles require a key; this style does not,
+ * for now. CARTO's basemap FAQ (https://docs.carto.com/faqs/carto-basemaps)
+ * says the key requirement may be extended to vector styles. If CARTO starts
+ * refusing the style or its tiles, useNauticalBasemap falls back to
+ * OpenFreeMap, then to the Esri dark raster.
+ */
 export const DARK_STYLE_URL =
   "https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json";
-/** Free, no key, no signup. Used only if the CARTO style cannot be loaded. */
+/**
+ * Free, no key, no signup. Used only if the CARTO style or its tiles fail.
+ * OpenFreeMap gives no uptime guarantee and may end without notice, so it is
+ * a fallback only, with the Esri dark raster behind it.
+ */
 export const DARK_FALLBACK_STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
 /**
  * Esri World Dark Gray Base is cached for the whole world through this zoom.
@@ -132,9 +143,11 @@ export function applyRasterLayer(map, layer, spec) {
   layer.options.errorTileUrl = spec.errorTileUrl || "";
   if (prevAttr !== nextAttr) {
     const control = map?.attributionControl;
-    if (control?.removeAttribution && prevAttr) control.removeAttribution(prevAttr);
+    // Off the map, Leaflet already dropped the old credit when the layer was removed.
+    const onMap = Boolean(map?.hasLayer?.(layer));
+    if (control?.removeAttribution && prevAttr && onMap) control.removeAttribution(prevAttr);
     layer.options.attribution = nextAttr;
-    if (control?.addAttribution && nextAttr && map.hasLayer?.(layer)) {
+    if (control?.addAttribution && nextAttr && onMap) {
       control.addAttribution(nextAttr);
     }
   }
