@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCloudRelayStore } from "./relay-store.server";
+import { createCloudRelayStore, RELAY_PURGE_GRACE_MS } from "./relay-store.server";
 import { createMemoryRelayStore, type RelayEntry } from "./relay-store";
 import { createBiRelay } from "./upstream-proxy.server";
 const entry: RelayEntry = {
@@ -137,5 +137,146 @@ describe("Cloud cache boundary", () => {
     expect(hit.headers.get("X-BI-Cache-TTL")).toBe("2592000");
     await createBiRelay(fetcher, () => 2_592_000_000, store)(request);
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  describe("Disk IO savings", () => {
+    const NOW = 1_800_000_000_000;
+    const fresh = (text = '{"kind":"places"}', ttlMs = 3_600_000): RelayEntry => ({
+      text,
+      headers: [["Content-Type", "application/json"]],
+      status: 200,
+      expires: NOW + ttlMs,
+    });
+    const cloud = (rows: () => unknown = () => []) => {
+      const fetcher = vi.fn<typeof fetch>(async (_url, init) => {
+        if (init?.method === "POST") return new Response(null, { status: 201 });
+        if (init?.method === "DELETE") return new Response(null, { status: 204 });
+        return Response.json(rows());
+      });
+      vi.stubGlobal("fetch", fetcher);
+      return fetcher;
+    };
+    const calls = (fetcher: ReturnType<typeof cloud>, method: string) =>
+      fetcher.mock.calls.filter((c) => (c[1]?.method ?? "GET") === method);
+
+    it("reads a fresh row from Cloud once per worker, then from the warm copy", async () => {
+      configure();
+      const row = fresh();
+      const fetcher = cloud(() => [{ body: row }]);
+      let clock = NOW;
+      const store = createCloudRelayStore(undefined, { now: () => clock });
+      expect(await store.get("places")).toEqual(row);
+      expect(await store.get("places")).toEqual(row);
+      expect(await store.get("places", "snapshot")).toEqual(row);
+      // cache and snapshot are separate tables, so each is read once
+      expect(calls(fetcher, "GET")).toHaveLength(2);
+      clock = row.expires;
+      await store.get("places");
+      expect(calls(fetcher, "GET")).toHaveLength(3);
+      expect(store.scope).toBe("cloud");
+    });
+
+    it("does not keep an expired row, an oversized row, or a missing row warm", async () => {
+      configure();
+      let body: RelayEntry | undefined = { ...fresh(), expires: NOW - 1 };
+      const fetcher = cloud(() => (body ? [{ body }] : []));
+      const store = createCloudRelayStore(undefined, { now: () => NOW, memoEntryMaxChars: 10 });
+      await store.get("old");
+      await store.get("old");
+      body = fresh("x".repeat(11));
+      await store.get("big");
+      await store.get("big");
+      body = undefined;
+      await store.get("none");
+      await store.get("none");
+      expect(calls(fetcher, "GET")).toHaveLength(6);
+    });
+
+    it("drops the oldest warm rows when the size budget is full", async () => {
+      configure();
+      let text = "a".repeat(6);
+      const fetcher = cloud(() => [{ body: fresh(text) }]);
+      const store = createCloudRelayStore(undefined, { now: () => NOW, memoMaxChars: 10 });
+      await store.get("first");
+      text = "b".repeat(6);
+      await store.get("second");
+      await store.get("second");
+      expect(calls(fetcher, "GET")).toHaveLength(2);
+      await store.get("first");
+      expect(calls(fetcher, "GET")).toHaveLength(3);
+    });
+
+    it("serves this worker's own write warm and skips an identical rewrite", async () => {
+      configure();
+      const fetcher = cloud();
+      const store = createCloudRelayStore(undefined, { now: () => NOW });
+      const row = fresh();
+      await store.set("climo", row);
+      expect(await store.get("climo")).toEqual(row);
+      await store.set("climo", { ...row });
+      expect(calls(fetcher, "POST")).toHaveLength(1);
+      expect(calls(fetcher, "GET")).toHaveLength(0);
+      await store.set("climo", fresh('{"kind":"changed"}'));
+      expect(calls(fetcher, "POST")).toHaveLength(2);
+    });
+
+    it("rewrites an identical body when the stored row is close to expiring", async () => {
+      configure();
+      const fetcher = cloud();
+      let clock = NOW;
+      const store = createCloudRelayStore(undefined, { now: () => clock });
+      await store.set("climo", fresh());
+      clock = NOW + 3_000_000;
+      await store.set("climo", { ...fresh(), expires: clock + 3_600_000 });
+      expect(calls(fetcher, "POST")).toHaveLength(2);
+    });
+
+    it("does not keep a failed write warm", async () => {
+      configure();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn<typeof fetch>(async () => Response.json({ code: "unavailable" }, { status: 503 })),
+      );
+      const store = createCloudRelayStore(undefined, { now: () => NOW });
+      await store.set("climo", fresh());
+      vi.stubGlobal(
+        "fetch",
+        vi.fn<typeof fetch>(async () => Response.json([])),
+      );
+      expect(await store.get("climo")).toBeUndefined();
+    });
+
+    it("purges only rows expired longer ago than every stale window, at most every 15 minutes", async () => {
+      configure();
+      const fetcher = cloud();
+      let clock = NOW;
+      const store = createCloudRelayStore(undefined, { now: () => clock });
+      await store.set("a", fresh('{"a":1}'));
+      await store.set("b", fresh('{"b":1}'));
+      await store.set("s", fresh('{"s":1}'), "snapshot");
+      const deletes = calls(fetcher, "DELETE");
+      expect(deletes.map((c) => String(c[0]))).toEqual([
+        `https://cloud.test/rest/v1/bi_relay_entries?expires_at=lt.${encodeURIComponent(new Date(NOW - RELAY_PURGE_GRACE_MS).toISOString())}`,
+        `https://cloud.test/rest/v1/bi_snapshots?expires_at=lt.${encodeURIComponent(new Date(NOW - RELAY_PURGE_GRACE_MS).toISOString())}`,
+      ]);
+      expect(RELAY_PURGE_GRACE_MS).toBeGreaterThan(7 * 86_400_000);
+      clock = NOW + 15 * 60_000;
+      await store.set("c", fresh('{"c":1}', 3_600_000 * 2));
+      expect(calls(fetcher, "DELETE")).toHaveLength(3);
+    });
+
+    it("keeps the Cloud scope and the write when a purge fails", async () => {
+      configure();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn<typeof fetch>(async (_url, init) => {
+          if (init?.method === "DELETE") throw new DOMException("timed out", "TimeoutError");
+          return new Response(null, { status: 201 });
+        }),
+      );
+      const store = createCloudRelayStore(undefined, { now: () => NOW });
+      await store.set("climo", fresh());
+      expect(store.scope).toBe("cloud");
+      expect(await store.get("climo")).toEqual(fresh());
+    });
   });
 });

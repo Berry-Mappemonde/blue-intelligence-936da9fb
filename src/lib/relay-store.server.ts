@@ -6,7 +6,60 @@ import { createMemoryRelayStore, type RelayEntry, type RelayStore } from "./rela
 const SCHEMA_PENDING = "process-local-schema-pending";
 const LOCAL_FALLBACK = "process-local-fallback";
 
-export function createCloudRelayStore(fallback = createMemoryRelayStore()): RelayStore {
+// Disk IO on the Tiny database (10 Dec 2026) came from cache traffic: ~92k primary-key
+// reads that each return a large JSON body, ~27k upserts that rewrite whole rows, and
+// expired rows that were never removed. Three cheap fixes, all inside this adapter:
+// 1. A bounded in-process copy of fresh entries, so a warm worker does not read the
+//    same multi-MB row again until it expires.
+// 2. A write is skipped when this worker already stored the identical, still-fresh entry.
+// 3. Rows that expired longer ago than every stale window (7 days, see the relays) are
+//    purged, at most once per PURGE_EVERY_MS per worker and table.
+export const RELAY_PURGE_GRACE_MS = 8 * 86_400_000;
+const PURGE_EVERY_MS = 15 * 60_000;
+const MEMO_MAX_CHARS = 12_000_000;
+const MEMO_ENTRY_MAX_CHARS = 5_000_000;
+
+export interface CloudRelayStoreOptions {
+  now?: () => number;
+  memoMaxChars?: number;
+  memoEntryMaxChars?: number;
+}
+
+export function createCloudRelayStore(
+  fallback = createMemoryRelayStore(),
+  options: CloudRelayStoreOptions = {},
+): RelayStore {
+  const now = options.now ?? Date.now;
+  const memoMaxChars = options.memoMaxChars ?? MEMO_MAX_CHARS;
+  const memoEntryMaxChars = options.memoEntryMaxChars ?? MEMO_ENTRY_MAX_CHARS;
+  // Insertion-ordered, so the first key is the oldest. Holds only entries the Cloud
+  // tables returned or accepted, never the memory fallback's.
+  const memo = new Map<string, RelayEntry>();
+  let memoChars = 0;
+  const forget = (key: string) => {
+    const old = memo.get(key);
+    if (!old) return;
+    memoChars -= old.text.length;
+    memo.delete(key);
+  };
+  const remember = (key: string, entry: RelayEntry | undefined) => {
+    forget(key);
+    if (!entry || typeof entry.text !== "string" || entry.expires <= now()) return;
+    if (entry.text.length > memoEntryMaxChars) return;
+    while (memo.size && memoChars + entry.text.length > memoMaxChars) {
+      forget(memo.keys().next().value as string);
+    }
+    memo.set(key, entry);
+    memoChars += entry.text.length;
+  };
+  const freshMemo = (key: string) => {
+    const hit = memo.get(key);
+    if (!hit) return undefined;
+    if (hit.expires > now()) return hit;
+    forget(key);
+    return undefined;
+  };
+  const lastPurge = { cache: -Infinity, snapshot: -Infinity };
   let scope = "cloud";
   const table = (kind: "cache" | "snapshot") =>
     kind === "snapshot" ? "bi_snapshots" : "bi_relay_entries";
@@ -42,11 +95,33 @@ export function createCloudRelayStore(fallback = createMemoryRelayStore()): Rela
     }
   };
   const memoryKey = (kind: "cache" | "snapshot", key: string) => `${kind}:${key}`;
+  const purge = async (kind: "cache" | "snapshot") => {
+    const at = now();
+    if (at - lastPurge[kind] < PURGE_EVERY_MS) return;
+    lastPurge[kind] = at;
+    const origin = process.env["SUPABASE_URL"],
+      key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+    if (!origin || !key) return;
+    try {
+      const headers = new Headers({ apikey: key, Prefer: "return=minimal" });
+      if (!key.startsWith("sb_")) headers.set("Authorization", `Bearer ${key}`);
+      const cutoff = new Date(at - RELAY_PURGE_GRACE_MS).toISOString();
+      await fetch(`${origin}/rest/v1/${table(kind)}?expires_at=lt.${encodeURIComponent(cutoff)}`, {
+        method: "DELETE",
+        headers,
+        signal: AbortSignal.timeout(3000),
+      });
+    } catch {
+      // Housekeeping only: a failed purge never changes the scope or the caller's answer.
+    }
+  };
   return {
     get scope() {
       return scope;
     },
     async get(key, kind = "cache") {
+      const warm = freshMemo(memoryKey(kind, key));
+      if (warm) return warm;
       try {
         const field = kind === "snapshot" ? "snapshot_key" : "cache_key";
         const response = await request(
@@ -59,14 +134,25 @@ export function createCloudRelayStore(fallback = createMemoryRelayStore()): Rela
           scope = LOCAL_FALLBACK;
           return fallback.get(memoryKey(kind, key));
         }
-        return rows[0]?.body;
+        const body = rows[0]?.body;
+        remember(memoryKey(kind, key), body);
+        return body;
       } catch {
         scope = LOCAL_FALLBACK;
         return fallback.get(memoryKey(kind, key));
       }
     },
     async set(key, entry, kind = "cache") {
-      const remember = () => fallback.set(memoryKey(kind, key), entry);
+      const keep = () => fallback.set(memoryKey(kind, key), entry);
+      const known = freshMemo(memoryKey(kind, key));
+      if (
+        known &&
+        known.text === entry.text &&
+        known.status === entry.status &&
+        // The stored row stays fresh for at least half the new entry's lifetime.
+        known.expires - now() >= (entry.expires - now()) / 2
+      )
+        return;
       try {
         const row =
           kind === "snapshot"
@@ -82,10 +168,17 @@ export function createCloudRelayStore(fallback = createMemoryRelayStore()): Rela
           headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
           body: JSON.stringify(row),
         });
-        if (!response) await remember();
+        if (!response) {
+          forget(memoryKey(kind, key));
+          await keep();
+          return;
+        }
+        remember(memoryKey(kind, key), entry);
+        await purge(kind);
       } catch {
         scope = LOCAL_FALLBACK;
-        await remember();
+        forget(memoryKey(kind, key));
+        await keep();
       }
     },
   };
