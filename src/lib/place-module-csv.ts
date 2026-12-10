@@ -1,4 +1,5 @@
 // In-memory hand-off of module CSV text from a mounted panel to place exports.
+import { useEffect } from "react";
 import type { PlaceCsvModuleId } from "./place-csv-bundle";
 
 const slots = new Map<string, Map<PlaceCsvModuleId, string | null>>();
@@ -63,4 +64,26 @@ export function noteModuleScope(
 
 export function clearPlaceModuleCsvs(): void {
   slots.clear();
+}
+
+/** Drop every place's reports except this one. An empty scope drops them all. */
+export function keepOnlyPlaceModuleCsvs(scope: string): void {
+  for (const key of [...slots.keys()]) {
+    if (key !== scope) slots.delete(key);
+  }
+}
+
+/**
+ * Reports live only while the place card is open: other places' reports are dropped when the
+ * card's place changes, and all of them when the card closes, so a later visit never exports
+ * an earlier visit's CSV.
+ */
+export function usePlaceModuleCsvScope(
+  place: { id?: string; type?: string; lat?: number; lon?: number } | null | undefined,
+): void {
+  const scope = placeCsvScope(place);
+  useEffect(() => {
+    keepOnlyPlaceModuleCsvs(scope);
+  }, [scope]);
+  useEffect(() => () => clearPlaceModuleCsvs(), []);
 }

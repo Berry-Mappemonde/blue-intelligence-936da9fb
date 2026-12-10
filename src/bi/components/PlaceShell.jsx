@@ -49,6 +49,7 @@ import StoryModeView from "./ops/StoryModeView";
 import ShoreWatchroom from "./ops/ShoreWatchroom";
 
 const MarineHeatwave = lazy(() => import("./landfall/MarineHeatwave.jsx"));
+import { usePlaceModuleCsvScope } from "@/lib/place-module-csv";
 import { DEMO_VESSEL_LABEL } from "@/lib/demo-vessel";
 import { sargassumCopy } from "../i18n/landfall/sargassum";
 
@@ -1131,6 +1132,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
 
 export default function PlaceCard(props) {
   const { place } = props;
+  usePlaceModuleCsvScope(place);
   return (
     <LandfallLedgerProvider place={place}>
       <PlaceCardBody {...props} />

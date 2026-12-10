@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LandfallLedgerProvider, useLandfallLedger } from "@/lib/landfall-ledger";
+import { clearPlaceModuleCsvs, placeCsvScope, readPlaceModuleCsvs } from "@/lib/place-module-csv";
 import { M6_STRINGS } from "../../i18n/landfall/m6";
 import MultiHazard from "./MultiHazard";
 import LandSafetyWatch from "../ops/LandSafetyWatch";
@@ -91,5 +92,31 @@ describe("M6 panel", () => {
     expect(screen.getByTestId("m6-absent-hypoxia").textContent).toContain("Pas encore disponible");
     expect(screen.getByTestId("m6-row-m11").textContent).toContain("Entrée utilisateur");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("hands its CSV to place exports under the same scope the exports read", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    for (const place of [
+      { type: "port", id: "m6-fixture", lat: 18.4655, lon: -66.1057 },
+      { id: "m6-no-type", lat: 18.4655, lon: -66.1057 },
+      { lat: 18.4655, lon: -66.1057 },
+    ]) {
+      clearPlaceModuleCsvs();
+      render(
+        <LandfallLedgerProvider place={place}>
+          <Seeder facts={fixture.facts}>
+            <MultiHazard lang="en" asOfUtc={fixture.asOfUtc} place={place} />
+          </Seeder>
+        </LandfallLedgerProvider>,
+      );
+      fireEvent.click(await screen.findByTestId("m6-synthesize"));
+      await screen.findByTestId("m6-result");
+      const stored = readPlaceModuleCsvs(placeCsvScope(place));
+      expect(Object.keys(stored)).toEqual(["m6"]);
+      expect(stored.m6).toContain("hazard,storm-surge");
+      expect(readPlaceModuleCsvs(`undefined:${place.id}`)).toEqual({});
+      cleanup();
+    }
+    clearPlaceModuleCsvs();
   });
 });
