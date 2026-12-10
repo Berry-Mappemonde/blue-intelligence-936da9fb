@@ -23,7 +23,8 @@ export function useRelay(url) {
   const [state, retry] = useSource(url || null, (signal, show) => {
     let settled = false;
     const stopNotice = noticeIfStillWaiting(signal, () => {
-      if (!settled) show({ data: null, error: "TIMEOUT" });
+      // Still open after 15 s: `waiting` tells this notice apart from a real TIMEOUT answer.
+      if (!settled) show({ data: null, error: "TIMEOUT", waiting: true });
     });
     fetch(url, { signal })
       .then(async (r) => {
@@ -46,7 +47,12 @@ export function useRelay(url) {
       })
       .finally(stopNotice);
   });
-  return { data: state.data ?? null, error: state.error ?? null, retry };
+  return {
+    data: state.data ?? null,
+    error: state.error ?? null,
+    waiting: state.waiting === true,
+    retry,
+  };
 }
 export const statusOf = (r, empty) =>
   r.error

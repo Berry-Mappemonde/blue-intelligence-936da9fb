@@ -366,3 +366,44 @@ it("labels every sentinel reason in plain words, satellite and gauge", () => {
   expect(PLUMES.en.reasons.sentinel_nan).toBe("No valid pixel (cloud, land or not observed)");
   expect(PLUMES.fr.reasons.sentinel_nan).toBe("Aucun pixel valide (nuage, terre ou non observé)");
 });
+
+it("shows a sentence and Retry when the plume analysis fails", async () => {
+  class FailingWorker {
+    postMessage() {
+      setTimeout(() => this.onmessage?.({ data: { ok: false, error: "COMPUTE_FAILED" } }), 0);
+    }
+    terminate() {}
+  }
+  vi.stubGlobal("Worker", FailingWorker);
+  let coastCalls = 0;
+  let waterCalls = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/coastwatch-chl")) {
+        coastCalls += 1;
+        return Response.json(coastBody(formula.chlorophyll, formula.kd490));
+      }
+      if (target.includes("/api/usgs-proxy")) {
+        waterCalls += 1;
+        return Response.json(usgsBody([]));
+      }
+      if (target.includes("/api/hydroshare"))
+        return Response.json({ coverageTotal: 0, regionalTotal: 0, items: [], regional: [] });
+      return Response.json({ error: { code: "UPSTREAM_OUTAGE" } }, { status: 502 });
+    }),
+  );
+  const view = render(<RiverPlumes place={place} preset="pr-usvi" lang="en" />);
+  const line = await view.findByTestId("plume-model-status");
+  expect(line.textContent).toBe(
+    "The source returned an error, so nothing is shown. Try again later.",
+  );
+  expect(view.queryByTestId("plume-model")).toBeNull();
+  expect(view.getByTestId("hab-indicator").dataset.state).toBe("not_assessed");
+  fireEvent.click(view.getByTestId("plume-model-status-retry"));
+  await waitFor(() => {
+    expect(coastCalls).toBeGreaterThan(1);
+    expect(waterCalls).toBeGreaterThan(1);
+  });
+});

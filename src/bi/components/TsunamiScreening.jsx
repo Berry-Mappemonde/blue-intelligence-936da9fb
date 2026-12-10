@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ExternalLink, RefreshCw, Waves } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ERR, statusOf, useRelay } from "./seismicShared";
+import { sourceErrorText } from "../lib/sourceErrorText";
 import { labelValidity, empiricalExceedance } from "@/lib/ncei-tsunami";
 import {
   studyBox,
@@ -416,8 +417,8 @@ function Runups({ id, place, s, lang }) {
   const [attempt, setAttempt] = useState(0);
   const [waitFor, setWaitFor] = useState(null);
   const line = useRef(null);
-  // TIMEOUT here means the shared relay is still waiting, not that the read failed.
-  const stillWaiting = r.error === "TIMEOUT" && !r.data;
+  // The shared relay's 15 s notice means the read is still open; a TIMEOUT answer means it ended.
+  const stillWaiting = r.waiting && !r.data;
   useEffect(() => {
     if (id == null || r.data || (r.error && !stillWaiting)) return undefined;
     const timer = setTimeout(() => setWaitFor({ id, attempt }), RUNUP_WAIT_MS);
@@ -452,7 +453,9 @@ function Runups({ id, place, s, lang }) {
       >
         {r.error && !stillWaiting ? (
           <>
-            {ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE}{" "}
+            {r.error === "TIMEOUT"
+              ? sourceErrorText(r.error, lang)
+              : (ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE)}{" "}
             <Button variant="ghost" size="sm" onClick={retry} className="text-m-fg text-xs h-7">
               <RefreshCw />
               {s.retry}
