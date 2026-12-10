@@ -82,8 +82,10 @@ describe("Expedition lead", () => {
     expect(view.getByTestId("demo-vessel-label").textContent).toBe(DEMO_VESSEL_LABEL.en);
     expect(view.getByTestId("watermaker-salinity").textContent).toContain("0.201");
     expect(view.getByTestId("fieldkit-audit").textContent).toContain("0");
-    expect(view.getByTestId("module-m2-pending").textContent).toBe("Not available yet");
-    expect(view.getByTestId("module-m8-pending").textContent).toBe("Not available yet");
+    expect(view.getByTestId("module-m2-pending").textContent).toBe(
+      "Not shown in this view. Open the Storm surge & cyclonic setup panel.",
+    );
+    expect(view.getByTestId("module-m8-pending").textContent).toBe("Not shown in this view.");
     expect(view.container.textContent).not.toMatch(/under-keel|ETOPO|1\.35/i);
     view.unmount();
     const french = render(
@@ -104,6 +106,10 @@ describe("Expedition lead", () => {
     expect(french.getByTestId("fieldkit-audit").textContent).toContain(
       "hors de la couverture FloodNet",
     );
+    expect(french.getByTestId("module-m2-pending").textContent).toBe(
+      "Pas affiché dans cette vue. Ouvrez le panneau Surcote et setup cyclonique.",
+    );
+    expect(french.getByTestId("module-m8-pending").textContent).toBe("Pas affiché dans cette vue.");
   });
 
   it("prints catalogue coordinates at 5 decimals, not raw floats", () => {
@@ -170,8 +176,10 @@ describe("Expedition lead", () => {
     await waitFor(() =>
       expect(view.getByTestId("ops-not-for-navigation").textContent).toBe("Not for navigation"),
     );
-    expect(view.getByTestId("module-m2-pending").textContent).toBe("Not available yet");
-    expect(view.getByTestId("module-m8-pending").textContent).toBe("Not available yet");
+    expect(view.getByTestId("module-m2-pending").textContent).toBe(
+      "Not shown in this view. Open the Storm surge & cyclonic setup panel.",
+    );
+    expect(view.getByTestId("module-m8-pending").textContent).toBe("Not shown in this view.");
     fireEvent.click(view.getByTestId("place-view-captain"));
     expect((await view.findByTestId("ops-not-for-navigation")).textContent).toContain(
       "Not for navigation",

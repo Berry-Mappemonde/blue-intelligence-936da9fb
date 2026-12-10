@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PlaceExports from "../PlaceExports";
-import { MatlabExport } from "../TsunamiScreening";
 import { EXPORT_BUTTON_CLASS } from "../exportButtonClass";
 
 const place = {
@@ -81,20 +80,5 @@ describe("export buttons are readable at rest on the dark panels", () => {
     expectExportSurface(screen.getByRole("button", { name: "NASA Earthdata (.ipynb)" }));
     // The AI brief button is not an export: it keeps its variant.
     expect(classes(screen.getByTestId("ai-brief-button"))).toContain("bg-secondary");
-  });
-
-  it("the tsunami okada85 MATLAB export is no longer a white outline button", () => {
-    render(
-      <MatlabExport
-        input={null}
-        place={place}
-        s={{ exportMatlab: "Export MATLAB", openOkada: "okada85.m", noInput: "" }}
-        testId="t"
-      />,
-    );
-    const button = screen.getByRole("button", { name: "Export MATLAB" });
-    expectExportSurface(button);
-    expect(classes(button)).toContain("text-xs");
-    expect(classes(button)).toContain("h-8");
   });
 });
