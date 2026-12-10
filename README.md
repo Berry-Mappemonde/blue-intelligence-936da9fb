@@ -3,7 +3,7 @@
 [![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/blue_intelligence_demo.m)
 [![Open okada85.m in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=Berry-Mappemonde/blue-intelligence-936da9fb&file=matlab/okada85.m)
 
-![Blue Intelligence — Landfall Ledger](docs/assets/github-social-preview.png)
+<img width="1280" height="640" alt="github-social-preview-agu26-lt1mb" src="https://github.com/user-attachments/assets/695daddf-6320-47c9-aa63-ed8cb5992829" />
 
 <!-- Open Graph image for social cards: public/og-blue-intelligence.png -->
 
