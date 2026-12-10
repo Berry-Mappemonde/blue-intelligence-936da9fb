@@ -314,7 +314,12 @@ describe("renderStory for a port of entry (Road Town)", () => {
     );
     expect(fr).toContain("vitesse la plus probable 17 kn ; direction la plus probable 80 deg");
     expect(en).toContain("0 tracks in the month");
-    expect(en).toContain("Official entry sources: no data from the source.");
+    expect(en).toContain(
+      "Official entry sources: no data from the source. Source: Country entry requirements.",
+    );
+    expect(fr).toContain(
+      "Sources officielles d’entrée : aucune donnée de la source. Source : Conditions d’entrée du pays.",
+    );
     expect(en).not.toMatch(/EMODnet water depth is/);
   });
 
@@ -447,10 +452,10 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
     const [en] = renderStory(ledger, "en");
     const [fr] = renderStory(ledger, "fr");
     expect(en?.text).toBe(
-      "The clearance record was last checked on 26 Aug 2026. Source: Port record extracted_at.",
+      "The clearance record was last checked on 26 Aug 2026. Source: Port record, date checked.",
     );
     expect(fr?.text).toBe(
-      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. Source : Champ extracted_at de la fiche.",
+      "La fiche de formalités a été vérifiée pour la dernière fois le 26 août 2026. Source : Fiche du port, date de vérification.",
     );
     // Display only: the ledger fact keeps the raw timestamp.
     expect(ledger).toEqual(before);
@@ -462,7 +467,7 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
       const shown = `${day.getUTCDate()} ${MONTHS_EN[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
       const [sentence] = renderStory(facts([NEWS], at), "en");
       expect(sentence?.text).toBe(
-        `The clearance record was last checked on ${shown}. Source: Port record extracted_at.`,
+        `The clearance record was last checked on ${shown}. Source: Port record, date checked.`,
       );
       expect(renderStory(facts([NEWS], at), "fr")[0]?.text).toContain(
         `le ${formatCheckedDate(at, "fr")}.`,
@@ -475,8 +480,12 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
     const ledger = facts([NEWS], CHECKED);
     const en = renderStory(ledger, "en")[1];
     const fr = renderStory(ledger, "fr")[1];
-    expect(en?.text).toBe("Official port source: gov.vg · news notice.");
-    expect(fr?.text).toBe("Source officielle du port : gov.vg · communiqué.");
+    expect(en?.text).toBe(
+      "Official port source: gov.vg · news notice. Source: Port official sources.",
+    );
+    expect(fr?.text).toBe(
+      "Source officielle du port : gov.vg · communiqué. Source : Sources officielles du port.",
+    );
     for (const [sentence, lang] of [
       [en, "en"],
       [fr, "fr"],
@@ -526,7 +535,7 @@ describe("Story Mode reads the clearance logbook like the Clearance section", ()
       "bviports.org",
     ]);
     expect(sentence?.text).toBe(
-      "Official port sources: bvicustoms.gov.vg · entry requirements, gov.vg · DECLARATION-FOR-YACHTS-FORM.pdf, bviports.org.",
+      "Official port sources: bvicustoms.gov.vg · entry requirements, gov.vg · DECLARATION-FOR-YACHTS-FORM.pdf, bviports.org. Source: Port official sources.",
     );
     expect(sentence?.text).not.toMatch(/\[[a-z0-9:_-]+\]/i);
     expect(sentence?.factIds).toEqual(["clearance:port:0", "clearance:port:1", "clearance:port:2"]);

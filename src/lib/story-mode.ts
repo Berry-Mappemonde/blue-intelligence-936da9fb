@@ -189,8 +189,7 @@ function sourceTag(facts: StoryFact[], lang: Lang, text: string): string {
   for (const fact of facts) {
     const source = (lang === "fr" ? fact.sourceFr : fact.sourceEn)?.trim() ?? "";
     if (!source || seen.has(source)) continue;
-    const factLabel = lang === "fr" ? fact.labelFr : fact.labelEn;
-    if (names(text, source) || names(text, factLabel)) continue;
+    if (names(text, source)) continue;
     seen.add(source);
     labels.push(source);
   }
