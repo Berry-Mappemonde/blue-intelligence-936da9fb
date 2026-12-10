@@ -36,6 +36,11 @@ export const PLACE_STRINGS = {
     local: "Temporary draft storage",
     unavailable: "Place unavailable in this preset",
     search: "Search places",
+    portsSearchNoMatch:
+      "No port of entry with this name in Blue Intelligence’s catalogue. The catalogue may be incomplete, so a port missing here can still be a port of entry. Check the country’s official sources.",
+    portsSearchNoMatchPartial:
+      "No matching port of entry in the ports loaded here, which are only part of Blue Intelligence’s catalogue. Clear the search, or try the EEZ Zones tab, or Anchorages in Marinas.",
+    portsSearchClear: "Clear search",
     month: "Month",
     placeView: "Place view",
     ports: "Ports of entry",
@@ -86,6 +91,11 @@ export const PLACE_STRINGS = {
     local: "Stockage temporaire du brouillon",
     unavailable: "Lieu indisponible dans cette région",
     search: "Rechercher un lieu",
+    portsSearchNoMatch:
+      "Aucun port d’entrée de ce nom dans le catalogue de Blue Intelligence. Ce catalogue peut être incomplet : un port absent ici peut quand même être un port d’entrée. Vérifiez auprès des sources officielles du pays.",
+    portsSearchNoMatchPartial:
+      "Aucun port d’entrée correspondant dans les ports chargés ici, qui ne sont qu’une partie du catalogue de Blue Intelligence. Effacez la recherche, ou essayez l’onglet Zones ZEE, ou Mouillages dans Marinas.",
+    portsSearchClear: "Effacer la recherche",
     month: "Mois",
     placeView: "Vue du lieu",
     ports: "Ports d’entrée",
@@ -131,6 +141,15 @@ export function snapshotTooltip(snapshot, s) {
 }
 export function snapshotDetails(snapshot, s) {
   return `${snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${snapshot.generatedAt.slice(0, 10)} · ${snapshot.version} · ${snapshot.returned}/${snapshot.total}`;
+}
+
+/**
+ * A complete list says the name is not in Blue Intelligence's catalogue, which may be
+ * incomplete. A partial list, or a list with no snapshot, says only part of it is loaded.
+ */
+export function portsSearchEmptyMessage(snapshot, s) {
+  if (snapshot && snapshot.truncated === false) return s.portsSearchNoMatch;
+  return s.portsSearchNoMatchPartial;
 }
 
 /** Card type label: a harbour office opened from the Offices tab says so, not "Marina". */
