@@ -9,6 +9,7 @@ authors:
 license: MIT
 repository-code: https://github.com/Berry-Mappemonde/blue-intelligence-936da9fb
 url: https://lovable.blueintelligence.online
+date-released: 2026-12-10
 abstract: >-
   Blue Intelligence is an open maritime map of sourced places, water,
   geodesy and historical climatology. Browser reads go through same-origin
@@ -18,3 +19,9 @@ keywords:
   - hydrology
   - geodesy
   - climatology
+  - tsunami
+  - coastal-science
+  - matlab
+  - jupyter
+  - fair-data
+  - open-science
