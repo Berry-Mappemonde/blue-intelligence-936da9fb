@@ -37,6 +37,7 @@ import {
   isUnnamed,
   placeTitle,
   placeTypeLabel,
+  isOfficialPortCard,
   portsSearchEmptyMessage,
   snapshotDetails,
   snapshotSummary,
@@ -751,7 +752,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         cmems={cmems.data}
       />
       <ClimatologyLedgerSync status={climate.status} point={climate.data} />
-      {place.type === "port" && opsView !== "science" ? (
+      {isOfficialPortCard(place) && opsView !== "science" ? (
         <ClearanceLedgerSync props={placeProps} />
       ) : null}
       <div className="bi-sheet-handle" aria-hidden="true" />
@@ -788,7 +789,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
         {opsView === "science" ? (
           <>
-            {place.type === "port" && <ClearanceSection props={placeProps} lang={lang} />}
+            {isOfficialPortCard(place) && <ClearanceSection props={placeProps} lang={lang} />}
             {place.bridgeKind === "capitainerie" ? (
               <OfficeDetails properties={placeProps} lang={lang} showContact />
             ) : (

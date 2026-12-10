@@ -1,7 +1,7 @@
 import Legend from "./Legend";
 import { ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { toBridgedPlace } from "../../lib/bi-bridges";
+import { formatScienceArea, scienceWideArea, toBridgedPlace } from "../../lib/bi-bridges";
 import { mapLayersHelp } from "../i18n/mapLayersHelp";
 import { listCount } from "../lib/listCount";
 
@@ -297,6 +297,8 @@ export default function SciencePanel({
           const rawLon = p.lon ?? pointLon;
           const lat = rawLat == null || rawLat === "" ? NaN : Number(rawLat);
           const lon = rawLon == null || rawLon === "" ? NaN : Number(rawLon);
+          // A record for a wide area has only the centre of its box as a point.
+          const area = scienceWideArea(p);
           const place = toBridgedPlace({
             kind: "science",
             id: p.id ?? f.id,
@@ -372,7 +374,7 @@ export default function SciencePanel({
                   {lang === "fr" ? "Catalogue de l’agence" : "Agency catalogue"}
                 </a>
               )}
-              {place && onOpenPlaceAt && (
+              {place && onOpenPlaceAt && !area && (
                 <button
                   type="button"
                   className="m-link ml-4 mb-2 min-h-7 text-xs"
@@ -380,6 +382,16 @@ export default function SciencePanel({
                 >
                   {lang === "fr" ? "Ouvrir la fiche cotiere ici" : "Open coastal card here"}
                 </button>
+              )}
+              {area && (
+                <p
+                  className="ml-4 mb-2 text-[11px] leading-4 text-m-fg3"
+                  data-testid={`science-wide-area-${p.id}`}
+                >
+                  {lang === "fr"
+                    ? `Zone étendue (${formatScienceArea(area)}) : pas de point unique pour une fiche côtière.`
+                    : `Wide area (${formatScienceArea(area)}): no single point for a coastal card.`}
+                </p>
               )}
             </div>
           );

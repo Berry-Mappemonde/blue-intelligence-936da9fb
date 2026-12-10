@@ -83,6 +83,45 @@ export function findNearestHarbormaster(
   return best;
 }
 
+/**
+ * A catalogue record whose bounding box spans more than this (in degrees of
+ * latitude or longitude) describes an area, not a point. Its map position is
+ * only the centre of that box, so it must not open a coastal card there.
+ */
+export const SCIENCE_POINT_MAX_SPAN_DEG = 2;
+
+export interface ScienceArea {
+  south: number;
+  north: number;
+  west: number;
+  east: number;
+}
+
+/**
+ * The area a science record covers, when its bbox ([west, south, east, north])
+ * is wider or taller than SCIENCE_POINT_MAX_SPAN_DEG. Null for a true point or a
+ * small box. Example: the Azur Buoy record sends [7.83, -90, 180, 90], so its
+ * centre (0°, 93.915°) is on the equator, nowhere near the buoy.
+ */
+export function scienceWideArea(props: { bbox?: unknown } | null | undefined): ScienceArea | null {
+  const bbox = props?.bbox;
+  if (!Array.isArray(bbox) || bbox.length !== 4) return null;
+  const west = Number(bbox[0]);
+  const south = Number(bbox[1]);
+  const east = Number(bbox[2]);
+  const north = Number(bbox[3]);
+  if (![west, south, east, north].every(Number.isFinite)) return null;
+  const tall = Math.abs(north - south) > SCIENCE_POINT_MAX_SPAN_DEG;
+  const wide = Math.abs(east - west) > SCIENCE_POINT_MAX_SPAN_DEG;
+  return tall || wide ? { south, north, west, east } : null;
+}
+
+/** "lat -90 to 90, lon 7.83 to 180": the area a wide record covers, from its bbox. */
+export function formatScienceArea(area: ScienceArea): string {
+  const n = (v: number) => String(Number(v.toFixed(2)));
+  return `lat ${n(area.south)} to ${n(area.north)}, lon ${n(area.west)} to ${n(area.east)}`;
+}
+
 export type BridgeSourceKind =
   "capitainerie" | "anchorage" | "science" | "climo" | "eez-port" | "mpa";
 

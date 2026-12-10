@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildWorldMarinasQueryUrl,
+  formatScienceArea,
+  scienceWideArea,
   findNearestHarbormaster,
   haversineDistanceKm,
   mpaCardFields,
@@ -147,5 +149,26 @@ describe("bi-bridges", () => {
     expect(port).not.toHaveProperty("lfp");
     expect(port).not.toHaveProperty("designation");
     expect(port).not.toHaveProperty("managing_authority");
+  });
+});
+
+describe("scienceWideArea", () => {
+  it("flags the Azur Buoy record, whose bbox centre sits on the equator", () => {
+    const area = scienceWideArea({ bbox: [7.83, -90, 180, 90] });
+    expect(area).toEqual({ west: 7.83, south: -90, east: 180, north: 90 });
+    expect(formatScienceArea(area!)).toBe("lat -90 to 90, lon 7.83 to 180");
+  });
+
+  it("flags a box that is wide but not tall", () => {
+    expect(scienceWideArea({ bbox: [-11.333, 47, -1.133, 48] })).not.toBeNull();
+  });
+
+  it("keeps a small box and a record without one as a point", () => {
+    expect(scienceWideArea({ bbox: [7.8, 43.3, 7.9, 43.4] })).toBeNull();
+    expect(scienceWideArea({ bbox: [7, 43, 9, 45] })).toBeNull();
+    expect(scienceWideArea({})).toBeNull();
+    expect(scienceWideArea(null)).toBeNull();
+    expect(scienceWideArea({ bbox: [1, 2, 3] })).toBeNull();
+    expect(scienceWideArea({ bbox: ["a", 0, 1, 1] })).toBeNull();
   });
 });

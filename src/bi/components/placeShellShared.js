@@ -5,6 +5,8 @@ export const PLACE_STRINGS = {
     port: "Port of entry",
     marina: "Marina",
     capitainerie: "Harbour office",
+    science: "Science dataset point",
+    climo: "Climatology cell",
     mpa: "Marine protected area",
     exact: "Exact location",
     sampled: "Climatology sample · nearest 0.25°",
@@ -60,6 +62,8 @@ export const PLACE_STRINGS = {
     port: "Port d’entrée",
     marina: "Marina",
     capitainerie: "Capitainerie",
+    science: "Point d’un jeu de données scientifique",
+    climo: "Cellule climatologique",
     mpa: "Aire marine protégée",
     exact: "Position exacte",
     sampled: "Échantillon climatologique · 0,25° le plus proche",
@@ -152,9 +156,21 @@ export function portsSearchEmptyMessage(snapshot, s) {
   return s.portsSearchNoMatchPartial;
 }
 
-/** Card type label: a harbour office opened from the Offices tab says so, not "Marina". */
-export const placeTypeLabel = (place, s) =>
-  place.bridgeKind === "capitainerie" ? s.capitainerie : s[place.type];
+/**
+ * Card type label: a harbour office opened from the Offices tab says so, not
+ * "Marina"; a card opened from a Science item or a Climatology cell is not a
+ * "Port of entry".
+ */
+export const placeTypeLabel = (place, s) => {
+  if (place.bridgeKind === "capitainerie") return s.capitainerie;
+  if (place.bridgeKind === "science") return s.science;
+  if (place.bridgeKind === "climo") return s.climo;
+  return s[place.type];
+};
+
+/** A port-type card that is an actual port, so it has an official clearance section. */
+export const isOfficialPortCard = (place) =>
+  place.type === "port" && place.bridgeKind !== "science" && place.bridgeKind !== "climo";
 
 /** Card title: the source's name, or the translated "unnamed" fallback for its kind. */
 export function placeTitle(place, s) {
