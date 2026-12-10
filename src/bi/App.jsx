@@ -536,7 +536,9 @@ export default function App() {
   const anchoragesRequestRef = useRef(0);
   const failAnchorages = useCallback((code) => {
     setAnchoragesErrorCode(code);
-    setAnchoragesStatus((current) => (current === "ready" ? current : "error"));
+    setAnchoragesStatus((current) =>
+      current === "ready" || current === "empty" ? current : "error",
+    );
   }, []);
   const fetchAnchorages = useCallback(async () => {
     const request = ++anchoragesRequestRef.current;

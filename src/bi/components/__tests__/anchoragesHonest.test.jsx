@@ -273,6 +273,31 @@ describe("anchorages from the mocked read", () => {
     expect(screen.queryByTestId("anchorages-note")).toBeNull();
   });
 
+  it("keeps the empty note when the next read fails", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let calls = 0;
+    get.mockImplementation((path) => {
+      if (path === "/anchorages") {
+        calls += 1;
+        if (calls === 1) return Promise.resolve({ data: emptyCollection });
+        return Promise.reject(httpError(502));
+      }
+      if (path === "/route") return Promise.reject(new Error("no route"));
+      return Promise.resolve(other(path));
+    });
+    render(<App />);
+    expect(await screen.findByTestId("anchorages-note")).toHaveTextContent(copy.en.empty);
+
+    await act(async () => {
+      vi.advanceTimersByTime(120000);
+    });
+    await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2));
+
+    expect(screen.getByTestId("anchorages-note")).toHaveTextContent(copy.en.empty);
+    expect(screen.queryByTestId("anchorages-error")).toBeNull();
+    expect(screen.getByTestId("anchorages-checkbox")).toBeDisabled();
+  });
+
   it("says none are published in this area when every anchorage is outside it", async () => {
     shell.preset = "pr-usvi";
     const abroad = {
