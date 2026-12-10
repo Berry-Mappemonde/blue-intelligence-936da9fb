@@ -5,7 +5,7 @@ vi.mock("../../api", () => ({
 }));
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
-import SargassumDrift from "../SargassumDrift";
+import SargassumDrift, { oldFieldCaveat } from "../SargassumDrift";
 import PlaceCard from "../PlaceShell";
 import { parseAfaiGrid, summarizeAfai } from "@/lib/sargassum-afai";
 import { formatForcingWhen, sargassumCopy } from "../../i18n/landfall/sargassum";
@@ -580,5 +580,21 @@ it("says in English and French that no recent recorded field is available once i
     expect(french.getByTestId("sargassum-forcing-error").textContent).toContain(
       "Les courants ne sont pas disponibles : la source Open-Meteo en direct est saturée et aucun champ enregistré récent n’est disponible (le champ enregistré a plus de 48 h depuis sa première heure).",
     ),
+  );
+});
+
+it("marks ledger risk facts computed from a recorded or stored field with the field start", () => {
+  expect(oldFieldCaveat({ stale: false, recorded: false, start: "2026-12-10T00:00:00Z" })).toEqual({
+    en: "",
+    fr: "",
+  });
+  expect(oldFieldCaveat(undefined)).toEqual({ en: "", fr: "" });
+  const rec = oldFieldCaveat({ stale: true, recorded: true, start: "2026-12-10T00:00:00Z" });
+  expect(rec.en).toBe(
+    " Computed from a recorded Open-Meteo field starting 2026-12-10 00:00 UTC; arrival days count from that time, not from now.",
+  );
+  expect(rec.fr).toContain("champ Open-Meteo enregistré commençant le 2026-12-10 00:00 UTC");
+  expect(oldFieldCaveat({ stale: true, recorded: false, start: "2026-12-10T06:00" }).en).toContain(
+    "stored Open-Meteo field starting 2026-12-10 06:00 UTC",
   );
 });
