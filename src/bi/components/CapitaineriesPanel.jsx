@@ -13,9 +13,29 @@ import { useMemo, useState } from "react";
 import { formatCapitainerieSource } from "../lib/capitainerieSource";
 import { phoneQueryMatches } from "../lib/phoneMatch";
 import { officeHasPhoneOrVhf, officePhone, officeVhf, sortOffices } from "@/lib/office-contact";
+import { viewContains } from "../lib/mapView";
+import { formatApproxPosition } from "../lib/formatDegrees";
 
 const LIST_CAP = 250;
 const COLOR = "#38bdf8";
+const VIEWPORT_ZOOM_THRESHOLD = 7;
+
+/**
+ * Extract a human-readable locality from capitainerie properties.
+ * Tries curated `locality`, then OSM address tags, then falls back to rounded coordinates.
+ */
+function getLocality(p) {
+  if (p.locality && typeof p.locality === "string" && p.locality.trim()) {
+    return p.locality.trim();
+  }
+  // OSM address tags
+  const city = p["addr:city"] || p["addr:town"] || p["addr:village"] || p["addr:hamlet"];
+  const state = p["addr:state"] || p["addr:province"] || p["addr:region"];
+  const country = p["addr:country"];
+  const parts = [city, state, country].filter(Boolean);
+  if (parts.length > 0) return parts.join(", ");
+  return null;
+}
 
 export default function CapitaineriesPanel({
   t,
@@ -25,13 +45,34 @@ export default function CapitaineriesPanel({
   onRefresh,
   loading = false,
   error = false,
+  mapView = null,
 }) {
   const [query, setQuery] = useState("");
   // Named offices first, then unnamed ones with a contact, then the rest, before the 250 cap.
-  const features = useMemo(
+  const baseFeatures = useMemo(
     () => sortOffices(capitaineries?.features || [], lang),
     [capitaineries, lang],
   );
+
+  // No search and the map zoomed in (>= 7): offices inside the visible bounds come first.
+  const features = useMemo(() => {
+    const q = query.trim();
+    if (q || !mapView || !(mapView.zoom >= VIEWPORT_ZOOM_THRESHOLD)) {
+      return baseFeatures;
+    }
+    const inViewport = [];
+    const outOfViewport = [];
+    for (const f of baseFeatures) {
+      const [lon, lat] = f.geometry?.coordinates || [];
+      if (viewContains(mapView, lat, lon)) {
+        inViewport.push(f);
+      } else {
+        outOfViewport.push(f);
+      }
+    }
+    // Within each group, the original sortOffices order (named first, then contact, etc.) is preserved
+    return [...inViewport, ...outOfViewport];
+  }, [baseFeatures, query, mapView]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -197,11 +238,22 @@ export default function CapitaineriesPanel({
             p.has_clearance_desk != null ||
             p.confidence_level ||
             p.official_evidence;
+          const locality = getLocality(p);
+          const coords = `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`;
+          // No address: say the rounded position is approximate, not a place name.
+          const subtitle =
+            phone || vhf
+              ? [phone, vhf ? `VHF ${vhf}` : null].filter(Boolean).join(" · ")
+              : locality ||
+                t("capitaineriesApproxPosition").replace(
+                  "{position}",
+                  formatApproxPosition(lat, lon, lang),
+                );
           return (
             <button
               key={p.id || p.osm_id || p.shom_id || p.noaa_id}
               type="button"
-              data-testid={`capitainerie-row-${p.id}`}
+              data-testid={`capitainerie-row-${p.id || p.osm_id || coords.replace(/[,.]/g, "-")}`}
               onClick={() => onFlyTo && onFlyTo(p.id, lat, lon)}
               className="w-full text-left px-4 py-2.5 border-b border-m-line-soft hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent"
               title={t("capitaineriesFlyTo")}
@@ -213,9 +265,7 @@ export default function CapitaineriesPanel({
                     {p.name || t("capitaineriesUnnamed")}
                   </div>
                   <div className="text-[12px] leading-4 text-m-fg3 m-num mt-0.5 truncate">
-                    {phone || vhf
-                      ? [phone, vhf ? `VHF ${vhf}` : null].filter(Boolean).join(" · ")
-                      : p.osm_id || `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`}
+                    {subtitle}
                   </div>
                   {hasV3 && (
                     <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px] leading-4 text-m-fg3">

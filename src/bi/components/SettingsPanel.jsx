@@ -2,6 +2,32 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteMenu } from "@/components/SiteMenu";
 import MapLayersSidebar from "./MapLayersSidebar";
+import { useEffect, useRef } from "react";
+import { isEscapeKey } from "../lib/a11y";
+
+const OVERLAY_SELECTOR = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+const TEXT_INPUT_TYPES = new Set([
+  "checkbox",
+  "radio",
+  "button",
+  "submit",
+  "reset",
+  "range",
+  "color",
+  "file",
+  "image",
+]);
+
+/** A field where Escape belongs to the visitor's typing, not to the panel. */
+function isTypingTarget(el) {
+  if (el.isContentEditable || el.closest('[contenteditable=""], [contenteditable="true"]'))
+    return true;
+  const tag = el.tagName;
+  if (tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (tag === "INPUT")
+    return !TEXT_INPUT_TYPES.has((el.getAttribute("type") || "text").toLowerCase());
+  return false;
+}
 
 // Settings are local map controls only. Imported research/admin actions and
 // full-collection exports are unavailable in the read-only public app.
@@ -26,8 +52,28 @@ export default function SettingsPanel({
   overlayNotice = null,
   noaaEmpty = false,
 }) {
+  // Escape closes the panel; App's onClose returns focus to the Map layers button.
+  // It leaves Escape alone while the visitor types in a field, or while a dialog,
+  // menu or listbox outside the panel is open (that one closes first).
+  const panelRef = useRef(null);
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (!isEscapeKey(event) || event.defaultPrevented) return;
+      const panel = panelRef.current;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && isTypingTarget(target)) return;
+      const doc = panel?.ownerDocument || document;
+      const above = [...doc.querySelectorAll(OVERLAY_SELECTOR)].some((el) => !panel?.contains(el));
+      if (above) return;
+      onClose?.();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
     <aside
+      ref={panelRef}
       id="bi-map-layers"
       aria-labelledby="bi-map-layers-title"
       data-testid="settings-panel"

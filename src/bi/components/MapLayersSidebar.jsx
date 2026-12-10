@@ -68,8 +68,10 @@ export default function MapLayersSidebar({
 }) {
   const eoCatalog = buildEoWmtsCatalog(eoDateUtc);
   const help = mapLayersHelp(lang);
-  const overlayCopy =
-    overlayNotice === "zoom"
+  // Only while the box is ticked: an unticked switch has nothing to explain.
+  const overlayCopy = !overlayOn
+    ? null
+    : overlayNotice === "zoom"
       ? help.biOverlayZoom
       : overlayNotice === "unavailable"
         ? help.biOverlayUnavailable
