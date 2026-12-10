@@ -73,6 +73,11 @@ describe("SaltIntrusion panel", () => {
     expect(view.getByTestId("salt-coops").textContent).toContain("9755371");
     expect(view.getByTestId("salt-coops").textContent).toContain("-0.044");
     expect(view.getByTestId("salt-front").textContent).toContain("Threshold not set");
+    const threshold = view.getByTestId("salt-threshold");
+    expect(threshold).toHaveAttribute("type", "number");
+    expect(threshold).toHaveAttribute("min", "0");
+    expect(threshold).toHaveAttribute("max", "42");
+    expect(threshold).toHaveAttribute("step", "0.1");
     view.unmount();
 
     const french = render(<SaltIntrusion place={place} lang="fr" />);

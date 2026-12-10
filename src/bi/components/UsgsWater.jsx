@@ -9,6 +9,7 @@ import {
   selectWaterSites,
   observationFreshness,
 } from "@/lib/usgs-water";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 const strings = {
   en: {
     title: "USGS water",
@@ -69,6 +70,7 @@ export default function UsgsWater({ place, lang, inAccordion = false }) {
     [state, setState] = useState({ sites: null, water: null, siteError: null, waterError: null });
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setState({ sites: null, water: null, siteError: null, waterError: null });
     const bbox = waterBbox(place.lat, place.lon).join(",");
     for (const [kind, collection] of [
@@ -82,7 +84,7 @@ export default function UsgsWater({ place, lang, inAccordion = false }) {
         pages: "2",
         ...(kind === "water" ? { parameter_code: WATER_PARAMETERS.join(",") } : {}),
       });
-      fetch(`/api/usgs-proxy?${params}`, { signal: controller.signal })
+      fetch(`/api/usgs-proxy?${params}`, { signal: bounded.signal })
         .then(async (r) => {
           const d = await r.json();
           if (!r.ok) throw new Error(d.error?.code ?? "UPSTREAM_OUTAGE");
@@ -92,11 +94,19 @@ export default function UsgsWater({ place, lang, inAccordion = false }) {
           if (!controller.signal.aborted) setState((p) => ({ ...p, [kind]: data }));
         })
         .catch((e) => {
-          if (!controller.signal.aborted)
-            setState((p) => ({ ...p, [`${kind === "sites" ? "site" : "water"}Error`]: e.message }));
+          if (controller.signal.aborted) return;
+          const code = bounded.signal.aborted
+            ? "TIMEOUT"
+            : e?.message in errors.en
+              ? e.message
+              : "UPSTREAM_OUTAGE";
+          setState((p) => ({ ...p, [`${kind === "sites" ? "site" : "water"}Error`]: code }));
         });
     }
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, revision]);
   const sites = selectWaterSites(
     state.sites?.features ?? [],

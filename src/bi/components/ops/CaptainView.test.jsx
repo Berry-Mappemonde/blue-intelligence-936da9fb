@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRelayStore } from "@/lib/relay-store";
 import { assertSedimentUpstream } from "@/lib/bi-relay-policy";
@@ -199,5 +200,116 @@ describe("Captain view", () => {
     expect((await screen.findByTestId("captain-facts-absent")).textContent).toBe(
       "Aucune valeur : Marée à l’instant du tirant · Décote · Tirant d’eau sous quille.",
     );
+  });
+
+  it("keeps 2.1, 1.2 and 2,1 while they are typed, then an empty field stays empty", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("no", { status: 503 })),
+    );
+    const user = userEvent.setup({ delay: null });
+    render(<CaptainView place={place} lang="en" />);
+    const draft = screen.getByTestId("captain-draft");
+    expect(draft).toHaveValue("1.35");
+    expect(screen.getByTestId("captain-margin")).toHaveValue("0.6");
+    expect(screen.getByTestId("captain-chart-sounding")).toHaveValue("2.5");
+    expect(screen.getByTestId("captain-dock-height")).toHaveValue("2.2");
+
+    async function typeKept(text) {
+      await user.clear(draft);
+      let typed = "";
+      for (const ch of text) {
+        typed += ch;
+        await user.type(draft, ch);
+        expect(draft).toHaveValue(typed);
+      }
+    }
+
+    await typeKept("2.1");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).toContain("2.1");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).not.toContain("21");
+
+    await typeKept("1.2");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).toContain("1.2");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).not.toContain("12");
+
+    await typeKept("2,1");
+    expect(draft).toHaveValue("2,1");
+    expect(screen.getByTestId("captain-fact-captain:draft").textContent).toContain("2.1");
+
+    await user.clear(draft);
+    expect(draft).toHaveValue("");
+    expect(screen.getByText(/Check the demo ranges/)).toBeInTheDocument();
+    expect(screen.queryByTestId("captain-fact-captain:draft")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Restore Leopard 46 demo" }));
+    expect(screen.getByTestId("captain-draft")).toHaveValue("1.35");
+    expect(screen.getByTestId("captain-margin")).toHaveValue("0.6");
+    expect(screen.getByTestId("captain-chart-sounding")).toHaveValue("2.5");
+    expect(screen.getByTestId("captain-dock-height")).toHaveValue("2.2");
+    expect(screen.queryByText(/Check the demo ranges/)).toBeNull();
+    expect(screen.getByTestId("ops-not-for-navigation").textContent).toContain(
+      "Not for navigation",
+    );
+  });
+
+  it("says when no harbour office is within 5 km, and still shows La Rochelle's office", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {})),
+    );
+    const newYork = { lat: 40.70055389404297, lon: -74.01416778564453, name: "New York" };
+    render(<CaptainView place={newYork} lang="en" capitaineries={[]} />);
+    expect(screen.getByTestId("captain-harbormaster-none").textContent).toBe(
+      "No harbour office on the public map within 5 km.",
+    );
+    expect(screen.queryByTestId("captain-harbormaster")).toBeNull();
+    cleanup();
+    render(
+      <CaptainView place={{ ...newYork, officesLoaded: false }} lang="en" capitaineries={[]} />,
+    );
+    expect(screen.queryByTestId("captain-harbormaster-none")).toBeNull();
+    cleanup();
+    render(
+      <CaptainView place={{ ...newYork, officesFailed: true }} lang="en" capitaineries={[]} />,
+    );
+    expect(screen.getByTestId("captain-offices-unavailable").textContent).toBe(
+      "Harbour offices are unavailable right now.",
+    );
+    expect(screen.queryByTestId("captain-harbormaster-none")).toBeNull();
+    cleanup();
+    render(
+      <CaptainView place={{ ...newYork, officesFailed: true }} lang="fr" capitaineries={[]} />,
+    );
+    expect(screen.getByTestId("captain-offices-unavailable").textContent).toBe(
+      "Les capitaineries sont indisponibles pour le moment.",
+    );
+    cleanup();
+    render(<CaptainView place={newYork} lang="fr" capitaineries={[]} />);
+    expect(screen.getByTestId("captain-harbormaster-none").textContent).toBe(
+      "Aucune capitainerie sur la carte publique dans un rayon de 5 km.",
+    );
+    cleanup();
+    render(
+      <CaptainView
+        place={{ lat: 46.1574929, lon: -1.2044388, name: "La Rochelle - La Pallice" }}
+        lang="en"
+        capitaineries={[
+          {
+            lat: 46.1443,
+            lon: -1.1672,
+            name: "Capitainerie du Port des Minimes",
+            telephone: "+33 5 46 51 60 60",
+            canal_vhf: "9",
+            source: "curated",
+          },
+        ]}
+      />,
+    );
+    const card = screen.getByTestId("captain-harbormaster");
+    expect(card.textContent).toContain("Capitainerie du Port des Minimes");
+    expect(card.textContent).toContain("+33 5 46 51 60 60");
+    expect(card.textContent).toContain("9");
+    expect(screen.queryByTestId("captain-harbormaster-none")).toBeNull();
   });
 });

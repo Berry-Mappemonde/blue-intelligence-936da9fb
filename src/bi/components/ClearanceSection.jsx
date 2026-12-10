@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import api from "../api";
+import { SOURCE_TIMEOUT_MS, SourceLine, useSource, withDeadline } from "../lib/sourceLoad";
 import { publishedField, publishedHttpUrl } from "@/lib/bi-certified";
 import { CertifiedClearance } from "./CertifiedFields";
 import { SectionLedgerSync } from "./sectionLedger";
@@ -53,28 +53,22 @@ function SourceList({ items, testId, lang }) {
 
 function useClearanceFiche(props) {
   const mrgid = Number(props?.mrgid);
-  const [fiche, setFiche] = useState({
-    status: Number.isInteger(mrgid) && mrgid > 0 ? "loading" : "none",
-    data: null,
-  });
-
-  useEffect(() => {
-    if (!(Number.isInteger(mrgid) && mrgid > 0)) return undefined;
-    let alive = true;
-    setFiche({ status: "loading", data: null });
+  const valid = Number.isInteger(mrgid) && mrgid > 0;
+  const [state, retry] = useSource(valid ? String(mrgid) : null, (signal, show) => {
+    const bounded = withDeadline(signal, SOURCE_TIMEOUT_MS);
     api
-      .get(`/poe/zones/${mrgid}`)
+      .get(`/poe/zones/${mrgid}`, { signal: bounded.signal })
       .then(({ data }) => {
-        if (alive) setFiche({ status: "ok", data });
+        if (!signal.aborted) show({ status: "ok", data });
       })
       .catch(() => {
-        if (alive) setFiche({ status: "error", data: null });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [mrgid]);
-  return fiche;
+        if (signal.aborted) return;
+        show({ status: "error", data: null });
+      })
+      .finally(() => bounded.clear());
+  });
+  if (!valid) return { status: "none", data: null, retry: () => {} };
+  return { status: state.status, data: state.data ?? null, retry };
 }
 
 /** Writes clearance facts while the science section is unmounted (Shore Watchroom). */
@@ -140,15 +134,13 @@ export default function ClearanceSection({ props, lang = "en" }) {
           {c.noSources}
         </p>
       )}
-      {fiche.status === "loading" && (
-        <p className="text-[12px] text-m-fg3" role="status">
-          {c.loading}
-        </p>
-      )}
-      {fiche.status === "error" && (
-        <p className="text-[12px] text-m-fg3" data-testid="clearance-error">
-          {c.error}
-        </p>
+      {(fiche.status === "loading" || fiche.status === "error") && (
+        <SourceLine
+          text={fiche.status === "error" ? c.error : c.loading}
+          retryLabel={c.retry}
+          onRetry={fiche.status === "error" ? fiche.retry : undefined}
+          testId={fiche.status === "error" ? "clearance-error" : "clearance-status"}
+        />
       )}
       {entry.length > 0 && (
         <div className="space-y-1">

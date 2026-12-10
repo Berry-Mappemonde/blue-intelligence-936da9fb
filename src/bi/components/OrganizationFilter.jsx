@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { ArrowDownAZ, ListOrdered } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { groupOrganizations, organizationKey } from "../lib/organizationKey";
 import { sortOrganizations } from "../lib/organizationSort";
 
 export default function OrganizationFilter({ t, lang = "en", funders, value, onChange }) {
   const [order, setOrder] = useState("alphabetical");
   const organizations = useMemo(
-    () => sortOrganizations(funders.funders, order, lang),
+    () => sortOrganizations(groupOrganizations(funders.funders), order, lang),
     [funders.funders, order, lang],
   );
   return (
@@ -48,7 +49,7 @@ export default function OrganizationFilter({ t, lang = "en", funders, value, onC
           {t("allOrgs")} ({funders.total} {t("projects")})
         </option>
         {organizations.map((f) => (
-          <option key={f.name} value={f.name}>
+          <option key={organizationKey(f.name) || f.name} value={f.name}>
             {f.name} ({f.count})
           </option>
         ))}

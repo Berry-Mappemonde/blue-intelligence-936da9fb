@@ -13,11 +13,13 @@ import {
   underKeelClearance,
 } from "@/lib/tide-window";
 import { CAPTAIN_STRINGS } from "../../i18n/ops/captain";
+import { useDraftNumber } from "../../lib/useDraftNumber";
 import { AnchorSwingCard, FlushHazardCard, SwellCard } from "./captain-v2";
 import NotForNavigationBanner from "../NotForNavigationBanner";
 import { formatUtc } from "../../lib/formatUtc";
 import { findNearestHarbormaster } from "../../../lib/bi-bridges";
 import { MarinaDetails, OfficeDetails } from "../CertifiedFields";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 import { publishedText } from "../certifiedFieldsShared";
 import { PLACE_STRINGS } from "../placeShellShared";
 
@@ -32,11 +34,25 @@ export default function CaptainView({
   lang = "en",
   preset = "world",
   capitaineries = place.capitaineries,
+  officesLoaded = place.officesLoaded !== false,
+  officesFailed = place.officesFailed === true,
 }) {
   const s = CAPTAIN_STRINGS[lang] ?? CAPTAIN_STRINGS.en;
   const ledger = useLandfallLedgerOptional();
   const [revision, setRevision] = useState(0);
-  const [vessel, setVessel] = useState(() => demoVesselFromPreset());
+  const draftM = useDraftNumber(demoVesselFromPreset().draftM);
+  const safetyMarginM = useDraftNumber(demoVesselFromPreset().safetyMarginM);
+  const chartSoundingM = useDraftNumber(demoVesselFromPreset().chartSoundingM);
+  const dockHeightAboveMllwM = useDraftNumber(demoVesselFromPreset().dockHeightAboveMllwM);
+  const vessel = useMemo(
+    () => ({
+      draftM: draftM.value,
+      safetyMarginM: safetyMarginM.value,
+      chartSoundingM: chartSoundingM.value,
+      dockHeightAboveMllwM: dockHeightAboveMllwM.value,
+    }),
+    [draftM.value, safetyMarginM.value, chartSoundingM.value, dockHeightAboveMllwM.value],
+  );
   const [load, setLoad] = useState({ status: "loading", bundle: null });
   const [sediment, setSediment] = useState({ status: "loading", cards: null });
   const presetId = resolvePreset(preset);
@@ -47,9 +63,10 @@ export default function CaptainView({
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setLoad({ status: "loading", bundle: null });
     fetch(`/api/coops?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`, {
-      signal: controller.signal,
+      signal: bounded.signal,
     })
       .then(async (response) => (response.ok ? response.json() : null))
       .then((body) => {
@@ -57,19 +74,24 @@ export default function CaptainView({
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ status: "ready", bundle: null });
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, revision]);
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setSediment({ status: "loading", cards: null });
     const params = new URLSearchParams({
       lat: String(place.lat),
       lon: String(place.lon),
       preset: presetId,
     });
-    fetch(`/api/sediment-budget?${params}`, { signal: controller.signal })
+    fetch(`/api/sediment-budget?${params}`, { signal: bounded.signal })
       .then(async (response) => {
         let body = null;
         try {
@@ -85,8 +107,12 @@ export default function CaptainView({
         if (!controller.signal.aborted) {
           setSediment({ status: "ready", cards: captainV2FromSediment(null) });
         }
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, presetId, revision]);
 
   const validation = validateDemoVessel(vessel);
@@ -141,10 +167,20 @@ export default function CaptainView({
     for (const entry of facts) upsertFact(captainFactToLedger(entry));
   }, [clearModule, upsertFact, validation.ok, facts]);
 
-  function setField(key, raw) {
-    const value = raw.trim() === "" ? Number.NaN : Number(raw);
-    setVessel((current) => ({ ...current, [key]: value }));
+  function restoreDemo() {
+    const next = demoVesselFromPreset();
+    draftM.reset(next.draftM);
+    safetyMarginM.reset(next.safetyMarginM);
+    chartSoundingM.reset(next.chartSoundingM);
+    dockHeightAboveMllwM.reset(next.dockHeightAboveMllwM);
   }
+
+  const fields = [
+    [draftM, s.draft, "captain-draft"],
+    [safetyMarginM, s.margin, "captain-margin"],
+    [chartSoundingM, s.chartSounding, "captain-chart-sounding"],
+    [dockHeightAboveMllwM, s.dockHeight, "captain-dock-height"],
+  ];
 
   const tag = (kind) => {
     if (kind === "user_input") return s.userInputTag;
@@ -163,7 +199,7 @@ export default function CaptainView({
       {place.type === "marina" && place.bridgeKind !== "capitainerie" && (
         <MarinaDetails properties={placeProps} lang={lang} />
       )}
-      {harbormaster && (
+      {harbormaster ? (
         <section
           className="space-y-1 rounded-md border border-m-line p-3"
           data-testid="captain-harbormaster"
@@ -191,26 +227,29 @@ export default function CaptainView({
           </dl>
           <OfficeDetails properties={harbormaster.record} lang={lang} />
         </section>
-      )}
+      ) : officesFailed ? (
+        <p className="text-m-fg2" role="status" data-testid="captain-offices-unavailable">
+          {s.officesUnavailable}
+        </p>
+      ) : officesLoaded ? (
+        <p className="text-m-fg2" data-testid="captain-harbormaster-none">
+          {s.noNearbyOffice}
+        </p>
+      ) : null}
       <fieldset className="space-y-2 border border-m-line rounded-md p-3">
         <legend className="px-1 text-sm font-medium" data-testid="captain-demo-label">
           {edited ? s.editedUserInput : s.demoUserInput}
         </legend>
         <p className="text-m-fg3">{s.userInputTag}</p>
-        {[
-          ["draftM", s.draft, "captain-draft"],
-          ["safetyMarginM", s.margin, "captain-margin"],
-          ["chartSoundingM", s.chartSounding, "captain-chart-sounding"],
-          ["dockHeightAboveMllwM", s.dockHeight, "captain-dock-height"],
-        ].map(([key, label, testId]) => (
-          <label key={key} className="flex flex-col gap-1 text-m-fg2">
+        {fields.map(([field, label, testId]) => (
+          <label key={testId} className="flex flex-col gap-1 text-m-fg2">
             {label}
             <input
               className="m-field font-mono"
               data-testid={testId}
               inputMode="decimal"
-              value={Number.isFinite(vessel[key]) ? String(vessel[key]) : ""}
-              onChange={(event) => setField(key, event.target.value)}
+              value={field.text}
+              onChange={field.onChange}
             />
           </label>
         ))}
@@ -219,12 +258,7 @@ export default function CaptainView({
             {s.invalid}
           </p>
         ) : null}
-        <Button
-          type="button"
-          variant="ghost"
-          className="text-m-fg text-xs"
-          onClick={() => setVessel(demoVesselFromPreset())}
-        >
+        <Button type="button" variant="ghost" className="text-m-fg text-xs" onClick={restoreDemo}>
           {s.reset}
         </Button>
       </fieldset>

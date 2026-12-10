@@ -158,6 +158,71 @@ it("reports an exact arrival count for recorded pixels that start inside the pla
   );
 });
 
+it("does not print COMPUTE_FAILED when the drift worker fails", async () => {
+  const grid = parseAfaiGrid(read("sargassum-afai-7d-high.json"));
+  const afai = {
+    coverage: true,
+    datasetId: "noaa_aoml_atlantic_oceanwatch_AFAI_7D",
+    productDays: 7,
+    afaiTime: grid.time,
+    pixels: grid.pixels,
+    counts: summarizeAfai(grid.pixels),
+    window: { clipped: false },
+    reference: "doi:10.1016/j.rse.2016.04.019",
+  };
+  const node = { lat: 14.941966048164232, lon: -51.53, eastMs: [0.2], northMs: [0] };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/sargassum-afai")) return Response.json(afai);
+      if (target.includes("/api/sargassum-forcing")) {
+        return Response.json({
+          coverage: true,
+          currents: {
+            times: ["2026-12-04T00:00:00.000Z"],
+            nodes: [node],
+            speedUnit: "m/s",
+            directionSense: "to",
+            missingSamples: 0,
+          },
+          wind: {
+            times: ["2026-12-04T00:00:00.000Z"],
+            nodes: [{ ...node, eastMs: [0], northMs: [0] }],
+            speedUnit: "m/s",
+            directionSense: "from",
+            missingSamples: 0,
+          },
+        });
+      }
+      return Response.json({ type: "FeatureCollection", features: [] });
+    }),
+  );
+  const view = render(
+    <SargassumDrift
+      place={{ ...place, name: "High pixel", lat: 14.941966048164232, lon: -51.53 }}
+      lang="en"
+    />,
+  );
+  await waitFor(() => expect(view.getByTestId("sargassum-seeds").textContent).toContain("2"));
+  vi.stubGlobal(
+    "Worker",
+    class {
+      postMessage() {
+        this.onmessage?.({ data: { ok: false, error: "COMPUTE_FAILED" } });
+      }
+      terminate() {}
+    },
+  );
+  fireEvent.click(view.getByTestId("sargassum-run"));
+  await waitFor(() =>
+    expect(view.getByTestId("sargassum-worker-error").textContent).toBe(
+      "Drift computation failed.",
+    ),
+  );
+  expect(view.container.textContent).not.toContain("COMPUTE_FAILED");
+});
+
 it("labels Captain and Expedition views as not for navigation and labels the Leopard 46 preset", async () => {
   vi.stubGlobal(
     "fetch",

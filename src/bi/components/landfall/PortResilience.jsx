@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { M1_SCENARIOS, readCoopsBundle } from "@/lib/compound-flood";
 import { demoVesselFromPreset } from "@/lib/demo-vessel";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import { csvHasMeasurements } from "@/lib/place-csv-bundle";
+import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import {
   M11_CARD_SCENARIO,
   buildM11Facts,
@@ -19,6 +21,8 @@ import {
 } from "@/lib/port-resilience";
 import { M11_STRINGS } from "../../i18n/landfall/m11";
 import { formatDegrees } from "../../lib/formatDegrees";
+import { useDraftNumber, withDecimalDot } from "../../lib/useDraftNumber";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 
 const SERVICE_LABEL = {
   berth: "serviceBerth",
@@ -97,7 +101,31 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
   const [zQuay, setZQuay] = useState("");
   const [datum, setDatum] = useState("");
   const [scenario, setScenario] = useState(M11_CARD_SCENARIO);
-  const [vessel, setVessel] = useState(null);
+  const [vesselOn, setVesselOn] = useState(false);
+  const draftM = useDraftNumber("");
+  const safetyMarginM = useDraftNumber("");
+  const chartSoundingM = useDraftNumber("");
+  const dockHeightAboveMllwM = useDraftNumber("");
+  const resetDraft = draftM.reset;
+  const resetMargin = safetyMarginM.reset;
+  const resetSounding = chartSoundingM.reset;
+  const resetDock = dockHeightAboveMllwM.reset;
+  const vessel = useMemo(() => {
+    if (!vesselOn) return null;
+    return {
+      draftM: draftM.value,
+      safetyMarginM: safetyMarginM.value,
+      chartSoundingM: chartSoundingM.value,
+      dockHeightAboveMllwM: dockHeightAboveMllwM.value,
+    };
+  }, [
+    vesselOn,
+    draftM.value,
+    safetyMarginM.value,
+    chartSoundingM.value,
+    dockHeightAboveMllwM.value,
+  ]);
+  const zQuayRaw = withDecimalDot(zQuay);
   const [remote, setRemote] = useState({
     status: "loading",
     stationId: null,
@@ -115,8 +143,12 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
   useEffect(() => {
     setZQuay("");
     setDatum("");
-    setVessel(null);
-  }, [place.id, place.type]);
+    setVesselOn(false);
+    resetDraft("");
+    resetMargin("");
+    resetSounding("");
+    resetDock("");
+  }, [place.id, place.type, resetDraft, resetMargin, resetSounding, resetDock]);
 
   const placeId = place.id;
   const placeLat = place.lat;
@@ -125,16 +157,17 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
   useEffect(() => {
     const point = { id: placeId, lat: placeLat, lon: placeLon, type: placeType };
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     let live = true;
     setRemote((prev) => ({ ...prev, status: "loading" }));
     Promise.all([
       fetch(`/api/coops?lat=${encodeURIComponent(placeLat)}&lon=${encodeURIComponent(placeLon)}`, {
-        signal: controller.signal,
+        signal: bounded.signal,
       })
         .then((response) => (response.ok ? response.json() : null))
         .catch(() => null),
-      loadGnss(point, controller.signal).catch(() => ({ vUpMmPerYr: null, vUpSigmaMmPerYr: null })),
-      loadCollection(point, controller.signal).catch(() => ({
+      loadGnss(point, bounded.signal).catch(() => ({ vUpMmPerYr: null, vUpSigmaMmPerYr: null })),
+      loadCollection(point, bounded.signal).catch(() => ({
         collectionState: "unavailable",
         match: servicesForPlace(point, null),
       })),
@@ -160,6 +193,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
     return () => {
       live = false;
       controller.abort();
+      bounded.clear();
     };
   }, [placeId, placeLat, placeLon, placeType, revision]);
 
@@ -170,7 +204,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
   const facts = useMemo(() => {
     if (remote.status !== "ready") return [];
     return buildM11Facts({
-      zQuayRaw: zQuay,
+      zQuayRaw,
       datum: datum || null,
       hatM: remote.hat.hatM,
       hatAbsentReason: remote.hat.hatAbsentReason,
@@ -189,7 +223,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
       vessel,
       channelProbe: null,
     });
-  }, [remote, zQuay, datum, etaValue, etaId, vessel, place.type]);
+  }, [remote, zQuayRaw, datum, etaValue, etaId, vessel, place.type]);
 
   const clearModule = ledger?.clearModule;
   const upsertFact = ledger?.upsertFact;
@@ -199,7 +233,22 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
     for (const entry of facts) upsertFact(m11FactToLedger(entry));
   }, [clearModule, upsertFact, remote.status, facts]);
 
+  const scope = placeCsvScope(place);
+  const previousScope = useRef("");
+  useEffect(() => {
+    noteModuleScope(previousScope, scope, "m11");
+    if (!scope || remote.status !== "ready") return;
+    const csv = buildPortAccessCsv(facts);
+    setPlaceModuleCsv(scope, "m11", csvHasMeasurements(csv) ? csv : null);
+  }, [scope, remote.status, facts]);
+
   const card = portAccessCard(facts, scenario);
+  const datumListEmpty =
+    remote.status === "ready" &&
+    remote.relayReached &&
+    typeof remote.stationId === "string" &&
+    remote.stationId !== "" &&
+    remote.hat.planes.length === 0;
   const stationFact = facts.find((entry) => entry.factId === "m11:z-quay-station");
   const rejected =
     zQuay.trim() !== "" &&
@@ -219,7 +268,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
       buildPortAccessMatlab({
         placeName: place.name ?? "Place",
         generatedAt: new Date().toISOString(),
-        zQuayRaw: zQuay,
+        zQuayRaw,
         datum: datum || null,
         planes: remote.hat.planes,
         hatM: remote.hat.hatM,
@@ -233,13 +282,29 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
     );
   }
 
-  function editVessel(field, raw) {
-    setVessel((prev) => {
-      if (!prev) return prev;
-      const next = Number(raw);
-      return { ...prev, [field]: raw.trim() === "" || !Number.isFinite(next) ? Number.NaN : next };
-    });
+  function showLeopard() {
+    const next = demoVesselFromPreset();
+    resetDraft(next.draftM);
+    resetMargin(next.safetyMarginM);
+    resetSounding(next.chartSoundingM);
+    resetDock(next.dockHeightAboveMllwM);
+    setVesselOn(true);
   }
+
+  function hideVessel() {
+    setVesselOn(false);
+    resetDraft("");
+    resetMargin("");
+    resetSounding("");
+    resetDock("");
+  }
+
+  const vesselDrafts = {
+    draftM,
+    safetyMarginM,
+    chartSoundingM,
+    dockHeightAboveMllwM,
+  };
 
   return (
     <section
@@ -299,6 +364,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
           data-testid="m11-datum"
           className="bg-m-raised text-m-fg border border-m-line rounded px-1 min-h-8 w-full"
           value={datum}
+          aria-describedby={datumListEmpty ? "m11-datum-empty" : undefined}
           onChange={(event) => setDatum(event.target.value)}
         >
           <option value="">{s.datumPlaceholder}</option>
@@ -309,6 +375,11 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
             </option>
           ))}
         </select>
+        {datumListEmpty ? (
+          <p id="m11-datum-empty" data-testid="m11-datum-empty" className="text-m-fg2">
+            {s.datumEmpty}
+          </p>
+        ) : null}
         {rejected ? (
           <p role="alert" className="text-m-danger-fg" data-testid="m11-quay-rejected">
             {s.userInputRejected}
@@ -403,7 +474,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
           variant="ghost"
           className="text-m-fg text-xs"
           data-testid="m11-leopard-demo"
-          onClick={() => setVessel(demoVesselFromPreset())}
+          onClick={showLeopard}
         >
           {s.applyLeopard}
         </Button>
@@ -423,9 +494,9 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
                 <input
                   data-testid={testId}
                   className="m-field w-full"
-                  value={Number.isFinite(vessel[field]) ? String(vessel[field]) : ""}
+                  value={vesselDrafts[field].text}
                   inputMode="decimal"
-                  onChange={(event) => editVessel(field, event.target.value)}
+                  onChange={vesselDrafts[field].onChange}
                 />
               </label>
             ))}
@@ -433,7 +504,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
               type="button"
               variant="ghost"
               className="text-m-fg text-xs"
-              onClick={() => setVessel(null)}
+              onClick={hideVessel}
             >
               {s.clearVessel}
             </Button>
@@ -491,7 +562,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
             download(
               "port_access_user_input.json",
               buildPortAccessUserInputJson({
-                zQuayRaw: zQuay,
+                zQuayRaw,
                 datum: datum || null,
                 planes: remote.hat.planes,
                 vessel,

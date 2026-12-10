@@ -5,6 +5,7 @@ import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSargassumDrift } from "../sargassumRun";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { sourceErrorText } from "../lib/sourceErrorText";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 import {
   AFAI_HALF_DEG,
   AFAI_THRESHOLD_WANG_HU_2016,
@@ -102,35 +103,45 @@ export default function SargassumDrift({ place, lang }) {
       return undefined;
     }
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setAfaiState({ status: "loading", data: null, error: null });
     readJson(
       `/api/sargassum-afai?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}&product=${product}`,
-      controller.signal,
+      bounded.signal,
     )
       .then((data) => {
         if (!controller.signal.aborted)
           setAfaiState({ status: data?.coverage === false ? "outside" : "ok", data, error: null });
       })
       .catch((error) => {
-        if (!controller.signal.aborted)
-          setAfaiState({
-            status: "error",
-            data: null,
-            error: error instanceof Error ? error.message : "UPSTREAM",
-          });
-      });
-    return () => controller.abort();
+        if (controller.signal.aborted) return;
+        setAfaiState({
+          status: "error",
+          data: null,
+          error: bounded.signal.aborted
+            ? "TIMEOUT"
+            : error instanceof Error
+              ? error.message
+              : "UPSTREAM",
+        });
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [covered, place.lat, place.lon, place.id, place.name, product, revision]);
 
   useEffect(() => {
     if (!covered) return undefined;
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setForcingState({ status: "loading", data: null, error: null });
     // No automatic retry: after a 429 the server backs off for 60 s, and any recorded field
     // already comes back on this first answer.
     readJson(
       `/api/sargassum-forcing?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`,
-      controller.signal,
+      bounded.signal,
     )
       .then((data) => {
         if (!controller.signal.aborted)
@@ -141,15 +152,23 @@ export default function SargassumDrift({ place, lang }) {
           });
       })
       .catch((error) => {
-        if (!controller.signal.aborted)
-          setForcingState({
-            status: "error",
-            data: null,
-            error: error instanceof Error ? error.message : "UPSTREAM",
-            recordedTooOld: error?.body?.recordedField?.reason === "too_old",
-          });
-      });
-    return () => controller.abort();
+        if (controller.signal.aborted) return;
+        setForcingState({
+          status: "error",
+          data: null,
+          error: bounded.signal.aborted
+            ? "TIMEOUT"
+            : error instanceof Error
+              ? error.message
+              : "UPSTREAM",
+          recordedTooOld: error?.body?.recordedField?.reason === "too_old",
+        });
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [covered, place.lat, place.lon, revision]);
 
   useEffect(() => {
@@ -505,8 +524,8 @@ export default function SargassumDrift({ place, lang }) {
           </div>
           {runState.status === "cancelled" && <p>{copy.cancelled}</p>}
           {runState.status === "error" && (
-            <p role="alert">
-              {copy.workerFailed} ({runState.error})
+            <p role="alert" data-testid="sargassum-worker-error">
+              {copy.workerFailed}
             </p>
           )}
           {runState.status === "ok" && runState.result && (

@@ -215,3 +215,28 @@ it("copies a citation and confirms it in French", async () => {
   );
   expect(view.getByText(/citations : 0/)).toBeTruthy();
 });
+
+it("renders a subscript in a SciX title and does not inject HTML", async () => {
+  const hostile =
+    'PM <SUB>2.5</SUB> <SUP>14</SUP> <img src=x onerror="alert(1)"><script>alert(1)</script>';
+  mock({
+    outcome: "ok",
+    papers: [{ ...paper, title: hostile }],
+    searchUrl: "https://scixplorer.org/search?q=New+York",
+    fetchedAt: "2026-12-02T12:00:00.000Z",
+    attribution: "NASA SciX (ADS)",
+    cache: { stale: false },
+  });
+  const view = render(<SciX place={place} preset="nyc" lang="en" title="Papers" />);
+  const link = await view.findByRole("link", { name: /PM/ });
+  expect(link.querySelector("sub")?.textContent).toBe("2.5");
+  expect(link.querySelector("sup")?.textContent).toBe("14");
+  expect(link.querySelector("img")).toBeNull();
+  expect(link.querySelector("script")).toBeNull();
+  expect(link.innerHTML.toLowerCase()).not.toContain("<img");
+  expect(link.innerHTML.toLowerCase()).not.toContain("<script");
+  expect(link.innerHTML).not.toContain("<SUB>");
+  expect(link.textContent).toContain("2.5");
+  expect(link.textContent).not.toContain("<SUB>");
+  expect(link.textContent).not.toContain("</SUB>");
+});

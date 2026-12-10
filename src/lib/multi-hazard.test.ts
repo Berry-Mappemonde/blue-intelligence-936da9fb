@@ -146,8 +146,8 @@ describe("M6 sentinels and headline", () => {
     for (const moduleId of synthesis.absentModuleIds) {
       const row = rowOf(synthesis, moduleId);
       expect(row.value).toBeNull();
-      expect(row.reasonEn).toBe("module not available yet");
-      expect(row.reasonFr).toBe("Pas encore disponible");
+      expect(row.reasonEn).toBe(M6_ABSENT_REASON.en);
+      expect(row.reasonFr).toBe(M6_ABSENT_REASON.fr);
     }
     // M3 marine heatwaves (mhw) is on main since de5faaa, so it is now in the registry.
     expect(rowOf(synthesis, "mhw").inRegistry).toBe(true);
@@ -489,8 +489,8 @@ describe("M6 watch briefing", () => {
     expect(french).toContain("lien storm-surge+plumes 10.1073/pnas.1620325114");
     expect(english).not.toContain("10.1007/s10040-009-0514-3");
     expect(english).not.toContain("10.1126/science.aam7240");
-    expect(french).not.toContain("module not available yet");
-    expect(english).not.toContain("Pas encore disponible");
+    expect(french).not.toContain(M6_ABSENT_REASON.en);
+    expect(english).not.toContain(M6_ABSENT_REASON.fr);
   });
 
   it("omits the cascade when one side is absent and stays inside the byte limit for long inputs", () => {
@@ -499,7 +499,7 @@ describe("M6 watch briefing", () => {
     const french = renderWatchBriefing(withoutPlumes, "fr", AS_OF);
     expect(english).not.toContain("10.1073/pnas.1620325114");
     expect(french).not.toContain("10.1073/pnas.1620325114");
-    expect(english).toContain("plumes absent module not available yet");
+    expect(english).toContain(`plumes absent ${M6_ABSENT_REASON.en}`);
     expect(utf8ByteLength(english)).toBeLessThanOrEqual(1500);
     expect(utf8ByteLength(french)).toBeLessThanOrEqual(1500);
 
@@ -624,7 +624,7 @@ describe("M6 MATLAB and CSV exports", () => {
     const sargassum = lines.find((line) => line[1] === "sargassum");
     expect(sargassum?.[3]).toBe("absent");
     expect(sargassum?.[5]).toBe("");
-    expect(sargassum?.[12]).toBe("module not available yet");
+    expect(sargassum?.[12]).toBe(M6_ABSENT_REASON.en);
     const cascades = lines.filter((line) => line[0] === "cascade");
     expect(cascades).toHaveLength(1);
     expect(cascades[0]?.[9]).toBe("10.1073/pnas.1620325114");

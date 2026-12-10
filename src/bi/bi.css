@@ -345,6 +345,13 @@ body,
   padding: 0 !important;
   margin: 0 !important;
 }
+/* Current arrows are their own glyph. Leaflet's default div-icon is a white
+   box, which hides a small arrow on the light chart. */
+.bi-climo-arrow.leaflet-div-icon {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
 .bi-status-icon > div {
   transition: transform 0.15s ease;
 }
@@ -1429,6 +1436,62 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
     padding-inline: 8px;
   }
 }
+/* Place tabs live in a narrow card at every width. Fade the trailing edge and
+   keep a chevron in the padding so a cut-off name reads as a row you can slide. */
+[data-testid="place-view-toggle"] {
+  position: relative;
+}
+[data-testid="place-view-toggle"] [role="tablist"] {
+  padding-inline-end: 28px;
+  scroll-padding-inline: 16px 36px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+[data-testid="place-view-toggle"] [role="tablist"][data-scrolled="true"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 18px,
+    #000 calc(100% - 32px),
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 18px,
+    #000 calc(100% - 32px),
+    transparent
+  );
+}
+[data-testid="place-view-toggle"] [role="tablist"][data-at-end="true"] {
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+[data-testid="place-view-toggle"] [role="tablist"][data-scrolled="true"][data-at-end="true"] {
+  mask-image: linear-gradient(to right, transparent, #000 18px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 18px);
+}
+[data-testid="place-view-toggle"] [role="tablist"] > [role="tab"] {
+  scroll-margin-inline: 16px 36px;
+}
+[data-testid="place-view-toggle"]:has([role="tablist"][data-at-end="true"]) .place-view-chevron {
+  display: none;
+}
+.place-view-chevron {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  margin-top: -5px;
+  border-right: 2px solid rgb(var(--m-fg));
+  border-bottom: 2px solid rgb(var(--m-fg));
+  transform: rotate(-45deg);
+  pointer-events: none;
+}
+.bi-phone-scroll-hint {
+  display: none;
+}
 @media (max-width: 767px) {
   .bi-nav .nav-tab,
   .bi-nav .nav-icon-btn,
@@ -1485,14 +1548,16 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
     display: none;
   }
   [data-testid="place-view-toggle"] [role="tablist"] {
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    padding-right: 20px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    padding-inline-end: 28px;
   }
   .bi-tools {
     gap: 4px;
   }
   .bi-tools [role="group"] .nav-tab {
-    min-width: 36px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .bi-nav [data-testid="run-selector-btn"] {
     min-height: 44px;
@@ -1538,6 +1603,103 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
     max-width: 100%;
     border-right: 0;
     border-top: 1px solid rgb(var(--m-line));
+  }
+  /* One short brand row, then every control on a single sideways row.
+     The mode switch must not shrink, or the active name is cut to "Projet…". */
+  .bi-header {
+    position: relative;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .bi-header .brand {
+    min-height: 0;
+    width: 100%;
+  }
+  .bi-header .bi-controls,
+  .bi-header .bi-nav,
+  .bi-header .bi-tools {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  .bi-header .bi-controls {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-inline-end: 28px;
+    scroll-padding-inline: 12px 36px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .bi-header .bi-controls[data-scrolled="true"] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 18px,
+      #000 calc(100% - 32px),
+      transparent
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 18px,
+      #000 calc(100% - 32px),
+      transparent
+    );
+  }
+  /* The row must grow with its labels. A max-width here lets the names paint over the tools. */
+  .bi-header .bi-nav,
+  .bi-header .bi-tools {
+    flex: none;
+    width: max-content;
+    max-width: none;
+    min-width: max-content;
+  }
+  .bi-nav [data-testid="mode-switch"] {
+    flex: none;
+    width: max-content;
+    max-width: none;
+    min-width: max-content;
+    overflow: hidden;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  .bi-nav [data-testid="mode-switch"] .nav-tab {
+    scroll-margin-inline: 12px 36px;
+  }
+  .bi-nav [data-testid="mode-switch"] .nav-tab > span {
+    display: inline;
+  }
+  .bi-header .bi-controls[data-at-end="true"] {
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  .bi-header .bi-controls[data-scrolled="true"][data-at-end="true"] {
+    mask-image: linear-gradient(to right, transparent, #000 18px);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 18px);
+  }
+  .bi-phone-scroll-hint {
+    display: block;
+    position: absolute;
+    right: 6px;
+    bottom: 20px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid rgb(var(--m-fg));
+    border-bottom: 2px solid rgb(var(--m-fg));
+    transform: rotate(-45deg);
+    pointer-events: none;
+  }
+  .bi-header:has(.bi-controls[data-at-end="true"]) .bi-phone-scroll-hint {
+    display: none;
   }
 }
 
