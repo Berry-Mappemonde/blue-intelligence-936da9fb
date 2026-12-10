@@ -1706,8 +1706,13 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
   outline: 2px solid rgb(var(--m-accent));
   outline-offset: -2px;
 }
-.bi-menu-item[aria-checked="true"] {
+.bi-menu-item[aria-checked="true"],
+.bi-menu-item[aria-selected="true"] {
   color: rgb(var(--m-fg));
+}
+/* Organisation filter (Projects): the menu opens under a full-width trigger. */
+.bi-org-menu {
+  transform-origin: top center;
 }
 @keyframes bi-menu-in {
   from {
