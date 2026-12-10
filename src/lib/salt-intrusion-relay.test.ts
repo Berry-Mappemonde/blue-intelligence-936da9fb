@@ -134,6 +134,30 @@ describe("saltwater intrusion relay", () => {
       false,
     );
   });
+  it("returns structured 200 for La Rochelle (outside USGS/CO-OPS coverage)", async () => {
+    const laRochelle = `${app}/api/salt-intrusion?lat=46.1574929&lon=-1.2044388`;
+    const fetcher = vi.fn(async (target: string) => {
+      const url = new URL(String(target));
+      // All upstream calls return empty/not found for non-US coordinates
+      if (url.pathname.endsWith("/latest-continuous/items")) return Response.json({ features: [] });
+      if (url.pathname.endsWith("/field-measurements/items"))
+        return Response.json({ features: [] });
+      if (url.pathname.endsWith("/monitoring-locations/items"))
+        return Response.json({ features: [] });
+      if (url.hostname === "waterservices.usgs.gov")
+        return Response.json({ value: { timeSeries: [] } });
+      if (url.pathname.endsWith("/stations.json")) return Response.json({ stations: [] });
+      return Response.json({});
+    });
+    const response = await relayWith(fetcher)(new Request(laRochelle));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.coops.used).toBe(false);
+    expect(body.coops.reason).toBe("no_data");
+    expect(body.readings).toEqual([]);
+    expect(body.sourceStatus.latestContinuous).toBe("ok");
+    expect(body.sourceStatus.coopsStations).toBe("ok");
+  });
 
   it("returns 429 once the request budget is spent and 504 when the fan-out hangs", async () => {
     const fetcher = vi.fn(async (target: string) => Response.json(fixtureFor(String(target))));

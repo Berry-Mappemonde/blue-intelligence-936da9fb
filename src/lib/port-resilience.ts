@@ -1422,9 +1422,7 @@ export function buildPortAccessUserInputJson(input: {
   return `${JSON.stringify(body, null, 2)}\n`;
 }
 
-function csvCell(value: string): string {
-  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export function buildPortAccessCsv(entries: readonly M11Fact[]): string {
   const header = [

@@ -3,6 +3,8 @@
 import { createCloudRelayStore } from "./relay-store.server";
 import type { RelayEntry, RelayStore } from "./relay-store";
 import { createRequestBudget, type RequestBudget } from "./relay-budget";
+import { upstreamGet, type Fetcher, type UpstreamText } from "./partner-relay.server";
+import { PartnerError } from "./geo-seismic";
 import {
   assertSaltIntrusionUpstream,
   normalizeSaltIntrusionRequest,
@@ -42,7 +44,6 @@ const partialKey = (key: string) => `${key}:partial`;
 const STATION_TTL_SECONDS = 7 * 86_400;
 const STATIONS_KEY = "salt:v1:coops-stations";
 const UA = "Blue-Intelligence/1.0 (read-only saltwater intrusion; lovable.blueintelligence.online)";
-type Fetcher = typeof fetch;
 
 interface UpstreamDoc {
   doc: unknown | null;
@@ -59,23 +60,25 @@ const failed = (error: string): UpstreamDoc => ({
 
 async function readJson(fetcher: Fetcher, url: URL, signal: AbortSignal): Promise<UpstreamDoc> {
   try {
-    const response = await fetcher(url.toString(), {
-      method: "GET",
-      redirect: "manual",
+    const result = await upstreamGet(fetcher, url.toString(), {
+      origin: url.origin,
+      accept: "application/json",
+      maxBytes: MAX_BYTES,
       signal,
-      headers: { Accept: "application/json", "User-Agent": UA },
+      allow: [404],
+      source: "Saltwater intrusion",
     });
-    if (response.status >= 300 && response.status < 400) return failed("UPSTREAM_REDIRECT");
-    if (response.status === 429) return failed("RATE_LIMIT");
-    if (!response.ok) return failed("UPSTREAM_OUTAGE");
-    const text = await response.text();
-    if (text.length > MAX_BYTES) return failed("PARSE_FAILURE");
-    try {
-      return { doc: JSON.parse(text) as unknown, error: null, status: "ok" };
-    } catch {
-      return failed("PARSE_FAILURE");
+    if (result.status === 404) return { doc: null, error: null, status: "ok" };
+    return { doc: JSON.parse(result.text) as unknown, error: null, status: "ok" };
+  } catch (error: unknown) {
+    if (error instanceof PartnerError) {
+      if (error.code === "UPSTREAM_OUTAGE" && error.status === 502)
+        return failed("UPSTREAM_OUTAGE");
+      if (error.code === "RATE_LIMIT") return failed("RATE_LIMIT");
+      if (error.code === "UPSTREAM_REDIRECT") return failed("UPSTREAM_REDIRECT");
+      if (error.code === "PARSE_FAILURE") return failed("PARSE_FAILURE");
+      if (error.code === "TIMEOUT") return failed("TIMEOUT");
     }
-  } catch {
     return failed(signal.aborted ? "TIMEOUT" : "UPSTREAM_OUTAGE");
   }
 }
@@ -254,7 +257,12 @@ export function createSaltIntrusionRelay(
               coopsWaterLevel: waterLevel.status,
             };
             const statuses = Object.values(sourceStatus);
-            if (!anyDocument(docs)) {
+            const allSourcesOkButEmpty =
+              !anyDocument(docs) && statuses.every((s) => s === "ok" || s === "skipped");
+            if (allSourcesOkButEmpty) {
+              // All sources responded OK but returned no data (e.g., non-US coordinates).
+              // Return a structured 200 response with "out_of_coverage" status instead of 502.
+            } else if (!anyDocument(docs)) {
               if (statuses.includes("timeout"))
                 throw new RelayError("TIMEOUT", 504, "Saltwater sources timed out");
               throw new RelayError("UPSTREAM_OUTAGE", 502, "Saltwater sources are unavailable");

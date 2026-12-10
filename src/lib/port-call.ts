@@ -1077,14 +1077,7 @@ export function assemblePortCall(input: PortCallAssembleInput): PortCallModel {
   };
 }
 
-function csvCell(value: number | string | null): string {
-  if (value == null) return "";
-  // Neutralise spreadsheet formulas in external text (e.g. OpenStreetMap names); numbers stay numeric.
-  const text =
-    typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
-  if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
-  return text;
-}
+import { escapeCsvValue as csvCell } from "./csv-escape";
 
 export function buildPortCallCsv(facts: readonly PortCallFact[]): string {
   const lines = ["fact_id,kind,label_en,value,unit,source_url,licence"];

@@ -1162,9 +1162,7 @@ export function buildCompoundFloodMatlab(input: CompoundFloodMatlabInput): strin
   ].join("\n");
 }
 
-function csvCell(value: string): string {
-  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export function buildCompoundFloodCsv(entries: readonly M1Fact[]): string {
   const header = [

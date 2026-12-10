@@ -228,10 +228,7 @@ export function seedParticles(
   };
 }
 
-function csvCell(value: string): string {
-  if (/[",\n\r]/u.test(value)) return `"${value.replace(/"/gu, '""')}"`;
-  return value;
-}
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export function afaiCsv(pixels: readonly AfaiPixel[]): string {
   const lines = ["time,latitude,longitude,afai,null_reason"];

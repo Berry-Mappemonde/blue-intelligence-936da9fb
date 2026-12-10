@@ -236,6 +236,21 @@ describe("sediment relay", () => {
     expect((body["usgs"] as { gauges: unknown[] }).gauges).toEqual([]);
     expect(calls.every((url) => url.startsWith("https://marine-api.open-meteo.com/"))).toBe(true);
   });
+  it("returns structured 200 for La Rochelle (outside NDBC/USGS coverage) with marine data", async () => {
+    const calls: string[] = [];
+    const api = relay(recordedFetch(calls) as typeof fetch);
+    const response = await api(
+      new Request(`${app}/api/sediment-budget?lat=46.1574929&lon=-1.2044388&preset=world`),
+    );
+    expect(response.status).toBe(200);
+    const body = await bodyOf(response);
+    expect((body["ndbc"] as { reason: string }).reason).toBe("no-station-within-range");
+    expect((body["usgs"] as { region: string; gauges: unknown[] }).region).toBe("none");
+    expect((body["usgs"] as { gauges: unknown[] }).gauges).toEqual([]);
+    // Marine (Open-Meteo) should still work globally
+    expect((body["marine"] as { ok: boolean }).ok).toBe(true);
+    expect(calls.every((url) => url.startsWith("https://marine-api.open-meteo.com/"))).toBe(true);
+  });
 
   it("does not follow a redirect and does not cache a total outage", async () => {
     const calls: string[] = [];
@@ -259,10 +274,22 @@ describe("sediment relay", () => {
     const failing = vi.fn(async () => new Response("no", { status: 500 }));
     const down = relay(failing as unknown as typeof fetch);
     const outage = await down(new Request(`${app}/api/sediment-budget?lat=48.856&lon=2.352`));
-    expect(outage.status).toBe(502);
-    expect((await outage.json()).error.code).toBe("UPSTREAM_OUTAGE");
+    // Now returns 200 with per-source error codes instead of 502
+    expect(outage.status).toBe(200);
+    const outageBody = await bodyOf(outage);
+    // NDBC: no station in range for Paris, so ok=true with reason
+    expect((outageBody["ndbc"] as { ok: boolean; reason: string }).ok).toBe(true);
+    expect((outageBody["ndbc"] as { reason: string }).reason).toBe("no-station-within-range");
+    // Marine: upstream 500 error
+    expect((outageBody["marine"] as { ok: boolean; code: string }).ok).toBe(false);
+    expect((outageBody["marine"] as { code: string }).code).toBe("UPSTREAM_OUTAGE");
+    // USGS: region is "none" for Paris, so ok=true with limitation (no upstream call made)
+    expect((outageBody["usgs"] as { ok: boolean; limitation: string }).ok).toBe(true);
+    expect((outageBody["usgs"] as { limitation: string }).limitation).toBe(
+      "outside-turbidity-presets",
+    );
     await down(new Request(`${app}/api/sediment-budget?lat=48.856&lon=2.352`));
-    expect(failing).toHaveBeenCalledTimes(2);
+    expect(failing).toHaveBeenCalledTimes(1);
   });
 
   it("times out instead of waiting on a hung upstream", async () => {

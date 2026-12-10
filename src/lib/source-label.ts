@@ -62,7 +62,11 @@ export function sourceLinkLabel(url: unknown, lang: unknown = "en"): string {
 /** "26 Aug 2026" (en-GB) or "26 août 2026" (fr-FR), read in UTC. Null when unparseable. */
 export function formatCheckedDate(iso: unknown, lang: unknown = "en"): string | null {
   // Only ISO dates: Date.parse also accepts loose text ("port 5" → 2001), which would invent a date.
-  if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(iso.trim())) return null;
+  if (
+    typeof iso !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(iso.trim())
+  )
+    return null;
   const t = Date.parse(iso.trim());
   if (!Number.isFinite(t)) return null;
   return new Intl.DateTimeFormat(langOf(lang) === "fr" ? "fr-FR" : "en-GB", {

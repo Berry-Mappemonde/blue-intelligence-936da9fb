@@ -5,6 +5,10 @@ import { PartnerError } from "./geo-seismic";
 export const PARTNER_UA =
   "Blue-Intelligence/1.0 (read-only partner relay; lovable.blueintelligence.online)";
 const STALE_WINDOW_MS = 7 * 86400000;
+/** Single bounded retry for transient 5xx errors on idempotent GET calls. */
+const UPSTREAM_RETRY_5XX = true;
+const UPSTREAM_RETRY_DELAY_MS = 250;
+
 export interface UpstreamText {
   status: number;
   text: string;
@@ -12,7 +16,7 @@ export interface UpstreamText {
 export type Fetcher = typeof fetch;
 
 /** Fixed-origin GET with manual redirects, bounded body and typed failures. `allow` lists non-2xx statuses that are valid answers (e.g. 404 = no data). */
-export async function upstreamGet(
+async function upstreamGetOnce(
   fetcher: Fetcher,
   url: string,
   opts: {
@@ -48,6 +52,28 @@ export async function upstreamGet(
   if (text.length > opts.maxBytes)
     throw new PartnerError("PARSE_FAILURE", 502, `${opts.source} response too large`);
   return { status: response.status, text };
+}
+
+/** Upstream GET with a single bounded retry for transient 5xx errors. */
+export async function upstreamGet(
+  fetcher: Fetcher,
+  url: string,
+  opts: {
+    origin: string;
+    accept: string;
+    maxBytes: number;
+    signal: AbortSignal;
+    allow?: number[];
+    source: string;
+    authorization?: string;
+  },
+): Promise<UpstreamText> {
+  const first = await upstreamGetOnce(fetcher, url, opts);
+  if (!UPSTREAM_RETRY_5XX || first.status < 500 || first.status > 599) return first;
+  if (opts.signal.aborted) throw new PartnerError("TIMEOUT", 504, "Upstream request timed out");
+  await new Promise((resolve) => setTimeout(resolve, UPSTREAM_RETRY_DELAY_MS));
+  if (opts.signal.aborted) throw new PartnerError("TIMEOUT", 504, "Upstream request timed out");
+  return upstreamGetOnce(fetcher, url, opts);
 }
 
 interface RelayConfig<Q extends { key: string }> {
@@ -133,11 +159,7 @@ export function createPartnerRelay<Q extends { key: string }>(
             ? error
             : new PartnerError("UPSTREAM_OUTAGE", 502, `${config.source} is unavailable`);
         const staleWindowMs = config.staleWindowMs ?? STALE_WINDOW_MS;
-        if (
-          existing &&
-          e.code !== "CACHE_UNAVAILABLE" &&
-          now() - existing.expires <= staleWindowMs
-        )
+        if (existing && e.code !== "CACHE_UNAVAILABLE" && now() - existing.expires <= staleWindowMs)
           return respond(existing, true, true, e);
         throw e;
       }

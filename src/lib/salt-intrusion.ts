@@ -1338,12 +1338,7 @@ export function runSaltIntrusionCompute(
   };
 }
 
-function csvCell(value: string): string {
-  return /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
-}
-function csvLine(cells: readonly string[]): string {
-  return cells.map(csvCell).join(",");
-}
+import { escapeCsvCell as csvCell, csvLine } from "./csv-escape";
 
 export function conductanceCsv(report: SaltReport): string {
   const lines = ["site_id,time_utc,parameter_code,value,unit,null_reason,source"];

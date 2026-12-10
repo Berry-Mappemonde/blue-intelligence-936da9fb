@@ -41,6 +41,33 @@ export function containsPoint(bbox: Bbox, lon: number, lat: number) {
   const [w, s, e, n] = bbox;
   return lat >= s && lat <= n && (w <= e ? lon >= w && lon <= e : lon >= w || lon <= e);
 }
+
+/**
+ * Normalize a place name for use as a search keyword in HydroShare / SciX.
+ * Removes segments after "/", "Jetty", "Port of", "Harbor", "Marina" etc.,
+ * and keeps the core locality/territory name.
+ * Example: "Road Town Jetty / Port of Road Town" → "Road Town"
+ * Example: "Pier 25 Marina" → "Pier 25"
+ * Example: "La Rochelle Port" → "La Rochelle"
+ */
+export function normalizePlaceKeyword(name: string): string {
+  if (!name || typeof name !== "string") return "";
+  // Split on "/" and take the first segment (most specific local name)
+  const segments = name.split("/");
+  const primary = (segments[0] ?? "").trim();
+  // Remove common port/harbor/marina suffixes (case-insensitive, whole words)
+  // But keep "Pier" when followed by a number (e.g. "Pier 25")
+  // Keep "Port" at the start (e.g. "Portland") but remove at the end (e.g. "La Rochelle Port")
+  const cleaned = primary
+    .replace(/\b(jetty|dock|wharf|quay|terminal|port\s+of|harbor|harbour|marina)\b/gi, "")
+    .replace(/\bpier\s+(?!\d)/gi, "")
+    .replace(/\bport\b(?=\s*$)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  // If cleaning removed everything, fall back to the primary segment
+  return cleaned || primary;
+}
+
 export interface PlaceFeature {
   type: "Feature";
   id?: string | number;

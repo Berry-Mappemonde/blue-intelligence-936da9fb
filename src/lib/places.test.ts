@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createPlace,
   containsPoint,
+  normalizePlaceKeyword,
   PRESETS,
   parsePlaceLink,
   resolvePreset,
@@ -172,5 +173,17 @@ describe("independent place-card sections", () => {
       "error",
     );
     expect(papers.status).toBe("no-data");
+  });
+});
+describe("normalizePlaceKeyword", () => {
+  it("strips segments after slash and common port suffixes", () => {
+    expect(normalizePlaceKeyword("Road Town Jetty / Port of Road Town")).toBe("Road Town");
+    expect(normalizePlaceKeyword("Pier 25 Marina")).toBe("Pier 25");
+    expect(normalizePlaceKeyword("La Rochelle Port")).toBe("La Rochelle");
+    expect(normalizePlaceKeyword("San Juan Harbor")).toBe("San Juan");
+    expect(normalizePlaceKeyword("Port of Spain")).toBe("Spain");
+    expect(normalizePlaceKeyword("New York")).toBe("New York");
+    expect(normalizePlaceKeyword("  ")).toBe("");
+    expect(normalizePlaceKeyword("")).toBe("");
   });
 });

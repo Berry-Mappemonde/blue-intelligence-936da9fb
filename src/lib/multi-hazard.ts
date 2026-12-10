@@ -713,14 +713,7 @@ export function renderWatchBriefing(
   return `BRIEFING_TRUNCATED\n${fallback.text}`;
 }
 
-function csvCell(value: string): string {
-  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
-
-function csvValue(value: number | string | null): string {
-  if (value === null) return "";
-  return formatLedgerNumber(value);
-}
+import { escapeCsvValue as csvCell, escapeCsvValue as csvValue } from "./csv-escape";
 
 export function buildM6Csv(synthesis: M6Synthesis): string {
   const header = [

@@ -463,10 +463,7 @@ export function runDrift(input: DriftInput): DriftResult {
   };
 }
 
-function csvCell(value: string): string {
-  if (/[",\n\r]/u.test(value)) return `"${value.replace(/"/gu, '""')}"`;
-  return value;
-}
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export function particlesCsv(result: DriftResult): string {
   const lines = ["id,hour,latitude,longitude,status,arrived_hour,east_ms,north_ms"];

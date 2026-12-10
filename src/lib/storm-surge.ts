@@ -719,14 +719,7 @@ function deltaPascals(mode: PressureMode, b: number, fixedPa: number, vMaxMs: nu
   return fixedPa;
 }
 
-function csvCell(value: string | number | null): string {
-  if (value == null || value === "") return "";
-  const text = typeof value === "number" ? String(value) : value;
-  if (typeof value === "string" && /^[=+\-@\t]/.test(text))
-    return `"${`'${text}`.replace(/"/g, '""')}"`;
-  if (/[",\n\r]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
-  return text;
-}
+import { escapeCsvValue as csvCell } from "./csv-escape";
 
 export function hurdatTrackCsv(storm: HurdatStorm, sourceUrl: string): string {
   const header = "date,time_utc,status,lat_deg,lon_deg,wind_kt,rmw_nmi,pressure_hpa,source_url";
