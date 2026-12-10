@@ -36,6 +36,11 @@ export const PLACE_STRINGS = {
     local: "Temporary draft storage",
     unavailable: "Place unavailable in this preset",
     search: "Search places",
+    portsSearchNoMatch:
+      "No matching port of entry. This name is not in the official ports of entry register used here. Clear the search, or try the EEZ Zones tab, or Anchorages in Marinas.",
+    portsSearchNoMatchPartial:
+      "No matching port of entry in the ports loaded here. This list does not cover the whole register. Clear the search, or try the EEZ Zones tab, or Anchorages in Marinas.",
+    portsSearchClear: "Clear search",
     month: "Month",
     placeView: "Place view",
     ports: "Ports of entry",
@@ -86,6 +91,11 @@ export const PLACE_STRINGS = {
     local: "Stockage temporaire du brouillon",
     unavailable: "Lieu indisponible dans cette région",
     search: "Rechercher un lieu",
+    portsSearchNoMatch:
+      "Aucun port d’entrée correspondant. Ce nom n’est pas dans le registre officiel des ports d’entrée utilisé ici. Effacez la recherche, ou essayez l’onglet Zones ZEE, ou Mouillages dans Marinas.",
+    portsSearchNoMatchPartial:
+      "Aucun port d’entrée correspondant dans les ports chargés ici. Cette liste ne couvre pas tout le registre. Effacez la recherche, ou essayez l’onglet Zones ZEE, ou Mouillages dans Marinas.",
+    portsSearchClear: "Effacer la recherche",
     month: "Mois",
     placeView: "Vue du lieu",
     ports: "Ports d’entrée",
@@ -131,6 +141,15 @@ export function snapshotTooltip(snapshot, s) {
 }
 export function snapshotDetails(snapshot, s) {
   return `${snapshot.storageScope === "bundled" ? s.bundledSnapshot : s.snapshot} ${snapshot.generatedAt.slice(0, 10)} · ${snapshot.version} · ${snapshot.returned}/${snapshot.total}`;
+}
+
+/**
+ * A complete list can say the name is absent from the register in use.
+ * A partial list, or a list with no snapshot, cannot.
+ */
+export function portsSearchEmptyMessage(snapshot, s) {
+  if (snapshot && snapshot.truncated === false) return s.portsSearchNoMatch;
+  return s.portsSearchNoMatchPartial;
 }
 
 /** Card type label: a harbour office opened from the Offices tab says so, not "Marina". */

@@ -1,3 +1,5 @@
+import { foldSearchText } from "../../lib/searchText";
+
 /** EEZ label: one VLIZ polygon, never a country aggregate. */
 
 export function zoneDisplayName(z, t) {
@@ -31,10 +33,12 @@ export function zoneSubtitle(z) {
   return z.sovereign || "—";
 }
 
+/** Folded country, EEZ and ISO text. Port names are not on the zone row. */
 export function zoneSearchHaystack(z) {
   if (!z) return "";
-  return [z.label, z.name, z.geoname, z.sovereign, z.qualifier, z.iso2, z.sov_iso2]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+  return foldSearchText(
+    [z.label, z.name, z.geoname, z.sovereign, z.qualifier, z.iso2, z.sov_iso2]
+      .filter(Boolean)
+      .join(" "),
+  );
 }

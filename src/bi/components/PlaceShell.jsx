@@ -34,10 +34,12 @@ import {
   isUnnamed,
   placeTitle,
   placeTypeLabel,
+  portsSearchEmptyMessage,
   snapshotDetails,
   snapshotSummary,
   snapshotTooltip,
 } from "./placeShellShared";
+import { foldSearchText, portSearchHaystack } from "../lib/searchText";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 const SedimentBudget = lazy(() => import("./SedimentBudget"));
@@ -262,6 +264,11 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
   const s = PLACE_STRINGS[lang];
   const ports = useMemo(() => [...data.features].sort(byName(lang)), [data.features, lang]);
   const featured = useMemo(() => featuredPorts(data.features), [data.features]);
+  const needle = foldSearchText(query).trim();
+  const matched = useMemo(() => {
+    if (!needle) return ports;
+    return ports.filter((feature) => foldSearchText(portSearchHaystack(feature)).includes(needle));
+  }, [ports, needle]);
   return (
     <aside className="w-[360px] max-w-full flex flex-col min-h-0 border-r border-m-line bg-m-shell text-m-fg font-ui">
       <div className="px-4 pt-4 pb-3 border-b border-m-line">
@@ -311,6 +318,7 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
             aria-hidden="true"
           />
           <input
+            data-testid="ports-search-input"
             className="m-field !pl-8"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -330,27 +338,42 @@ export function PortPlaceList({ data, status, onSelect, onRetry, lang, selectedI
             )}
           </div>
         )}
-        {ports
-          .filter((f) => String(f.properties.name).toLowerCase().includes(query.toLowerCase()))
-          .map((f) => (
-            <Button
-              variant="ghost"
-              key={f.properties.id}
-              onClick={() => onSelect(f)}
-              aria-current={String(selectedId) === String(f.properties.id) ? "true" : undefined}
-              className={`w-full h-auto min-h-11 justify-start gap-3 rounded-none border-b border-m-line-soft whitespace-normal text-left px-4 py-3 text-[13px] font-medium hover:bg-m-raised hover:text-m-fg focus-visible:bg-m-raised ${String(selectedId) === String(f.properties.id) ? "bg-m-selected text-m-fg shadow-[inset_2px_0_0_rgb(var(--m-accent))]" : "text-m-fg"}`}
+        {status === "ok" && needle && matched.length === 0 && (
+          <div
+            className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
+            data-testid="ports-search-empty"
+            role="status"
+          >
+            <p>{portsSearchEmptyMessage(data.snapshot, s)}</p>
+            <button
+              type="button"
+              data-testid="ports-search-clear"
+              onClick={() => setQuery("")}
+              className="mt-3 min-h-7 px-2 text-[12px] leading-4 border border-m-line rounded-md text-m-fg2 hover:text-m-fg hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
             >
-              <Anchor className="text-amberx size-4" aria-hidden="true" />
-              <span className="min-w-0">
-                <span className="block">{f.properties.name}</span>
-                {(f.properties.city || f.properties.zone_name) && (
-                  <span className="block text-[12px] font-normal text-m-fg3">
-                    {[f.properties.city, f.properties.zone_name].filter(Boolean).join(", ")}
-                  </span>
-                )}
-              </span>
-            </Button>
-          ))}
+              {s.portsSearchClear}
+            </button>
+          </div>
+        )}
+        {matched.map((f) => (
+          <Button
+            variant="ghost"
+            key={f.properties.id}
+            onClick={() => onSelect(f)}
+            aria-current={String(selectedId) === String(f.properties.id) ? "true" : undefined}
+            className={`w-full h-auto min-h-11 justify-start gap-3 rounded-none border-b border-m-line-soft whitespace-normal text-left px-4 py-3 text-[13px] font-medium hover:bg-m-raised hover:text-m-fg focus-visible:bg-m-raised ${String(selectedId) === String(f.properties.id) ? "bg-m-selected text-m-fg shadow-[inset_2px_0_0_rgb(var(--m-accent))]" : "text-m-fg"}`}
+          >
+            <Anchor className="text-amberx size-4" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block">{f.properties.name}</span>
+              {(f.properties.city || f.properties.zone_name) && (
+                <span className="block text-[12px] font-normal text-m-fg3">
+                  {[f.properties.city, f.properties.zone_name].filter(Boolean).join(", ")}
+                </span>
+              )}
+            </span>
+          </Button>
+        ))}
       </div>
     </aside>
   );
