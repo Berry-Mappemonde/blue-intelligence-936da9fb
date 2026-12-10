@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ExternalLink, RefreshCw, Waves } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ERR, statusOf, useRelay } from "./seismicShared";
+import { sourceErrorText } from "../lib/sourceErrorText";
 import { labelValidity, empiricalExceedance } from "@/lib/ncei-tsunami";
 import {
   studyBox,
@@ -31,8 +32,13 @@ import { tsunamiCopy } from "../i18n/landfall/tsunami";
 import { DartBuoys, Neamthm18, OfficialBulletins } from "./TsunamiLive";
 import { showsNeamthm18 } from "./tsunamiLiveShared";
 import { loadSidecarsOnce, loadGridsOnce, startScreening } from "../tsunamiAssets";
+import { parseDraftNumber } from "../lib/useDraftNumber";
 
 import { THRESHOLDS_M } from "./tsunamiThresholds";
+function readTypedNumber(raw, parse) {
+  return typeof raw === "string" && raw.includes(",") ? parseDraftNumber(raw) : parse(raw);
+}
+
 const PERIODS = [50, 100];
 const SOURCE_STEP = 16;
 const CATALOGUE_START = "1900-01-01";
@@ -416,12 +422,15 @@ function Runups({ id, place, s, lang }) {
   const [attempt, setAttempt] = useState(0);
   const [waitFor, setWaitFor] = useState(null);
   const line = useRef(null);
+  // The shared relay's 15 s notice means the read is still open; a TIMEOUT answer means it ended.
+  const stillWaiting = r.waiting && !r.data;
   useEffect(() => {
-    if (id == null || r.data || r.error) return undefined;
+    if (id == null || r.data || (r.error && !stillWaiting)) return undefined;
     const timer = setTimeout(() => setWaitFor({ id, attempt }), RUNUP_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [id, attempt, r.data, r.error]);
-  const waiting = waitFor?.id === id && waitFor?.attempt === attempt && !r.data && !r.error;
+  }, [id, attempt, r.data, r.error, stillWaiting]);
+  const waiting =
+    !r.data && (stillWaiting || (waitFor?.id === id && waitFor?.attempt === attempt && !r.error));
   const retry = () => {
     line.current?.focus();
     setAttempt((n) => n + 1);
@@ -435,21 +444,23 @@ function Runups({ id, place, s, lang }) {
         tabIndex={-1}
         role="status"
         className={
-          r.error
+          r.error && !stillWaiting
             ? "text-xs text-m-danger-fg"
             : "flex flex-wrap items-center gap-2 text-xs text-m-fg2"
         }
         data-testid={
-          r.error
+          r.error && !stillWaiting
             ? "tsunami-runups-error"
             : waiting
               ? "tsunami-runups-status"
               : "tsunami-runups-loading"
         }
       >
-        {r.error ? (
+        {r.error && !stillWaiting ? (
           <>
-            {ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE}{" "}
+            {r.error === "TIMEOUT"
+              ? sourceErrorText(r.error, lang)
+              : (ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE)}{" "}
             <Button variant="ghost" size="sm" onClick={retry} className="text-m-fg text-xs h-7">
               <RefreshCw />
               {s.retry}
@@ -1002,8 +1013,8 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
       : usgsEvent
         ? { lat: usgsEvent.lat, lon: usgsEvent.lon }
         : null;
-  const wLat = what.lat === "" ? (evPoint?.lat ?? null) : Number(what.lat),
-    wLon = what.lon === "" ? (evPoint?.lon ?? null) : Number(what.lon);
+  const wLat = what.lat === "" ? (evPoint?.lat ?? null) : readTypedNumber(what.lat, Number),
+    wLon = what.lon === "" ? (evPoint?.lon ?? null) : readTypedNumber(what.lon, Number);
   const dWhat = useDebounced({ ...what, wLat, wLon, relation }, 250);
   const whatFault = useMemo(() => {
     if (!grids.data || !cover || dWhat.wLat == null || dWhat.wLon == null)
@@ -1011,10 +1022,10 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
     if (!insideBox(cover, dWhat.wLat, dWhat.wLon)) return { reason: s.posOutside };
     if (dWhat.geometry === "custom") {
       const f = faultFromCustom(dWhat.wLat, dWhat.wLon, dWhat.Mw, dWhat.relation, {
-        strikeDeg: parseFloat(dWhat.strike),
-        dipDeg: parseFloat(dWhat.dip),
-        rakeDeg: parseFloat(dWhat.rake),
-        depthKm: parseFloat(dWhat.depth),
+        strikeDeg: readTypedNumber(dWhat.strike, parseFloat),
+        dipDeg: readTypedNumber(dWhat.dip, parseFloat),
+        rakeDeg: readTypedNumber(dWhat.rake, parseFloat),
+        depthKm: readTypedNumber(dWhat.depth, parseFloat),
       });
       return f ? { fault: f } : { reason: s.customMissing };
     }

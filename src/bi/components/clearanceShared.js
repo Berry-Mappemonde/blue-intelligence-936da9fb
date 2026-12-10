@@ -15,6 +15,7 @@ export const CLEARANCE_STRINGS = {
     noSources: "No official source is recorded for this port yet.",
     loading: "Loading entry requirements…",
     error: "Entry requirements for this country could not be loaded.",
+    retry: "Retry",
     hidden: (n) =>
       `${n} other ${n === 1 ? "link" : "links"} hidden: not an official page about arriving.`,
   },
@@ -28,6 +29,7 @@ export const CLEARANCE_STRINGS = {
     noSources: "Aucune source officielle n’est encore enregistrée pour ce port.",
     loading: "Chargement des conditions d’entrée…",
     error: "Les conditions d’entrée de ce pays n’ont pas pu être chargées.",
+    retry: "Réessayer",
     hidden: (n) =>
       n === 1
         ? "1 autre lien masqué : pas une page officielle sur l’arrivée."

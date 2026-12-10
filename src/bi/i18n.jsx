@@ -520,6 +520,10 @@ export const DICT = {
     telemetryRun: "Run",
     telemetryFallback: "Fallback",
     poeZonesEmpty: "No EEZ referential yet — build it from the Audit view (VLIZ Marine Regions).",
+    poeSearchNoMatch:
+      "No matching country or EEZ. Clear the search, or try the Ports tab, or Anchorages in Marinas.",
+    poeSearchClear: "Clear search",
+    poeStatusNoMatch: "No zone with this status.",
     poeZonesLoading: "Loading visible EEZ…",
     poeZonesCount: "EEZ",
     poePortsCount: "PoE",
@@ -1364,6 +1368,10 @@ export const DICT = {
     telemetryFallback: "Repli",
     poeZonesEmpty:
       "Référentiel ZEE absent — construisez-le depuis la vue Audit (VLIZ Marine Regions).",
+    poeSearchNoMatch:
+      "Aucun pays ni ZEE correspondant. Effacez la recherche, ou essayez l’onglet Ports, ou Mouillages dans Marinas.",
+    poeSearchClear: "Effacer la recherche",
+    poeStatusNoMatch: "Aucune zone avec ce statut.",
     poeZonesLoading: "Chargement des ZEE visibles…",
     poeZonesCount: "ZEE",
     poePortsCount: "PoE",

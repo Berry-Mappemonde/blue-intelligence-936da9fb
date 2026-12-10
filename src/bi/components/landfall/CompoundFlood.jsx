@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fieldkitRelayPath } from "@/lib/ai-brief-ledger";
@@ -15,9 +15,12 @@ import {
   readCoopsBundle,
 } from "@/lib/compound-flood";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import { csvHasMeasurements } from "@/lib/place-csv-bundle";
+import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import { mapObservation, waterBbox } from "@/lib/usgs-water";
 import { M1_STRINGS } from "../../i18n/landfall/m1";
 import NotForNavigationBanner from "../NotForNavigationBanner";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 import { formatDegrees } from "../../lib/formatDegrees";
 
 function formatValue(value, lang) {
@@ -161,24 +164,25 @@ export default function CompoundFlood({
   useEffect(() => {
     const point = { lat, lon };
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setLoad({ status: "loading", bundle: null, gnss: null, usgs: null, floodnet: null, gev: null });
     const series = Array.isArray(annualMaxima)
       ? annualMaxima.filter((value) => typeof value === "number")
       : null;
     Promise.all([
       fetch(`/api/coops?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`, {
-        signal: controller.signal,
+        signal: bounded.signal,
       })
         .then(async (response) => (response.ok ? response.json() : null))
         .catch(() => null),
-      loadGnss(point, controller.signal).catch(() => null),
-      loadUsgs(point, controller.signal).catch(() => ({
+      loadGnss(point, bounded.signal).catch(() => null),
+      loadUsgs(point, bounded.signal).catch(() => ({
         available: false,
         parameter: null,
         valueM: null,
         unit: null,
       })),
-      loadFloodNet(point, preset, controller.signal).catch(() => ({
+      loadFloodNet(point, preset, bounded.signal).catch(() => ({
         covered: false,
         depthM: null,
         unit: null,
@@ -199,8 +203,12 @@ export default function CompoundFlood({
             floodnet: null,
             gev: null,
           });
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [lat, lon, preset, revision, annualMaxima]);
 
   const facts = useMemo(
@@ -224,6 +232,15 @@ export default function CompoundFlood({
     clearModule("m1");
     for (const entry of facts) upsertFact(m1FactToLedger(entry));
   }, [clearModule, upsertFact, load.status, facts]);
+
+  const scope = placeCsvScope(place);
+  const previousScope = useRef("");
+  useEffect(() => {
+    noteModuleScope(previousScope, scope, "m1");
+    if (!scope || load.status !== "ready") return;
+    const csv = buildCompoundFloodCsv(facts);
+    setPlaceModuleCsv(scope, "m1", csvHasMeasurements(csv) ? csv : null);
+  }, [scope, load.status, facts]);
 
   const tagLabel = (tag) =>
     tag === "measured" ? s.tagMeasured : tag === "derived" ? s.tagDerived : s.tagAbsent;

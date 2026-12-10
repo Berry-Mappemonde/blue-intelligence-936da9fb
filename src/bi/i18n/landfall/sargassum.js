@@ -25,6 +25,8 @@ export const sargassumStrings = {
     cancel: "Cancel",
     loading: "Loading…",
     error: "Unavailable",
+    forcingRateLimit:
+      "Currents are not available: too many requests right now. The 7-day drift stays off until a current field arrives. Try again in a minute.",
     retry: "Retry",
     outside:
       "Outside the AOML AFAI domain (0–38°N, 98–38°W). No field is requested and no risk is computed.",
@@ -74,6 +76,15 @@ export const sargassumStrings = {
       `AFAI read: ±${half}° around the place on the native grid (server-chosen, no interpolation).`,
     forcingWindow: (step, halfSteps) =>
       `Current and wind nodes: ±${step * halfSteps}° at ${step}° spacing (server-chosen).`,
+    forcingAsOf: (when, age) =>
+      `Open-Meteo is busy. Showing the field fetched ${when} UTC (${age}).`,
+    forecastStart: (when) =>
+      `Arrival days count from ${when} UTC, the first hour of this field, not from now.`,
+    recordedAsOf: (when, age) =>
+      `Live Open-Meteo currents are not available right now. Showing the recorded Open-Meteo field fetched ${when} UTC (${age}), shipped with the app.`,
+    recordedTooOld:
+      "Currents are not available: the live Open-Meteo source is busy and no recent recorded field is available (the recorded field is more than 48 h past its first hour). The 7-day drift stays off. Try again in a minute.",
+    dayLabelBy: (day, when) => `${day}-day arrival (by ${when} UTC)`,
   },
   fr: {
     notForNavigation: "Ne pas utiliser pour la navigation",
@@ -100,6 +111,8 @@ export const sargassumStrings = {
     cancel: "Annuler",
     loading: "Chargement…",
     error: "Indisponible",
+    forcingRateLimit:
+      "Les courants ne sont pas disponibles : trop de demandes en ce moment. La dérive sur 7 jours reste arrêtée tant qu’aucun champ n’est arrivé. Réessayez dans une minute.",
     retry: "Réessayer",
     outside:
       "Hors du domaine AFAI de l’AOML (0–38°N, 98–38°O). Aucun champ n’est demandé et aucun risque n’est calculé.",
@@ -150,8 +163,66 @@ export const sargassumStrings = {
       `Lecture AFAI : ±${half}° autour du lieu sur la grille native (choisie par le serveur, sans interpolation).`,
     forcingWindow: (step, halfSteps) =>
       `Nœuds de courant et de vent : ±${step * halfSteps}° au pas de ${step}° (choisi par le serveur).`,
+    forcingAsOf: (when, age) => `Open-Meteo est saturé. Champ récupéré le ${when} UTC (${age}).`,
+    forecastStart: (when) =>
+      `Les jours d'arrivée sont comptés depuis le ${when} UTC, première heure de ce champ, et non à partir de maintenant.`,
+    recordedAsOf: (when, age) =>
+      `Les courants Open-Meteo en direct ne sont pas disponibles pour le moment. Affichage du champ Open-Meteo enregistré, récupéré le ${when} UTC (${age}) et fourni avec l’application.`,
+    recordedTooOld:
+      "Les courants ne sont pas disponibles : la source Open-Meteo en direct est saturée et aucun champ enregistré récent n’est disponible (le champ enregistré a plus de 48 h depuis sa première heure). La dérive sur 7 jours reste arrêtée. Réessayez dans une minute.",
+    dayLabelBy: (day, when) => `Arrivée à ${day} jours (d’ici le ${when} UTC)`,
   },
 };
+
+const MONTHS_EN = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const MONTHS_FR = [
+  "janv.",
+  "févr.",
+  "mars",
+  "avr.",
+  "mai",
+  "juin",
+  "juil.",
+  "août",
+  "sept.",
+  "oct.",
+  "nov.",
+  "déc.",
+];
+
+export function formatForcingWhen(iso, lang) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = date.getUTCDate();
+  const month = (lang === "fr" ? MONTHS_FR : MONTHS_EN)[date.getUTCMonth()];
+  const hh = String(date.getUTCHours()).padStart(2, "0");
+  const mm = String(date.getUTCMinutes()).padStart(2, "0");
+  return lang === "fr" ? `${day} ${month} à ${hh}:${mm}` : `${day} ${month} ${hh}:${mm}`;
+}
+
+export function formatForcingAge(iso, nowMs, lang) {
+  const fetched = Date.parse(iso);
+  if (!Number.isFinite(fetched)) return "";
+  const minutes = Math.max(0, Math.round((nowMs - fetched) / 60000));
+  if (minutes < 60) return lang === "fr" ? `il y a ${minutes} min` : `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return lang === "fr" ? `il y a ${hours} h` : `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return lang === "fr" ? `il y a ${days} j` : `${days} d ago`;
+}
 
 export function sargassumCopy(lang) {
   return lang === "fr" ? sargassumStrings.fr : sargassumStrings.en;
