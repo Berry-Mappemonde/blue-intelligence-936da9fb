@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   Anchor,
   ClipboardCheck,
@@ -18,6 +19,7 @@ import RunSelector from "./RunSelector";
 import { reviewToggleClass, reviewToggleLabelClass } from "./headerState";
 import { HELLOASSO_MEMBERSHIP_URL } from "../config/helloasso";
 import BasemapMenu from "./BasemapMenu";
+import { markHorizontalScroll, phoneChromeFor } from "../i18n/phone-chrome";
 
 // Seven data modes: projects / marinas / capitaineries / formalities / amp / science / climatology.
 // Explicit test ids (the backend source checks look for the literals).
@@ -62,8 +64,22 @@ export default function Header({
   showReview = false,
   onToggleShowReview,
 }) {
+  const chrome = phoneChromeFor(lang);
+  const modeSwitchRef = useRef(null);
+  useEffect(() => {
+    const active = modeSwitchRef.current?.querySelector('[aria-current="true"]');
+    const phone =
+      typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches;
+    if (phone && typeof active?.scrollIntoView === "function") {
+      active.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
+    markHorizontalScroll(modeSwitchRef.current?.closest(".bi-controls"));
+  }, [mode, lang]);
   return (
     <header className="bi-header shrink-0 flex items-center gap-2 px-4 py-2 border-b border-m-line bg-m-shell z-[1200] font-ui text-[13px]">
+      <p id="bi-header-scroll-hint" className="sr-only">
+        {chrome.moreModes}
+      </p>
       <div className="brand flex shrink-0 flex-col items-start justify-center">
         {/* Wordmark only (no invented logo): the two attribution lines stack beside
             the title and stay whole on the left. */}
@@ -94,7 +110,14 @@ export default function Header({
           </span>
         )}
       </div>
-      <div className="bi-controls flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2">
+      <div
+        className="bi-controls flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2"
+        role="group"
+        aria-labelledby="bi-header-scroll-hint"
+        onScroll={(event) => {
+          markHorizontalScroll(event.currentTarget);
+        }}
+      >
         <nav
           className="bi-nav flex flex-wrap items-center justify-center gap-2 min-w-0"
           aria-label={t("modeSwitchTitle")}
@@ -120,7 +143,12 @@ export default function Header({
             />
           </span>
           {/* Seven-mode switch — projects / marinas / capitaineries / formalities / amp / science / climatology */}
-          <div className="nav-group" title={t("modeSwitchTitle")} data-testid="mode-switch">
+          <div
+            ref={modeSwitchRef}
+            className="nav-group"
+            title={t("modeSwitchTitle")}
+            data-testid="mode-switch"
+          >
             {MODES.map(({ id, testId, Icon, labelKey }) => (
               <button
                 key={id}
@@ -232,6 +260,7 @@ export default function Header({
           </button>
         </div>
       </div>
+      <span className="bi-phone-scroll-hint" aria-hidden="true" data-testid="header-scroll-hint" />
     </header>
   );
 }

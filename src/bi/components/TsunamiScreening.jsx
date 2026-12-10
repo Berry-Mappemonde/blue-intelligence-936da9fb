@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ExternalLink, RefreshCw, Waves } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ERR, statusOf, useRelay } from "./seismicShared";
+import { sourceErrorText } from "../lib/sourceErrorText";
 import { labelValidity, empiricalExceedance } from "@/lib/ncei-tsunami";
 import {
   studyBox,
@@ -27,6 +28,7 @@ import {
   tsunamiMatlabDownloadName,
 } from "@/lib/matlab-export";
 import { setTsunamiPanelState } from "@/lib/tsunami-export-state";
+import { tsunamiCopy } from "../i18n/landfall/tsunami";
 import { DartBuoys, Neamthm18, OfficialBulletins } from "./TsunamiLive";
 import { showsNeamthm18 } from "./tsunamiLiveShared";
 import { loadSidecarsOnce, loadGridsOnce, startScreening } from "../tsunamiAssets";
@@ -35,6 +37,10 @@ import { THRESHOLDS_M } from "./tsunamiThresholds";
 const PERIODS = [50, 100];
 const SOURCE_STEP = 16;
 const CATALOGUE_START = "1900-01-01";
+/** Same wait as the expedition sources: then a sentence and Retry, while the request keeps going. */
+export const RUNUP_WAIT_MS = 15_000;
+const READABLE_BUTTON =
+  "m-btn m-btn-secondary text-m-fg hover:bg-m-selected hover:text-m-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m-accent";
 
 const S = {
   en: {
@@ -325,8 +331,8 @@ function useScenario(fault, site, etopo, hRef) {
 function Row({ label, value, testId }) {
   return (
     <p className="grid grid-cols-[minmax(0,1fr)_auto] gap-2" data-testid={testId}>
-      <span className="text-m-fg2 min-w-0">{label}</span>
-      <span className="font-mono text-m-fg text-right">{value}</span>
+      <span className="min-w-0 break-words text-m-fg2">{label}</span>
+      <span className="font-mono text-right text-m-fg">{value}</span>
     </p>
   );
 }
@@ -407,18 +413,71 @@ function ModelCard({ state, fault, s, lang, testId }) {
 }
 function Runups({ id, place, s, lang }) {
   const r = useRelay(id != null ? `/api/ncei-tsunamis?runupsFor=${id}` : null);
+  const copy = tsunamiCopy(lang);
+  const [attempt, setAttempt] = useState(0);
+  const [waitFor, setWaitFor] = useState(null);
+  const line = useRef(null);
+  // The shared relay's 15 s notice means the read is still open; a TIMEOUT answer means it ended.
+  const stillWaiting = r.waiting && !r.data;
+  useEffect(() => {
+    if (id == null || r.data || (r.error && !stillWaiting)) return undefined;
+    const timer = setTimeout(() => setWaitFor({ id, attempt }), RUNUP_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [id, attempt, r.data, r.error, stillWaiting]);
+  const waiting =
+    !r.data && (stillWaiting || (waitFor?.id === id && waitFor?.attempt === attempt && !r.error));
+  const retry = () => {
+    line.current?.focus();
+    setAttempt((n) => n + 1);
+    r.retry();
+  };
   if (id == null) return <p className="text-xs text-m-fg2">{s.runupsUsgs}</p>;
-  if (r.error)
+  if (!r.data)
     return (
-      <p className="text-xs text-m-danger-fg" role="alert">
-        {ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE}{" "}
-        <Button variant="ghost" size="sm" onClick={r.retry} className="text-m-fg text-xs h-7">
-          <RefreshCw />
-          {s.retry}
-        </Button>
-      </p>
+      <div
+        ref={line}
+        tabIndex={-1}
+        role="status"
+        className={
+          r.error && !stillWaiting
+            ? "text-xs text-m-danger-fg"
+            : "flex flex-wrap items-center gap-2 text-xs text-m-fg2"
+        }
+        data-testid={
+          r.error && !stillWaiting
+            ? "tsunami-runups-error"
+            : waiting
+              ? "tsunami-runups-status"
+              : "tsunami-runups-loading"
+        }
+      >
+        {r.error && !stillWaiting ? (
+          <>
+            {r.error === "TIMEOUT"
+              ? sourceErrorText(r.error, lang)
+              : (ERR[lang]?.[r.error] ?? ERR.en.UPSTREAM_OUTAGE)}{" "}
+            <Button variant="ghost" size="sm" onClick={retry} className="text-m-fg text-xs h-7">
+              <RefreshCw />
+              {s.retry}
+            </Button>
+          </>
+        ) : waiting ? (
+          <>
+            <p>{copy.runupsSlow}</p>
+            <button
+              type="button"
+              className={`${READABLE_BUTTON} m-btn-sm`}
+              onClick={retry}
+              data-testid="tsunami-runups-retry"
+            >
+              {copy.retry}
+            </button>
+          </>
+        ) : (
+          s.loading
+        )}
+      </div>
     );
-  if (!r.data) return <p className="text-xs text-m-fg2">{s.loading}</p>;
   const runups = r.data.runups ?? [];
   if (!runups.length)
     return (
@@ -438,9 +497,9 @@ function Runups({ id, place, s, lang }) {
       <p className="text-m-fg2 pt-1">{s.nearest}</p>
       <ul className="space-y-0.5">
         {near.map(({ runup, distanceKm }) => (
-          <li key={runup.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+          <li key={runup.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
             <span className="min-w-0 break-words">{runup.locationName ?? runup.id}</span>
-            <span className="font-mono">
+            <span className="min-w-0 break-words text-right font-mono">
               {runup.runupHt == null ? s.noData : `${fmt(lang, runup.runupHt, 2)} m`} ·{" "}
               {fmt(lang, distanceKm, 0)} km
             </span>
@@ -551,6 +610,20 @@ function matlabTsunami(mode, fault, result, Mw, place, benchmark, usgsEventId) {
     usgsEventId,
   };
 }
+function NeamOutside({ lang }) {
+  const copy = tsunamiCopy(lang);
+  return (
+    <div
+      className="space-y-1 border-t border-m-line-soft pt-3"
+      data-testid="tsunami-neam"
+      data-state="outside"
+    >
+      <h4 className="text-xs font-medium">{copy.neamTitle}</h4>
+      <p className="text-xs text-m-fg2">{copy.neamOutside}</p>
+    </div>
+  );
+}
+
 function MatlabExport({ input, place, s, testId }) {
   const [failed, setFailed] = useState(false);
   const run = () => {
@@ -570,16 +643,15 @@ function MatlabExport({ input, place, s, testId }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-2 pt-1" data-testid={testId}>
-      <Button
-        variant="outline"
-        size="sm"
+      <button
+        type="button"
         onClick={run}
         disabled={!input}
-        className="text-xs h-8"
+        className={READABLE_BUTTON}
         aria-describedby={input ? undefined : `${testId}-hint`}
       >
         {s.exportMatlab}
-      </Button>
+      </button>
       <a
         className="text-xs text-m-accent-fg hover:underline inline-flex items-center gap-0.5"
         href={OKADA85_MATLAB_ONLINE_URL}
@@ -714,9 +786,9 @@ function Curve({ box, place, usgs, nceiEvents, relation, hRef, setHRef, s, lang,
           </Button>
         </div>
       ) : (
-        <Button variant="outline" size="sm" onClick={compute} className="text-xs h-8">
+        <button type="button" onClick={compute} className={READABLE_BUTTON}>
           {s.compute}
-        </Button>
+        </button>
       )}
       {run.status === "cancelled" && <p className="text-xs text-m-fg2">{s.cancelled}</p>}
       {run.status === "error" && (
@@ -1147,17 +1219,19 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
         </p>
       )}
       <DartBuoys place={place} lang={lang} />
-      {covered === false &&
-        (showsNeamthm18(place) ? (
-          <Neamthm18 place={place} lang={lang} />
-        ) : (
-          <p
-            className="text-xs text-m-fg2 border-t border-m-line-soft pt-3"
-            data-testid="tsunami-outside"
-          >
-            {s.outside}
-          </p>
-        ))}
+      {showsNeamthm18(place) ? (
+        <Neamthm18 place={place} lang={lang} />
+      ) : (
+        <NeamOutside lang={lang} />
+      )}
+      {covered === false && !showsNeamthm18(place) && (
+        <p
+          className="text-xs text-m-fg2 border-t border-m-line-soft pt-3"
+          data-testid="tsunami-outside"
+        >
+          {s.outside}
+        </p>
+      )}
       {covered && (
         <>
           <div className="space-y-2 border-t border-m-line-soft pt-3">
@@ -1216,8 +1290,8 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
             selected && (
               <div className="space-y-2" data-testid="tsunami-hindcast-block">
                 <h4 className="text-xs font-medium">{s.hindcast}</h4>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1">
+                <div className="grid min-w-0 gap-3" data-testid="tsunami-hindcast-columns">
+                  <div className="min-w-0 space-y-1">
                     <p className="text-[11px] text-m-fg2 uppercase tracking-wide">{s.model}</p>
                     {!grids.data || hind?.pending ? (
                       <p className="text-xs text-m-fg2">{s.loading}</p>
@@ -1243,7 +1317,7 @@ export default function TsunamiScreening({ place, lang, title, inAccordion = fal
                       </>
                     )}
                   </div>
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <p className="text-[11px] text-m-fg2 uppercase tracking-wide">{s.observed}</p>
                     <Runups
                       id={selected.kind === "ncei" ? selected.id : null}

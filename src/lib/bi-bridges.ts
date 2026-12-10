@@ -83,7 +83,8 @@ export function findNearestHarbormaster(
   return best;
 }
 
-export type BridgeSourceKind = "capitainerie" | "anchorage" | "science" | "climo" | "eez-port";
+export type BridgeSourceKind =
+  "capitainerie" | "anchorage" | "science" | "climo" | "eez-port" | "mpa";
 
 export interface BridgedPlaceInput {
   kind: BridgeSourceKind;
@@ -97,6 +98,85 @@ export interface BridgedPlaceInput {
   phone?: string | null;
   /** Translated name to show when the source has none (e.g. "Capitainerie (sans nom)"). */
   fallbackName?: string;
+  /** ProtectedSeas fishing-restriction level. Read only for kind "mpa". */
+  lfp?: unknown;
+  designation?: string | null;
+  managing_authority?: string | null;
+  /**
+   * Navigator link for an MPA. Omit it to use the public catalogue.
+   * Null means this record has no ProtectedSeas link.
+   */
+  sourceUrl?: string | null;
+}
+
+/** Public ProtectedSeas Navigator catalogue. */
+export const PROTECTED_SEAS_NAVIGATOR_URL = "https://navigatormap.org";
+
+export type MpaFishingLevel = 0 | 1 | 2 | 3 | 4 | 5;
+
+export interface MpaCardFields {
+  lfp: MpaFishingLevel | null;
+  designation: string | null;
+  managing_authority: string | null;
+  sourceUrl: string | null;
+}
+
+function readMpaText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  return text ? text : null;
+}
+
+/** Integer 0–5 only. A blank or a non-integer is missing, never level 0. */
+function readMpaLevel(value: unknown): MpaFishingLevel | null {
+  if (typeof value === "number") {
+    if (!Number.isInteger(value) || value < 0 || value > 5) return null;
+    return value as MpaFishingLevel;
+  }
+  if (typeof value === "string" && /^[0-5]$/.test(value.trim())) {
+    return Number(value.trim()) as MpaFishingLevel;
+  }
+  return null;
+}
+
+function isNavigatorUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.username !== "" || url.password !== "") return false;
+  const host = url.hostname.toLowerCase();
+  return (
+    host === "navigatormap.org" ||
+    host === "www.navigatormap.org" ||
+    host === "map.navigatormap.org" ||
+    host === "protectedseas.net" ||
+    host === "www.protectedseas.net"
+  );
+}
+
+function readNavigatorLink(record: Record<string, unknown>): string | null {
+  if ("sourceUrl" in record || "source_url" in record) {
+    const raw = "sourceUrl" in record ? record["sourceUrl"] : record["source_url"];
+    const text = readMpaText(raw);
+    return text && isNavigatorUrl(text) ? text : null;
+  }
+  const source = readMpaText(record["source"]);
+  if (source && isNavigatorUrl(source)) return source;
+  return PROTECTED_SEAS_NAVIGATOR_URL;
+}
+
+/** Level, designation, authority and Navigator link for a protected-area card. */
+export function mpaCardFields(record: Record<string, unknown> | null | undefined): MpaCardFields {
+  const src = record && typeof record === "object" && !Array.isArray(record) ? record : {};
+  return {
+    lfp: readMpaLevel(src["lfp"]),
+    designation: readMpaText(src["designation"]),
+    managing_authority: readMpaText(src["managing_authority"]),
+    sourceUrl: readNavigatorLink(src),
+  };
 }
 
 export function toBridgedPlace(input: BridgedPlaceInput) {
@@ -113,13 +193,26 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
     science: "Oceanographic station",
     climo: `Coastal cell (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
     "eez-port": "Port of entry",
+    mpa: "Marine protected area",
   };
   const placeType =
-    input.kind === "eez-port"
-      ? "port"
-      : input.kind === "capitainerie" || input.kind === "anchorage"
-        ? "marina"
-        : "port";
+    input.kind === "mpa"
+      ? "mpa"
+      : input.kind === "eez-port"
+        ? "port"
+        : input.kind === "capitainerie" || input.kind === "anchorage"
+          ? "marina"
+          : "port";
+  const mpa =
+    input.kind === "mpa"
+      ? mpaCardFields({
+          lfp: input.lfp,
+          designation: input.designation,
+          managing_authority: input.managing_authority,
+          ...(input.sourceUrl !== undefined ? { sourceUrl: input.sourceUrl } : {}),
+          ...(input.source !== undefined ? { source: input.source } : {}),
+        })
+      : null;
   const name = input.name && String(input.name).trim();
   return {
     id: `${input.kind}:${safeId}`,
@@ -129,10 +222,11 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
     unnamed: !name,
     lat,
     lon,
-    source: input.source || "Blue Intelligence",
+    source: input.kind === "mpa" ? "ProtectedSeas" : input.source || "Blue Intelligence",
     country: input.country || null,
     vhf: input.vhf || null,
     phone: input.phone || null,
+    ...(mpa ?? {}),
   };
 }
 

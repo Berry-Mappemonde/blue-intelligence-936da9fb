@@ -19,6 +19,7 @@ import {
 } from "@/lib/port-resilience";
 import { M11_STRINGS } from "../../i18n/landfall/m11";
 import { formatDegrees } from "../../lib/formatDegrees";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 
 const SERVICE_LABEL = {
   berth: "serviceBerth",
@@ -125,16 +126,17 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
   useEffect(() => {
     const point = { id: placeId, lat: placeLat, lon: placeLon, type: placeType };
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     let live = true;
     setRemote((prev) => ({ ...prev, status: "loading" }));
     Promise.all([
       fetch(`/api/coops?lat=${encodeURIComponent(placeLat)}&lon=${encodeURIComponent(placeLon)}`, {
-        signal: controller.signal,
+        signal: bounded.signal,
       })
         .then((response) => (response.ok ? response.json() : null))
         .catch(() => null),
-      loadGnss(point, controller.signal).catch(() => ({ vUpMmPerYr: null, vUpSigmaMmPerYr: null })),
-      loadCollection(point, controller.signal).catch(() => ({
+      loadGnss(point, bounded.signal).catch(() => ({ vUpMmPerYr: null, vUpSigmaMmPerYr: null })),
+      loadCollection(point, bounded.signal).catch(() => ({
         collectionState: "unavailable",
         match: servicesForPlace(point, null),
       })),
@@ -160,6 +162,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
     return () => {
       live = false;
       controller.abort();
+      bounded.clear();
     };
   }, [placeId, placeLat, placeLon, placeType, revision]);
 
@@ -200,6 +203,12 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
   }, [clearModule, upsertFact, remote.status, facts]);
 
   const card = portAccessCard(facts, scenario);
+  const datumListEmpty =
+    remote.status === "ready" &&
+    remote.relayReached &&
+    typeof remote.stationId === "string" &&
+    remote.stationId !== "" &&
+    remote.hat.planes.length === 0;
   const stationFact = facts.find((entry) => entry.factId === "m11:z-quay-station");
   const rejected =
     zQuay.trim() !== "" &&
@@ -299,6 +308,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
           data-testid="m11-datum"
           className="bg-m-raised text-m-fg border border-m-line rounded px-1 min-h-8 w-full"
           value={datum}
+          aria-describedby={datumListEmpty ? "m11-datum-empty" : undefined}
           onChange={(event) => setDatum(event.target.value)}
         >
           <option value="">{s.datumPlaceholder}</option>
@@ -309,6 +319,11 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
             </option>
           ))}
         </select>
+        {datumListEmpty ? (
+          <p id="m11-datum-empty" data-testid="m11-datum-empty" className="text-m-fg2">
+            {s.datumEmpty}
+          </p>
+        ) : null}
         {rejected ? (
           <p role="alert" className="text-m-danger-fg" data-testid="m11-quay-rejected">
             {s.userInputRejected}

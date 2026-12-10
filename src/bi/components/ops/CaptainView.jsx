@@ -18,6 +18,7 @@ import NotForNavigationBanner from "../NotForNavigationBanner";
 import { formatUtc } from "../../lib/formatUtc";
 import { findNearestHarbormaster } from "../../../lib/bi-bridges";
 import { MarinaDetails, OfficeDetails } from "../CertifiedFields";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 import { publishedText } from "../certifiedFieldsShared";
 import { PLACE_STRINGS } from "../placeShellShared";
 
@@ -32,6 +33,8 @@ export default function CaptainView({
   lang = "en",
   preset = "world",
   capitaineries = place.capitaineries,
+  officesLoaded = place.officesLoaded !== false,
+  officesFailed = place.officesFailed === true,
 }) {
   const s = CAPTAIN_STRINGS[lang] ?? CAPTAIN_STRINGS.en;
   const ledger = useLandfallLedgerOptional();
@@ -47,9 +50,10 @@ export default function CaptainView({
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setLoad({ status: "loading", bundle: null });
     fetch(`/api/coops?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`, {
-      signal: controller.signal,
+      signal: bounded.signal,
     })
       .then(async (response) => (response.ok ? response.json() : null))
       .then((body) => {
@@ -57,19 +61,24 @@ export default function CaptainView({
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ status: "ready", bundle: null });
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, revision]);
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     setSediment({ status: "loading", cards: null });
     const params = new URLSearchParams({
       lat: String(place.lat),
       lon: String(place.lon),
       preset: presetId,
     });
-    fetch(`/api/sediment-budget?${params}`, { signal: controller.signal })
+    fetch(`/api/sediment-budget?${params}`, { signal: bounded.signal })
       .then(async (response) => {
         let body = null;
         try {
@@ -85,8 +94,12 @@ export default function CaptainView({
         if (!controller.signal.aborted) {
           setSediment({ status: "ready", cards: captainV2FromSediment(null) });
         }
-      });
-    return () => controller.abort();
+      })
+      .finally(() => bounded.clear());
+    return () => {
+      controller.abort();
+      bounded.clear();
+    };
   }, [place.lat, place.lon, presetId, revision]);
 
   const validation = validateDemoVessel(vessel);
@@ -163,7 +176,7 @@ export default function CaptainView({
       {place.type === "marina" && place.bridgeKind !== "capitainerie" && (
         <MarinaDetails properties={placeProps} lang={lang} />
       )}
-      {harbormaster && (
+      {harbormaster ? (
         <section
           className="space-y-1 rounded-md border border-m-line p-3"
           data-testid="captain-harbormaster"
@@ -191,7 +204,15 @@ export default function CaptainView({
           </dl>
           <OfficeDetails properties={harbormaster.record} lang={lang} />
         </section>
-      )}
+      ) : officesFailed ? (
+        <p className="text-m-fg2" role="status" data-testid="captain-offices-unavailable">
+          {s.officesUnavailable}
+        </p>
+      ) : officesLoaded ? (
+        <p className="text-m-fg2" data-testid="captain-harbormaster-none">
+          {s.noNearbyOffice}
+        </p>
+      ) : null}
       <fieldset className="space-y-2 border border-m-line rounded-md p-3">
         <legend className="px-1 text-sm font-medium" data-testid="captain-demo-label">
           {edited ? s.editedUserInput : s.demoUserInput}

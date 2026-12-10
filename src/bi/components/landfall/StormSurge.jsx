@@ -12,6 +12,7 @@ import {
   stormChoices,
 } from "@/lib/storm-surge";
 import { m2Copy } from "../../i18n/landfall/m2";
+import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../../lib/sourceLoad";
 
 const HURDAT = parseHurdatSubset(hurdatRaw);
 const TAG_KEY = { measured: "tagMeasured", derived: "tagDerived", absent: "tagAbsent" };
@@ -50,6 +51,7 @@ export default function StormSurge({ place, lang }) {
   const [category, setCategory] = useState("historical");
   const [customDp, setCustomDp] = useState("");
   const [gridState, setGridState] = useState({ status: "loading", grid: null });
+  const [gridAttempt, setGridAttempt] = useState(0);
   const [nhc, setNhc] = useState({ status: "loading", data: null });
   const [nhcAttempt, setNhcAttempt] = useState(0);
 
@@ -62,26 +64,30 @@ export default function StormSurge({ place, lang }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     let live = true;
     setGridState({ status: "loading", grid: null });
-    fetchEtopoGrid((url, init) => fetch(url, init), region, controller.signal)
+    fetchEtopoGrid((url, init) => fetch(url, init), region, bounded.signal)
       .then((grid) => {
         if (live) setGridState({ status: "ok", grid });
       })
       .catch(() => {
         if (live && !controller.signal.aborted) setGridState({ status: "error", grid: null });
-      });
+      })
+      .finally(() => bounded.clear());
     return () => {
       live = false;
       controller.abort();
+      bounded.clear();
     };
-  }, [region]);
+  }, [region, gridAttempt]);
 
   useEffect(() => {
     const controller = new AbortController();
+    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
     let live = true;
     setNhc({ status: "loading", data: null });
-    fetch("/api/nhc?product=current-storms", { signal: controller.signal })
+    fetch("/api/nhc?product=current-storms", { signal: bounded.signal })
       .then((response) =>
         response.ok ? response.json() : Promise.reject(new Error(String(response.status))),
       )
@@ -90,10 +96,12 @@ export default function StormSurge({ place, lang }) {
       })
       .catch(() => {
         if (live && !controller.signal.aborted) setNhc({ status: "error", data: null });
-      });
+      })
+      .finally(() => bounded.clear());
     return () => {
       live = false;
       controller.abort();
+      bounded.clear();
     };
   }, [nhcAttempt]);
 
@@ -181,24 +189,30 @@ export default function StormSurge({ place, lang }) {
       <section className="space-y-2" data-testid="storm-surge-controls">
         <h4 className="text-sm font-medium">{copy.hindcast}</h4>
         <p className="text-m-fg2 leading-5">{located ? copy.shelfLocked : copy.shelfOutside}</p>
-        {!located && (
-          <div className="flex flex-wrap gap-1" role="group" aria-label={copy.shelf}>
-            {[
-              ["pr-usvi", copy.shelfPr],
-              ["ny-bight", copy.shelfNy],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={region === id}
-                className={`px-2 py-1 rounded border min-h-8 ${region === id ? "border-m-accent-fg bg-m-selected" : "border-m-line-soft text-m-fg2"}`}
-                onClick={() => setRegion(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div
+          className="flex flex-wrap gap-1"
+          role="group"
+          aria-label={copy.shelf}
+          data-testid="storm-surge-regions"
+        >
+          {[
+            ["pr-usvi", copy.shelfPr],
+            ["ny-bight", copy.shelfNy],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={region === id}
+              disabled={Boolean(located) && id !== located}
+              className={`px-2 py-1 rounded border min-h-8 ${region === id ? "border-m-accent-fg bg-m-selected" : "border-m-line-soft text-m-fg2"}`}
+              onClick={() => {
+                if (!located) setRegion(id);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <label className="block text-m-fg2">
           {copy.storm}
           <select
@@ -258,12 +272,16 @@ export default function StormSurge({ place, lang }) {
         <p className="text-m-fg2">{copy.customDpHint}</p>
       </section>
 
-      {gridState.status === "loading" && <p className="text-m-fg2">{copy.loadingShelf}</p>}
-      {gridState.status === "error" && (
-        <p className="text-m-fg2" role="alert">
-          {copy.gridError}
-        </p>
-      )}
+      {gridState.status === "loading" || gridState.status === "error" ? (
+        <SourceLine
+          text={gridState.status === "error" ? copy.gridError : copy.loadingShelf}
+          retryLabel={copy.liveRetry}
+          onRetry={
+            gridState.status === "error" ? () => setGridAttempt((value) => value + 1) : undefined
+          }
+          testId="storm-grid-status"
+        />
+      ) : null}
 
       {scenario && (
         <>

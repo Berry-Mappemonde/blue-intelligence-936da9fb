@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { expeditionCopy } from "../../i18n/ops/expedition";
 import NotForNavigationBanner from "../NotForNavigationBanner";
 import { DEMO_VESSEL_LABEL, LEOPARD_46_DEMO_PRESET } from "@/lib/demo-vessel";
@@ -14,28 +12,9 @@ import {
 } from "../../lib/placeSnapshotRequests";
 import { PLACE_STRINGS, snapshotSummary, snapshotTooltip } from "../placeShellShared";
 import { formatDegrees } from "../../lib/formatDegrees";
+import { SOURCE_TIMEOUT_MS, SourceLine, useSource, withDeadline } from "../../lib/sourceLoad";
 
-// Each source gives up after this long, so no line in this view can say "loading" forever.
-export const SOURCE_TIMEOUT_MS = 15_000;
-
-/** A child signal that aborts with the parent or after `ms`, whichever comes first. */
-function withDeadline(parent, ms) {
-  const controller = new AbortController();
-  const follow = () => controller.abort(parent.reason);
-  if (parent.aborted) follow();
-  else parent.addEventListener("abort", follow, { once: true });
-  const timer = setTimeout(
-    () => controller.abort(new DOMException("Source timed out", "TimeoutError")),
-    ms,
-  );
-  return {
-    signal: controller.signal,
-    clear: () => {
-      clearTimeout(timer);
-      parent.removeEventListener("abort", follow);
-    },
-  };
-}
+export { SOURCE_TIMEOUT_MS };
 
 async function readJson(url, signal) {
   const deadline = withDeadline(signal, SOURCE_TIMEOUT_MS);
@@ -130,30 +109,6 @@ function loadJson(url, signal, show) {
   );
 }
 
-const LOADING = { status: "loading" };
-
-/**
- * One independent source: its own request, state and Retry. Disabled when `key`
- * is null. State is stored with its request key, so a place change or Retry
- * reads as loading straight away instead of showing the previous answer.
- */
-function useSource(key, load) {
-  const [revision, setRevision] = useState(0);
-  const requestKey = key == null ? null : `${key}#${revision}`;
-  const [state, setState] = useState({ key: null, ...LOADING });
-  const loadRef = useRef(load);
-  loadRef.current = load;
-  useEffect(() => {
-    if (requestKey == null) return undefined;
-    const controller = new AbortController();
-    loadRef.current(controller.signal, (next) => {
-      if (!controller.signal.aborted) setState({ ...next, key: requestKey });
-    });
-    return () => controller.abort();
-  }, [requestKey]);
-  return [state.key === requestKey ? state : LOADING, () => setRevision((value) => value + 1)];
-}
-
 function fixedSources(sources) {
   return {
     ports: sources.harbourError
@@ -167,41 +122,6 @@ function fixedSources(sources) {
       ? { status: "ok", data: sources.fieldkit }
       : { status: "outside" },
   };
-}
-
-/**
- * A polite live region. Retry moves focus to the line itself (the button goes
- * away while the source reloads), so keyboard users are not dropped to the page.
- */
-function SourceLine({ text, retryLabel, onRetry, title, testId }) {
-  const line = useRef(null);
-  return (
-    <div
-      ref={line}
-      tabIndex={-1}
-      role="status"
-      className="flex items-center gap-2"
-      data-testid={testId}
-    >
-      <p title={title}>{text}</p>
-      {onRetry && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7 shrink-0"
-          onClick={() => {
-            line.current?.focus();
-            onRetry();
-          }}
-          aria-label={retryLabel}
-          title={retryLabel}
-          data-testid={testId && `${testId}-retry`}
-        >
-          <RefreshCw />
-        </Button>
-      )}
-    </div>
-  );
 }
 
 /** Loading, error, or "offline copy" line for one place list; nothing when the live list is in. */
@@ -238,7 +158,7 @@ function moduleReady(value) {
   );
 }
 
-function OptionalSlot({ title, value, copy, testId }) {
+function OptionalSlot({ title, value, testId, pending }) {
   const ready = moduleReady(value);
   return (
     <section className="space-y-1" data-testid={testId}>
@@ -251,7 +171,7 @@ function OptionalSlot({ title, value, copy, testId }) {
           </span>
         </p>
       ) : (
-        <p data-testid={`${testId}-pending`}>{copy.notAvailableYet}</p>
+        <p data-testid={`${testId}-pending`}>{pending}</p>
       )}
     </section>
   );
@@ -469,8 +389,13 @@ export default function ExpeditionLeadView({
         <p data-testid="demo-vessel-label">{vesselLabel}</p>
       </section>
 
-      <OptionalSlot title={copy.m2Title} value={stormSurge} copy={copy} testId="module-m2" />
-      <OptionalSlot title={copy.m8Title} value={m8} copy={copy} testId="module-m8" />
+      <OptionalSlot
+        title={copy.m2Title}
+        value={stormSurge}
+        testId="module-m2"
+        pending={copy.m2Pending}
+      />
+      <OptionalSlot title={copy.m8Title} value={m8} testId="module-m8" pending={copy.m8Pending} />
     </div>
   );
 }
