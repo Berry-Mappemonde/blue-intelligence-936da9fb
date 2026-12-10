@@ -211,6 +211,12 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
   }, [scope, remote.status, facts]);
 
   const card = portAccessCard(facts, scenario);
+  const datumListEmpty =
+    remote.status === "ready" &&
+    remote.relayReached &&
+    typeof remote.stationId === "string" &&
+    remote.stationId !== "" &&
+    remote.hat.planes.length === 0;
   const stationFact = facts.find((entry) => entry.factId === "m11:z-quay-station");
   const rejected =
     zQuay.trim() !== "" &&
@@ -310,6 +316,7 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
           data-testid="m11-datum"
           className="bg-m-raised text-m-fg border border-m-line rounded px-1 min-h-8 w-full"
           value={datum}
+          aria-describedby={datumListEmpty ? "m11-datum-empty" : undefined}
           onChange={(event) => setDatum(event.target.value)}
         >
           <option value="">{s.datumPlaceholder}</option>
@@ -320,6 +327,11 @@ export default function PortResilience({ place, preset = "world", lang = "en" })
             </option>
           ))}
         </select>
+        {datumListEmpty ? (
+          <p id="m11-datum-empty" data-testid="m11-datum-empty" className="text-m-fg2">
+            {s.datumEmpty}
+          </p>
+        ) : null}
         {rejected ? (
           <p role="alert" className="text-m-danger-fg" data-testid="m11-quay-rejected">
             {s.userInputRejected}

@@ -12,6 +12,7 @@ import {
   scixUserKeyword,
   sortSciXPapersByTitle,
 } from "@/lib/scix";
+import { scixTitlePieces } from "@/lib/scix-title";
 import { makeT } from "../i18n";
 import { ERR } from "./seismicShared";
 
@@ -66,6 +67,15 @@ const CODES = new Set([
   "CACHE_UNAVAILABLE",
   "UPSTREAM_REDIRECT",
 ]);
+function ScixTitle({ title }) {
+  return scixTitlePieces(title).map((piece, index) => {
+    const key = `${piece.mark}:${index}`;
+    if (piece.mark === "sub") return <sub key={key}>{piece.text}</sub>;
+    if (piece.mark === "sup") return <sup key={key}>{piece.text}</sup>;
+    return <span key={key}>{piece.text}</span>;
+  });
+}
+
 function keywordFor(preset, place) {
   const keyword = sanitizePlaceKeyword(place?.name ?? "");
   if (keyword.length >= 2) return keyword;
@@ -357,7 +367,7 @@ export default function SciX({ place, preset, lang, title, inAccordion = false }
                         rel="noreferrer"
                         className="text-m-accent-fg break-words"
                       >
-                        {paper.title}
+                        <ScixTitle title={paper.title} />
                         <ExternalLink className="inline size-3 ml-0.5" />
                       </a>
                       <button

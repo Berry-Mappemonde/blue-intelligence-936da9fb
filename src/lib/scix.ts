@@ -1,5 +1,6 @@
 // Browser-safe SciX / NASA ADS parsing and place keywords. No network access and no token.
 import { PartnerError } from "./geo-seismic";
+import { scixTitlePlain } from "./scix-title";
 
 export const SCIX_KEYWORDS = { "pr-usvi": "Puerto Rico", nyc: "New York" } as const;
 export const SCIX_ROWS = 20;
@@ -384,7 +385,10 @@ export function filterSciXPapers<
 
 export function sortSciXPapersByTitle<T extends Pick<SciXPaper, "title">>(papers: T[]): T[] {
   return [...papers].sort((a, b) =>
-    a.title.localeCompare(b.title, "en", { sensitivity: "base", numeric: true }),
+    scixTitlePlain(a.title).localeCompare(scixTitlePlain(b.title), "en", {
+      sensitivity: "base",
+      numeric: true,
+    }),
   );
 }
 
@@ -395,5 +399,5 @@ export function formatSciXCitation(
   const year = paper.year == null ? "" : String(paper.year);
   const who = [authors, year && `(${year})`].filter(Boolean).join(" ");
   const locator = paper.doi ? `https://doi.org/${paper.doi}` : paper.bibcode;
-  return [who && `${who}.`, `${paper.title}.`, locator].filter(Boolean).join(" ");
+  return [who && `${who}.`, `${scixTitlePlain(paper.title)}.`, locator].filter(Boolean).join(" ");
 }
