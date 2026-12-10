@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { markHorizontalScroll, phoneChromeFor } from "../i18n/phone-chrome";
 import {
   Globe2,
   MapPin,
@@ -39,6 +40,9 @@ import {
   snapshotSummary,
   snapshotTooltip,
 } from "./placeShellShared";
+import { LFP_COLORS } from "./map/constants";
+import { mpaCardFields } from "../../lib/bi-bridges";
+import { mpaCardCopy } from "../i18n/mpaCard";
 import { foldSearchText, portSearchHaystack } from "../lib/searchText";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
@@ -430,17 +434,34 @@ export function OpsViewShell({ viewId, lang }) {
   );
 }
 
-function PlaceViewToggle({ lang, view, onView }) {
+export function PlaceViewToggle({ lang, view, onView }) {
   const s = PLACE_STRINGS[lang];
+  const hint = phoneChromeFor(lang).moreViews;
+  const listRef = useRef(null);
+  useEffect(() => {
+    const active = listRef.current?.querySelector('[role="tab"][aria-selected="true"]');
+    if (typeof active?.scrollIntoView === "function") {
+      active.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
+    markHorizontalScroll(listRef.current);
+  }, [view, lang]);
   return (
     <div
-      className="min-w-0 px-4 py-2 border-b border-m-line bg-m-shell"
+      className="place-view-toggle min-w-0 px-4 py-2 border-b border-m-line bg-m-shell"
       data-testid="place-view-toggle"
     >
+      <p id="place-view-scroll-hint" className="sr-only">
+        {hint}
+      </p>
       <div
-        className="flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none]"
+        ref={listRef}
+        className="place-view-tabs flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none]"
         role="tablist"
         aria-label={s.placeView}
+        aria-describedby="place-view-scroll-hint"
+        onScroll={(event) => {
+          markHorizontalScroll(event.currentTarget);
+        }}
       >
         {VISIBLE_OPS_VIEWS.map((v) => (
           <button
@@ -456,6 +477,11 @@ function PlaceViewToggle({ lang, view, onView }) {
           </button>
         ))}
       </div>
+      <span
+        className="place-view-chevron"
+        aria-hidden="true"
+        data-testid="place-view-scroll-hint"
+      />
     </div>
   );
 }
@@ -550,6 +576,87 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
         )}
       </div>
     </AccordionSection>
+  );
+}
+
+const MPA_FIELD_KEYS = ["lfp", "designation", "managing_authority", "sourceUrl", "source_url"];
+
+function mpaRecord(place, placeProps) {
+  const record =
+    placeProps && typeof placeProps === "object" && !Array.isArray(placeProps)
+      ? { ...placeProps }
+      : {};
+  for (const key of MPA_FIELD_KEYS) {
+    if (place?.[key] !== undefined) record[key] = place[key];
+  }
+  return record;
+}
+
+function MpaCardFacts({ place, placeProps, lang, t }) {
+  const fields = mpaCardFields(mpaRecord(place, placeProps));
+  const copy = mpaCardCopy(lang);
+  const level = fields.lfp;
+  const color = level === null ? undefined : LFP_COLORS[level];
+  return (
+    <div className="mt-2 space-y-1 text-[12px] leading-4" data-testid="mpa-card-facts">
+      {level === null ? (
+        <p data-testid="mpa-card-level" className="text-m-fg2">
+          {copy.levelMissing}
+        </p>
+      ) : (
+        <p data-testid="mpa-card-level" className="flex items-center gap-1.5" style={{ color }}>
+          <span
+            className="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
+            style={{ background: color }}
+            data-testid="mpa-card-level-swatch"
+            aria-hidden="true"
+          />
+          <span>
+            {t("ampLfpOf").replace("{n}", String(level))}
+            {" · "}
+            {t(`lfp${level}`)}
+          </span>
+        </p>
+      )}
+      <p
+        data-testid="mpa-card-designation"
+        className={`break-words ${fields.designation ? "text-m-fg" : "text-m-fg2"}`}
+      >
+        {fields.designation
+          ? `${copy.designation} · ${fields.designation}`
+          : copy.designationMissing}
+      </p>
+      <p
+        data-testid="mpa-card-authority"
+        className={`break-words ${fields.managing_authority ? "text-m-fg" : "text-m-fg2"}`}
+      >
+        {fields.managing_authority
+          ? `${copy.authority} · ${fields.managing_authority}`
+          : copy.authorityMissing}
+      </p>
+      <p data-testid="mpa-card-source" className="text-m-fg">
+        {fields.sourceUrl ? (
+          <>
+            {copy.source}
+            {" · "}
+            <a
+              href={fields.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline text-m-accent-fg"
+              data-testid="mpa-source-link"
+            >
+              {copy.sourceName}
+            </a>
+          </>
+        ) : (
+          <span className="text-m-fg2">{copy.sourceMissing}</span>
+        )}
+      </p>
+      <p data-testid="mpa-card-disclaimer" className="text-m-fg2">
+        {t("mpaDisclaimer")}
+      </p>
+    </div>
   );
 }
 
@@ -650,6 +757,9 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               {place.name}
             </p>
           )}
+          {place.type === "mpa" ? (
+            <MpaCardFacts place={place} placeProps={placeProps} lang={lang} t={t} />
+          ) : null}
         </div>
         <Button
           variant="ghost"

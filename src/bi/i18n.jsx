@@ -354,6 +354,8 @@ export const DICT = {
     capitaineriesCount: "offices",
     capitaineriesSearch: "Search name, OSM id or phone…",
     capitaineriesEmpty: "No harbour offices on the public map yet.",
+    capitaineriesLoading: "Loading harbour offices…",
+    capitaineriesError: "Harbour offices are unavailable right now.",
     capitaineriesScan: "Dump OSM harbour_master + SHOM + NOAA harbour offices",
     capitaineriesUnnamed: "Harbour office (unnamed)",
     capitaineriesFlyTo: "Fly to harbour office",
@@ -688,7 +690,6 @@ export const DICT = {
     scienceAttribution:
       "Sextant © Ifremer/SISMER · ODATIS · EDMED © SeaDataNet · Argo (Coriolis) · CSR © SeaDataNet · WMS EMODnet",
     scienceWmsTitle: "Seabed layers (EMODnet)",
-    scienceWmsInfo: "EMODnet layer coverage",
     scienceWmsHint:
       "Bathymetry, seabed and cables from EMODnet. They cover European seas and a few overseas areas such as the French Antilles; elsewhere nothing is drawn.",
     scienceWmsBathymetry: "Shaded bathymetry",
@@ -1199,6 +1200,8 @@ export const DICT = {
     capitaineriesCount: "bureaux",
     capitaineriesSearch: "Rechercher un nom, un id OSM ou un téléphone…",
     capitaineriesEmpty: "Aucune capitainerie sur la carte publique pour l’instant.",
+    capitaineriesLoading: "Chargement des capitaineries…",
+    capitaineriesError: "Les capitaineries sont indisponibles pour le moment.",
     capitaineriesScan: "Dumper OSM harbour_master + bureaux SHOM / NOAA",
     capitaineriesUnnamed: "Capitainerie (sans nom)",
     capitaineriesFlyTo: "Aller à la capitainerie",
@@ -1538,7 +1541,6 @@ export const DICT = {
     scienceWmsTitle: "Couches des fonds (EMODnet)",
     scienceWmsHint:
       "Bathymétrie, fonds et câbles d’EMODnet. Elles couvrent les mers européennes et quelques zones d’outre-mer comme les Antilles françaises ; ailleurs, rien n’est affiché.",
-    scienceWmsInfo: "Couverture des couches EMODnet",
     scienceWmsBathymetry: "Bathymétrie ombrée",
     scienceWmsCables: "Câbles sous-marins",
     scienceWmsSubstrate: "Nature des fonds",

@@ -424,7 +424,10 @@ describe("ten-location release gate", () => {
     await waitFor(() =>
       expect(view.getByTestId("tsunami-dart").getAttribute("data-state")).not.toBe("loading"),
     );
-    expect(view.queryByTestId("tsunami-neam")).toBeNull();
+    expect(view.getByTestId("tsunami-neam").getAttribute("data-state")).toBe("outside");
+    expect(view.getByTestId("tsunami-neam").textContent).toContain(
+      "This place is outside that coverage.",
+    );
     expect(view.getByTestId("water-site-USGS-50136400")).toBeTruthy();
     expect(view.getByTestId("place-section-floods")).toBeTruthy();
     expect(view.getByTestId("place-section-papers")).toBeTruthy();
