@@ -11,11 +11,11 @@ import {
   zoneStyle,
 } from "./map/constants";
 import {
-  BASEMAPS,
   DEFAULT_BASEMAP,
-  FALLBACK_RASTER_BASEMAP,
   MAP_MAX_ZOOM,
   RASTER_TILE_OPTIONS,
+  canvasTone,
+  rasterSpecFor,
 } from "./map/basemaps";
 import { createPanes } from "./map/layerOrder";
 import { useEoWmtsLayers } from "./map/useEoWmtsLayers";
@@ -148,7 +148,7 @@ export default function MapView({
   langRef.current = lang;
   const basemapRef = useRef(basemap);
   basemapRef.current = basemap;
-  const rasterBasemap = BASEMAPS[basemap]?.kind === "raster" ? basemap : FALLBACK_RASTER_BASEMAP;
+  const rasterBasemap = canvasTone(basemap);
 
   const tRef = useRef(t);
   const onSelectPlaceRef = useRef(onSelectPlace);
@@ -217,12 +217,12 @@ export default function MapView({
     };
     document.addEventListener("keydown", onEscape);
     map.once("unload", () => document.removeEventListener("keydown", onEscape));
-    const initialBasemap = BASEMAPS[basemapRef.current];
-    const raster =
-      initialBasemap?.kind === "raster" ? initialBasemap : BASEMAPS[FALLBACK_RASTER_BASEMAP];
+    const raster = rasterSpecFor(basemapRef.current);
     tileRef.current = L.tileLayer(raster.url, {
       ...RASTER_TILE_OPTIONS,
+      maxNativeZoom: raster.maxNativeZoom,
       attribution: raster.attribution,
+      ...(raster.errorTileUrl ? { errorTileUrl: raster.errorTileUrl } : {}),
       noWrap: true,
       bounds: WORLD,
     }).addTo(map);

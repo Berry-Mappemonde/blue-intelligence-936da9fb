@@ -4,9 +4,10 @@ import L from "leaflet";
 import {
   BASEMAPS,
   DEFAULT_BASEMAP,
-  FALLBACK_RASTER_BASEMAP,
   OPEN_SEA_MAP,
+  applyRasterLayer,
   configureSeaStyle,
+  rasterSpecFor,
 } from "./basemaps";
 import { maplibreWorkerUrl } from "./maplibreWorker";
 
@@ -46,21 +47,26 @@ export function loadGl() {
   return glLoader;
 }
 
-let seaStyleLoader = null;
-function loadSeaStyle(styleUrl) {
-  if (!seaStyleLoader) {
-    seaStyleLoader = fetch(styleUrl)
+const styleLoaders = new Map();
+
+/** One fetch per style URL. `transform` is part of the cache key (Seamap caps zoom). */
+export function loadMapStyle(styleUrl, transform) {
+  const key = transform ? `${styleUrl}#${transform.name || "transform"}` : styleUrl;
+  let pending = styleLoaders.get(key);
+  if (!pending) {
+    pending = fetch(styleUrl)
       .then((r) => {
         if (!r.ok) throw new Error(`style ${r.status}`);
         return r.json();
       })
-      .then(configureSeaStyle)
+      .then((style) => (transform ? transform(style) : style))
       .catch((err) => {
-        seaStyleLoader = null;
+        styleLoaders.delete(key);
         throw err;
       });
+    styleLoaders.set(key, pending);
   }
-  return seaStyleLoader;
+  return pending;
 }
 
 function isWebGlFailure(err) {
@@ -68,7 +74,7 @@ function isWebGlFailure(err) {
   return /WebGL|GPUInitialization|Failed to initialize/i.test(msg);
 }
 
-/** Switch between the raster basemap and the optional Open Waters chart. */
+/** Switch the raster underlay and, for vector basemaps, the MapLibre style. */
 export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, onGlMap }) {
   const [nauticalActive, setNauticalActive] = useState(false);
 
@@ -78,17 +84,26 @@ export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, 
     if (!map || !tiles) return undefined;
 
     const conf = BASEMAPS[basemap] || BASEMAPS[DEFAULT_BASEMAP];
-    const raster = conf.kind === "raster" ? conf : BASEMAPS[FALLBACK_RASTER_BASEMAP];
-    tiles.setUrl(raster.url);
+    const spec = rasterSpecFor(basemap);
+    // The sea chart waits for the navigation warning. The dark map is not a chart.
+    const wantsGl = conf.kind === "gl" && (!conf.notForNavigation || enabled);
+    applyRasterLayer(map, tiles, spec);
     setNauticalActive(false);
     onGlMap(null);
-    if (conf.kind !== "gl" || !enabled) return undefined;
+    if (!wantsGl) return undefined;
 
     let cancelled = false;
     let chartLayer = null;
     let seamarks = null;
     let glMap = null;
     const removeChart = () => {
+      let credit = "";
+      try {
+        credit = chartLayer?.getAttribution?.() || "";
+      } catch {
+        credit = "";
+      }
+      if (credit) map.attributionControl?.removeAttribution?.(credit);
       glMap?.off("error", onChartError);
       chartLayer?.remove();
       chartLayer = null;
@@ -105,36 +120,74 @@ export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, 
       }).addTo(map);
       onGlMap(null);
     };
+    const showDarkRaster = (error) => {
+      if (cancelled) return;
+      console.warn("[dark map] vector style unavailable; showing the Esri dark canvas", error);
+      removeChart();
+      applyRasterLayer(map, tiles, spec);
+      setNauticalActive(false);
+      onGlMap(null);
+    };
     function onChartError(event) {
       const error = event?.error || event;
-      if (isWebGlFailure(error)) {
-        showSeamarks(error);
-        setNauticalActive(false);
-      }
+      if (!isWebGlFailure(error)) return;
+      setNauticalActive(false);
+      if (conf.notForNavigation) showSeamarks(error);
+      else showDarkRaster(error);
     }
-
-    Promise.all([loadGl(), loadSeaStyle(conf.styleUrl)])
-      .then(([, style]) => {
-        if (cancelled) return;
-        const layer = L.maplibreGL({
-          style,
-          pane: "basemap-gl",
-          attributionControl: { customAttribution: conf.attribution },
-        });
-        // WebGL can throw after the plugin appends its container but before it creates a map.
-        const onRemove = layer.onRemove.bind(layer);
-        layer.onRemove = (owner) => {
-          if (layer.getMaplibreMap()) onRemove(owner);
-          else layer.getContainer()?.remove();
-        };
-        chartLayer = layer;
-        layer.addTo(map);
-        glMap = layer.getMaplibreMap();
-        glMap.on("error", onChartError);
+    function mountGl(style, attribution) {
+      if (cancelled) return;
+      removeChart();
+      const layer = L.maplibreGL({
+        style,
+        pane: "basemap-gl",
+        attributionControl: { customAttribution: attribution },
+      });
+      // WebGL can throw after the plugin appends its container but before it creates a map.
+      const onRemove = layer.onRemove.bind(layer);
+      layer.onRemove = (owner) => {
+        if (layer.getMaplibreMap()) onRemove(owner);
+        else layer.getContainer()?.remove();
+      };
+      chartLayer = layer;
+      layer.addTo(map);
+      glMap = layer.getMaplibreMap();
+      glMap.on("error", onChartError);
+      if (conf.notForNavigation) {
         setNauticalActive(true);
         onGlMap(glMap);
+        return;
+      }
+      // The vector style is what's on screen. Don't also credit the hidden Esri underlay.
+      applyRasterLayer(map, tiles, { ...spec, attribution: "" });
+      setNauticalActive(false);
+      onGlMap(null);
+    }
+    function failStyle(error) {
+      if (cancelled) return;
+      if (conf.notForNavigation) {
+        showSeamarks(error);
+        return;
+      }
+      if (isWebGlFailure(error) || !conf.fallbackStyleUrl) {
+        showDarkRaster(error);
+        return;
+      }
+      loadMapStyle(conf.fallbackStyleUrl)
+        .then((style) => mountGl(style, conf.fallbackAttribution || conf.attribution))
+        .catch(showDarkRaster);
+    }
+
+    const transform = conf.notForNavigation ? configureSeaStyle : undefined;
+    Promise.all([loadGl(), loadMapStyle(conf.styleUrl, transform)])
+      .then(([, style]) => {
+        try {
+          mountGl(style, conf.attribution);
+        } catch (error) {
+          failStyle(error);
+        }
       })
-      .catch(showSeamarks);
+      .catch(failStyle);
 
     return () => {
       cancelled = true;
