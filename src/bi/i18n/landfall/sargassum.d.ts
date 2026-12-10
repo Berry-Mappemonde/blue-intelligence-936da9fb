@@ -18,6 +18,7 @@ export interface SargassumCopy {
   cancel: string;
   loading: string;
   error: string;
+  forcingRateLimit: string;
   retry: string;
   outside: string;
   noParticles: string;

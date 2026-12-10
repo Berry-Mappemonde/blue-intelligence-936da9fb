@@ -25,6 +25,8 @@ export const sargassumStrings = {
     cancel: "Cancel",
     loading: "Loading…",
     error: "Unavailable",
+    forcingRateLimit:
+      "Currents are not available: too many requests right now. The 7-day drift stays off until a current field arrives. Try again in a minute.",
     retry: "Retry",
     outside:
       "Outside the AOML AFAI domain (0–38°N, 98–38°W). No field is requested and no risk is computed.",
@@ -104,6 +106,8 @@ export const sargassumStrings = {
     cancel: "Annuler",
     loading: "Chargement…",
     error: "Indisponible",
+    forcingRateLimit:
+      "Les courants ne sont pas disponibles : trop de demandes en ce moment. La dérive sur 7 jours reste arrêtée tant qu’aucun champ n’est arrivé. Réessayez dans une minute.",
     retry: "Réessayer",
     outside:
       "Hors du domaine AFAI de l’AOML (0–38°N, 98–38°O). Aucun champ n’est demandé et aucun risque n’est calculé.",
@@ -193,7 +197,9 @@ export function formatForcingAge(iso, nowMs, lang) {
   const minutes = Math.max(0, Math.round((nowMs - fetched) / 60000));
   if (minutes < 60) return lang === "fr" ? `il y a ${minutes} min` : `${minutes} min ago`;
   const hours = Math.round(minutes / 60);
-  return lang === "fr" ? `il y a ${hours} h` : `${hours} h ago`;
+  if (hours < 48) return lang === "fr" ? `il y a ${hours} h` : `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return lang === "fr" ? `il y a ${days} j` : `${days} d ago`;
 }
 
 export function sargassumCopy(lang) {

@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/re
 import SargassumDrift from "../SargassumDrift";
 import PlaceCard from "../PlaceShell";
 import { parseAfaiGrid, summarizeAfai } from "@/lib/sargassum-afai";
+import { formatForcingWhen, sargassumCopy } from "../../i18n/landfall/sargassum";
 
 const read = (name) => JSON.parse(readFileSync(`src/lib/fixtures/${name}`, "utf8"));
 const place = {
@@ -288,6 +289,10 @@ it("labels a stored forcing field in English and French and hides the rate-limit
       ),
     );
     expect(view.queryByTestId("sargassum-forcing-error")).toBeNull();
+    expect(view.getByTestId("sargassum-forcing-hour").textContent).toBe(
+      sargassumCopy("en").forecastStart(formatForcingWhen(forcing.currents.times[0], "en")),
+    );
+    expect(view.container.textContent).not.toMatch(/RATE_LIMIT/);
     cleanup();
     const french = render(<SargassumDrift place={place} lang="fr" />);
     await waitFor(() =>
@@ -295,7 +300,132 @@ it("labels a stored forcing field in English and French and hides the rate-limit
         "Open-Meteo est saturé. Champ récupéré le 9 déc. à 15:00 UTC (il y a 3 h).",
       ),
     );
+    expect(french.getByTestId("sargassum-forcing-hour").textContent).toBe(
+      sargassumCopy("fr").forecastStart(formatForcingWhen(forcing.currents.times[0], "fr")),
+    );
     expect(french.queryByTestId("sargassum-forcing-error")).toBeNull();
+    expect(french.container.textContent).not.toMatch(/RATE_LIMIT/);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("keeps the 7-day drift off and says so in English and French when currents stay rate limited", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const fetcher = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/sargassum-afai"))
+        return Response.json({
+          coverage: true,
+          afaiTime: "2026-12-10T00:00:00Z",
+          pixels: [
+            {
+              time: "2026-12-10T00:00:00Z",
+              lat: 18.4655,
+              lon: -66.1057,
+              afai: 0.001,
+              reason: null,
+            },
+          ],
+          counts: { pixels: 1, finite: 1, missing: 0 },
+          window: { clipped: false },
+        });
+      if (target.includes("/api/sargassum-forcing"))
+        return Response.json({ error: { code: "RATE_LIMIT" } }, { status: 429 });
+      return Response.json({ type: "FeatureCollection", features: [] });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const view = render(<SargassumDrift place={place} lang="en" />);
+    await waitFor(
+      () =>
+        expect(view.getByTestId("sargassum-forcing-error").textContent).toContain(
+          "Currents are not available: too many requests right now. The 7-day drift stays off until a current field arrives. Try again in a minute.",
+        ),
+      { timeout: 4000 },
+    );
+    expect(view.getByTestId("sargassum-run")).toBeDisabled();
+    expect(view.container.textContent).not.toMatch(/RATE_LIMIT/);
+    const forcingCalls = () =>
+      fetcher.mock.calls.filter((call) => String(call[0]).includes("/api/sargassum-forcing"))
+        .length;
+    expect(forcingCalls()).toBe(2);
+    cleanup();
+    const french = render(<SargassumDrift place={place} lang="fr" />);
+    await waitFor(
+      () =>
+        expect(french.getByTestId("sargassum-forcing-error").textContent).toContain(
+          "Les courants ne sont pas disponibles : trop de demandes en ce moment. La dérive sur 7 jours reste arrêtée tant qu’aucun champ n’est arrivé.",
+        ),
+      { timeout: 4000 },
+    );
+    expect(french.container.textContent).not.toMatch(/RATE_LIMIT/);
+    expect(french.getByRole("button", { name: "Réessayer" })).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("enables the 7-day drift when a rate-limited first visit still receives a dated field", async () => {
+  const fetchedAt = "2026-12-10T04:31:48.000Z";
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/sargassum-afai"))
+        return Response.json({
+          coverage: true,
+          afaiTime: "2026-12-10T00:00:00Z",
+          pixels: [
+            {
+              time: "2026-12-10T00:00:00Z",
+              lat: 18.425766,
+              lon: -64.6230914,
+              afai: 0.001,
+              reason: null,
+            },
+          ],
+          counts: { pixels: 1, finite: 1, missing: 0 },
+          window: { clipped: false },
+        });
+      if (target.includes("/api/sargassum-forcing"))
+        return Response.json({
+          coverage: true,
+          fetchedAt,
+          cache: { stale: true, hit: false, scope: "recorded-demo" },
+          warning: { code: "RATE_LIMIT", message: "Open-Meteo rate limit reached" },
+          currents: {
+            times: ["2026-12-10T00:00:00.000Z"],
+            nodes: [{ lat: 18.426, lon: -64.623, eastMs: [0.1], northMs: [0] }],
+            speedUnit: "m/s",
+            directionSense: "to",
+            missingSamples: 0,
+          },
+          wind: {
+            times: ["2026-12-10T00:00:00.000Z"],
+            nodes: [],
+            speedUnit: "m/s",
+            directionSense: "from",
+            missingSamples: 0,
+          },
+        });
+      return Response.json({ type: "FeatureCollection", features: [] });
+    }),
+  );
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date("2026-12-13T04:31:48.000Z"));
+  try {
+    const roadTown = { ...place, name: "Road Town", lat: 18.425766, lon: -64.6230914 };
+    const view = render(<SargassumDrift place={roadTown} lang="en" />);
+    await waitFor(() =>
+      expect(view.getByTestId("sargassum-forcing-asof").textContent).toBe(
+        "Open-Meteo is busy. Showing the field fetched 10 Dec 04:31 UTC (3 d ago).",
+      ),
+    );
+    expect(view.getByTestId("sargassum-forcing-hour").textContent).toContain("10 Dec 00:00 UTC");
+    expect(view.queryByTestId("sargassum-forcing-error")).toBeNull();
+    expect(view.container.textContent).not.toMatch(/RATE_LIMIT/);
+    expect(view.getByTestId("sargassum-run")).toBeEnabled();
   } finally {
     vi.useRealTimers();
   }

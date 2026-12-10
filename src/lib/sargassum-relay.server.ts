@@ -11,6 +11,11 @@ import { createPartnerRelay, sharedStore, upstreamGet, type Fetcher } from "./pa
 import type { RelayStore } from "./relay-store";
 import { sharedOpenMeteoGate, type OpenMeteoGate } from "./open-meteo-gate.server";
 import {
+  SARGASSUM_DEMO_FORCING_SCOPE,
+  recordedDemoForcing,
+  type DemoForcingRecord,
+} from "./sargassum-demo-forcing.server";
+import {
   AFAI_DOMAIN,
   HU_2015_DOI,
   WANG_HU_2016_DOI,
@@ -184,6 +189,61 @@ export const createSargassumAfaiRelay = (
     now,
   );
 
+function recordedForcingResponse(record: DemoForcingRecord): Response {
+  const fetched = Date.parse(record.fetchedAt);
+  return Response.json(
+    {
+      ...record.body,
+      fetchedAt: record.fetchedAt,
+      cache: {
+        scope: SARGASSUM_DEMO_FORCING_SCOPE,
+        hit: false,
+        stale: true,
+        ttlSeconds: SARGASSUM_FORCING_TTL_SECONDS,
+        expiresAt: new Date(fetched + SARGASSUM_FORCING_TTL_SECONDS * 1000).toISOString(),
+      },
+      warning: { code: "RATE_LIMIT", message: "Open-Meteo rate limit reached" },
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Relay-Cache-Scope": SARGASSUM_DEMO_FORCING_SCOPE,
+      },
+    },
+  );
+}
+
+/**
+ * A cold rate limit has no stored field, so the 24 h window cannot help.
+ * Featured ports then get their recorded field, labeled with its real fetch time.
+ * Anything already in the store stays on the #90 path. The recorded field is not written back.
+ */
+async function firstVisitDemoForcing(
+  request: Request,
+  failure: Response,
+  store: RelayStore,
+): Promise<Response> {
+  let query: ForcingQuery;
+  try {
+    query = normalizeSargassumForcingRequest(request);
+  } catch {
+    return failure;
+  }
+  const recorded = recordedDemoForcing(query.lat, query.lon);
+  if (!recorded) return failure;
+  try {
+    if (await store.get(query.key)) return failure;
+  } catch {
+    return failure;
+  }
+  const body = await failure
+    .clone()
+    .json()
+    .catch(() => null);
+  if (body?.error?.code !== "RATE_LIMIT") return failure;
+  return recordedForcingResponse(recorded);
+}
+
 export const createSargassumForcingRelay = (
   store: RelayStore,
   fetcher?: Fetcher,
@@ -191,7 +251,7 @@ export const createSargassumForcingRelay = (
   gate: OpenMeteoGate = sharedOpenMeteoGate(),
 ) => {
   const clock = now ?? Date.now;
-  return createPartnerRelay(
+  const relay = createPartnerRelay(
     {
       source: "Open-Meteo",
       normalize: normalizeSargassumForcingRequest,
@@ -275,6 +335,11 @@ export const createSargassumForcingRelay = (
     fetcher,
     clock,
   );
+  return async (request: Request) => {
+    const response = await relay(request);
+    if (response.status !== 429) return response;
+    return firstVisitDemoForcing(request, response, store);
+  };
 };
 
 let afaiRelay: ReturnType<typeof createSargassumAfaiRelay> | undefined;

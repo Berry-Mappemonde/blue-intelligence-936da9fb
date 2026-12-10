@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryRelayStore } from "./relay-store";
 import { SARGASSUM_RELAY_TIMEOUT_MS } from "./bi-relay-policy";
+import { queryPoint } from "./sargassum-afai";
+import { recordedDemoForcing } from "./sargassum-demo-forcing.server";
 import {
   SARGASSUM_FORCING_STALE_WINDOW_MS,
   SARGASSUM_FORCING_TTL_SECONDS,
@@ -373,6 +375,99 @@ describe("sargassum relays", () => {
       const missed = await expired;
       expect(missed.status).toBe(429);
       expect((await missed.json()).error.code).toBe("RATE_LIMIT");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("serves the recorded demo field when the first visit is rate limited and nothing is stored", async () => {
+    vi.useFakeTimers();
+    try {
+      const road = queryPoint(18.425766, -64.6230914);
+      const zante = queryPoint(17.2925949, -62.7246007);
+      expect(road).toEqual({ lat: 18.426, lon: -64.623 });
+      expect(zante).toEqual({ lat: 17.293, lon: -62.725 });
+      const roadRecord = recordedDemoForcing(road.lat, road.lon);
+      const zanteRecord = recordedDemoForcing(zante.lat, zante.lon);
+      expect(roadRecord?.fetchedAt).toBe("2026-12-10T04:31:48.000Z");
+      expect(zanteRecord?.fetchedAt).toBe("2026-12-10T04:31:48.000Z");
+      expect(roadRecord?.body["currents"]).toBeTruthy();
+
+      let clock = Date.parse("2026-12-10T12:00:00Z");
+      const fetcher = vi.fn(async (_url: string) => new Response("limit", { status: 429 }));
+      const relay = createSargassumForcingRelay(
+        createMemoryRelayStore(),
+        fetcher as unknown as typeof fetch,
+        () => clock,
+        createOpenMeteoGate({ now: () => clock, random: () => 0 }),
+      );
+      const marineCalls = () =>
+        fetcher.mock.calls.filter((call) => String(call[0]).includes("marine-api")).length;
+
+      const pending = relay(
+        new Request(`${app}/api/sargassum-forcing?lat=18.425766&lon=-64.6230914`),
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      const response = await pending;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("X-Relay-Cache-Scope")).toBe("recorded-demo");
+      const body = await response.json();
+      expect(body.cache).toMatchObject({ scope: "recorded-demo", hit: false, stale: true });
+      expect(body.warning.code).toBe("RATE_LIMIT");
+      expect(body.fetchedAt).toBe(roadRecord?.fetchedAt);
+      expect(body.modelRun).toBeUndefined();
+      expect(body.grid).toEqual(roadRecord?.body["grid"]);
+      expect(body.currents).toEqual(roadRecord?.body["currents"]);
+      expect(body.wind).toEqual(roadRecord?.body["wind"]);
+      expect(body.grid.requestedPoints).toBe(121);
+      expect(marineCalls()).toBe(2);
+
+      const callsAfterFirst = fetcher.mock.calls.length;
+      clock += 10_000;
+      const duringBackoff = await relay(
+        new Request(`${app}/api/sargassum-forcing?lat=18.4256&lon=-64.6231`),
+      );
+      expect(duringBackoff.status).toBe(200);
+      expect((await duringBackoff.json()).fetchedAt).toBe(roadRecord?.fetchedAt);
+      expect(fetcher).toHaveBeenCalledTimes(callsAfterFirst);
+
+      clock += 60_000;
+      const triedAgain = relay(
+        new Request(`${app}/api/sargassum-forcing?lat=18.425766&lon=-64.6230914`),
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      const refreshed = await triedAgain;
+      expect(refreshed.status).toBe(200);
+      expect((await refreshed.json()).cache.stale).toBe(true);
+      expect(marineCalls()).toBeGreaterThan(2);
+
+      const elsewhere = relay(new Request(`${app}/api/sargassum-forcing?lat=14.94&lon=-51.53`));
+      await vi.advanceTimersByTimeAsync(1_000);
+      const other = await elsewhere;
+      expect(other.status).toBe(429);
+      expect((await other.json()).error.code).toBe("RATE_LIMIT");
+
+      const zanteRelay = createSargassumForcingRelay(
+        createMemoryRelayStore(),
+        fetcher as unknown as typeof fetch,
+        () => clock,
+        createOpenMeteoGate({ now: () => clock, random: () => 0 }),
+      );
+      const zantePending = zanteRelay(
+        new Request(`${app}/api/sargassum-forcing?lat=17.2925949&lon=-62.7246007`),
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      const zanteResponse = await zantePending;
+      expect(zanteResponse.status).toBe(200);
+      const zanteBody = await zanteResponse.json();
+      expect(zanteBody.fetchedAt).toBe(zanteRecord?.fetchedAt);
+      expect(zanteBody.cache.stale).toBe(true);
+      expect(zanteBody.currents.nodes[0].eastMs[0]).toBe(
+        (zanteRecord?.body["currents"] as { nodes: { eastMs: number[] }[] }).nodes[0]?.eastMs[0],
+      );
+      expect(zanteBody.currents.nodes[0].eastMs[0]).not.toBe(
+        (roadRecord?.body["currents"] as { nodes: { eastMs: number[] }[] }).nodes[0]?.eastMs[0],
+      );
     } finally {
       vi.useRealTimers();
     }

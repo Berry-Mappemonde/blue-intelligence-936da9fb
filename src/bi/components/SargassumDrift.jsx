@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatForcingAge, formatForcingWhen, sargassumCopy } from "../i18n/landfall/sargassum";
+import { waitForcingRetry, withRateLimitRetry } from "@/lib/sargassum-forcing-retry";
 import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSargassumDrift } from "../sargassumRun";
@@ -125,10 +126,8 @@ export default function SargassumDrift({ place, lang }) {
     if (!covered) return undefined;
     const controller = new AbortController();
     setForcingState({ status: "loading", data: null, error: null });
-    readJson(
-      `/api/sargassum-forcing?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`,
-      controller.signal,
-    )
+    const url = `/api/sargassum-forcing?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`;
+    withRateLimitRetry(() => readJson(url, controller.signal), waitForcingRetry, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted)
           setForcingState({
@@ -442,9 +441,14 @@ export default function SargassumDrift({ place, lang }) {
           {forcingWhen && forcingAge && (
             <p data-testid="sargassum-forcing-asof">{copy.forcingAsOf(forcingWhen, forcingAge)}</p>
           )}
+          {forcingStale && forecastStart && (
+            <p data-testid="sargassum-forcing-hour">{copy.forecastStart(forecastStart)}</p>
+          )}
           {forcingState.status === "error" && (
             <p role="alert" data-testid="sargassum-forcing-error">
-              {copy.error}. {sourceErrorText(forcingState.error, lang)}{" "}
+              {forcingState.error === "RATE_LIMIT"
+                ? copy.forcingRateLimit
+                : `${copy.error}. ${sourceErrorText(forcingState.error, lang)}`}{" "}
               <button
                 type="button"
                 className="underline"
