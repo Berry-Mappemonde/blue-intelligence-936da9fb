@@ -61,6 +61,8 @@ export function resetMapStyleCache() {
  * dropped tile on a busy network does not switch the map.
  */
 export const DARK_TILE_ERROR_LIMIT = 3;
+/** How many recent tile results the fallback looks at. */
+export const DARK_TILE_WINDOW = 12;
 
 /** One fetch per style URL. `transform` is part of the cache key (Seamap caps zoom). */
 export function loadMapStyle(styleUrl, transform) {
@@ -170,8 +172,13 @@ export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, 
       layer.addTo(map);
       const gl = layer.getMaplibreMap();
       glMap = gl;
-      let tileErrors = 0;
-      let tilesLoaded = 0;
+      // Recent tile outcomes only (true = failed), so a provider that starts
+      // refusing mid-session still trips the fallback after many good tiles.
+      const recentTiles = [];
+      const noteTile = (failed) => {
+        recentTiles.push(failed);
+        if (recentTiles.length > DARK_TILE_WINDOW) recentTiles.shift();
+      };
       const onError = (event) => {
         const error = event?.error || event;
         if (isWebGlFailure(error)) {
@@ -181,13 +188,14 @@ export default function useNauticalBasemap({ mapObj, tileRef, basemap, enabled, 
         }
         // Sprite and glyph errors carry no source: they leave the map usable.
         if (conf.notForNavigation || !(event?.sourceId || event?.tile)) return;
-        tileErrors += 1;
-        if (tileErrors >= DARK_TILE_ERROR_LIMIT && tileErrors > tilesLoaded) {
+        noteTile(true);
+        const tileErrors = recentTiles.filter(Boolean).length;
+        if (tileErrors >= DARK_TILE_ERROR_LIMIT && tileErrors > recentTiles.length - tileErrors) {
           onFail(error || new Error("tiles failed"), false);
         }
       };
       const onData = (event) => {
-        if (event?.tile) tilesLoaded += 1;
+        if (event?.tile) noteTile(false);
       };
       gl.on("error", onError);
       gl.on("sourcedata", onData);

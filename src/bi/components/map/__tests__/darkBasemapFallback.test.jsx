@@ -19,6 +19,7 @@ import {
 } from "../basemaps";
 import useNauticalBasemap, {
   DARK_TILE_ERROR_LIMIT,
+  DARK_TILE_WINDOW,
   resetMapStyleCache,
 } from "../useNauticalBasemap";
 
@@ -203,6 +204,16 @@ describe("dark map fallback chain", () => {
     expect(tiles._url).toBe(BASEMAPS.dark.rasterUnderlay.url);
     expect(tiles.options.maxNativeZoom).toBe(BASEMAPS.dark.rasterUnderlay.maxNativeZoom);
     expect(credit()).toContain("Esri");
+  });
+
+  it("tiles that start failing after many loaded ones still switch the map", async () => {
+    mount("dark");
+    await waitFor(() => expect(L.maplibreGL).toHaveBeenCalledTimes(1));
+    const carto = current();
+    for (let i = 0; i < 200; i += 1) carto._gl.fire("sourcedata", { sourceId: "carto", tile: {} });
+    for (let i = 0; i < DARK_TILE_WINDOW; i += 1) tileError(carto, 429);
+    await waitFor(() => expect(L.maplibreGL).toHaveBeenCalledTimes(2));
+    expect(map.hasLayer(carto)).toBe(false);
   });
 
   it("a few failed tiles among loaded ones do not switch the map", async () => {
