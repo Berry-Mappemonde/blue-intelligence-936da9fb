@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "./api";
 import { loadCapitaineriesV3 } from "./lib/capitainerieV3Fields";
-import { buildWorldMarinasQueryUrl, toBridgedOffice } from "@/lib/bi-bridges";
+import { buildWorldMarinasQueryUrl, mpaCardFields, toBridgedOffice } from "@/lib/bi-bridges";
 import { MARINA_V3_KEYS } from "@/lib/bi-certified";
 import { defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { readStoredLang } from "./lib/initialLang";
@@ -398,6 +398,13 @@ export default function App() {
     );
     return { ...properties, ...liveProperties, ...liveCertified };
   }, [shell.place, shell.snapshots, liveMarinas]);
+  const shownPlace = useMemo(() => {
+    if (!cardPlace || cardPlace.type !== "mpa") return cardPlace;
+    return {
+      ...cardPlace,
+      ...mpaCardFields(localPlace?.properties ?? placeSourceProps),
+    };
+  }, [cardPlace, localPlace, placeSourceProps]);
   const boundedFc = (fc) => ({
     ...fc,
     features: (fc?.features || []).filter((f) => {
@@ -1147,10 +1154,10 @@ export default function App() {
             )
           ) : null}
         </main>
-        {cardPlace && view === "map" && (
+        {shownPlace && view === "map" && (
           <PlaceCard
-            key={`${cardPlace.type}:${cardPlace.id}`}
-            place={cardPlace}
+            key={`${shownPlace.type}:${shownPlace.id}`}
+            place={shownPlace}
             placeProps={localPlace?.properties ?? placeSourceProps}
             preset={shell.preset}
             lang={lang}
