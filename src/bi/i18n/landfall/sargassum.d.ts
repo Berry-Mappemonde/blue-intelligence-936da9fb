@@ -61,6 +61,9 @@ export interface SargassumCopy {
   forcingWindow: (step: number, halfSteps: number) => string;
   forcingAsOf: (when: string, age: string) => string;
   forecastStart: (when: string) => string;
+  recordedAsOf: (when: string, age: string) => string;
+  recordedTooOld: string;
+  dayLabelBy: (day: number, when: string) => string;
 }
 
 export const sargassumStrings: { en: SargassumCopy; fr: SargassumCopy };

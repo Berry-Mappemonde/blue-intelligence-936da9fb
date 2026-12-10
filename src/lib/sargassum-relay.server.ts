@@ -12,6 +12,7 @@ import type { RelayStore } from "./relay-store";
 import { sharedOpenMeteoGate, type OpenMeteoGate } from "./open-meteo-gate.server";
 import {
   SARGASSUM_DEMO_FORCING_SCOPE,
+  SARGASSUM_RECORDED_FORCING_MAX_AGE_MS,
   recordedDemoForcing,
   type DemoForcingRecord,
 } from "./sargassum-demo-forcing.server";
@@ -189,8 +190,11 @@ export const createSargassumAfaiRelay = (
     now,
   );
 
-function recordedForcingResponse(record: DemoForcingRecord): Response {
-  const fetched = Date.parse(record.fetchedAt);
+function recordedForcingResponse(
+  record: DemoForcingRecord,
+  usableUntil: string,
+  failure: { code: string; message: string },
+): Response {
   return Response.json(
     {
       ...record.body,
@@ -199,10 +203,17 @@ function recordedForcingResponse(record: DemoForcingRecord): Response {
         scope: SARGASSUM_DEMO_FORCING_SCOPE,
         hit: false,
         stale: true,
-        ttlSeconds: SARGASSUM_FORCING_TTL_SECONDS,
-        expiresAt: new Date(fetched + SARGASSUM_FORCING_TTL_SECONDS * 1000).toISOString(),
+        ttlSeconds: SARGASSUM_RECORDED_FORCING_MAX_AGE_MS / 1000,
+        expiresAt: usableUntil,
       },
-      warning: { code: "RATE_LIMIT", message: "Open-Meteo rate limit reached" },
+      recorded: {
+        fetchedAt: record.fetchedAt,
+        fieldStart: record.fieldStart,
+        usableUntil,
+        maxAgeHours: SARGASSUM_RECORDED_FORCING_MAX_AGE_MS / 3600_000,
+        licence: "Open-Meteo data, CC BY 4.0",
+      },
+      warning: { code: failure.code, message: failure.message },
     },
     {
       headers: {
@@ -214,14 +225,16 @@ function recordedForcingResponse(record: DemoForcingRecord): Response {
 }
 
 /**
- * A cold rate limit has no stored field, so the 24 h window cannot help.
- * Featured ports then get their recorded field, labeled with its real fetch time.
- * Anything already in the store stays on the #90 path. The recorded field is not written back.
+ * Last step after live → fresh store → stored field up to 24 h (#90). The relay only answers
+ * 429 / 5xx here when nothing stored was usable, so an old store row never blocks this step.
+ * Featured ports then get their recorded field, labelled with its real fetch time and first hour,
+ * while it is at most 48 h past its first hour. Older: the error stands and says so.
+ * The recorded field is never written to the store.
  */
-async function firstVisitDemoForcing(
+async function recordedForcingFallback(
   request: Request,
   failure: Response,
-  store: RelayStore,
+  nowMs: number,
 ): Promise<Response> {
   let query: ForcingQuery;
   try {
@@ -229,19 +242,34 @@ async function firstVisitDemoForcing(
   } catch {
     return failure;
   }
-  const recorded = recordedDemoForcing(query.lat, query.lon);
-  if (!recorded) return failure;
-  try {
-    if (await store.get(query.key)) return failure;
-  } catch {
-    return failure;
-  }
+  if (!query.coverage) return failure;
   const body = await failure
     .clone()
     .json()
     .catch(() => null);
-  if (body?.error?.code !== "RATE_LIMIT") return failure;
-  return recordedForcingResponse(recorded);
+  const error = body?.error;
+  if (!error || typeof error.code !== "string" || error.retryable !== true) return failure;
+  const lookup = await recordedDemoForcing(query.lat, query.lon, nowMs);
+  if (lookup.status === "none") return failure;
+  if (lookup.status === "too_old") {
+    return Response.json(
+      {
+        ...body,
+        recordedField: {
+          available: false,
+          reason: "too_old",
+          fetchedAt: lookup.record.fetchedAt,
+          fieldStart: lookup.record.fieldStart,
+          usableUntil: lookup.usableUntil,
+        },
+      },
+      { status: failure.status, headers: failure.headers },
+    );
+  }
+  return recordedForcingResponse(lookup.record, lookup.usableUntil, {
+    code: error.code,
+    message: typeof error.message === "string" ? error.message : "Open-Meteo is unavailable",
+  });
 }
 
 export const createSargassumForcingRelay = (
@@ -337,8 +365,8 @@ export const createSargassumForcingRelay = (
   );
   return async (request: Request) => {
     const response = await relay(request);
-    if (response.status !== 429) return response;
-    return firstVisitDemoForcing(request, response, store);
+    if (response.status !== 429 && response.status < 500) return response;
+    return recordedForcingFallback(request, response, clock());
   };
 };
 

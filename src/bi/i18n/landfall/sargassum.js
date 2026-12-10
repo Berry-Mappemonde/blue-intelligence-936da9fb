@@ -79,7 +79,12 @@ export const sargassumStrings = {
     forcingAsOf: (when, age) =>
       `Open-Meteo is busy. Showing the field fetched ${when} UTC (${age}).`,
     forecastStart: (when) =>
-      `Arrival days count from ${when} UTC, the first hour of this field.`,
+      `Arrival days count from ${when} UTC, the first hour of this field, not from now.`,
+    recordedAsOf: (when, age) =>
+      `Live Open-Meteo currents are not available right now. Showing the recorded Open-Meteo field fetched ${when} UTC (${age}), shipped with the app.`,
+    recordedTooOld:
+      "Currents are not available: the live Open-Meteo source is busy and no recent recorded field is available (the recorded field is more than 48 h past its first hour). The 7-day drift stays off. Try again in a minute.",
+    dayLabelBy: (day, when) => `${day}-day arrival (by ${when} UTC)`,
   },
   fr: {
     notForNavigation: "Ne pas utiliser pour la navigation",
@@ -158,14 +163,31 @@ export const sargassumStrings = {
       `Lecture AFAI : ±${half}° autour du lieu sur la grille native (choisie par le serveur, sans interpolation).`,
     forcingWindow: (step, halfSteps) =>
       `Nœuds de courant et de vent : ±${step * halfSteps}° au pas de ${step}° (choisi par le serveur).`,
-    forcingAsOf: (when, age) =>
-      `Open-Meteo est saturé. Champ récupéré le ${when} UTC (${age}).`,
+    forcingAsOf: (when, age) => `Open-Meteo est saturé. Champ récupéré le ${when} UTC (${age}).`,
     forecastStart: (when) =>
-      `Les jours d'arrivée sont comptés depuis le ${when} UTC, première heure de ce champ.`,
+      `Les jours d'arrivée sont comptés depuis le ${when} UTC, première heure de ce champ, et non à partir de maintenant.`,
+    recordedAsOf: (when, age) =>
+      `Les courants Open-Meteo en direct ne sont pas disponibles pour le moment. Affichage du champ Open-Meteo enregistré, récupéré le ${when} UTC (${age}) et fourni avec l’application.`,
+    recordedTooOld:
+      "Les courants ne sont pas disponibles : la source Open-Meteo en direct est saturée et aucun champ enregistré récent n’est disponible (le champ enregistré a plus de 48 h depuis sa première heure). La dérive sur 7 jours reste arrêtée. Réessayez dans une minute.",
+    dayLabelBy: (day, when) => `Arrivée à ${day} jours (d’ici le ${when} UTC)`,
   },
 };
 
-const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_EN = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 const MONTHS_FR = [
   "janv.",
   "févr.",

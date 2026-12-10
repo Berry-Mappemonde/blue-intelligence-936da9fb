@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatForcingAge, formatForcingWhen, sargassumCopy } from "../i18n/landfall/sargassum";
-import { waitForcingRetry, withRateLimitRetry } from "@/lib/sargassum-forcing-retry";
 import { OpenMeteoAttribution } from "./OpenMeteoAttribution";
 import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSargassumDrift } from "../sargassumRun";
@@ -42,6 +41,7 @@ async function readJson(url, signal) {
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     const error = new Error(body?.error?.code || "UPSTREAM");
+    error.body = body;
     throw error;
   }
   return body;
@@ -126,8 +126,12 @@ export default function SargassumDrift({ place, lang }) {
     if (!covered) return undefined;
     const controller = new AbortController();
     setForcingState({ status: "loading", data: null, error: null });
-    const url = `/api/sargassum-forcing?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`;
-    withRateLimitRetry(() => readJson(url, controller.signal), waitForcingRetry, controller.signal)
+    // No automatic retry: after a 429 the server backs off for 60 s, and any recorded field
+    // already comes back on this first answer.
+    readJson(
+      `/api/sargassum-forcing?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`,
+      controller.signal,
+    )
       .then((data) => {
         if (!controller.signal.aborted)
           setForcingState({
@@ -142,6 +146,7 @@ export default function SargassumDrift({ place, lang }) {
             status: "error",
             data: null,
             error: error instanceof Error ? error.message : "UPSTREAM",
+            recordedTooOld: error?.body?.recordedField?.reason === "too_old",
           });
       });
     return () => controller.abort();
@@ -284,13 +289,21 @@ export default function SargassumDrift({ place, lang }) {
     forcingState.status === "ok" && forcingState.data?.cache?.stale === true
       ? forcingState.data
       : null;
+  const forcingRecorded = forcingStale?.cache?.scope === "recorded-demo";
   const forcingWhen = forcingStale ? formatForcingWhen(forcingStale.fetchedAt, lang) : "";
-  const forcingAge = forcingStale
-    ? formatForcingAge(forcingStale.fetchedAt, Date.now(), lang)
-    : "";
+  const forcingAge = forcingStale ? formatForcingAge(forcingStale.fetchedAt, Date.now(), lang) : "";
   const forecastStart = forcingStale
     ? formatForcingWhen(forcingStale.currents?.times?.[0], lang)
     : "";
+  const forecastOriginMs = forcingStale ? Date.parse(forcingStale.currents?.times?.[0] ?? "") : NaN;
+  // An old field: each risk line also carries its end date, so "3-day" cannot be read as from now.
+  const riskLabel = (day) =>
+    Number.isFinite(forecastOriginMs)
+      ? copy.dayLabelBy(
+          day,
+          formatForcingWhen(new Date(forecastOriginMs + day * 86400000).toISOString(), lang),
+        )
+      : copy.dayLabel(day);
 
   return (
     <section
@@ -439,16 +452,22 @@ export default function SargassumDrift({ place, lang }) {
             </div>
           )}
           {forcingWhen && forcingAge && (
-            <p data-testid="sargassum-forcing-asof">{copy.forcingAsOf(forcingWhen, forcingAge)}</p>
+            <p data-testid="sargassum-forcing-asof">
+              {forcingRecorded
+                ? copy.recordedAsOf(forcingWhen, forcingAge)
+                : copy.forcingAsOf(forcingWhen, forcingAge)}
+            </p>
           )}
           {forcingStale && forecastStart && (
             <p data-testid="sargassum-forcing-hour">{copy.forecastStart(forecastStart)}</p>
           )}
           {forcingState.status === "error" && (
             <p role="alert" data-testid="sargassum-forcing-error">
-              {forcingState.error === "RATE_LIMIT"
-                ? copy.forcingRateLimit
-                : `${copy.error}. ${sourceErrorText(forcingState.error, lang)}`}{" "}
+              {forcingState.recordedTooOld
+                ? copy.recordedTooOld
+                : forcingState.error === "RATE_LIMIT"
+                  ? copy.forcingRateLimit
+                  : `${copy.error}. ${sourceErrorText(forcingState.error, lang)}`}{" "}
               <button
                 type="button"
                 className="underline"
@@ -492,10 +511,9 @@ export default function SargassumDrift({ place, lang }) {
           )}
           {runState.status === "ok" && runState.result && (
             <div className="space-y-1" data-testid="sargassum-result">
-              {forecastStart && <p data-testid="sargassum-forecast-start">{copy.forecastStart(forecastStart)}</p>}
               {runState.result.risks.map((risk) => (
                 <p key={risk.day} data-testid={`sargassum-risk-${risk.day}`}>
-                  {copy.dayLabel(risk.day)}:{" "}
+                  {riskLabel(risk.day)}:{" "}
                   {risk.fraction == null ? copy.noParticles : `${risk.arrived}/${risk.seeded}`}
                   {risk.fraction != null && (
                     <span>
