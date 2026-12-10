@@ -127,7 +127,7 @@ npm run build
 
 `npm test` runs the Vitest suite, including the ten-location release gate and the repository hygiene audit. `npm run build` writes the production client. When `dist/client` exists, the same audit scans that bundle for secrets and partner-API calls.
 
-The reproducible MATLAB script is `matlab/blue_intelligence_demo.m`. It reads the cached relay on `https://lovable.blueintelligence.online` and takes `USGS_API_KEY` only from `getenv`, never from a URL.
+The reproducible MATLAB script is `matlab/blue_intelligence_demo.m`. It reads the cached relay on `https://lovable.blueintelligence.online` and takes `USGS_API_KEY` only from `getenv`, never from a URL. Each relay read waits up to 30 seconds and retries once after HTTP 502, 503, or 504. The script prints the climatology, depth, and SciX values returned by that read, each with its source and units, and prints `unavailable` when a field is absent. It draws the twelve monthly wave-height medians and most-likely wind speeds from the same relay, with the source in the legend and “Not for navigation” on the figure. `Script snapshot: 2026-12-02T00:00:00.000Z` on the sample file is the time that file was written. It is not a relay observation time, and running the script does not change it.
 
 ## Licence and citation
 
