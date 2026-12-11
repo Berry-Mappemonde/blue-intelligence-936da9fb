@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { circleOpts, POPUP_OPTS } from "./points";
-import { scienceWideArea } from "../../../lib/bi-bridges";
+import { scienceHidesMapDot } from "../../../lib/bi-bridges";
 
 const esc = (value) =>
   String(value ?? "")
@@ -180,7 +180,7 @@ export default function useScienceLayer({
       // A wide-area record has only the centre of its box as a point: drawing a
       // dot there would put it somewhere it is not (Azur Buoy on the equator).
       // It stays in the Science list, which shows the area instead.
-      if (!isArgo && !isCruise && scienceWideArea(p)) return;
+      if (!isArgo && !isCruise && scienceHidesMapDot(p)) return;
       const at = pointLatLng(f.geometry);
       if (!at) return;
       const [lat, lon] = at;

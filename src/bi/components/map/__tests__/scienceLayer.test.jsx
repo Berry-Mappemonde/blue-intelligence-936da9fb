@@ -63,6 +63,16 @@ describe("Science map layer", () => {
     expect(draw([azur, buoy])).toEqual([[43.38, 7.83]]);
   });
 
+  test("keeps the dot for a regional box (up to 45°), which the list calls approximate", () => {
+    const ems = dot("ems", [6.94, 53.44], { bbox: [6.375, 53.1, 7.5, 53.788] });
+    const biscay = dot("biscay", [-6.23, 47.77], { bbox: [-11.333, 43.667, -1.133, 51.867] });
+    const basin = dot("basin", [10, 0], { bbox: [-20, -30, 40, 30] });
+    expect(draw([ems, biscay, basin])).toEqual([
+      [53.44, 6.94],
+      [47.77, -6.23],
+    ]);
+  });
+
   test("skips a record with no coordinate instead of drawing it at 0°, 0°", () => {
     const latlngs = draw([
       dot("none", undefined),
