@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { expeditionCopy } from "../../i18n/ops/expedition";
+import { journeyRelevanceCopy } from "../../i18n/ops/journey-relevance";
 import NotForNavigationBanner from "../NotForNavigationBanner";
 import { DEMO_VESSEL_LABEL, LEOPARD_46_DEMO_PRESET } from "@/lib/demo-vessel";
 import { fieldkitRelayPath } from "@/lib/ai-brief-ledger";
@@ -13,6 +14,9 @@ import {
 import { PLACE_STRINGS, snapshotSummary, snapshotTooltip } from "../placeShellShared";
 import { formatDegrees } from "../../lib/formatDegrees";
 import { SOURCE_TIMEOUT_MS, SourceLine, useSource, withDeadline } from "../../lib/sourceLoad";
+import { rankForJourneyContext } from "../../lib/journeyRelevance";
+import { useExpeditionRoute } from "../../lib/expeditionRoute";
+import JourneyRelevanceBadge from "../JourneyRelevanceBadge";
 
 export { SOURCE_TIMEOUT_MS };
 
@@ -187,11 +191,13 @@ export default function ExpeditionLeadView({
   vessel,
 }) {
   const copy = expeditionCopy(lang);
+  const jrCopy = journeyRelevanceCopy(lang);
   const [radius, setRadius] = useState(25);
   const [intake, setIntake] = useState("");
   const [product, setProduct] = useState("");
   const places = PLACE_STRINGS[lang] ?? PLACE_STRINGS.en;
   const live = !sources;
+  const { route } = useExpeditionRoute();
   const fieldkitPath = fieldkitRelayPath(place, preset);
   const saltUrl = `/api/salt-intrusion?${new URLSearchParams({ lat: String(place.lat), lon: String(place.lon) })}`;
   const [livePorts, retryPorts] = useSource(live ? `${preset}:port` : null, (signal, show) =>
@@ -215,6 +221,53 @@ export default function ExpeditionLeadView({
         salt: liveSalt,
         fieldkit: fieldkitPath ? liveFieldkit : { status: "outside" },
       };
+
+  // Journey relevance ranking for expedition view
+  const journeyRanking = useMemo(() => {
+    const signalStates = {};
+    // We don't have full signal states here, but we can use what we know
+    if (loaded.salt.status === "ok") signalStates.salt = "measured";
+    else if (loaded.salt.status === "error") signalStates.salt = "unavailable";
+    else signalStates.salt = "pending";
+
+    if (loaded.fieldkit.status === "ok") signalStates["floodnet-nyc"] = "measured";
+    else if (loaded.fieldkit.status === "error") signalStates["floodnet-nyc"] = "unavailable";
+    else if (loaded.fieldkit.status === "outside") signalStates["floodnet-nyc"] = "empty";
+    else signalStates["floodnet-nyc"] = "pending";
+
+    return rankForJourneyContext({
+      lat: place.lat,
+      lon: place.lon,
+      stopId: place.stopId,
+      placeType: place.type,
+      month: new Date().getMonth() + 1, // Current month
+      opsView: "expedition",
+      vesselDraftM: vessel?.draftM ?? 1.8, // Default to demo vessel draft
+      signalStates,
+      routeGeoJson: route,
+    });
+  }, [
+    place.lat,
+    place.lon,
+    place.stopId,
+    place.type,
+    loaded.salt.status,
+    loaded.fieldkit.status,
+    vessel?.draftM,
+    route,
+  ]);
+
+  const topSources = useMemo(() => {
+    if (!journeyRanking) return [];
+    // Combine modules and sources, sort by tier and score, take top 4
+    const all = [
+      ...journeyRanking.modules.map((m) => ({ ...m, type: "module" })),
+      ...journeyRanking.sources.map((s) => ({ ...s, type: "source" })),
+    ];
+    const tierOrder = { primary: 0, contextual: 1, out_of_domain: 2 };
+    all.sort((a, b) => tierOrder[a.tier] - tierOrder[b.tier] || b.score - a.score);
+    return all.slice(0, 4);
+  }, [journeyRanking]);
 
   const harbours = harbourRows(
     place,
@@ -382,6 +435,49 @@ export default function ExpeditionLeadView({
           )}
         </div>
       </section>
+
+      {journeyRanking && topSources.length > 0 && (
+        <section className="space-y-2" data-testid="top-sources-leg">
+          <h3 className="text-sm font-medium">
+            {lang === "fr" ? "Sources clés pour ce tronçon" : "Top sources for this leg"}
+          </h3>
+          <p className="text-m-fg2 text-xs">
+            {lang === "fr"
+              ? "Les 4 modules/sources les plus pertinents pour cette étape d'expédition, avec leur justification terrain."
+              : "The 4 most relevant modules/sources for this expedition leg, with their ground-truth justifications."}
+          </p>
+          <ul className="space-y-1.5">
+            {topSources.map((entry) => (
+              <li
+                key={`${entry.type}-${entry.id}`}
+                className="flex items-start gap-2 p-2 rounded border border-m-line bg-m-shell/40"
+              >
+                <JourneyRelevanceBadge entry={entry} lang={lang} />
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">
+                    {lang === "fr" ? entry.labelFr : entry.labelEn}
+                    <span className="ml-2 text-[10px] font-normal text-m-fg3">
+                      (
+                      {entry.type === "module"
+                        ? lang === "fr"
+                          ? "module"
+                          : "module"
+                        : lang === "fr"
+                          ? "source"
+                          : "source"}
+                      )
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-m-fg2 truncate">
+                    Score: {entry.score}/100 · {entry.reasons[lang].slice(0, 2).join(" · ")}
+                    {entry.reasons[lang].length > 2 && " …"}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section data-testid="demo-vessel">
         <h3 className="text-sm font-medium">{copy.vesselTitle}</h3>

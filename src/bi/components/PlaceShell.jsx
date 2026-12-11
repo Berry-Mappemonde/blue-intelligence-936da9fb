@@ -47,6 +47,10 @@ import { LFP_COLORS } from "./map/constants";
 import { mpaCardFields } from "../../lib/bi-bridges";
 import { mpaCardCopy } from "../i18n/mpaCard";
 import { foldSearchText, portSearchHaystack } from "../lib/searchText";
+import JourneyRelevanceBar from "./JourneyRelevanceBar";
+import JourneyRelevanceBadge from "./JourneyRelevanceBadge";
+import { rankForJourneyContext } from "../lib/journeyRelevance";
+import { useExpeditionRoute } from "../lib/expeditionRoute";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 const SedimentBudget = lazy(() => import("./SedimentBudget"));
@@ -709,6 +713,57 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
   const Icon = icons[place.type];
   const scienceModules = orderedScienceModules();
   const moduleOpen = (id) => scienceModules.find((m) => m.id === id)?.defaultOpen !== false;
+  const { route } = useExpeditionRoute();
+
+  // Journey relevance ranking for the current place and view
+  const journeyRanking = useMemo(() => {
+    // Build signalStates from loaded sources
+    const signalStates = {};
+    // Depth signal
+    if (depth.status === "ok" && depth.data?.depth_m != null) signalStates.depth = "measured";
+    else if (depth.status === "error") signalStates.depth = "unavailable";
+    else signalStates.depth = "pending";
+    // Climatology signal
+    if (climate.status === "ok") signalStates.climatology = "measured";
+    else if (climate.status === "error") signalStates.climatology = "unavailable";
+    else signalStates.climatology = "pending";
+    // Other sources would be added here as they load
+    return rankForJourneyContext({
+      lat: place.lat,
+      lon: place.lon,
+      stopId: place.stopId,
+      placeType: place.type,
+      month,
+      opsView,
+      vesselDraftM: undefined,
+      signalStates,
+      routeGeoJson: route,
+    });
+  }, [
+    place.lat,
+    place.lon,
+    place.stopId,
+    place.type,
+    month,
+    opsView,
+    depth.status,
+    depth.data,
+    climate.status,
+    climate.data,
+    route,
+  ]);
+
+  const moduleRankingMap = useMemo(() => {
+    const map = new Map();
+    journeyRanking.modules.forEach((m) => map.set(m.id, m));
+    return map;
+  }, [journeyRanking.modules]);
+
+  const sourceRankingMap = useMemo(() => {
+    const map = new Map();
+    journeyRanking.sources.forEach((s) => map.set(s.id, s));
+    return map;
+  }, [journeyRanking.sources]);
 
   return (
     <aside
@@ -763,6 +818,17 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
         {opsView === "science" ? (
           <>
+            <JourneyRelevanceBar
+              place={place}
+              preset={preset}
+              month={month}
+              opsView={opsView}
+              vesselDraftM={undefined}
+              signalStates={undefined}
+              lang={lang}
+              t={t}
+              onModeChange={() => {}}
+            />
             {isOfficialPortCard(place) && <ClearanceSection props={placeProps} lang={lang} />}
             {place.bridgeKind === "capitainerie" ? (
               <OfficeDetails properties={placeProps} lang={lang} showContact />
@@ -779,6 +845,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               lang={lang}
               defaultOpen={moduleOpen("coords")}
               testId="accordion-coords"
+              rankingEntry={moduleRankingMap.get("coords")}
             >
               <div className="text-xs space-y-2 text-m-fg2 pt-2">
                 <p>
@@ -815,6 +882,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
                 defaultOpen={moduleOpen("depth")}
                 sourceBadge="EMODnet"
                 testId="accordion-depth"
+                rankingEntry={moduleRankingMap.get("depth")}
               >
                 <section className="text-xs space-y-1 pt-2" data-testid="place-depth">
                   {depth.data?.reason === "outside_europe_coverage" ? (
@@ -893,6 +961,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("climatology")}
               sourceBadge="Copernicus Marine"
               testId="accordion-climatology"
+              rankingEntry={moduleRankingMap.get("climatology")}
             >
               <section className="pt-2" data-testid="place-climatology">
                 <div className="flex items-center justify-between gap-2 mb-3">
@@ -950,6 +1019,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("mhw")}
               sourceBadge="NOAA CRW"
               testId="accordion-mhw"
+              rankingEntry={moduleRankingMap.get("mhw")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <MarineHeatwave place={place} lang={lang} />
@@ -962,6 +1032,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen
               sourceBadge="USGS"
               testId="accordion-water"
+              rankingEntry={moduleRankingMap.get("water")}
             >
               <UsgsWater place={place} lang={lang} inAccordion />
             </AccordionSection>
@@ -975,6 +1046,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("salt")}
               sourceBadge="USGS / CO-OPS"
               testId="accordion-salt"
+              rankingEntry={moduleRankingMap.get("salt")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <SaltIntrusion place={place} lang={lang} />
@@ -992,6 +1064,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("hypoxia")}
               sourceBadge="USGS / NDBC"
               testId="accordion-hypoxia"
+              rankingEntry={moduleRankingMap.get("hypoxia")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <CoastalHypoxia place={place} lang={lang} />
@@ -1009,6 +1082,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={false}
               sourceBadge="USGS / NDBC / Open-Meteo"
               testId="place-section-sediment"
+              rankingEntry={moduleRankingMap.get("sediment")}
             >
               <Suspense fallback={null}>
                 <SedimentBudget place={place} preset={preset} lang={lang} />
@@ -1021,6 +1095,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen
               sourceBadge="EarthScope / USGS"
               testId="accordion-seismic"
+              rankingEntry={moduleRankingMap.get("seismic")}
             >
               <SeismicGeodesy place={place} lang={lang} title={s.seismic} inAccordion />
             </AccordionSection>
@@ -1032,6 +1107,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen
               sourceBadge="Slab2 / NCEI"
               testId="accordion-tsunami"
+              rankingEntry={moduleRankingMap.get("tsunami")}
             >
               <TsunamiScreening place={place} lang={lang} title={s.tsunami} inAccordion />
             </AccordionSection>
@@ -1045,6 +1121,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("m1")}
               sourceBadge="NOAA CO-OPS"
               testId="accordion-m1"
+              rankingEntry={moduleRankingMap.get("m1")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <CompoundFlood place={place} preset={preset} lang={lang} />
@@ -1062,6 +1139,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("storm-surge")}
               sourceBadge="NHC · ETOPO"
               testId="accordion-storm-surge"
+              rankingEntry={moduleRankingMap.get("storm-surge")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <StormSurge place={place} lang={lang} />
@@ -1079,6 +1157,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("sargassum")}
               sourceBadge="AOML AFAI"
               testId="accordion-sargassum"
+              rankingEntry={moduleRankingMap.get("sargassum")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <SargassumDrift place={place} lang={lang} />
@@ -1096,6 +1175,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("sal-dust")}
               sourceBadge="AERONET / CAMS"
               testId="accordion-sal-dust"
+              rankingEntry={moduleRankingMap.get("sal-dust")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <SalDust place={place} lang={lang} />
@@ -1111,6 +1191,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("m11")}
               sourceBadge="CO-OPS · AR6"
               testId="accordion-m11"
+              rankingEntry={moduleRankingMap.get("m11")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <PortResilience place={place} preset={preset} lang={lang} />
@@ -1126,6 +1207,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("m6")}
               sourceBadge="Landfall Ledger"
               testId="accordion-m6"
+              rankingEntry={moduleRankingMap.get("m6")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <MultiHazard lang={lang} place={place} />
@@ -1138,6 +1220,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen
               sourceBadge="FloodNet"
               testId="accordion-floods"
+              rankingEntry={moduleRankingMap.get("floods")}
             >
               <FloodNet place={place} preset={preset} lang={lang} title={s.floods} inAccordion />
             </AccordionSection>
@@ -1153,6 +1236,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("plumes")}
               sourceBadge="CoastWatch / USGS"
               testId="accordion-plumes"
+              rankingEntry={moduleRankingMap.get("plumes")}
             >
               <Suspense
                 fallback={<p className="text-xs text-m-fg2 pt-2">{plumeStrings(lang).loading}</p>}
@@ -1167,6 +1251,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen
               sourceBadge="HydroShare"
               testId="accordion-datasets"
+              rankingEntry={moduleRankingMap.get("datasets")}
             >
               <HydroShare place={place} preset={preset} lang={lang} inAccordion />
             </AccordionSection>
@@ -1177,6 +1262,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen
               sourceBadge="SciX"
               testId="accordion-papers"
+              rankingEntry={moduleRankingMap.get("papers")}
             >
               <SciX place={place} preset={preset} lang={lang} title={s.papers} inAccordion />
             </AccordionSection>
@@ -1190,6 +1276,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               defaultOpen={moduleOpen("m12")}
               sourceBadge="FAIR"
               testId="accordion-m12"
+              rankingEntry={moduleRankingMap.get("m12")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
                 <FairBundle place={place} lang={lang} />
@@ -1201,6 +1288,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               title={s.exports}
               lang={lang}
               testId="accordion-exports"
+              rankingEntry={moduleRankingMap.get("exports")}
             >
               <div className="pt-2">
                 <PlaceExports

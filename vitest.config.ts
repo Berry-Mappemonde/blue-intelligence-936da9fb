@@ -15,8 +15,14 @@ export default defineConfig({
         url: "https://example.com",
       },
     },
+    includeSource: ["src/**/*.{ts,tsx,js,jsx}"],
+    resolve: {
+      alias: { "@": path.resolve(__dirname, "./src") },
+      extensions: [".ts", ".tsx", ".js", ".jsx", ".json"],
+    },
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
+    extensions: [".ts", ".tsx", ".js", ".jsx", ".json"],
   },
 });

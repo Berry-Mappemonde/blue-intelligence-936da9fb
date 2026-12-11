@@ -1,0 +1,1161 @@
+/**
+ * Adaptive Journey Atlas — Source Relevance Catalog (Lot 1)
+ *
+ * Deterministic, typed catalogue covering the 13 science modules (from scienceModules.ts)
+ * and the ledger/layer data sources. All weights, bboxes, and affinities are declared
+ * explicitly so that the ranking engine in journeyRelevance.ts remains a pure function.
+ *
+ * No measured values are invented; all coverage bboxes reflect real upstream extents.
+ */
+
+import type { ScienceModuleId } from "./scienceModules.js";
+import type { OpsViewId } from "./opsViews.js";
+
+export type { ScienceModuleId } from "./scienceModules.js";
+export type { OpsViewId } from "./opsViews.js";
+
+/** Coastal regimes used by the Berry-Mappemonde expedition. */
+export type CoastalRegime =
+  | "river_estuary"
+  | "temperate_shelf"
+  | "mediterranean"
+  | "tropical_tradewind_caribbean"
+  | "cold_nw_atlantic"
+  | "indo_pacific_reef_atoll"
+  | "open_ocean";
+
+/** Data source identifiers (ledger + layer keys). */
+export type DataSourceId =
+  | "usgs-water"
+  | "floodnet-nyc"
+  | "cuahsi-hydroshare"
+  | "earthscope"
+  | "nasa-scix"
+  | "nasa-aeronet-cams"
+  | "noaa-aoml-afai"
+  | "noaa-dart-slab2"
+  | "neamthm18"
+  | "copernicus-cmems-cdse"
+  | "emodnet-bathy"
+  | "etopo-2022"
+  | "open-meteo-marine"
+  | "osm-overpass"
+  | "obis-mpa"
+  | "cbp-poe"
+  | "v3-harbour-offices";
+
+/** Bounding box: [west, south, east, north] in decimal degrees (WGS84). */
+export type Bbox = [number, number, number, number];
+
+/** Coverage descriptor for a source or module. */
+export interface CoverageDef {
+  /** 'global' = worldwide (score factor 0.75 when in domain), 'regional' = limited to bboxes (factor 1.0 inside). */
+  scope: "global" | "regional";
+  /** One or more bounding boxes defining the actual upstream coverage. Empty for global. */
+  bboxes: readonly Bbox[];
+}
+
+/** Affinity weights per coastal regime (0–40). */
+export type RegimeWeights = Partial<Record<CoastalRegime, number>>;
+
+/** Affinity weights per operational view (0–35). */
+export type OpsViewWeights = Partial<Record<OpsViewId, number>>;
+
+/** Bonus for deep-draft vessels (vesselDraftM >= 1.8) on bathymetric/wave/port-access sources. */
+export interface DraftBonusDef {
+  /** Minimum draft in metres to trigger the bonus. */
+  minDraftM: number;
+  /** Extra points added to rolePoints when the bonus applies. */
+  bonusPoints: number;
+  /** Operational views where the bonus is meaningful. */
+  appliesToViews: readonly OpsViewId[];
+}
+
+/** Complete relevance entry for a science module or data source. */
+export interface RelevanceEntry<TId extends string> {
+  id: TId;
+  /** Human-readable label (used in reasons). */
+  labelEn: string;
+  labelFr: string;
+  /** Geographic coverage. */
+  coverage: CoverageDef;
+  /** Regime affinities (0–40). Missing keys = 0. */
+  regimeWeights: RegimeWeights;
+  /** Operational view affinities (0–35). Missing keys = 0. */
+  opsViewWeights: OpsViewWeights;
+  /** Optional draft bonus for bathymetric/wave/port-access sources. */
+  draftBonus?: DraftBonusDef;
+  /** For modules: which data sources primarily feed them (informational). */
+  primarySources?: readonly DataSourceId[];
+  /** For sources: which modules they primarily feed (informational). */
+  feedsModules?: readonly ScienceModuleId[];
+}
+
+/** Union of all catalogue entries (modules + sources). */
+export type AnyRelevanceEntry = RelevanceEntry<ScienceModuleId> | RelevanceEntry<DataSourceId>;
+
+/** Helper to create a regional coverage with one or more bboxes. */
+function regional(...bboxes: Bbox[]): CoverageDef {
+  return { scope: "regional", bboxes };
+}
+
+/** Helper to create a global coverage. */
+function globalCoverage(): CoverageDef {
+  return { scope: "global", bboxes: [] };
+}
+
+/** ---------------------------------------------------------------------------
+ * SCIENCE MODULE ENTRIES (13 modules from scienceModules.ts, order-preserving)
+ * --------------------------------------------------------------------------- */
+
+const SCIENCE_MODULE_ENTRIES: readonly RelevanceEntry<ScienceModuleId>[] = [
+  {
+    id: "coords",
+    labelEn: "Coordinates",
+    labelFr: "Coordonnées",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 40,
+      temperate_shelf: 40,
+      mediterranean: 40,
+      tropical_tradewind_caribbean: 40,
+      cold_nw_atlantic: 40,
+      indo_pacific_reef_atoll: 40,
+      open_ocean: 40,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 35,
+      expedition: 35,
+      shore: 35,
+      story: 30,
+      portcall: 35,
+    },
+    primarySources: [],
+  },
+  {
+    id: "depth",
+    labelEn: "Approach depth",
+    labelFr: "Profondeur d'approche",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 35,
+      temperate_shelf: 38,
+      mediterranean: 35,
+      tropical_tradewind_caribbean: 35,
+      cold_nw_atlantic: 38,
+      indo_pacific_reef_atoll: 35,
+      open_ocean: 25,
+    },
+    opsViewWeights: {
+      science: 30,
+      captain: 35,
+      expedition: 30,
+      shore: 25,
+      story: 20,
+      portcall: 35,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 5, appliesToViews: ["captain", "portcall"] },
+    primarySources: ["emodnet-bathy", "etopo-2022", "copernicus-cmems-cdse", "noaa-dart-slab2"],
+  },
+  {
+    id: "climatology",
+    labelEn: "Climatology",
+    labelFr: "Climatologie",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 30,
+      temperate_shelf: 35,
+      mediterranean: 35,
+      tropical_tradewind_caribbean: 35,
+      cold_nw_atlantic: 35,
+      indo_pacific_reef_atoll: 35,
+      open_ocean: 30,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 25,
+      expedition: 30,
+      shore: 30,
+      story: 25,
+      portcall: 20,
+    },
+    primarySources: ["copernicus-cmems-cdse", "open-meteo-marine", "nasa-aeronet-cams"],
+  },
+  {
+    id: "mhw",
+    labelEn: "Marine heatwaves & DHW",
+    labelFr: "Canicules marines et DHW",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 20,
+      temperate_shelf: 35,
+      mediterranean: 38,
+      tropical_tradewind_caribbean: 38,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 40,
+      open_ocean: 30,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 20,
+      expedition: 30,
+      shore: 25,
+      story: 20,
+      portcall: 15,
+    },
+    primarySources: ["copernicus-cmems-cdse", "nasa-aeronet-cams", "noaa-aoml-afai"],
+  },
+  {
+    id: "water",
+    labelEn: "USGS water",
+    labelFr: "Eau USGS",
+    coverage: regional(
+      [-125, 24, -66, 50], // CONUS + PR/USVI
+      [-180, 18, -154, 23], // Hawaii
+      [-160, 51, -140, 72], // Alaska
+    ),
+    regimeWeights: {
+      river_estuary: 40,
+      temperate_shelf: 30,
+      mediterranean: 10,
+      tropical_tradewind_caribbean: 35,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 5,
+      open_ocean: 0,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 20,
+      expedition: 25,
+      shore: 30,
+      story: 20,
+      portcall: 15,
+    },
+    primarySources: ["usgs-water"],
+  },
+  {
+    id: "salt",
+    labelEn: "Saltwater intrusion",
+    labelFr: "Intrusion saline",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 38,
+      temperate_shelf: 25,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 25,
+      indo_pacific_reef_atoll: 20,
+      open_ocean: 5,
+    },
+    opsViewWeights: {
+      science: 30,
+      captain: 20,
+      expedition: 25,
+      shore: 25,
+      story: 15,
+      portcall: 15,
+    },
+    primarySources: ["usgs-water", "copernicus-cmems-cdse"],
+  },
+  {
+    id: "hypoxia",
+    labelEn: "Coastal hypoxia",
+    labelFr: "Hypoxie côtière",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 35,
+      temperate_shelf: 35,
+      mediterranean: 25,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 35,
+      indo_pacific_reef_atoll: 20,
+      open_ocean: 10,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 15,
+      expedition: 25,
+      shore: 25,
+      story: 15,
+      portcall: 10,
+    },
+    primarySources: ["usgs-water", "copernicus-cmems-cdse", "cuahsi-hydroshare"],
+  },
+  {
+    id: "sediment",
+    labelEn: "Sediment budget",
+    labelFr: "Bilan sédimentaire",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 40,
+      temperate_shelf: 30,
+      mediterranean: 25,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 25,
+      indo_pacific_reef_atoll: 25,
+      open_ocean: 10,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 20,
+      expedition: 25,
+      shore: 20,
+      story: 15,
+      portcall: 20,
+    },
+    primarySources: ["usgs-water", "copernicus-cmems-cdse", "nasa-scix", "cuahsi-hydroshare"],
+  },
+  {
+    id: "seismic",
+    labelEn: "Seismic & GNSS",
+    labelFr: "Sismicité et GNSS",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 15,
+      temperate_shelf: 35,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 35,
+      cold_nw_atlantic: 25,
+      indo_pacific_reef_atoll: 35,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 25,
+      expedition: 35,
+      shore: 30,
+      story: 25,
+      portcall: 20,
+    },
+    primarySources: ["earthscope", "noaa-dart-slab2"],
+  },
+  {
+    id: "tsunami",
+    labelEn: "Tsunami hazard screening",
+    labelFr: "Criblage de l'aléa tsunami",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 10,
+      temperate_shelf: 30,
+      mediterranean: 38,
+      tropical_tradewind_caribbean: 38,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 40,
+      open_ocean: 35,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 35,
+      expedition: 30,
+      shore: 35,
+      story: 25,
+      portcall: 30,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 5, appliesToViews: ["captain", "portcall"] },
+    primarySources: ["noaa-dart-slab2", "neamthm18", "copernicus-cmems-cdse"],
+  },
+  {
+    id: "m1",
+    labelEn: "Compound coastal flooding",
+    labelFr: "Submersion côtière composée",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 40,
+      temperate_shelf: 35,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 35,
+      cold_nw_atlantic: 35,
+      indo_pacific_reef_atoll: 25,
+      open_ocean: 5,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 30,
+      expedition: 25,
+      shore: 30,
+      story: 20,
+      portcall: 25,
+    },
+    primarySources: ["usgs-water", "floodnet-nyc", "copernicus-cmems-cdse", "open-meteo-marine"],
+  },
+  {
+    id: "storm-surge",
+    labelEn: "Storm surge & cyclonic setup",
+    labelFr: "Surcote et setup cyclonique",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 30,
+      temperate_shelf: 35,
+      mediterranean: 25,
+      tropical_tradewind_caribbean: 40,
+      cold_nw_atlantic: 35,
+      indo_pacific_reef_atoll: 35,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 35,
+      expedition: 30,
+      shore: 30,
+      story: 20,
+      portcall: 25,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 5, appliesToViews: ["captain", "portcall"] },
+    primarySources: ["copernicus-cmems-cdse", "open-meteo-marine", "noaa-dart-slab2"],
+  },
+  {
+    id: "sargassum",
+    labelEn: "Sargassum drift",
+    labelFr: "Dérive des sargasses",
+    coverage: regional(
+      [-98, 5, -55, 35], // Tropical Atlantic / Caribbean / Gulf of Mexico
+      [-60, -5, -30, 10], // Equatorial Atlantic
+    ),
+    regimeWeights: {
+      river_estuary: 10,
+      temperate_shelf: 10,
+      mediterranean: 5,
+      tropical_tradewind_caribbean: 40,
+      cold_nw_atlantic: 15,
+      indo_pacific_reef_atoll: 5,
+      open_ocean: 25,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 25,
+      expedition: 30,
+      shore: 25,
+      story: 25,
+      portcall: 20,
+    },
+    primarySources: ["noaa-aoml-afai", "nasa-scix", "copernicus-cmems-cdse"],
+  },
+  {
+    id: "sal-dust",
+    labelEn: "Saharan dust (SAL)",
+    labelFr: "Poussière saharienne (SAL)",
+    coverage: regional(
+      [-100, 0, -10, 35], // SAL corridor: West Africa -> Caribbean / Gulf / SE US
+    ),
+    regimeWeights: {
+      river_estuary: 5,
+      temperate_shelf: 15,
+      mediterranean: 20,
+      tropical_tradewind_caribbean: 40,
+      cold_nw_atlantic: 15,
+      indo_pacific_reef_atoll: 5,
+      open_ocean: 30,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 20,
+      expedition: 25,
+      shore: 20,
+      story: 20,
+      portcall: 15,
+    },
+    primarySources: ["nasa-aeronet-cams", "nasa-scix", "copernicus-cmems-cdse"],
+  },
+  {
+    id: "m11",
+    labelEn: "Port resilience",
+    labelFr: "Résilience portuaire",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 30,
+      temperate_shelf: 30,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 30,
+      open_ocean: 10,
+    },
+    opsViewWeights: {
+      science: 25,
+      captain: 35,
+      expedition: 30,
+      shore: 25,
+      story: 20,
+      portcall: 35,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 5, appliesToViews: ["captain", "portcall"] },
+    primarySources: ["v3-harbour-offices", "osm-overpass", "copernicus-cmems-cdse"],
+  },
+  {
+    id: "m6",
+    labelEn: "Multi-hazard synthesis",
+    labelFr: "Synthèse multi-aléas",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 35,
+      temperate_shelf: 35,
+      mediterranean: 35,
+      tropical_tradewind_caribbean: 38,
+      cold_nw_atlantic: 35,
+      indo_pacific_reef_atoll: 35,
+      open_ocean: 25,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 30,
+      expedition: 35,
+      shore: 35,
+      story: 30,
+      portcall: 30,
+    },
+    primarySources: [
+      "usgs-water",
+      "copernicus-cmems-cdse",
+      "noaa-dart-slab2",
+      "earthscope",
+      "floodnet-nyc",
+    ],
+  },
+  {
+    id: "floods",
+    labelEn: "Floods (FloodNet)",
+    labelFr: "Inondations (FloodNet)",
+    coverage: regional([-74.35, 40.35, -73.55, 41.05]), // NYC Bight only
+    regimeWeights: {
+      river_estuary: 40,
+      temperate_shelf: 30,
+      mediterranean: 5,
+      tropical_tradewind_caribbean: 5,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 5,
+      open_ocean: 0,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 25,
+      expedition: 20,
+      shore: 30,
+      story: 25,
+      portcall: 20,
+    },
+    primarySources: ["floodnet-nyc"],
+  },
+  {
+    id: "plumes",
+    labelEn: "River plumes, turbidity and HAB conditions",
+    labelFr: "Panaches fluviaux, turbidité et conditions d'HAB",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 40,
+      temperate_shelf: 30,
+      mediterranean: 25,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 25,
+      indo_pacific_reef_atoll: 25,
+      open_ocean: 10,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 20,
+      expedition: 25,
+      shore: 20,
+      story: 15,
+      portcall: 15,
+    },
+    primarySources: ["copernicus-cmems-cdse", "nasa-scix", "cuahsi-hydroshare", "usgs-water"],
+  },
+  {
+    id: "datasets",
+    labelEn: "Datasets",
+    labelFr: "Jeux de données",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 25,
+      temperate_shelf: 25,
+      mediterranean: 25,
+      tropical_tradewind_caribbean: 25,
+      cold_nw_atlantic: 25,
+      indo_pacific_reef_atoll: 25,
+      open_ocean: 25,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 15,
+      expedition: 25,
+      shore: 20,
+      story: 20,
+      portcall: 15,
+    },
+    primarySources: ["cuahsi-hydroshare", "nasa-scix", "osm-overpass", "obis-mpa"],
+  },
+  {
+    id: "papers",
+    labelEn: "Papers",
+    labelFr: "Publications",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 25,
+      temperate_shelf: 25,
+      mediterranean: 25,
+      tropical_tradewind_caribbean: 25,
+      cold_nw_atlantic: 25,
+      indo_pacific_reef_atoll: 25,
+      open_ocean: 25,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 15,
+      expedition: 25,
+      shore: 20,
+      story: 30,
+      portcall: 15,
+    },
+    primarySources: ["cuahsi-hydroshare", "nasa-scix"],
+  },
+  {
+    id: "m12",
+    labelEn: "FAIR data paper bundle",
+    labelFr: "Paquet FAIR (article de données)",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 20,
+      temperate_shelf: 20,
+      mediterranean: 20,
+      tropical_tradewind_caribbean: 20,
+      cold_nw_atlantic: 20,
+      indo_pacific_reef_atoll: 20,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 30,
+      captain: 10,
+      expedition: 20,
+      shore: 15,
+      story: 25,
+      portcall: 10,
+    },
+    primarySources: ["cuahsi-hydroshare", "nasa-scix"],
+  },
+  {
+    id: "exports",
+    labelEn: "Exports & brief",
+    labelFr: "Exports et résumé",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 30,
+      temperate_shelf: 30,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 30,
+      open_ocean: 30,
+    },
+    opsViewWeights: {
+      science: 30,
+      captain: 30,
+      expedition: 35,
+      shore: 30,
+      story: 35,
+      portcall: 30,
+    },
+    primarySources: [],
+  },
+] as const;
+
+/** ---------------------------------------------------------------------------
+ * DATA SOURCE ENTRIES (ledger + layer sources)
+ * --------------------------------------------------------------------------- */
+
+const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
+  {
+    id: "usgs-water",
+    labelEn: "USGS Water Services (NWIS)",
+    labelFr: "USGS Water Services (NWIS)",
+    coverage: regional(
+      [-125, 24, -66, 50], // CONUS
+      [-68.5, 17, -62.5, 19.5], // PR + USVI (exact PR-USVI preset bbox)
+      [-180, 18, -154, 23], // Hawaii
+      [-160, 51, -140, 72], // Alaska
+    ),
+    regimeWeights: {
+      river_estuary: 40,
+      temperate_shelf: 30,
+      mediterranean: 5,
+      tropical_tradewind_caribbean: 35,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 5,
+      open_ocean: 0,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 20,
+      expedition: 25,
+      shore: 30,
+      story: 20,
+      portcall: 15,
+    },
+    feedsModules: ["water", "salt", "hypoxia", "sediment", "m1", "m6"],
+  },
+  {
+    id: "floodnet-nyc",
+    labelEn: "FloodNet NYC",
+    labelFr: "FloodNet NYC",
+    coverage: regional([-74.35, 40.35, -73.55, 41.05]), // NYC Bight
+    regimeWeights: {
+      river_estuary: 40,
+      temperate_shelf: 30,
+      mediterranean: 0,
+      tropical_tradewind_caribbean: 0,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 0,
+      open_ocean: 0,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 25,
+      expedition: 20,
+      shore: 30,
+      story: 25,
+      portcall: 20,
+    },
+    feedsModules: ["floods", "m1", "m6"],
+  },
+  {
+    id: "cuahsi-hydroshare",
+    labelEn: "CUAHSI HydroShare",
+    labelFr: "CUAHSI HydroShare",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 30,
+      temperate_shelf: 25,
+      mediterranean: 25,
+      tropical_tradewind_caribbean: 25,
+      cold_nw_atlantic: 25,
+      indo_pacific_reef_atoll: 25,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 15,
+      expedition: 25,
+      shore: 20,
+      story: 25,
+      portcall: 10,
+    },
+    feedsModules: ["datasets", "papers", "m12", "hypoxia", "sediment", "plumes"],
+  },
+  {
+    id: "earthscope",
+    labelEn: "EarthScope / GAGE / SAGE",
+    labelFr: "EarthScope / GAGE / SAGE",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 10,
+      temperate_shelf: 20,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 25,
+      cold_nw_atlantic: 20,
+      indo_pacific_reef_atoll: 35,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 25,
+      expedition: 30,
+      shore: 30,
+      story: 25,
+      portcall: 20,
+    },
+    feedsModules: ["seismic", "m6", "tsunami"],
+  },
+  {
+    id: "nasa-scix",
+    labelEn: "NASA SciX / Earthdata",
+    labelFr: "NASA SciX / Earthdata",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 25,
+      temperate_shelf: 30,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 30,
+      open_ocean: 25,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 15,
+      expedition: 25,
+      shore: 20,
+      story: 30,
+      portcall: 10,
+    },
+    feedsModules: ["datasets", "papers", "m12", "sargassum", "sal-dust", "plumes", "sediment"],
+  },
+  {
+    id: "nasa-aeronet-cams",
+    labelEn: "NASA AERONET / CAMS",
+    labelFr: "NASA AERONET / CAMS",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 20,
+      temperate_shelf: 25,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 35,
+      cold_nw_atlantic: 20,
+      indo_pacific_reef_atoll: 25,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 20,
+      expedition: 25,
+      shore: 25,
+      story: 20,
+      portcall: 15,
+    },
+    feedsModules: ["climatology", "mhw", "sal-dust", "storm-surge"],
+  },
+  {
+    id: "noaa-aoml-afai",
+    labelEn: "NOAA AOML AFAI (Sargassum)",
+    labelFr: "NOAA AOML AFAI (Sargasses)",
+    coverage: regional(
+      [-98, 5, -55, 35], // Tropical Atlantic / Caribbean / Gulf of Mexico
+      [-60, -5, -30, 10], // Equatorial Atlantic
+    ),
+    regimeWeights: {
+      river_estuary: 5,
+      temperate_shelf: 5,
+      mediterranean: 0,
+      tropical_tradewind_caribbean: 40,
+      cold_nw_atlantic: 10,
+      indo_pacific_reef_atoll: 0,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 25,
+      expedition: 30,
+      shore: 25,
+      story: 25,
+      portcall: 20,
+    },
+    feedsModules: ["sargassum", "m6"],
+  },
+  {
+    id: "noaa-dart-slab2",
+    labelEn: "NOAA DART / SLAB2",
+    labelFr: "NOAA DART / SLAB2",
+    coverage: regional(
+      [-180, -60, 180, 60], // Global DART buoys + SLAB2 subduction zones (approx)
+      // SLAB2 detailed coverage: car_slab2 (Caribbean), cam_slab2 (Central America),
+      // kur_slab2 (Kuril), ale_slab2 (Aleutian), etc.
+    ),
+    regimeWeights: {
+      river_estuary: 10,
+      temperate_shelf: 30,
+      mediterranean: 35,
+      tropical_tradewind_caribbean: 38,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 40,
+      open_ocean: 35,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 35,
+      expedition: 30,
+      shore: 35,
+      story: 25,
+      portcall: 30,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 5, appliesToViews: ["captain", "portcall"] },
+    feedsModules: ["depth", "seismic", "tsunami", "storm-surge", "m6"],
+  },
+  {
+    id: "neamthm18",
+    labelEn: "NEAMTHM18 (NE Atlantic & Med tsunami)",
+    labelFr: "NEAMTHM18 (Tsunami Atlantique NE + Méditerranée)",
+    coverage: regional(
+      [-20, 30, 45, 50], // NE Atlantic + Mediterranean (approx)
+    ),
+    regimeWeights: {
+      river_estuary: 5,
+      temperate_shelf: 30,
+      mediterranean: 40,
+      tropical_tradewind_caribbean: 0,
+      cold_nw_atlantic: 25,
+      indo_pacific_reef_atoll: 0,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 30,
+      expedition: 25,
+      shore: 35,
+      story: 20,
+      portcall: 25,
+    },
+    feedsModules: ["tsunami", "m6"],
+  },
+  {
+    id: "copernicus-cmems-cdse",
+    labelEn: "Copernicus Marine (CMEMS/CDSE)",
+    labelFr: "Copernicus Marine (CMEMS/CDSE)",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 30,
+      temperate_shelf: 38,
+      mediterranean: 38,
+      tropical_tradewind_caribbean: 35,
+      cold_nw_atlantic: 38,
+      indo_pacific_reef_atoll: 35,
+      open_ocean: 35,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 30,
+      expedition: 30,
+      shore: 30,
+      story: 25,
+      portcall: 25,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 5, appliesToViews: ["captain", "portcall"] },
+    feedsModules: [
+      "depth",
+      "climatology",
+      "mhw",
+      "salt",
+      "hypoxia",
+      "sediment",
+      "tsunami",
+      "m1",
+      "storm-surge",
+      "plumes",
+      "m6",
+      "m11",
+    ],
+  },
+  {
+    id: "emodnet-bathy",
+    labelEn: "EMODnet Bathymetry",
+    labelFr: "EMODnet Bathymétrie",
+    coverage: regional(
+      [-35, 30, 45, 75], // Extended Europe: NE Atlantic, Mediterranean, Baltic, Black Sea
+    ),
+    regimeWeights: {
+      river_estuary: 35,
+      temperate_shelf: 40,
+      mediterranean: 38,
+      tropical_tradewind_caribbean: 5,
+      cold_nw_atlantic: 35,
+      indo_pacific_reef_atoll: 5,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 35,
+      expedition: 30,
+      shore: 25,
+      story: 20,
+      portcall: 30,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 5, appliesToViews: ["captain", "portcall"] },
+    feedsModules: ["depth", "m11"],
+  },
+  {
+    id: "etopo-2022",
+    labelEn: "ETOPO 2022 (NOAA)",
+    labelFr: "ETOPO 2022 (NOAA)",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 25,
+      temperate_shelf: 30,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 30,
+      open_ocean: 35,
+    },
+    opsViewWeights: {
+      science: 30,
+      captain: 30,
+      expedition: 25,
+      shore: 25,
+      story: 20,
+      portcall: 25,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 3, appliesToViews: ["captain", "portcall"] },
+    feedsModules: ["depth", "tsunami", "storm-surge"],
+  },
+  {
+    id: "open-meteo-marine",
+    labelEn: "Open-Meteo Marine",
+    labelFr: "Open-Meteo Marine",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 25,
+      temperate_shelf: 35,
+      mediterranean: 35,
+      tropical_tradewind_caribbean: 35,
+      cold_nw_atlantic: 35,
+      indo_pacific_reef_atoll: 35,
+      open_ocean: 35,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 30,
+      expedition: 30,
+      shore: 30,
+      story: 25,
+      portcall: 25,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 3, appliesToViews: ["captain", "portcall"] },
+    feedsModules: ["climatology", "mhw", "m1", "storm-surge", "m6"],
+  },
+  {
+    id: "osm-overpass",
+    labelEn: "OSM Overpass API",
+    labelFr: "OSM Overpass API",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 25,
+      temperate_shelf: 25,
+      mediterranean: 25,
+      tropical_tradewind_caribbean: 25,
+      cold_nw_atlantic: 25,
+      indo_pacific_reef_atoll: 25,
+      open_ocean: 15,
+    },
+    opsViewWeights: {
+      science: 30,
+      captain: 25,
+      expedition: 25,
+      shore: 20,
+      story: 20,
+      portcall: 30,
+    },
+    feedsModules: ["datasets", "m11", "exports"],
+  },
+  {
+    id: "obis-mpa",
+    labelEn: "OBIS / MPAs",
+    labelFr: "OBIS / AMP",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 15,
+      temperate_shelf: 25,
+      mediterranean: 25,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 20,
+      indo_pacific_reef_atoll: 35,
+      open_ocean: 20,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 15,
+      expedition: 30,
+      shore: 20,
+      story: 25,
+      portcall: 10,
+    },
+    feedsModules: ["datasets", "papers", "m12"],
+  },
+  {
+    id: "cbp-poe",
+    labelEn: "CBP / POE (Chesapeake / US ports)",
+    labelFr: "CBP / POE (Chesapeake / ports US)",
+    coverage: regional(
+      [-77, 36, -75, 40], // Chesapeake Bay
+      [-125, 32, -114, 42], // US West Coast ports (approx)
+      [-82, 24, -80, 26], // Florida Keys / Miami
+    ),
+    regimeWeights: {
+      river_estuary: 38,
+      temperate_shelf: 30,
+      mediterranean: 5,
+      tropical_tradewind_caribbean: 25,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 5,
+      open_ocean: 5,
+    },
+    opsViewWeights: {
+      science: 30,
+      captain: 30,
+      expedition: 25,
+      shore: 25,
+      story: 20,
+      portcall: 35,
+    },
+    feedsModules: ["exports", "m11", "water", "m1"],
+  },
+  {
+    id: "v3-harbour-offices",
+    labelEn: "v3 Harbour Offices (Capitaineries)",
+    labelFr: "v3 Capitaineries",
+    coverage: globalCoverage(),
+    regimeWeights: {
+      river_estuary: 30,
+      temperate_shelf: 40,
+      mediterranean: 30,
+      tropical_tradewind_caribbean: 30,
+      cold_nw_atlantic: 30,
+      indo_pacific_reef_atoll: 30,
+      open_ocean: 10,
+    },
+    opsViewWeights: {
+      science: 35,
+      captain: 35,
+      expedition: 35,
+      shore: 25,
+      story: 20,
+      portcall: 35,
+    },
+    draftBonus: { minDraftM: 1.8, bonusPoints: 5, appliesToViews: ["captain", "portcall"] },
+    feedsModules: ["exports", "m11", "depth"],
+  },
+] as const;
+
+/** ---------------------------------------------------------------------------
+ * EXPORTS
+ * --------------------------------------------------------------------------- */
+
+export const SCIENCE_MODULE_CATALOG: ReadonlyMap<ScienceModuleId, RelevanceEntry<ScienceModuleId>> =
+  new Map(SCIENCE_MODULE_ENTRIES.map((e) => [e.id, e]));
+
+export const DATA_SOURCE_CATALOG: ReadonlyMap<DataSourceId, RelevanceEntry<DataSourceId>> = new Map(
+  DATA_SOURCE_ENTRIES.map((e) => [e.id, e]),
+);
+
+/** All catalogue entries combined (modules first, then sources). */
+export const FULL_CATALOG: ReadonlyMap<string, AnyRelevanceEntry> = new Map<string, AnyRelevanceEntry>([
+  ...SCIENCE_MODULE_ENTRIES.map((e) => [e.id, e] as [string, AnyRelevanceEntry]),
+  ...DATA_SOURCE_ENTRIES.map((e) => [e.id, e] as [string, AnyRelevanceEntry]),
+]);
+
+/** Type guard to distinguish modules from sources. */
+export function isScienceModuleEntry(
+  entry: AnyRelevanceEntry,
+): entry is RelevanceEntry<ScienceModuleId> {
+  return SCIENCE_MODULE_CATALOG.has(entry.id as ScienceModuleId);
+}
+
+export function isDataSourceEntry(entry: AnyRelevanceEntry): entry is RelevanceEntry<DataSourceId> {
+  return DATA_SOURCE_CATALOG.has(entry.id as DataSourceId);
+}
+
+/** Retrieve a module entry by ID (undefined if not found). */
+export function getModuleEntry(id: ScienceModuleId): RelevanceEntry<ScienceModuleId> | undefined {
+  return SCIENCE_MODULE_CATALOG.get(id);
+}
+
+/** Retrieve a source entry by ID (undefined if not found). */
+export function getSourceEntry(id: DataSourceId): RelevanceEntry<DataSourceId> | undefined {
+  return DATA_SOURCE_CATALOG.get(id);
+}
+
+/** Get all module IDs in catalogue order. */
+export function getAllModuleIds(): readonly ScienceModuleId[] {
+  return SCIENCE_MODULE_ENTRIES.map((e) => e.id);
+}
+
+/** Get all source IDs in catalogue order. */
+export function getAllSourceIds(): readonly DataSourceId[] {
+  return DATA_SOURCE_ENTRIES.map((e) => e.id);
+}
