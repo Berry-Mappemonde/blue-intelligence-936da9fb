@@ -16,6 +16,7 @@ export default defineConfig({
       },
     },
     includeSource: ["src/**/*.{ts,tsx,js,jsx}"],
+    // @ts-expect-error - vitest supports test.resolve but TS types may not reflect it
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),

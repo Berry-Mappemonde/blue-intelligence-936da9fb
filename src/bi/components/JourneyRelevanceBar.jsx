@@ -52,7 +52,17 @@ export default function JourneyRelevanceBar({
     };
     const result = rankForJourneyContext(context);
     setRanking(result);
-  }, [place.lat, place.lon, place.stopId, place.type, month, opsView, vesselDraftM, signalStates, expeditionRoute]);
+  }, [
+    place.lat,
+    place.lon,
+    place.stopId,
+    place.type,
+    month,
+    opsView,
+    vesselDraftM,
+    signalStates,
+    expeditionRoute,
+  ]);
 
   const toggleMode = useCallback(() => {
     const next = mode === "smart" ? "all" : "smart";
