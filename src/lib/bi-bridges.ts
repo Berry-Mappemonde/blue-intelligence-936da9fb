@@ -139,6 +139,19 @@ export function scienceWideArea(props: { bbox?: unknown } | null | undefined): S
 }
 
 /**
+ * True when a science record's bbox has any extent (west != east or south !=
+ * north): its lat/lon is then the centre of a dataset area, not a measured point.
+ */
+export function scienceHasBox(props: { bbox?: unknown } | null | undefined): boolean {
+  const bbox = props?.bbox;
+  if (!Array.isArray(bbox) || bbox.length !== 4) return false;
+  if (bbox.some((v) => v == null || v === "")) return false;
+  const [west, south, east, north] = bbox.map(Number);
+  if (![west, south, east, north].every(Number.isFinite)) return false;
+  return west !== east || south !== north;
+}
+
+/**
  * "lat -90 to 90, lon 7.83 to 180" (FR: "lat -90 à 90, lon 7,83 à 180"): the area
  * a wide record covers, from its bbox.
  */
@@ -176,6 +189,8 @@ export interface BridgedPlaceInput {
    * Null means this record has no ProtectedSeas link.
    */
   sourceUrl?: string | null;
+  /** The lat/lon is the centre of a dataset's area, not a measured point. */
+  areaCentre?: boolean;
 }
 
 /** Public ProtectedSeas Navigator catalogue. */
@@ -296,6 +311,7 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
     vhf: input.vhf || null,
     phone: input.phone || null,
     ...(mpa ?? {}),
+    ...(input.areaCentre ? { areaCentre: true } : {}),
   };
 }
 

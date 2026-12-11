@@ -33,6 +33,7 @@ import { MarinaDetails, OfficeDetails } from "./CertifiedFields";
 import {
   PLACE_STRINGS,
   featuredPorts,
+  placeCoordsLabel,
   isUnnamed,
   placeTitle,
   placeTypeLabel,
@@ -781,7 +782,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
             >
               <div className="text-xs space-y-2 text-m-fg2 pt-2">
                 <p>
-                  {s.exact}
+                  {placeCoordsLabel(place, s)}
                   <br />
                   <span className="tabular-nums text-m-fg" data-testid="place-exact">
                     {formatDegrees(place.lat)}°, {formatDegrees(place.lon)}°

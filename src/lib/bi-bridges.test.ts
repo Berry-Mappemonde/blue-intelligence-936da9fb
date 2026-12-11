@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildWorldMarinasQueryUrl,
   formatScienceArea,
+  scienceHasBox,
   scienceWideArea,
   findNearestHarbormaster,
   haversineDistanceKm,
@@ -238,5 +239,15 @@ describe("scienceWideArea", () => {
     expect(scienceWideArea(null)).toBeNull();
     expect(scienceWideArea({ bbox: [1, 2, 3] })).toBeNull();
     expect(scienceWideArea({ bbox: ["a", 0, 1, 1] })).toBeNull();
+  });
+});
+
+describe("scienceHasBox", () => {
+  it("is true only when the bbox has extent", () => {
+    expect(scienceHasBox({ bbox: [-3, 46, -2, 47] })).toBe(true);
+    expect(scienceHasBox({ bbox: [7.83, 43.38, 7.83, 43.38] })).toBe(false);
+    expect(scienceHasBox({ bbox: [0, 0, 0, 0] })).toBe(false);
+    expect(scienceHasBox({ bbox: [null, 0, 1, 1] })).toBe(false);
+    expect(scienceHasBox({})).toBe(false);
   });
 });

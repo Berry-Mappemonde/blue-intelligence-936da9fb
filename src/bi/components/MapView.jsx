@@ -712,6 +712,23 @@ export default function MapView({
     if (!flyToScience) return;
     const map = mapObj.current;
     if (!map || flyToScience.lat == null || flyToScience.lon == null) return;
+    // A wide-area record has no dot: show its whole box, never zoom into its centre.
+    const area = flyToScience.area;
+    if (area) {
+      const east = area.east < area.west ? area.east + 360 : area.east;
+      try {
+        map.fitBounds(
+          [
+            [Math.max(area.south, -85), area.west],
+            [Math.min(area.north, 85), east],
+          ],
+          { padding: [48, 48], maxZoom: 8, duration: 1.0 },
+        );
+      } catch (_) {
+        /* keep the current view */
+      }
+      return;
+    }
     const m = scienceMarkersById.current.get(flyToScience.id);
     if (m && typeof m.getBounds === "function") {
       try {
