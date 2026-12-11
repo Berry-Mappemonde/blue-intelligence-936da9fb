@@ -3,6 +3,7 @@ import { DICT } from "../i18n";
 export const PLACE_STRINGS = {
   en: {
     port: "Port of entry",
+    expedition: "Berry-Mappemonde stopover",
     marina: "Marina",
     capitainerie: "Harbour office",
     science: "Science dataset point",
@@ -61,6 +62,7 @@ export const PLACE_STRINGS = {
   },
   fr: {
     port: "Port d’entrée",
+    expedition: "Escale Berry-Mappemonde",
     marina: "Marina",
     capitainerie: "Capitainerie",
     science: "Point d’un jeu de données scientifique",
@@ -167,6 +169,7 @@ export const placeTypeLabel = (place, s) => {
   if (place.bridgeKind === "capitainerie") return s.capitainerie;
   if (place.bridgeKind === "science") return s.science;
   if (place.bridgeKind === "climo") return s.climo;
+  if (place.type === "expedition" || place.bridgeKind === "expedition") return s.expedition;
   return s[place.type];
 };
 
