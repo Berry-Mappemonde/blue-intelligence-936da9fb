@@ -15,7 +15,6 @@ import { PLACE_STRINGS, snapshotSummary, snapshotTooltip } from "../placeShellSh
 import { formatDegrees } from "../../lib/formatDegrees";
 import { SOURCE_TIMEOUT_MS, SourceLine, useSource, withDeadline } from "../../lib/sourceLoad";
 import { rankForJourneyContext } from "../../lib/journeyRelevance";
-import { useExpeditionRoute } from "../../lib/expeditionRoute";
 import JourneyRelevanceBadge from "../JourneyRelevanceBadge";
 
 export { SOURCE_TIMEOUT_MS };
@@ -189,6 +188,8 @@ export default function ExpeditionLeadView({
   m8,
   sources,
   vessel,
+  month,
+  routeGeoJson,
 }) {
   const copy = expeditionCopy(lang);
   const jrCopy = journeyRelevanceCopy(lang);
@@ -197,7 +198,6 @@ export default function ExpeditionLeadView({
   const [product, setProduct] = useState("");
   const places = PLACE_STRINGS[lang] ?? PLACE_STRINGS.en;
   const live = !sources;
-  const { route } = useExpeditionRoute();
   const fieldkitPath = fieldkitRelayPath(place, preset);
   const saltUrl = `/api/salt-intrusion?${new URLSearchParams({ lat: String(place.lat), lon: String(place.lon) })}`;
   const [livePorts, retryPorts] = useSource(live ? `${preset}:port` : null, (signal, show) =>
@@ -240,11 +240,11 @@ export default function ExpeditionLeadView({
       lon: place.lon,
       stopId: place.stopId,
       placeType: place.type,
-      month: new Date().getMonth() + 1, // Current month
+      month,
       opsView: "expedition",
-      vesselDraftM: vessel?.draftM ?? 1.8, // Default to demo vessel draft
+      vesselDraftM: vessel?.draftM,
       signalStates,
-      routeGeoJson: route,
+      routeGeoJson,
     });
   }, [
     place.lat,
@@ -254,7 +254,8 @@ export default function ExpeditionLeadView({
     loaded.salt.status,
     loaded.fieldkit.status,
     vessel?.draftM,
-    route,
+    month,
+    routeGeoJson,
   ]);
 
   const topSources = useMemo(() => {
@@ -436,16 +437,11 @@ export default function ExpeditionLeadView({
         </div>
       </section>
 
-      {journeyRanking && topSources.length > 0 && (
+      {topSources.length > 0 && (
         <section className="space-y-2" data-testid="top-sources-leg">
           <h3 className="text-sm font-medium">
             {lang === "fr" ? "Sources clés pour ce tronçon" : "Top sources for this leg"}
           </h3>
-          <p className="text-m-fg2 text-xs">
-            {lang === "fr"
-              ? "Les 4 modules/sources les plus pertinents pour cette étape d'expédition, avec leur justification terrain."
-              : "The 4 most relevant modules/sources for this expedition leg, with their ground-truth justifications."}
-          </p>
           <ul className="space-y-1.5">
             {topSources.map((entry) => (
               <li
@@ -456,21 +452,12 @@ export default function ExpeditionLeadView({
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">
                     {lang === "fr" ? entry.labelFr : entry.labelEn}
-                    <span className="ml-2 text-[10px] font-normal text-m-fg3">
-                      (
-                      {entry.type === "module"
-                        ? lang === "fr"
-                          ? "module"
-                          : "module"
-                        : lang === "fr"
-                          ? "source"
-                          : "source"}
-                      )
-                    </span>
+                    <span className="ml-2 text-[10px] font-normal text-m-fg3">({entry.type})</span>
                   </p>
                   <p className="text-[11px] text-m-fg2 truncate">
-                    Score: {entry.score}/100 · {entry.reasons[lang].slice(0, 2).join(" · ")}
-                    {entry.reasons[lang].length > 2 && " …"}
+                    Score: {entry.score}/100 ·{" "}
+                    {entry.reasons[lang === "fr" ? "fr" : "en"].slice(0, 2).join(" · ")}
+                    {entry.reasons[lang === "fr" ? "fr" : "en"].length > 2 && " …"}
                   </p>
                 </div>
               </li>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Children, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   Globe2,
   MapPin,
@@ -48,9 +48,9 @@ import { mpaCardFields } from "../../lib/bi-bridges";
 import { mpaCardCopy } from "../i18n/mpaCard";
 import { foldSearchText, portSearchHaystack } from "../lib/searchText";
 import JourneyRelevanceBar from "./JourneyRelevanceBar";
-import JourneyRelevanceBadge from "./JourneyRelevanceBadge";
+import { climatologyLedgerFacts } from "@/lib/section-ledger";
+import { journeyRelevanceCopy } from "../i18n/ops/journey-relevance";
 import { rankForJourneyContext } from "../lib/journeyRelevance";
-import { useExpeditionRoute } from "../lib/expeditionRoute";
 
 const CoastalHypoxia = lazy(() => import("./CoastalHypoxia"));
 const SedimentBudget = lazy(() => import("./SedimentBudget"));
@@ -651,7 +651,73 @@ function MpaCardFacts({ place, placeProps, lang, t }) {
   );
 }
 
-function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, month, onMonth }) {
+const JOURNEY_MODE_KEY = "bi:journey-relevance-mode";
+
+function readJourneyMode() {
+  try {
+    return globalThis.localStorage?.getItem(JOURNEY_MODE_KEY) === "all" ? "all" : "smart";
+  } catch {
+    return "smart";
+  }
+}
+
+function JourneyScienceModules({ mode, lang, children }) {
+  const sections = Children.toArray(children);
+  if (mode === "all") return sections;
+
+  const coordsIndex = sections.findIndex((section) => section.props.rankingEntry?.id === "coords");
+  const exportsIndex = sections.findIndex(
+    (section) => section.props.rankingEntry?.id === "exports",
+  );
+  const visible = [];
+  const outside = [];
+  const unranked = [];
+  for (const section of sections.slice(coordsIndex + 1, exportsIndex)) {
+    const rank = section.props.rankingEntry;
+    if (!rank) unranked.push(section);
+    else if (rank.tier === "out_of_domain") outside.push(section);
+    else visible.push(section);
+  }
+  visible.sort((a, b) => {
+    const first = a.props.rankingEntry;
+    const second = b.props.rankingEntry;
+    return (
+      Number(second.tier === "primary") - Number(first.tier === "primary") ||
+      second.score - first.score
+    );
+  });
+
+  return [
+    ...sections.slice(0, coordsIndex + 1),
+    ...visible,
+    outside.length > 0 && (
+      <details
+        key="outside"
+        className="rounded-md border border-m-line p-2"
+        data-testid="journey-out-of-coverage"
+      >
+        <summary className="cursor-pointer px-1 py-2 text-sm text-m-fg2">
+          {journeyRelevanceCopy(lang).bar.outsideModules} ({outside.length})
+        </summary>
+        <div className="space-y-3 pt-2">{outside}</div>
+      </details>
+    ),
+    ...unranked,
+    ...sections.slice(exportsIndex),
+  ];
+}
+
+function PlaceCardBody({
+  place,
+  placeProps = null,
+  preset,
+  lang,
+  t,
+  onClose,
+  month,
+  onMonth,
+  routeGeoJson,
+}) {
   const s = PLACE_STRINGS[lang];
   const [opsView, setOpsView] = useState(DEFAULT_OPS_VIEW);
   const [revisions, setRevisions] = useState({ depth: 0, climate: 0 });
@@ -713,21 +779,42 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
   const Icon = icons[place.type];
   const scienceModules = orderedScienceModules();
   const moduleOpen = (id) => scienceModules.find((m) => m.id === id)?.defaultOpen !== false;
-  const { route } = useExpeditionRoute();
+  const [journeyMode, setJourneyMode] = useState(readJourneyMode);
+  function chooseJourneyMode(next) {
+    setJourneyMode(next);
+    try {
+      globalThis.localStorage?.setItem(JOURNEY_MODE_KEY, next);
+    } catch {
+      // Keep the selection for this card when storage is unavailable.
+    }
+  }
 
   // Journey relevance ranking for the current place and view
   const journeyRanking = useMemo(() => {
-    // Build signalStates from loaded sources
-    const signalStates = {};
-    // Depth signal
-    if (depth.status === "ok" && depth.data?.depth_m != null) signalStates.depth = "measured";
-    else if (depth.status === "error") signalStates.depth = "unavailable";
-    else signalStates.depth = "pending";
-    // Climatology signal
-    if (climate.status === "ok") signalStates.climatology = "measured";
-    else if (climate.status === "error") signalStates.climatology = "unavailable";
-    else signalStates.climatology = "pending";
-    // Other sources would be added here as they load
+    const depthSignal =
+      depth.status === "ok"
+        ? depth.data?.on_land === false && Number.isFinite(depth.data?.depth_m)
+          ? "measured"
+          : "empty"
+        : depth.status === "error"
+          ? "unavailable"
+          : "pending";
+    const climateFacts = climatologyLedgerFacts(climate.status, climate.data);
+    const climateSignal = climateFacts?.some(
+      (fact) => fact.kind === "measured" && fact.source.id === "copernicus-marine",
+    )
+      ? "measured"
+      : climate.status === "ok"
+        ? "empty"
+        : climate.status === "error"
+          ? "unavailable"
+          : "pending";
+    const signalStates = {
+      depth: depthSignal,
+      "emodnet-bathy": depthSignal,
+      climatology: climateSignal,
+      "copernicus-cmems-cdse": climateSignal,
+    };
     return rankForJourneyContext({
       lat: place.lat,
       lon: place.lon,
@@ -735,9 +822,8 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
       placeType: place.type,
       month,
       opsView,
-      vesselDraftM: undefined,
       signalStates,
-      routeGeoJson: route,
+      routeGeoJson,
     });
   }, [
     place.lat,
@@ -750,7 +836,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
     depth.data,
     climate.status,
     climate.data,
-    route,
+    routeGeoJson,
   ]);
 
   const moduleRankingMap = useMemo(() => {
@@ -758,12 +844,6 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
     journeyRanking.modules.forEach((m) => map.set(m.id, m));
     return map;
   }, [journeyRanking.modules]);
-
-  const sourceRankingMap = useMemo(() => {
-    const map = new Map();
-    journeyRanking.sources.forEach((s) => map.set(s.id, s));
-    return map;
-  }, [journeyRanking.sources]);
 
   return (
     <aside
@@ -817,17 +897,12 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
       <PlaceViewToggle lang={lang} view={opsView} onView={setOpsView} />
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
         {opsView === "science" ? (
-          <>
+          <JourneyScienceModules mode={journeyMode} lang={lang}>
             <JourneyRelevanceBar
-              place={place}
-              preset={preset}
-              month={month}
-              opsView={opsView}
-              vesselDraftM={undefined}
-              signalStates={undefined}
+              ranking={journeyRanking}
+              mode={journeyMode}
               lang={lang}
-              t={t}
-              onModeChange={() => {}}
+              onModeChange={chooseJourneyMode}
             />
             {isOfficialPortCard(place) && <ClearanceSection props={placeProps} lang={lang} />}
             {place.bridgeKind === "capitainerie" ? (
@@ -1279,15 +1354,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               rankingEntry={moduleRankingMap.get("m12")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-                <FairBundle
-                  place={place}
-                  lang={lang}
-                  preset={preset}
-                  month={month}
-                  opsView={opsView}
-                  vesselDraftM={undefined}
-                  signalStates={{}}
-                />
+                <FairBundle place={place} lang={lang} journeyRelevance={journeyRanking} />
               </Suspense>
             </AccordionSection>
             <SatelliteProvenance cdse={cdse} nasa={nasa} lang={lang} />
@@ -1305,15 +1372,22 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
                   preset={preset}
                   lang={lang}
                   month={month}
+                  routeGeoJson={routeGeoJson}
                 />
               </div>
             </AccordionSection>
-          </>
+          </JourneyScienceModules>
         ) : opsView === "story" ? (
           <StoryModeView lang={lang} />
         ) : opsView === "expedition" ? (
           <Suspense key="expedition" fallback={<p className="text-xs text-m-fg2">{s.loading}</p>}>
-            <ExpeditionLeadView place={place} preset={preset} lang={lang} />
+            <ExpeditionLeadView
+              place={place}
+              preset={preset}
+              lang={lang}
+              month={month}
+              routeGeoJson={routeGeoJson}
+            />
           </Suspense>
         ) : opsView === "captain" ? (
           <Suspense key="captain" fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>

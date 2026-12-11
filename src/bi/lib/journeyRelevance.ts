@@ -375,9 +375,8 @@ function pointInBboxes(lat: number, lon: number, bboxes: readonly Bbox[]): boole
 /** Compute domain factor for an entry at a given location. */
 export function computeDomainFactor(entry: AnyRelevanceEntry, lat: number, lon: number): number {
   const { scope, bboxes } = entry.coverage;
-  if (scope === "global") return 0.75;
-  // Regional: 1.0 inside any bbox, 0 outside
-  return pointInBboxes(lat, lon, bboxes) ? 1.0 : 0.0;
+  if (pointInBboxes(lat, lon, bboxes)) return 1;
+  return scope === "global" ? 0.75 : 0;
 }
 
 /** ---------------------------------------------------------------------------
@@ -551,13 +550,13 @@ export function generateReasons(
 
   // Domain / coverage
   if (domainFactor === 0) {
-    if (entry.coverage.scope === "regional" && entry.coverage.bboxes.length > 0) {
+    if (entry.coverage.bboxes.length > 0 && entry.coverage.bboxes.length <= 4) {
       const bboxesStr = entry.coverage.bboxes.map(formatBbox).join("; ");
       reasonsEn.push(`Out of coverage (${bboxesStr})`);
       reasonsFr.push(`Hors couverture (${bboxesStr})`);
     } else {
-      reasonsEn.push("Out of domain");
-      reasonsFr.push("Hors domaine");
+      reasonsEn.push("Out of coverage");
+      reasonsFr.push("Hors couverture");
     }
   } else if (domainFactor === 1.0) {
     reasonsEn.push("In regional coverage");

@@ -1,3 +1,5 @@
+import type { LedgerFact } from "@/lib/ai-brief";
+import { orderBriefFactsForJourney } from "../journeyBriefFacts";
 /**
  * Unit tests for journeyRelevance.ts (Lot 1)
  *
@@ -517,8 +519,11 @@ describe("journeyRelevance - Case 1: Road Town / Fort-de-France (Caribbean trade
     assertPrimarySource(result, "usgs-water", "USGS Water");
   });
 
-  it("ranks emodnet-bathy as out_of_domain (Europe only)", () => {
-    assertOutOfDomainSource(result, "emodnet-bathy", "EMODnet Bathymetry");
+  it("ranks EMODnet inside the relay's eastern Caribbean coverage", () => {
+    const source = findSource(result, "emodnet-bathy")!;
+    expect(source.domainFactor).toBe(1);
+    expect(source.tier).toBe("contextual");
+    expect(source.reasons.en).toContain("In regional coverage");
   });
 });
 
@@ -566,7 +571,7 @@ describe("journeyRelevance - Case 2: New York Bight (40.7, -74.0)", () => {
     assertOutOfDomainSource(result, "neamthm18", "NEAMTHM18");
   });
 
-  it("ranks emodnet-bathy as out_of_domain (Europe only)", () => {
+  it("ranks emodnet-bathy as out_of_domain (New York is outside both relay regions)", () => {
     assertOutOfDomainSource(result, "emodnet-bathy", "EMODnet Bathymetry");
   });
 });
@@ -706,9 +711,9 @@ describe("journeyRelevance - Case 5: Operational view change on same stop (Fort-
         expect(m.draftBonusApplied).toBe(true);
       }
     }
-    // emodnet-bathy is out_of_domain in Caribbean, so no bonus
     const emodnet = findSource(captainResult, "emodnet-bathy")!;
-    expect(emodnet.tier).toBe("out_of_domain");
+    expect(emodnet.domainFactor).toBe(1);
+    expect(emodnet.draftBonusApplied).toBe(true);
   });
 
   it("Captain view: v3-harbour-offices ranked higher than in expedition", () => {
@@ -880,5 +885,32 @@ describe("journeyRelevance - Score bounds and tier thresholds", () => {
     expect(m.score).toBeLessThan(60);
     expect(m.score).toBeGreaterThan(0);
     expect(m.domainFactor).toBe(0.75);
+  });
+});
+
+describe("AI Brief fact relevance", () => {
+  it("maps ledger source IDs and preserves every fact and its original value", () => {
+    const outside: LedgerFact = {
+      id: "fact:floodnet-depth",
+      sourceId: "floodnet",
+      label: "FloodNet depth",
+      value: null,
+      unit: "m",
+      status: "out-of-coverage",
+    };
+    const local: LedgerFact = {
+      id: "fact:emodnet-depth",
+      sourceId: "emodnet-bathymetry",
+      label: "EMODnet depth",
+      value: 18.2,
+      unit: "m",
+      status: "observed",
+    };
+    const facts = [Object.freeze(outside), Object.freeze(local)];
+    const ordered = orderBriefFactsForJourney(facts, { lat: 18.43, lon: -64.62, month: 6 });
+    expect(facts).toEqual([outside, local]);
+    expect(ordered).toEqual([local, outside]);
+    expect(ordered[0]).toBe(local);
+    expect(ordered[1]).toBe(outside);
   });
 });

@@ -1268,6 +1268,7 @@ export default function App() {
             onClose={closePlace}
             month={climoMonth}
             onMonth={changeClimoMonth}
+            routeGeoJson={route}
           />
         )}
         {showSettings && (
@@ -1308,11 +1309,10 @@ export default function App() {
               setShowSettings(false);
               document.getElementById("bi-map-layers-toggle")?.focus();
             }}
-            // Journey relevance context for layer recommendations
-            place={shownPlace}
-            preset={shell.preset}
+            place={shownPlace ?? selectedStop}
             month={climoMonth}
-            opsView={mode}
+            routeGeoJson={route}
+            nauticalAllowed={nauticalAllowed}
           />
         )}
       </div>

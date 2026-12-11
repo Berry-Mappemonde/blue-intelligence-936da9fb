@@ -1,81 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
-import { ChevronDown, ChevronUp, Brain, Database, Info } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronUp, Brain } from "lucide-react";
 import { journeyRelevanceCopy } from "../i18n/ops/journey-relevance";
-import { rankForJourneyContext } from "../lib/journeyRelevance";
-import { useExpeditionRoute } from "../lib/expeditionRoute";
 
-const STORAGE_KEY = "bi:journey-relevance-mode"; // "smart" | "all"
-
-/**
- * JourneyRelevanceBar — shown at the top of PlaceShell in Science view.
- * Displays the detected journey context (regime + ops view) and a toggle
- * between "Smart Atlas (Journey-weighted)" and "All sources".
- * Persists the user's choice in localStorage with a safe fallback.
- */
-export default function JourneyRelevanceBar({
-  place,
-  preset,
-  month,
-  opsView,
-  vesselDraftM,
-  signalStates,
-  lang,
-  t,
-  onModeChange,
-}) {
+export default function JourneyRelevanceBar({ ranking, mode, lang, onModeChange }) {
   const copy = journeyRelevanceCopy(lang);
-  const [mode, setMode] = useState(() => {
-    if (typeof window === "undefined") return "smart";
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      return stored === "all" ? "all" : "smart";
-    } catch {
-      return "smart";
-    }
-  });
   const [expanded, setExpanded] = useState(false);
-  const [ranking, setRanking] = useState(null);
-  const { route: expeditionRoute } = useExpeditionRoute();
-
-  // Build context and rank
-  useEffect(() => {
-    const context = {
-      lat: place.lat,
-      lon: place.lon,
-      stopId: place.stopId,
-      placeType: place.type,
-      month,
-      opsView,
-      vesselDraftM,
-      signalStates,
-      routeGeoJson: expeditionRoute,
-    };
-    const result = rankForJourneyContext(context);
-    setRanking(result);
-  }, [
-    place.lat,
-    place.lon,
-    place.stopId,
-    place.type,
-    month,
-    opsView,
-    vesselDraftM,
-    signalStates,
-    expeditionRoute,
-  ]);
-
-  const toggleMode = useCallback(() => {
-    const next = mode === "smart" ? "all" : "smart";
-    setMode(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Ignore quota/private mode errors
-    }
-    onModeChange?.(next);
-  }, [mode, onModeChange]);
-
-  if (!ranking) return null;
 
   const { contextMeta, modules, sources } = ranking;
   const primarySources = sources.filter((s) => s.tier === "primary").length;
@@ -89,8 +18,8 @@ export default function JourneyRelevanceBar({
   const totalContextual = contextualSources + contextualModules;
   const totalOutOfCoverage = outOfCoverageSources + outOfCoverageModules;
 
-  const regimeLabel = copy.regimeLabels[contextMeta.regime] ?? contextMeta.regime;
-  const opsViewLabel = copy.opsViewLabels[contextMeta.opsView] ?? contextMeta.opsView;
+  const regimeLabel = copy.regimeLabels[contextMeta.regime];
+  const opsViewLabel = copy.opsViewLabels[contextMeta.opsView];
 
   const summaryParts = [];
   if (totalPrimary > 0)
@@ -119,7 +48,7 @@ export default function JourneyRelevanceBar({
               {contextMeta.nearestStop && (
                 <>
                   {" · "}
-                  <span className="font-medium">{t("routeKey") ?? "Leg"}:</span>{" "}
+                  <span className="font-medium">{copy.bar.nearestStop}:</span>{" "}
                   {contextMeta.nearestStop.name}
                 </>
               )}
@@ -133,11 +62,11 @@ export default function JourneyRelevanceBar({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             className={`bi-chip h-7 px-2 text-xs leading-7 border border-m-line rounded-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${mode === "smart" ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`}
-            onClick={toggleMode}
+            onClick={() => onModeChange("smart")}
             aria-pressed={mode === "smart"}
             data-testid="journey-mode-smart"
           >
@@ -146,7 +75,7 @@ export default function JourneyRelevanceBar({
           <button
             type="button"
             className={`bi-chip h-7 px-2 text-xs leading-7 border border-m-line rounded-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${mode === "all" ? "bg-m-selected text-m-fg" : "text-m-fg2 hover:text-m-fg hover:bg-m-raised"}`}
-            onClick={toggleMode}
+            onClick={() => onModeChange("all")}
             aria-pressed={mode === "all"}
             data-testid="journey-mode-all"
           >
@@ -157,6 +86,7 @@ export default function JourneyRelevanceBar({
             className="nav-icon-btn shrink-0 text-m-fg2 hover:text-m-fg"
             onClick={() => setExpanded(!expanded)}
             aria-expanded={expanded}
+            aria-label={copy.badge.reasons}
             aria-controls="journey-relevance-details"
             data-testid="journey-relevance-toggle"
           >
@@ -169,10 +99,14 @@ export default function JourneyRelevanceBar({
         {summary}
       </p>
 
-      <details id="journey-relevance-details" className="mt-2" open={expanded}>
+      <details
+        id="journey-relevance-details"
+        className="mt-2"
+        open={expanded}
+        onToggle={(event) => setExpanded(event.currentTarget.open)}
+      >
         <summary className="cursor-pointer text-xs text-m-fg3 select-none">
-          {copy.badge.reasons} ({totalPrimary + totalContextual + totalOutOfCoverage} modules +
-          sources)
+          {copy.badge.reasons} ({totalPrimary + totalContextual + totalOutOfCoverage})
         </summary>
         <div className="mt-2 space-y-2 text-[11px] leading-4">
           {totalPrimary > 0 && (
@@ -190,7 +124,11 @@ export default function JourneyRelevanceBar({
                     {lang === "fr" ? entry.labelFr : entry.labelEn} — {entry.score}
                   </p>
                 ))}
-              {totalPrimary > 8 && <p className="text-m-fg3">… and {totalPrimary - 8} more</p>}
+              {totalPrimary > 8 && (
+                <p className="text-m-fg3">
+                  {copy.bar.more.replace("{n}", String(totalPrimary - 8))}
+                </p>
+              )}
             </div>
           )}
           {totalContextual > 0 && (
@@ -209,7 +147,9 @@ export default function JourneyRelevanceBar({
                   </p>
                 ))}
               {totalContextual > 8 && (
-                <p className="text-m-fg3">… and {totalContextual - 8} more</p>
+                <p className="text-m-fg3">
+                  {copy.bar.more.replace("{n}", String(totalContextual - 8))}
+                </p>
               )}
             </div>
           )}
@@ -229,7 +169,9 @@ export default function JourneyRelevanceBar({
                   </p>
                 ))}
               {totalOutOfCoverage > 8 && (
-                <p className="text-m-fg3">… and {totalOutOfCoverage - 8} more</p>
+                <p className="text-m-fg3">
+                  {copy.bar.more.replace("{n}", String(totalOutOfCoverage - 8))}
+                </p>
               )}
             </div>
           )}

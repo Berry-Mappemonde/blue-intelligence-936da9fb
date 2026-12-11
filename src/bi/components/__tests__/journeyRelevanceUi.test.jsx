@@ -384,6 +384,35 @@ describe("JourneyRelevanceBar — Caribbean stop (Road Town / Fort-de-France)", 
     expect(localStorage.getItem("bi:journey-relevance-mode")).toBe("all");
   });
 
+  it.each(["en", "fr"])(
+    "keeps the pinned panels and folds uncovered modules in %s",
+    async (lang) => {
+      const { view } = await renderPlace({ ...baseScenario, lang });
+      const coords = view.getByTestId("accordion-coords");
+      const exports = view.getByTestId("accordion-exports");
+      const drawer = view.getByTestId("journey-out-of-coverage");
+      const floods = view.getByTestId("accordion-floods");
+      const modules = [...coords.parentElement.querySelectorAll("section > h3, section > div > h3")]
+        .map((heading) => heading.closest("section"))
+        .filter((section) => section.id || section.dataset.testid?.startsWith("accordion-"));
+      expect(modules.at(0)).toBe(coords);
+      expect(modules.at(-1)).toBe(exports);
+      expect(drawer).not.toHaveAttribute("open");
+      expect(drawer).toContainElement(floods);
+      expect(view.container.querySelector("button button")).toBeNull();
+      expect(view.getByTestId("journey-relevance-bar").textContent).not.toMatch(
+        /\b[a-z]+(?:_[a-z]+)+\b/i,
+      );
+      expect(apiGet.mock.calls.some(([url]) => url === "/route")).toBe(false);
+
+      fireEvent.click(view.getByTestId("journey-mode-all"));
+      expect(view.queryByTestId("journey-out-of-coverage")).toBeNull();
+      expect(view.getByTestId("accordion-floods").parentElement).toBe(coords.parentElement);
+      fireEvent.click(view.getByTestId("journey-mode-smart"));
+      expect(view.getByTestId("journey-out-of-coverage")).not.toHaveAttribute("open");
+    },
+  );
+
   it("expands details on chevron click and shows reason bullets", async () => {
     const { view } = await renderPlace({ ...baseScenario, lang: "en" });
     const toggle = view.getByTestId("journey-relevance-toggle");

@@ -53,11 +53,12 @@ export default function SettingsPanel({
   noaaEmpty = false,
   // Journey relevance context (optional)
   place = null,
-  preset = "world",
   month = 6,
   opsView = "science",
   vesselDraftM,
-  signalStates = {},
+  signalStates,
+  routeGeoJson,
+  nauticalAllowed,
 }) {
   // Escape closes the panel; App's onClose returns focus to the Map layers button.
   // It leaves Escape alone while the visitor types in a field, or while a dialog,
@@ -122,11 +123,12 @@ export default function SettingsPanel({
           overlayNotice={overlayNotice}
           noaaEmpty={noaaEmpty}
           place={place}
-          preset={preset}
           month={month}
           opsView={opsView}
           vesselDraftM={vesselDraftM}
           signalStates={signalStates}
+          routeGeoJson={routeGeoJson}
+          nauticalAllowed={nauticalAllowed}
         />
       </div>
       <footer className="mt-auto shrink-0 border-t border-white/10 px-3 pb-2 pt-2">

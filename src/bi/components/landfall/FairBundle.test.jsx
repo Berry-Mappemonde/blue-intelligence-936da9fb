@@ -102,6 +102,12 @@ describe("FAIR bundle panel", () => {
       }),
     );
     const zip = parseStoredZip(bytes);
+    const manifest = zip.entries.find((entry) => entry.path === "metadata.jsonld");
+    const metadata = JSON.parse(new TextDecoder().decode(manifest.data));
+    expect(metadata.journey_relevance.context.opsView).toBe("science");
+    expect(metadata.journey_relevance.sources.out_of_domain).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "floodnet-nyc" })]),
+    );
     const paper = zip.entries.find((entry) => entry.path === "paper.qmd");
     expect(new TextDecoder().decode(paper?.data ?? new Uint8Array())).toContain(
       "A bundle is not a DOI mint.",

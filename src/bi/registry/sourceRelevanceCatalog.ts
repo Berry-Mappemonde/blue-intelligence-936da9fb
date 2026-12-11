@@ -5,9 +5,14 @@
  * and the ledger/layer data sources. All weights, bboxes, and affinities are declared
  * explicitly so that the ranking engine in journeyRelevance.ts remains a pure function.
  *
- * No measured values are invented; all coverage bboxes reflect real upstream extents.
+ * Coverage describes where a source can be consulted. Availability still comes from the relay.
  */
 
+import { EMODNET_EASTERN_CARIBBEAN, EMODNET_EUROPE } from "@/lib/bi-relay-policy";
+import { plottedCbpPorts } from "@/lib/cbp-ports";
+import { PRESETS } from "@/lib/places";
+import { AFAI_DOMAIN } from "@/lib/sargassum-afai";
+import { NEAMTHM18_EXTENT } from "@/lib/tsunami-live";
 import type { ScienceModuleId } from "./scienceModules.js";
 import type { OpsViewId } from "./opsViews.js";
 
@@ -49,9 +54,9 @@ export type Bbox = [number, number, number, number];
 
 /** Coverage descriptor for a source or module. */
 export interface CoverageDef {
-  /** 'global' = worldwide (score factor 0.75 when in domain), 'regional' = limited to bboxes (factor 1.0 inside). */
+  /** Global sources fall back to 0.75 outside regional extents. Regional-only sources fall back to 0. */
   scope: "global" | "regional";
-  /** One or more bounding boxes defining the actual upstream coverage. Empty for global. */
+  /** Query or catalog extents with full regional weight. */
   bboxes: readonly Bbox[];
 }
 
@@ -100,8 +105,39 @@ function regional(...bboxes: Bbox[]): CoverageDef {
 }
 
 /** Helper to create a global coverage. */
-function globalCoverage(): CoverageDef {
-  return { scope: "global", bboxes: [] };
+function globalCoverage(...bboxes: Bbox[]): CoverageDef {
+  return { scope: "global", bboxes };
+}
+
+const AFAI_COVERAGE = regional([
+  AFAI_DOMAIN.lonMin,
+  AFAI_DOMAIN.latMin,
+  AFAI_DOMAIN.lonMax,
+  AFAI_DOMAIN.latMax,
+]);
+const FLOODNET_COVERAGE = regional(PRESETS.nyc.bbox);
+// USGS publishes monitoring sites across US jurisdictions. The relay can query any
+// valid window, so these are relevance envelopes and do not guarantee a station.
+const USGS_WATER_COVERAGE = regional(
+  [-125, 24, -66, 50], // Contiguous US
+  PRESETS["pr-usvi"].bbox,
+  [-161, 18, -154, 23], // Main Hawaiian islands
+  [172, 51, -129, 72], // Alaska, including the Aleutians across the antimeridian
+);
+const EMODNET_COVERAGE = regional(
+  ...[EMODNET_EUROPE, EMODNET_EASTERN_CARIBBEAN].map(({ lonMin, latMin, lonMax, latMax }): Bbox => [
+    lonMin,
+    latMin,
+    lonMax,
+    latMax,
+  ]),
+);
+
+// Use the extent of the ports actually plotted in each jurisdiction.
+const cbpBounds = new Map<string, Bbox>();
+for (const { state, lat, lon } of plottedCbpPorts()) {
+  const [w, s, e, n] = cbpBounds.get(state) ?? [lon, lat, lon, lat];
+  cbpBounds.set(state, [Math.min(w, lon), Math.min(s, lat), Math.max(e, lon), Math.max(n, lat)]);
 }
 
 /** ---------------------------------------------------------------------------
@@ -210,11 +246,7 @@ const SCIENCE_MODULE_ENTRIES: readonly RelevanceEntry<ScienceModuleId>[] = [
     id: "water",
     labelEn: "USGS water",
     labelFr: "Eau USGS",
-    coverage: regional(
-      [-125, 24, -66, 50], // CONUS + PR/USVI
-      [-180, 18, -154, 23], // Hawaii
-      [-160, 51, -140, 72], // Alaska
-    ),
+    coverage: USGS_WATER_COVERAGE,
     regimeWeights: {
       river_estuary: 40,
       temperate_shelf: 30,
@@ -408,10 +440,7 @@ const SCIENCE_MODULE_ENTRIES: readonly RelevanceEntry<ScienceModuleId>[] = [
     id: "sargassum",
     labelEn: "Sargassum drift",
     labelFr: "Dérive des sargasses",
-    coverage: regional(
-      [-98, 5, -55, 35], // Tropical Atlantic / Caribbean / Gulf of Mexico
-      [-60, -5, -30, 10], // Equatorial Atlantic
-    ),
+    coverage: AFAI_COVERAGE,
     regimeWeights: {
       river_estuary: 10,
       temperate_shelf: 10,
@@ -435,9 +464,8 @@ const SCIENCE_MODULE_ENTRIES: readonly RelevanceEntry<ScienceModuleId>[] = [
     id: "sal-dust",
     labelEn: "Saharan dust (SAL)",
     labelFr: "Poussière saharienne (SAL)",
-    coverage: regional(
-      [-100, 0, -10, 35], // SAL corridor: West Africa -> Caribbean / Gulf / SE US
-    ),
+    // CAMS queries use its global domain. SAL affinity is weighted by regime and season.
+    coverage: globalCoverage(),
     regimeWeights: {
       river_estuary: 5,
       temperate_shelf: 15,
@@ -516,7 +544,7 @@ const SCIENCE_MODULE_ENTRIES: readonly RelevanceEntry<ScienceModuleId>[] = [
     id: "floods",
     labelEn: "Floods (FloodNet)",
     labelFr: "Inondations (FloodNet)",
-    coverage: regional([-74.35, 40.35, -73.55, 41.05]), // NYC Bight only
+    coverage: FLOODNET_COVERAGE,
     regimeWeights: {
       river_estuary: 40,
       temperate_shelf: 30,
@@ -667,12 +695,7 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
     id: "usgs-water",
     labelEn: "USGS Water Services (NWIS)",
     labelFr: "USGS Water Services (NWIS)",
-    coverage: regional(
-      [-125, 24, -66, 50], // CONUS
-      [-68.5, 17, -62.5, 19.5], // PR + USVI (exact PR-USVI preset bbox)
-      [-180, 18, -154, 23], // Hawaii
-      [-160, 51, -140, 72], // Alaska
-    ),
+    coverage: USGS_WATER_COVERAGE,
     regimeWeights: {
       river_estuary: 40,
       temperate_shelf: 30,
@@ -696,7 +719,7 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
     id: "floodnet-nyc",
     labelEn: "FloodNet NYC",
     labelFr: "FloodNet NYC",
-    coverage: regional([-74.35, 40.35, -73.55, 41.05]), // NYC Bight
+    coverage: FLOODNET_COVERAGE,
     regimeWeights: {
       river_estuary: 40,
       temperate_shelf: 30,
@@ -816,10 +839,7 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
     id: "noaa-aoml-afai",
     labelEn: "NOAA AOML AFAI (Sargassum)",
     labelFr: "NOAA AOML AFAI (Sargasses)",
-    coverage: regional(
-      [-98, 5, -55, 35], // Tropical Atlantic / Caribbean / Gulf of Mexico
-      [-60, -5, -30, 10], // Equatorial Atlantic
-    ),
+    coverage: AFAI_COVERAGE,
     regimeWeights: {
       river_estuary: 5,
       temperate_shelf: 5,
@@ -843,11 +863,8 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
     id: "noaa-dart-slab2",
     labelEn: "NOAA DART / SLAB2",
     labelFr: "NOAA DART / SLAB2",
-    coverage: regional(
-      [-180, -60, 180, 60], // Global DART buoys + SLAB2 subduction zones (approx)
-      // SLAB2 detailed coverage: car_slab2 (Caribbean), cam_slab2 (Central America),
-      // kur_slab2 (Kuril), ale_slab2 (Aleutian), etc.
-    ),
+    // DART is queried worldwide. The regional extent is from public/data/slab2/car_slab2.json.
+    coverage: globalCoverage([-70.95, 10.1, -57.45, 20.1]),
     regimeWeights: {
       river_estuary: 10,
       temperate_shelf: 30,
@@ -872,9 +889,12 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
     id: "neamthm18",
     labelEn: "NEAMTHM18 (NE Atlantic & Med tsunami)",
     labelFr: "NEAMTHM18 (Tsunami Atlantique NE + Méditerranée)",
-    coverage: regional(
-      [-20, 30, 45, 50], // NE Atlantic + Mediterranean (approx)
-    ),
+    coverage: regional([
+      NEAMTHM18_EXTENT.minLon,
+      NEAMTHM18_EXTENT.minLat,
+      NEAMTHM18_EXTENT.maxLon,
+      NEAMTHM18_EXTENT.maxLat,
+    ]),
     regimeWeights: {
       river_estuary: 5,
       temperate_shelf: 30,
@@ -936,9 +956,7 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
     id: "emodnet-bathy",
     labelEn: "EMODnet Bathymetry",
     labelFr: "EMODnet Bathymétrie",
-    coverage: regional(
-      [-35, 30, 45, 75], // Extended Europe: NE Atlantic, Mediterranean, Baltic, Black Sea
-    ),
+    coverage: EMODNET_COVERAGE,
     regimeWeights: {
       river_estuary: 35,
       temperate_shelf: 40,
@@ -1059,13 +1077,9 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
   },
   {
     id: "cbp-poe",
-    labelEn: "CBP / POE (Chesapeake / US ports)",
-    labelFr: "CBP / POE (Chesapeake / ports US)",
-    coverage: regional(
-      [-77, 36, -75, 40], // Chesapeake Bay
-      [-125, 32, -114, 42], // US West Coast ports (approx)
-      [-82, 24, -80, 26], // Florida Keys / Miami
-    ),
+    labelEn: "CBP ports of entry",
+    labelFr: "Ports d’entrée du CBP",
+    coverage: regional(...cbpBounds.values()),
     regimeWeights: {
       river_estuary: 38,
       temperate_shelf: 30,

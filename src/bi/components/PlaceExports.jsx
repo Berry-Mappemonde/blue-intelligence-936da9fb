@@ -16,8 +16,7 @@ import {
 import { buildPlaceCsvBundle } from "@/lib/place-csv-bundle";
 import { placeCsvScope, readPlaceModuleCsvs } from "@/lib/place-module-csv";
 import { placeExportCopy } from "../i18n/place-exports";
-import { rankForJourneyContext } from "@bi/lib/journeyRelevance";
-import { useExpeditionRoute } from "@bi/lib/expeditionRoute";
+import { orderBriefFactsForJourney } from "@bi/lib/journeyBriefFacts";
 
 import { PublishedAiDisclosure } from "./CertifiedFields";
 import { EXPORT_BUTTON_CLASS } from "./exportButtonClass";
@@ -89,7 +88,7 @@ function downloadZip(filename, bytes) {
   URL.revokeObjectURL(url);
 }
 
-export default function PlaceExports({ place, placeProps, preset, lang, month }) {
+export default function PlaceExports({ place, placeProps, preset, lang, month, routeGeoJson }) {
   const s = COPY[lang] ?? COPY.en;
   const exportCopy = placeExportCopy(lang);
   const codes = BY_CODE[lang] ?? BY_CODE.en;
@@ -129,7 +128,6 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
     clearUsage();
     setMessage(s[key]);
   };
-  const { route: expeditionRoute } = useExpeditionRoute();
 
   const runBrief = async () => {
     const run = ++briefRun.current;
@@ -139,41 +137,19 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
     try {
       const { ledger } = await collectPlaceLedger(place, preset, month, fetch);
 
-      // Order facts by journey relevance for the AI brief context
-      // Primary tier sources first, then contextual, then out_of_domain (summarized as out of coverage)
-      const journeyRanking = place
-        ? rankForJourneyContext({
-            lat: place.lat,
-            lon: place.lon,
-            stopId: place.stopId,
-            placeType: place.type,
-            month,
-            opsView: "science", // AI brief uses Science view context
-            vesselDraftM: undefined,
-            signalStates: {},
-            routeGeoJson: expeditionRoute,
-          })
-        : null;
-
-      const sourceTier = new Map();
-      if (journeyRanking) {
-        journeyRanking.sources.forEach((s) => sourceTier.set(s.id, s.tier));
-        journeyRanking.modules.forEach((m) => sourceTier.set(m.id, m.tier));
-      }
-
-      const tierOrder = { primary: 0, contextual: 1, out_of_domain: 2 };
-      const sortedFacts = [...ledger.facts].sort((a, b) => {
-        const tierA = sourceTier.get(a.sourceId) ?? "contextual";
-        const tierB = sourceTier.get(b.sourceId) ?? "contextual";
-        return tierOrder[tierA] - tierOrder[tierB];
+      const facts = orderBriefFactsForJourney(ledger.facts, {
+        lat: place.lat,
+        lon: place.lon,
+        stopId: place.stopId,
+        placeType: place.type,
+        month,
+        routeGeoJson,
       });
-
-      const sortedLedger = { ...ledger, facts: sortedFacts };
 
       const response = await fetch("/api/ai-brief", {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ lang: lang === "fr" ? "fr" : "en", ledger: sortedLedger }),
+        body: JSON.stringify({ lang: lang === "fr" ? "fr" : "en", ledger: { ...ledger, facts } }),
       });
       let payload = null;
       try {
