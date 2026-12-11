@@ -38,6 +38,60 @@ describe("bi-bridges", () => {
     ).toBeNull();
   });
 
+  it("prioritizes named curated offices with contact over closer unnamed ones", () => {
+    const target = { lat: 46.15, lon: -1.17 }; // La Rochelle area
+    const match = findNearestHarbormaster(target, [
+      { name: "", lat: 46.145, lon: -1.168, source: "osm" }, // ~0.5 km, unnamed
+      {
+        name: "Capitainerie du Port des Minimes",
+        lat: 46.1443,
+        lon: -1.1672,
+        telephone: "+33 5 46 51 60 60",
+        canal_vhf: "9",
+        source: "curated",
+      }, // ~0.7 km, named, curated, with contact
+    ]);
+    expect(match).not.toBeNull();
+    expect(match?.name).toBe("Capitainerie du Port des Minimes");
+    expect(match?.source).toBe("curated");
+  });
+
+  it("prioritizes named offices with contact over unnamed ones with contact", () => {
+    const target = { lat: 46.15, lon: -1.17 };
+    const match = findNearestHarbormaster(target, [
+      { name: "", lat: 46.145, lon: -1.168, telephone: "+33 1 23 45 67 89", source: "osm" }, // unnamed with phone
+      {
+        name: "Named Office",
+        lat: 46.13,
+        lon: -1.19,
+        telephone: "+33 1 23 45 67 89",
+        source: "osm",
+      }, // named with phone, ~2.7 km: further than the unnamed one
+    ]);
+    expect(match).not.toBeNull();
+    expect(match?.name).toBe("Named Office");
+  });
+
+  it("prioritizes unnamed with contact over a closer unnamed one without contact", () => {
+    const target = { lat: 46.15, lon: -1.17 };
+    const match = findNearestHarbormaster(target, [
+      { name: "", lat: 46.149, lon: -1.17, source: "osm" }, // unnamed, no contact, ~0.1 km
+      { name: "", lat: 46.14, lon: -1.16, telephone: "+33 1 23 45 67 89", source: "osm" }, // unnamed with phone, ~1.4 km
+    ]);
+    expect(match).not.toBeNull();
+    expect(match?.phone).toBe("+33 1 23 45 67 89");
+  });
+
+  it("breaks a tie in rank on the raw distance, not the rounded one", () => {
+    const target = { lat: 0, lon: 0 };
+    // 0.001° and 0.00102° of longitude at the equator: both round to 0.11 km.
+    const match = findNearestHarbormaster(target, [
+      { name: "Far", lat: 0, lon: 0.00102, source: "osm" },
+      { name: "Near", lat: 0, lon: 0.001, source: "osm" },
+    ]);
+    expect(match?.name).toBe("Near");
+  });
+
   it("builds backward-compatible bridged Place objects and World marina URLs", () => {
     const p = toBridgedPlace({
       kind: "science",

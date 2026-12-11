@@ -9,16 +9,7 @@ import {
   type AeronetDailyRow,
   type CamsHour,
 } from "./sal-dust";
-
-function csvCell(value: string | number | boolean | null): string {
-  if (value == null) return "";
-  const text = String(value);
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function csvLine(cells: (string | number | boolean | null)[]): string {
-  return cells.map(csvCell).join(",");
-}
+import { escapeCsvValue as csvCell, csvLine } from "./csv-escape";
 
 export interface CsvMeta {
   sourceUrl: string;

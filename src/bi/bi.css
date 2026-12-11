@@ -1436,58 +1436,36 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
     padding-inline: 8px;
   }
 }
-/* Place tabs live in a narrow card at every width. Fade the trailing edge and
-   keep a chevron in the padding so a cut-off name reads as a row you can slide. */
+/* Place view tabs: one grid, sized on the card rather than the viewport. From
+   768px to about 880px wide the card is only 236-275px inside, so a viewport
+   breakpoint gave 3 columns that clipped "Expedition" and "Port Call".
+   3 columns need about 277px (EN, widest) or 244px (FR) of card; 300px leaves
+   room for a wider fallback font. */
 [data-testid="place-view-toggle"] {
-  position: relative;
+  container-type: inline-size;
 }
-[data-testid="place-view-toggle"] [role="tablist"] {
-  padding-inline-end: 28px;
-  scroll-padding-inline: 16px 36px;
-  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+[data-testid="place-view-toggle"] .place-view-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
 }
-[data-testid="place-view-toggle"] [role="tablist"][data-scrolled="true"] {
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 18px,
-    #000 calc(100% - 32px),
-    transparent
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 18px,
-    #000 calc(100% - 32px),
-    transparent
-  );
+@container (min-width: 300px) {
+  [data-testid="place-view-toggle"] .place-view-tabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
-[data-testid="place-view-toggle"] [role="tablist"][data-at-end="true"] {
-  mask-image: none;
-  -webkit-mask-image: none;
+/* 44px tap targets on phones and touch screens; the compact 26px row only for
+   a mouse or trackpad on a wide screen. */
+[data-testid="place-view-toggle"] [role="tab"] {
+  min-height: 44px;
+  font-size: 11.5px;
+  white-space: nowrap;
 }
-[data-testid="place-view-toggle"] [role="tablist"][data-scrolled="true"][data-at-end="true"] {
-  mask-image: linear-gradient(to right, transparent, #000 18px);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 18px);
-}
-[data-testid="place-view-toggle"] [role="tablist"] > [role="tab"] {
-  scroll-margin-inline: 16px 36px;
-}
-[data-testid="place-view-toggle"]:has([role="tablist"][data-at-end="true"]) .place-view-chevron {
-  display: none;
-}
-.place-view-chevron {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  width: 8px;
-  height: 8px;
-  margin-top: -5px;
-  border-right: 2px solid rgb(var(--m-fg));
-  border-bottom: 2px solid rgb(var(--m-fg));
-  transform: rotate(-45deg);
-  pointer-events: none;
+@media (min-width: 768px) and (pointer: fine) {
+  [data-testid="place-view-toggle"] [role="tab"] {
+    min-height: 0;
+    height: 26px;
+  }
 }
 .bi-phone-scroll-hint {
   display: none;
@@ -1546,11 +1524,6 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
   }
   .nav-group.invisible {
     display: none;
-  }
-  [data-testid="place-view-toggle"] [role="tablist"] {
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-    padding-inline-end: 28px;
   }
   .bi-tools {
     gap: 4px;
@@ -1733,8 +1706,13 @@ html[data-input="pointer"] .m-focus-target:focus-visible {
   outline: 2px solid rgb(var(--m-accent));
   outline-offset: -2px;
 }
-.bi-menu-item[aria-checked="true"] {
+.bi-menu-item[aria-checked="true"],
+.bi-menu-item[aria-selected="true"] {
   color: rgb(var(--m-fg));
+}
+/* Organisation filter (Projects): the menu opens under a full-width trigger. */
+.bi-org-menu {
+  transform-origin: top center;
 }
 @keyframes bi-menu-in {
   from {

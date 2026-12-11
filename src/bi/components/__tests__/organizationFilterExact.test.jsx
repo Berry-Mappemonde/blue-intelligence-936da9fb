@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { useState } from "react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import OrganizationFilter from "../OrganizationFilter";
 import ProjectList from "../ProjectList";
 import { makeT } from "../../i18n";
@@ -54,11 +55,18 @@ const funders = {
   ],
 };
 
-const menu = () =>
-  Array.from(screen.getByTestId("org-filter-select").options).map((option) => ({
-    value: option.value,
+const trigger = () => screen.getByTestId("org-filter-select");
+const openMenu = () => {
+  if (!screen.queryByTestId("org-filter-menu")) fireEvent.click(trigger());
+  return screen.getByTestId("org-filter-menu");
+};
+const menu = () => {
+  openMenu();
+  return screen.getAllByRole("option").map((option) => ({
+    value: option.dataset.value,
     text: option.textContent,
   }));
+};
 
 const listed = () => screen.getAllByTestId(/^project-row-/).map((node) => node.textContent);
 
@@ -113,7 +121,7 @@ describe("organisation filter matches one normalised name", () => {
         onChange={() => {}}
       />,
     );
-    fireEvent.click(screen.getAllByRole("button")[1]);
+    fireEvent.click(within(openMenu()).getByRole("button", { name: "Most projects" }));
     expect(
       menu()
         .slice(1)
@@ -285,5 +293,171 @@ describe("organisation filter matches one normalised name", () => {
     );
     expect(screen.queryAllByTestId(/^project-row-/)).toHaveLength(0);
     expect(screen.getByTestId("project-list").textContent).toMatch(/Projects\s*0/);
+  });
+});
+
+function FilteredProjects({ lang = "en" }) {
+  const [value, setValue] = useState("All");
+  return (
+    <>
+      <OrganizationFilter
+        t={makeT(lang)}
+        lang={lang}
+        funders={funders}
+        value={value}
+        onChange={setValue}
+      />
+      <ProjectList
+        t={makeT(lang)}
+        lang={lang}
+        projects={projects}
+        funderFilter={value}
+        searchQuery=""
+        categoryFilter="All"
+        state={{ status: "ready" }}
+      />
+    </>
+  );
+}
+
+describe("sort toggle lives inside the organisation selector", () => {
+  it.each([
+    ["en", "All organisations (11 projects)", "A–Z", "Most projects"],
+    ["fr", "Toutes les organisations (11 projets)", "A–Z", "Plus de projets"],
+  ])("closed in %s: only the trigger shows, no sort buttons outside", (lang, all, az, most) => {
+    render(
+      <OrganizationFilter
+        t={makeT(lang)}
+        lang={lang}
+        funders={funders}
+        value="All"
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getAllByRole("button")).toEqual([trigger()]);
+    expect(trigger().textContent).toBe(all);
+    expect(trigger()).toHaveAttribute("aria-haspopup", "listbox");
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: az })).toBeNull();
+    expect(screen.queryByRole("button", { name: most })).toBeNull();
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it.each([
+    ["en", "A–Z", "Most projects", "All organisations (11 projects)"],
+    ["fr", "A–Z", "Plus de projets", "Toutes les organisations (11 projets)"],
+  ])("open in %s: the sort buttons sit in the menu above the list", (lang, az, most, all) => {
+    render(
+      <OrganizationFilter
+        t={makeT(lang)}
+        lang={lang}
+        funders={funders}
+        value="All"
+        onChange={() => {}}
+      />,
+    );
+    const menuNode = openMenu();
+    expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    const header = within(menuNode).getByRole("group");
+    expect(within(header).getByRole("button", { name: az })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(header).getByRole("button", { name: most })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    const listbox = within(menuNode).getByRole("listbox");
+    expect(header.compareDocumentPosition(listbox) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const first = within(listbox).getAllByRole("option")[0];
+    expect(first.textContent).toBe(all);
+    expect(first).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("toggling re-sorts the organisations while the menu stays open", () => {
+    render(
+      <OrganizationFilter
+        t={makeT("en")}
+        lang="en"
+        funders={funders}
+        value="All"
+        onChange={() => {}}
+      />,
+    );
+    const names = () =>
+      menu()
+        .slice(1)
+        .map((option) => option.value);
+    expect(names()[0]).toBe("5 Gyres Institute");
+    fireEvent.click(within(openMenu()).getByRole("button", { name: "Most projects" }));
+    expect(screen.getByTestId("org-filter-menu")).toBeInTheDocument();
+    expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    expect(names()[0]).toBe("Oceans 5");
+    fireEvent.click(within(openMenu()).getByRole("button", { name: "A–Z" }));
+    expect(screen.getByTestId("org-filter-menu")).toBeInTheDocument();
+    expect(names()[0]).toBe("5 Gyres Institute");
+  });
+
+  it("choosing an organisation filters exactly, closes the menu and marks it selected", async () => {
+    render(<FilteredProjects />);
+    expect(screen.getAllByTestId(/^project-row-/)).toHaveLength(11);
+    openMenu();
+    fireEvent.click(screen.getByRole("option", { name: /^5 Gyres Institute/ }));
+    expect(screen.queryByTestId("org-filter-menu")).toBeNull();
+    expect(trigger().textContent).toBe("5 Gyres Institute (3)");
+    expect(screen.getAllByTestId(/^project-row-/)).toHaveLength(3);
+    expect(listed().join("\n")).not.toContain("Consortium page");
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
+    openMenu();
+    const chosen = screen.getByRole("option", { name: /^5 Gyres Institute/ });
+    expect(chosen).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("option", { name: /^All organisations/ })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+  });
+
+  it("Escape closes the menu cleanly and returns focus to the trigger", async () => {
+    const onChange = vi.fn();
+    render(
+      <OrganizationFilter
+        t={makeT("en")}
+        lang="en"
+        funders={funders}
+        value="All"
+        onChange={onChange}
+      />,
+    );
+    openMenu();
+    fireEvent.keyDown(document.activeElement, { key: "Escape" });
+    expect(screen.queryByTestId("org-filter-menu")).toBeNull();
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    expect(onChange).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
+  });
+
+  it("keyboard: ArrowDown opens on the selected entry, arrows move, Enter chooses", async () => {
+    const onChange = vi.fn();
+    render(
+      <OrganizationFilter
+        t={makeT("en")}
+        lang="en"
+        funders={funders}
+        value="All"
+        onChange={onChange}
+      />,
+    );
+    trigger().focus();
+    fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+    await waitFor(() => expect(document.activeElement?.dataset.value).toBe("All"));
+    fireEvent.keyDown(document.activeElement, { key: "ArrowDown" });
+    fireEvent.keyDown(document.activeElement, { key: "ArrowDown" });
+    expect(document.activeElement.dataset.value).toBe("Arcadia Fund (Oceans 5)");
+    fireEvent.keyDown(document.activeElement, { key: "ArrowUp" });
+    expect(document.activeElement.dataset.value).toBe("5 Gyres Institute");
+    fireEvent.keyDown(document.activeElement, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith("5 Gyres Institute");
+    expect(screen.queryByTestId("org-filter-menu")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
   });
 });

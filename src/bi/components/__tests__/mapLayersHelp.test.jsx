@@ -88,16 +88,32 @@ describe("map layers panel", () => {
         t={makeT("fr")}
         lang="fr"
         {...props}
-        overlayOn={false}
         overlayNotice="zoom"
         onToggleOverlay={onToggleOverlay}
         onToggleWms={onToggleWms}
       />,
     );
-    expect(view.getByTestId("overlay-bi-toggle").checked).toBe(false);
     expect(view.getByTestId("overlay-bi-notice")).toHaveTextContent(
       MAP_LAYERS_HELP.fr.biOverlayZoom,
     );
+  });
+
+  it("says nothing about the weekly file while its box is unticked", () => {
+    for (const notice of ["unavailable", "zoom"]) {
+      const view = render(
+        <MapLayersSidebar
+          t={makeT("en")}
+          lang="en"
+          {...props}
+          overlayOn={false}
+          overlayNotice={notice}
+        />,
+      );
+      expect(view.getByTestId("overlay-bi-toggle").checked).toBe(false);
+      expect(view.queryByTestId("overlay-bi-notice")).toBeNull();
+      expect(view.queryByText(MAP_LAYERS_HELP.en.biOverlayUnavailable)).toBeNull();
+      view.unmount();
+    }
   });
 
   it("says nothing extra when the weekly places layer can draw", () => {

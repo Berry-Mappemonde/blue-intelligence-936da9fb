@@ -41,6 +41,70 @@ export function containsPoint(bbox: Bbox, lon: number, lat: number) {
   const [w, s, e, n] = bbox;
   return lat >= s && lat <= n && (w <= e ? lon >= w && lon <= e : lon >= w || lon <= e);
 }
+
+/** Facility words that may trail a locality in a port name ("Road Town Jetty", "La Rochelle Port"). */
+const TRAILING_FACILITY_WORDS = new Set([
+  "jetty",
+  "marina",
+  "harbour",
+  "harbor",
+  "port",
+  "pier",
+  "quay",
+  "quai",
+  "dock",
+  "wharf",
+  "terminal",
+  "capitainerie",
+]);
+/** French multi-word facility names that may trail a locality. */
+const TRAILING_FACILITY_PHRASES = [/\s+port\s+de\s+plaisance$/i];
+/** Minimum words left after stripping, so "Pearl Harbor" or "Le Port" are never cut to one word. */
+const MIN_WORDS_LEFT = 2;
+
+const words = (text: string) => text.split(/\s+/).filter(Boolean);
+const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}]/gu, "");
+
+function hasFacilityWord(segment: string): boolean {
+  return (
+    /\bport\s+de\s+plaisance\b/i.test(segment) ||
+    words(segment).some((word) => TRAILING_FACILITY_WORDS.has(bare(word)))
+  );
+}
+
+function stripTrailingFacility(segment: string): string {
+  for (const phrase of TRAILING_FACILITY_PHRASES) {
+    const rest = segment.replace(phrase, "").replace(/[\s,;:-]+$/, "");
+    if (rest !== segment && words(rest).length >= MIN_WORDS_LEFT) return rest;
+  }
+  const parts = words(segment);
+  const last = parts[parts.length - 1];
+  if (last && TRAILING_FACILITY_WORDS.has(bare(last)) && parts.length - 1 >= MIN_WORDS_LEFT)
+    return parts
+      .slice(0, -1)
+      .join(" ")
+      .replace(/[\s,;:-]+$/, "");
+  return segment;
+}
+
+/**
+ * Place name to search keyword for HydroShare / SciX. Conservative on purpose: a wrong keyword
+ * lists papers about another place. Only one trailing facility word is removed ("Road Town Jetty"
+ * → "Road Town"), and only when at least two words remain, so "Port of Spain", "Pearl Harbor",
+ * "Marina del Rey" or "Le Port" stay whole. For "A / B" names the side without facility words
+ * (the locality) is used, else the first side.
+ */
+export function normalizePlaceKeyword(name: string): string {
+  if (!name || typeof name !== "string") return "";
+  const segments = name
+    .split("/")
+    .map((segment) => segment.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  if (!segments.length) return "";
+  const primary = segments.find((segment) => !hasFacilityWord(segment)) ?? segments[0]!;
+  return stripTrailingFacility(primary);
+}
+
 export interface PlaceFeature {
   type: "Feature";
   id?: string | number;

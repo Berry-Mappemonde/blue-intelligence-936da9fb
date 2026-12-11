@@ -3,6 +3,7 @@ import L from "leaflet";
 import { publishedText } from "../certifiedFieldsShared";
 import { organizationKey } from "../../lib/organizationKey";
 import { circleOpts, POPUP_OPTS } from "./points";
+import { projectPopupHtml } from "./projectPopup";
 
 /**
  * Projects layer: filtered canvas dots, no cap and no clustering.
@@ -58,31 +59,7 @@ export default function useProjectsLayer({
           ...circleOpts(col, { zoom, renderer, weight: 0.75, fillOpacity: 0.95 }),
           color: "#24364a",
         });
-        const img = p.image
-          ? `<img src="${p.image}" referrerpolicy="no-referrer" style="width:100%;height:110px;object-fit:cover;border-radius:3px;margin-bottom:8px;" onerror="this.remove()" />`
-          : "";
-        marker.bindPopup(() => {
-          const t = tRef.current;
-          const snapped = p.snapped
-            ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#fbbf24;border:1px solid #fbbf2455;padding:1px 5px;border-radius:2px;margin-left:6px;">${t("snappedBadge")}</span>`
-            : "";
-          const cat = p.category_group
-            ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:${col};border:1px solid ${col}55;padding:1px 5px;border-radius:2px;">${t("cat_" + p.category_group)}</span>`
-            : "";
-          return `
-          <div style="min-width:220px;max-width:270px;">
-            ${img}
-            <div style="font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:13px;color:#fff;line-height:1.3;">${p.title}</div>
-            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#c084fc;margin:4px 0;">${p.funder}${snapped}</div>
-            <div style="margin:2px 0 6px;">${cat}</div>
-            <div style="font-size:11px;color:#94a3b8;line-height:1.45;margin-bottom:6px;">${p.description || ""}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;">
-              <a href="${p.url}" target="_blank" rel="noreferrer" style="font-size:11px;color:#00f0ff;font-weight:600;text-decoration:none;">${t("viewProject")} →</a>
-              ${p.s_ocean != null ? `<span style="font-size:10px;color:#39ff14;">${t("oceanScore")} ${p.s_ocean}</span>` : ""}
-            </div>
-          </div>
-        `;
-        }, POPUP_OPTS);
+        marker.bindPopup(() => projectPopupHtml(p, tRef.current, col), POPUP_OPTS);
         if (markersById?.current && p.id) markersById.current.set(p.id, marker);
         return marker;
       });
