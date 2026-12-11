@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { readSourceCache, writeSourceCache } from "./sourceCache";
 
 // Each source stops waiting after this long, so a line cannot say "loading" forever.
@@ -79,41 +77,6 @@ export function useSource(key, load) {
     return () => controller.abort();
   }, [requestKey, revision, cacheKey]);
   return [shown, () => setRevision((value) => value + 1)];
-}
-
-/**
- * A polite live region. Retry moves focus to the line itself (the button goes
- * away while the source reloads), so keyboard users are not dropped to the page.
- */
-export function SourceLine({ text, retryLabel, onRetry, title, testId }) {
-  const line = useRef(null);
-  return (
-    <div
-      ref={line}
-      tabIndex={-1}
-      role="status"
-      className="flex items-center gap-2"
-      data-testid={testId}
-    >
-      <p title={title}>{text}</p>
-      {onRetry && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7 shrink-0"
-          onClick={() => {
-            line.current?.focus();
-            onRetry();
-          }}
-          aria-label={retryLabel}
-          title={retryLabel}
-          data-testid={testId && `${testId}-retry`}
-        >
-          <RefreshCw />
-        </Button>
-      )}
-    </div>
-  );
 }
 
 /**

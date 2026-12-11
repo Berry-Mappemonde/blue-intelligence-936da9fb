@@ -2,7 +2,7 @@ import Legend from "./Legend";
 import { ArrowLeft, ChevronRight, Info, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { restoreFocus, zoneRowTestId } from "../lib/a11y";
-import { SourceLine } from "../lib/sourceLoad";
+import { SourceLine } from "../lib/SourceLine";
 import { sourceErrorText } from "../lib/sourceErrorText";
 import ZoneFiche from "./ZoneFiche";
 import { TIER_ORDER, tierGlyphSvg } from "./poeRegistry";

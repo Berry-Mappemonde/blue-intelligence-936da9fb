@@ -15,7 +15,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
 import api from "../api";
-import { SourceLine, noticeIfStillWaiting, relayErrorCode, useSource } from "../lib/sourceLoad";
+import { SourceLine } from "../lib/SourceLine";
+import { noticeIfStillWaiting, relayErrorCode, useSource } from "../lib/sourceLoad";
 import { sourceErrorText } from "../lib/sourceErrorText";
 import { PointCard } from "./ClimatologyPanel";
 import UsgsWater from "./UsgsWater";
