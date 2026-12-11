@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { circleOpts, POPUP_OPTS } from "./points";
-import { scienceWideArea } from "../../../lib/bi-bridges";
+import { scienceHidesMapDot } from "../../../lib/bi-bridges";
 
 const esc = (value) =>
   String(value ?? "")
@@ -177,10 +177,11 @@ export default function useScienceLayer({
         if (markersById?.current) markersById.current.set(p.id, line);
         return;
       }
-      // A wide-area record has only the centre of its box as a point: drawing a
-      // dot there would put it somewhere it is not (Azur Buoy on the equator).
-      // It stays in the Science list, which shows the area instead.
-      if (!isArgo && !isCruise && scienceWideArea(p)) return;
+      // An ocean- or globe-scale box has only its centre as a point: drawing a dot
+      // there would put it somewhere it is not (Azur Buoy on the equator). It stays
+      // in the Science list, which shows the area instead. Smaller boxes keep
+      // their dot; the list and card call it the approximate centre.
+      if (!isArgo && !isCruise && scienceHidesMapDot(p)) return;
       const at = pointLatLng(f.geometry);
       if (!at) return;
       const [lat, lon] = at;

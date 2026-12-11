@@ -139,6 +139,24 @@ export function scienceWideArea(props: { bbox?: unknown } | null | undefined): S
 }
 
 /**
+ * Boxes wider or taller than this are ocean- or globe-scale (e.g. the Azur Buoy
+ * record's [7.83, -90, 180, 90]): their centre says nothing about where the data
+ * is, so the map draws no dot for them. Smaller boxes keep their dot, which the
+ * list and card label as the approximate centre of the dataset area.
+ */
+export const SCIENCE_MAP_HIDE_SPAN_DEG = 45;
+
+/** True when a record's box is too large for its centre to be drawn as a map dot. */
+export function scienceHidesMapDot(props: { bbox?: unknown } | null | undefined): boolean {
+  const area = scienceWideArea(props);
+  if (!area) return false;
+  return (
+    Math.abs(area.north - area.south) > SCIENCE_MAP_HIDE_SPAN_DEG ||
+    Math.abs(area.east - area.west) > SCIENCE_MAP_HIDE_SPAN_DEG
+  );
+}
+
+/**
  * True when a science record's bbox has any extent (west != east or south !=
  * north): its lat/lon is then the centre of a dataset area, not a measured point.
  */
