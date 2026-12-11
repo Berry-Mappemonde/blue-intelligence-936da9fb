@@ -13,7 +13,9 @@ import {
 } from "@/lib/marine-heatwave";
 import { M3_I18N } from "../../i18n/landfall/m3";
 import { sourceErrorText } from "../../lib/sourceErrorText";
-import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
+import { withDeadline } from "../../lib/sourceLoad";
+
+const HOBDAY_GUARD_MS = 12_000;
 
 const ALERT_KEY = {
   "alert-level-5": "alertLevel5",
@@ -34,13 +36,30 @@ const MPA_LEVELS = new Set([
 ]);
 const CATEGORY_KEY = { 1: "moderate", 2: "strong", 3: "severe", 4: "extreme" };
 
-function startHobday(input) {
+function startHobday(input, signal) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Hobday timed out", "TimeoutError"));
+      return;
+    }
+    let worker;
+    let settled = false;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      signal?.removeEventListener("abort", onAbort);
+      fn(value);
+    };
+    const onAbort = () => {
+      worker?.terminate();
+      finish(reject, new DOMException("Hobday timed out", "TimeoutError"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
     const local = () => {
       try {
-        resolve(buildM3Analysis(input));
+        finish(resolve, buildM3Analysis(input));
       } catch (error) {
-        reject(error);
+        finish(reject, error);
       }
     };
     if (typeof Worker === "undefined") {
@@ -48,12 +67,12 @@ function startHobday(input) {
       return;
     }
     try {
-      const worker = new Worker(new URL("../../workers/hobday.worker.ts", import.meta.url), {
+      worker = new Worker(new URL("../../workers/hobday.worker.ts", import.meta.url), {
         type: "module",
       });
       worker.onmessage = (event) => {
         worker.terminate();
-        if (event.data?.ok) resolve(event.data.result);
+        if (event.data?.ok) finish(resolve, event.data.result);
         else local();
       };
       worker.onerror = () => {
@@ -135,7 +154,7 @@ export default function MarineHeatwave({ place, lang = "en" }) {
   useEffect(() => {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return undefined;
     const controller = new AbortController();
-    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
+    const bounded = withDeadline(controller.signal, HOBDAY_GUARD_MS);
     setStatus("loading");
     setAnalysis(null);
     setRows([]);
@@ -166,7 +185,7 @@ export default function MarineHeatwave({ place, lang = "en" }) {
           available: true,
           reason: null,
         };
-        const next = await startHobday(input);
+        const next = await startHobday(input, bounded.signal);
         if (controller.signal.aborted) return;
         setRows(input.rows);
         setBody(payload);

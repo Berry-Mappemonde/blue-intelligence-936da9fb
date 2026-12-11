@@ -9,7 +9,12 @@ import {
   selectWaterSites,
   observationFreshness,
 } from "@/lib/usgs-water";
+import { readSourceCache, writeSourceCache } from "../lib/sourceCache";
 import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
+
+const LOCATIONS_TIMEOUT_MS = 8_000;
+const usgsKey = (lat, lon) => `usgs:${lat},${lon}`;
+const emptyUsgs = { sites: null, water: null, siteError: null, waterError: null };
 const strings = {
   en: {
     title: "USGS water",
@@ -67,16 +72,26 @@ const errors = {
 export default function UsgsWater({ place, lang, inAccordion = false }) {
   const s = strings[lang] ?? strings.en;
   const [revision, setRevision] = useState(0),
-    [state, setState] = useState({ sites: null, water: null, siteError: null, waterError: null });
+    [state, setState] = useState(() => readSourceCache(usgsKey(place.lat, place.lon)) ?? emptyUsgs);
   useEffect(() => {
+    const key = usgsKey(place.lat, place.lon);
+    const hit = revision === 0 ? readSourceCache(key) : undefined;
     const controller = new AbortController();
-    const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
-    setState({ sites: null, water: null, siteError: null, waterError: null });
+    const waterBound = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
+    const sitesController = new AbortController();
+    const sitesTimer = setTimeout(() => sitesController.abort(), LOCATIONS_TIMEOUT_MS);
+    if (revision > 0) setState(emptyUsgs);
+    else if (hit) setState(hit);
+    const publish = (patch) => {
+      if (controller.signal.aborted) return;
+      setState((prev) => {
+        const next = { ...prev, ...patch };
+        if (next.water || next.waterError) writeSourceCache(key, next);
+        return next;
+      });
+    };
     const bbox = waterBbox(place.lat, place.lon).join(",");
-    for (const [kind, collection] of [
-      ["sites", "monitoring-locations"],
-      ["water", "latest-continuous"],
-    ]) {
+    const load = (kind, collection, signal, timedOut) => {
       const params = new URLSearchParams({
         collection,
         bbox,
@@ -84,28 +99,37 @@ export default function UsgsWater({ place, lang, inAccordion = false }) {
         pages: "2",
         ...(kind === "water" ? { parameter_code: WATER_PARAMETERS.join(",") } : {}),
       });
-      fetch(`/api/usgs-proxy?${params}`, { signal: bounded.signal })
+      fetch(`/api/usgs-proxy?${params}`, { signal })
         .then(async (r) => {
           const d = await r.json();
           if (!r.ok) throw new Error(d.error?.code ?? "UPSTREAM_OUTAGE");
           return d;
         })
         .then((data) => {
-          if (!controller.signal.aborted) setState((p) => ({ ...p, [kind]: data }));
+          if (!controller.signal.aborted) publish({ [kind]: data });
         })
         .catch((e) => {
           if (controller.signal.aborted) return;
-          const code = bounded.signal.aborted
+          const code = timedOut()
             ? "TIMEOUT"
             : e?.message in errors.en
               ? e.message
               : "UPSTREAM_OUTAGE";
-          setState((p) => ({ ...p, [`${kind === "sites" ? "site" : "water"}Error`]: code }));
+          publish({ [`${kind === "sites" ? "site" : "water"}Error`]: code });
         });
-    }
+    };
+    load(
+      "sites",
+      "monitoring-locations",
+      sitesController.signal,
+      () => sitesController.signal.aborted,
+    );
+    load("water", "latest-continuous", waterBound.signal, () => waterBound.signal.aborted);
     return () => {
       controller.abort();
-      bounded.clear();
+      waterBound.clear();
+      clearTimeout(sitesTimer);
+      sitesController.abort();
     };
   }, [place.lat, place.lon, revision]);
   const sites = selectWaterSites(
@@ -117,8 +141,9 @@ export default function UsgsWater({ place, lang, inAccordion = false }) {
   const observations = state.water
     ? state.water.features.map((f) => mapObservation(f, state.water.fetchedAt)).filter(Boolean)
     : [];
-  const error = state.siteError ?? state.waterError;
-  const loading = (!state.sites && !state.siteError) || (!state.water && !state.waterError);
+  // A monitoring-locations timeout must not hide continuous measurements.
+  const error = state.water ? null : state.waterError;
+  const loading = !state.water && !state.waterError;
   const cached = state.sites?.cache?.stale || state.water?.cache?.stale;
   const status = error
     ? "error"

@@ -19,6 +19,7 @@ import NotForNavigationBanner from "../NotForNavigationBanner";
 import { formatUtc } from "../../lib/formatUtc";
 import { findNearestHarbormaster } from "../../../lib/bi-bridges";
 import { MarinaDetails, OfficeDetails } from "../CertifiedFields";
+import { readSourceCache, writeSourceCache } from "../../lib/sourceCache";
 import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 import { publishedText } from "../certifiedFieldsShared";
 import { PLACE_STRINGS } from "../placeShellShared";
@@ -53,8 +54,14 @@ export default function CaptainView({
     }),
     [draftM.value, safetyMarginM.value, chartSoundingM.value, dockHeightAboveMllwM.value],
   );
-  const [load, setLoad] = useState({ status: "loading", bundle: null });
-  const [sediment, setSediment] = useState({ status: "loading", cards: null });
+  const coopsKey = `captain:coops:${place.lat},${place.lon}`;
+  const sedimentKey = `captain:sediment:${place.lat},${place.lon}:${resolvePreset(preset)}`;
+  const [load, setLoad] = useState(
+    () => readSourceCache(coopsKey) ?? { status: "loading", bundle: null },
+  );
+  const [sediment, setSediment] = useState(
+    () => readSourceCache(sedimentKey) ?? { status: "loading", cards: null },
+  );
   const presetId = resolvePreset(preset);
   const harbormaster = useMemo(
     () => findNearestHarbormaster(place, capitaineries, 5),
@@ -64,28 +71,42 @@ export default function CaptainView({
   useEffect(() => {
     const controller = new AbortController();
     const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
-    setLoad({ status: "loading", bundle: null });
+    const hit = revision === 0 ? readSourceCache(coopsKey) : undefined;
+    if (revision > 0) setLoad({ status: "loading", bundle: null });
+    else if (hit) setLoad(hit);
+    const publish = (next) => {
+      writeSourceCache(coopsKey, next);
+      if (!controller.signal.aborted) setLoad(next);
+    };
     fetch(`/api/coops?lat=${encodeURIComponent(place.lat)}&lon=${encodeURIComponent(place.lon)}`, {
       signal: bounded.signal,
     })
       .then(async (response) => (response.ok ? response.json() : null))
       .then((body) => {
-        if (!controller.signal.aborted) setLoad({ status: "ready", bundle: readCoopsBundle(body) });
+        publish({ status: "ready", bundle: readCoopsBundle(body) });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setLoad({ status: "ready", bundle: null });
+        if (controller.signal.aborted) return;
+        if (readSourceCache(coopsKey)?.status === "ready") return;
+        publish({ status: "ready", bundle: null });
       })
       .finally(() => bounded.clear());
     return () => {
       controller.abort();
       bounded.clear();
     };
-  }, [place.lat, place.lon, revision]);
+  }, [place.lat, place.lon, revision, coopsKey]);
 
   useEffect(() => {
     const controller = new AbortController();
     const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
-    setSediment({ status: "loading", cards: null });
+    const hit = revision === 0 ? readSourceCache(sedimentKey) : undefined;
+    if (revision > 0) setSediment({ status: "loading", cards: null });
+    else if (hit) setSediment(hit);
+    const publish = (next) => {
+      writeSourceCache(sedimentKey, next);
+      if (!controller.signal.aborted) setSediment(next);
+    };
     const params = new URLSearchParams({
       lat: String(place.lat),
       lon: String(place.lon),
@@ -101,19 +122,19 @@ export default function CaptainView({
         }
         if (controller.signal.aborted) return;
         const payload = response.ok ? body : { error: body?.error ?? { code: "UPSTREAM_OUTAGE" } };
-        setSediment({ status: "ready", cards: captainV2FromSediment(payload) });
+        publish({ status: "ready", cards: captainV2FromSediment(payload) });
       })
       .catch(() => {
-        if (!controller.signal.aborted) {
-          setSediment({ status: "ready", cards: captainV2FromSediment(null) });
-        }
+        if (controller.signal.aborted) return;
+        if (readSourceCache(sedimentKey)?.status === "ready") return;
+        publish({ status: "ready", cards: captainV2FromSediment(null) });
       })
       .finally(() => bounded.clear());
     return () => {
       controller.abort();
       bounded.clear();
     };
-  }, [place.lat, place.lon, presetId, revision]);
+  }, [place.lat, place.lon, presetId, revision, sedimentKey]);
 
   const validation = validateDemoVessel(vessel);
   const vesselPreset = demoVesselFromPreset();
