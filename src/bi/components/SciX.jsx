@@ -14,6 +14,7 @@ import {
 } from "@/lib/scix";
 import { scixTitlePieces } from "@/lib/scix-title";
 import { makeT } from "../i18n";
+import { readSourceCache, writeSourceCache } from "../lib/sourceCache";
 import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 import { ERR } from "./seismicShared";
 import { normalizePlaceKeyword } from "@/lib/places";
@@ -87,11 +88,20 @@ function keywordFor(preset, place) {
 }
 function useScix(url, fallback) {
   const [rev, setRev] = useState(0);
-  const [state, setState] = useState({ data: null, error: null, searchUrl: fallback });
+  const cacheKey = `scix:${url}`;
+  const [state, setState] = useState(
+    () => readSourceCache(cacheKey) ?? { data: null, error: null, searchUrl: fallback },
+  );
   useEffect(() => {
     const controller = new AbortController();
     const bounded = withDeadline(controller.signal, SOURCE_TIMEOUT_MS);
-    setState({ data: null, error: null, searchUrl: fallback });
+    const hit = rev === 0 ? readSourceCache(cacheKey) : undefined;
+    if (rev > 0) setState({ data: null, error: null, searchUrl: fallback });
+    else if (hit) setState(hit);
+    const publish = (next) => {
+      if (next.data || next.error) writeSourceCache(cacheKey, next);
+      setState(next);
+    };
     fetch(url, { signal: bounded.signal })
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
@@ -106,11 +116,13 @@ function useScix(url, fallback) {
       })
       .then((data) => {
         if (!controller.signal.aborted)
-          setState({ data, error: null, searchUrl: data.searchUrl || fallback });
+          publish({ data, error: null, searchUrl: data.searchUrl || fallback });
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
-        setState({
+        const previous = readSourceCache(cacheKey);
+        if (previous?.data && bounded.signal.aborted) return;
+        publish({
           data: null,
           error: bounded.signal.aborted
             ? "TIMEOUT"
@@ -125,7 +137,7 @@ function useScix(url, fallback) {
       controller.abort();
       bounded.clear();
     };
-  }, [url, fallback, rev]);
+  }, [url, fallback, rev, cacheKey]);
   return { ...state, retry: () => setRev((value) => value + 1) };
 }
 const chip = (on) =>

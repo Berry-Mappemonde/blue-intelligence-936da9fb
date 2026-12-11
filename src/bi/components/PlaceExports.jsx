@@ -16,6 +16,9 @@ import {
 import { buildPlaceCsvBundle } from "@/lib/place-csv-bundle";
 import { placeCsvScope, readPlaceModuleCsvs } from "@/lib/place-module-csv";
 import { placeExportCopy } from "../i18n/place-exports";
+import { sourceErrorText } from "../lib/sourceErrorText";
+
+const AI_BRIEF_TIMEOUT_MS = 12_000;
 
 import { PublishedAiDisclosure } from "./CertifiedFields";
 import { EXPORT_BUTTON_CLASS } from "./exportButtonClass";
@@ -125,19 +128,26 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
     setBrief("");
     setRetryBrief(true);
     clearUsage();
-    setMessage(s[key]);
+    setMessage(
+      code === "TIMEOUT" ? `${s.unavailable} ${sourceErrorText("TIMEOUT", lang)}` : s[key],
+    );
   };
   const runBrief = async () => {
     const run = ++briefRun.current;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AI_BRIEF_TIMEOUT_MS);
     setBriefBusy(true);
     setMessage("");
     setRetryBrief(false);
     try {
-      const { ledger } = await collectPlaceLedger(place, preset, month, fetch);
+      const { ledger } = await collectPlaceLedger(place, preset, month, fetch, controller.signal);
+      if (controller.signal.aborted)
+        throw new DOMException("The AI brief timed out", "TimeoutError");
       const response = await fetch("/api/ai-brief", {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         body: JSON.stringify({ lang: lang === "fr" ? "fr" : "en", ledger }),
+        signal: controller.signal,
       });
       let payload = null;
       try {
@@ -162,8 +172,10 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
         setRetryBrief(false);
       }
     } catch {
-      if (briefRun.current === run) failBrief("GATEWAY_UNAVAILABLE");
+      if (briefRun.current === run)
+        failBrief(controller.signal.aborted ? "TIMEOUT" : "GATEWAY_UNAVAILABLE");
     } finally {
+      clearTimeout(timer);
       if (briefRun.current === run) setBriefBusy(false);
     }
   };

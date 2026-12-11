@@ -1,6 +1,5 @@
 import { CloudRain, ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { containsPoint, PRESETS } from "@/lib/places";
 import { WATER_LABELS, mapObservation, waterBbox } from "@/lib/usgs-water";
 import { ERR, statusOf, useRelay } from "./seismicShared";
 
@@ -81,7 +80,13 @@ const tideText = (observation, lang, s) => {
 
 export default function FloodNet({ place, preset, lang, title, inAccordion = false }) {
   const s = S[lang] ?? S.en;
-  const covered = preset === "nyc" || containsPoint(PRESETS.nyc.bbox, place.lon, place.lat);
+  const covered =
+    Number.isFinite(place?.lat) &&
+    Number.isFinite(place?.lon) &&
+    place.lat >= 40.47 &&
+    place.lat <= 40.95 &&
+    place.lon >= -74.28 &&
+    place.lon <= -73.68;
   const field = useRelay(covered ? `/api/fieldkit?station=${STATION}` : null);
   const bridge =
     field.data?.bridge?.siteId === "USGS-01376562" &&

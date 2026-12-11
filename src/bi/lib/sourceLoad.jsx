@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { readSourceCache, writeSourceCache } from "./sourceCache";
 
 // Each source stops waiting after this long, so a line cannot say "loading" forever.
 export const SOURCE_TIMEOUT_MS = 15_000;
@@ -26,26 +27,58 @@ export function withDeadline(parent, ms) {
 
 const LOADING = { status: "loading" };
 
+function resolvedPayload(value) {
+  if (!value || value.status === "loading") return false;
+  return (
+    value.data != null ||
+    value.status === "ok" ||
+    value.status === "ready" ||
+    value.status === "outside" ||
+    Array.isArray(value.features)
+  );
+}
+
+/** A later timeout must not replace a resolved answer with an empty error. */
+function keepsResolved(previous, next) {
+  if (!resolvedPayload(previous) || !next) return false;
+  const failed = next.data == null && (next.status === "error" || next.error);
+  return failed && next.status !== "ok";
+}
+
 /**
  * One independent source: its own request, state and Retry. Disabled when `key`
- * is null. State is stored with its request key, so a place change or Retry
- * reads as loading straight away instead of showing the previous answer.
+ * is null. A resolved answer for this key is kept and shown again on remount,
+ * so leaving Overview and coming back does not return to "Loading…".
+ * Retry (revision > 0) still starts from loading.
  */
 export function useSource(key, load) {
   const [revision, setRevision] = useState(0);
   const requestKey = key == null ? null : `${key}#${revision}`;
-  const [state, setState] = useState({ key: null, ...LOADING });
+  const cacheKey = key == null ? null : `${key}#0`;
+  const [state, setState] = useState(() => {
+    const hit = key == null ? undefined : readSourceCache(`${key}#0`);
+    return hit ? { ...hit, key: `${key}#0` } : { key: null, ...LOADING };
+  });
   const loadRef = useRef(load);
   loadRef.current = load;
+  const cached = revision === 0 && cacheKey ? readSourceCache(cacheKey) : undefined;
+  const shown =
+    state.key === requestKey ? state : cached ? { ...cached, key: requestKey } : LOADING;
   useEffect(() => {
     if (requestKey == null) return undefined;
     const controller = new AbortController();
+    const hit = revision === 0 ? readSourceCache(cacheKey) : undefined;
+    if (hit) setState({ ...hit, key: requestKey });
     loadRef.current(controller.signal, (next) => {
-      if (!controller.signal.aborted) setState({ ...next, key: requestKey });
+      if (controller.signal.aborted || !next || next.status === "loading") return;
+      const previous = readSourceCache(cacheKey);
+      if (keepsResolved(previous, next)) return;
+      writeSourceCache(cacheKey, next);
+      setState({ ...next, key: requestKey });
     });
     return () => controller.abort();
-  }, [requestKey]);
-  return [state.key === requestKey ? state : LOADING, () => setRevision((value) => value + 1)];
+  }, [requestKey, revision, cacheKey]);
+  return [shown, () => setRevision((value) => value + 1)];
 }
 
 /**

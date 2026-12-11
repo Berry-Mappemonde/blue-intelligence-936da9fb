@@ -1,4 +1,10 @@
 import "@testing-library/jest-dom/vitest";
+import { afterEach } from "vitest";
+import { resetSourceCache } from "../bi/lib/sourceCache";
+
+afterEach(() => {
+  resetSourceCache();
+});
 
 // Polyfill localStorage for jsdom in Node.js 22+
 if (typeof window !== "undefined" && !window.localStorage) {
