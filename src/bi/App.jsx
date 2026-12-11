@@ -1120,6 +1120,7 @@ export default function App() {
               error={scienceError}
               sourceFilter={scienceSourceFilter}
               onSourceFilter={setScienceSourceFilter}
+              viewport={marinaBbox}
             />
           )}
           {view !== "review" && mode === "climatology" && (

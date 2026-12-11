@@ -1,6 +1,6 @@
 import Legend from "./Legend";
 import { ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   formatScienceArea,
   scienceHasBox,
@@ -9,6 +9,7 @@ import {
 } from "../../lib/bi-bridges";
 import { mapLayersHelp } from "../i18n/mapLayersHelp";
 import { listCount } from "../lib/listCount";
+import { containsPoint } from "../../lib/places";
 
 const EMODNET_LAYERS = [
   ["bathymetry", "Bathymetry", "Bathymétrie"],
@@ -17,6 +18,71 @@ const EMODNET_LAYERS = [
 ];
 
 const LIST_CAP = 250;
+
+/** Map bounds ("w,s,e,n" or an array) as numbers, or null when unknown. */
+function parseViewport(viewport) {
+  const parts =
+    typeof viewport === "string"
+      ? viewport.split(",").map((part) => (part.trim() ? Number(part) : NaN))
+      : viewport;
+  if (!Array.isArray(parts) || parts.length !== 4 || !parts.every(Number.isFinite)) return null;
+  const [w, , e] = parts;
+  // At world zoom every record is in view: no need to filter.
+  if (e - w >= 300) return null;
+  return parts;
+}
+
+/** A coordinate, with "" and null as missing (Number("") would be 0). */
+const coord = (value) => (value == null || value === "" ? NaN : Number(value));
+
+/** The wide-area box of a dataset record (not a track or an Argo float), or null. */
+function wideAreaOf(feature) {
+  const p = feature.properties || {};
+  const type = feature.geometry?.type;
+  const isTrack = type === "LineString" || type === "MultiLineString";
+  return !isTrack && p.kind !== "argo_float" && p.kind !== "cruise" ? scienceWideArea(p) : null;
+}
+
+/** True when a box overlaps the view; a box with west > east crosses 180°. */
+function boxOverlapsView(area, [w, s, e, n]) {
+  if (area.north < s || area.south > n) return false;
+  const lonRanges =
+    area.west <= area.east
+      ? [[area.west, area.east]]
+      : [
+          [area.west, 180],
+          [-180, area.east],
+        ];
+  return lonRanges.some(([west, east]) => !(east < w || west > e));
+}
+
+/**
+ * True when a record belongs to the map view: its wide-area box overlaps the
+ * view (whatever its size), or its point (or any point of a cruise track) is
+ * inside it.
+ */
+function inViewport(feature, bbox) {
+  const p = feature.properties || {};
+  const geometry = feature.geometry || {};
+  const area = wideAreaOf(feature);
+  if (area) return boxOverlapsView(area, bbox);
+  const points =
+    geometry.type === "LineString"
+      ? geometry.coordinates || []
+      : geometry.type === "MultiLineString"
+        ? (geometry.coordinates || []).flat()
+        : [
+            [
+              Number.isFinite(coord(p.lon)) ? p.lon : geometry.coordinates?.[0],
+              Number.isFinite(coord(p.lat)) ? p.lat : geometry.coordinates?.[1],
+            ],
+          ];
+  return points.some((point) => {
+    const lon = coord(point?.[0]);
+    const lat = coord(point?.[1]);
+    return Number.isFinite(lon) && Number.isFinite(lat) && containsPoint(bbox, lon, lat);
+  });
+}
 const COLOR = "#a78bfa";
 
 const SOURCE_FILTERS = [
@@ -42,13 +108,20 @@ export default function SciencePanel({
   onOpenPlaceAt,
   scienceWms,
   onToggleWms,
+  viewport = null,
   sourceFilter = "all",
   onSourceFilter,
   loading = false,
   error = false,
 }) {
   const [query, setQuery] = useState("");
+  // The list follows the map view; a search still looks everywhere.
+  const [followMap, setFollowMap] = useState(true);
+  const viewBbox = useMemo(() => parseViewport(viewport), [viewport]);
+  const byView = followMap && Boolean(viewBbox) && !query.trim();
   const [pilot, setPilot] = useState(null);
+  const followRef = useRef(null);
+  const allSourcesRef = useRef(null);
   const setSourceFilter = onSourceFilter || (() => {});
   const upstream = useMemo(() => science?.features || [], [science]);
   const needsPilot =
@@ -95,9 +168,23 @@ export default function SciencePanel({
   const pilotLoading = needsPilot && pilot === null;
   const unavailable = error && !loading && features.length === 0 && !(needsPilot && pilot === null);
 
+  // What the map view holds (all sources). Local records come first and
+  // area-wide datasets after them, so a basin-scale box does not push the
+  // records actually here off the list.
+  const inView = useMemo(() => {
+    if (!byView) return features;
+    const local = [];
+    const wide = [];
+    features.forEach((f) => {
+      if (!inViewport(f, viewBbox)) return;
+      (wideAreaOf(f) ? wide : local).push(f);
+    });
+    return [...local, ...wide];
+  }, [features, byView, viewBbox]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return features.filter((f) => {
+    return inView.filter((f) => {
       const p = f.properties || {};
       if (sourceFilter !== "all" && p.source !== sourceFilter) return false;
       if (!q) return true;
@@ -113,14 +200,23 @@ export default function SciencePanel({
           .includes(q)
       );
     });
-  }, [features, query, sourceFilter]);
+  }, [inView, query, sourceFilter]);
+  // The same source filter, everywhere: the total the view count is part of.
+  const everywhereCount = useMemo(
+    () =>
+      sourceFilter === "all"
+        ? features.length
+        : features.filter((f) => f.properties?.source === sourceFilter).length,
+    [features, sourceFilter],
+  );
 
   const visible = filtered.slice(0, LIST_CAP);
   const fmtN = (n) => (typeof t.num === "function" ? t.num(n) : String(n));
   const truncated = filtered.length > LIST_CAP;
-  const argoCount = features.filter((f) => f.properties?.kind === "argo_float").length;
-  const cruiseCount = features.filter((f) => f.properties?.kind === "cruise").length;
-  const datasetCount = features.length - argoCount - cruiseCount;
+  // Legend counts follow the map view, like the list.
+  const argoCount = inView.filter((f) => f.properties?.kind === "argo_float").length;
+  const cruiseCount = inView.filter((f) => f.properties?.kind === "cruise").length;
+  const datasetCount = inView.length - argoCount - cruiseCount;
 
   return (
     <aside
@@ -135,12 +231,16 @@ export default function SciencePanel({
               className="ml-auto shrink-0 text-right text-[12px] leading-4 text-m-fg3 m-num"
               data-testid="science-count"
             >
-              {listCount(t, {
-                matched: filtered.length,
-                total: features.length,
-                noun: t("scienceCount"),
-                filtering: sourceFilter !== "all" || Boolean(query.trim()),
-              })}
+              {byView
+                ? t("scienceCountInView")
+                    .replace("{shown}", fmtN(filtered.length))
+                    .replace("{total}", fmtN(everywhereCount))
+                : listCount(t, {
+                    matched: filtered.length,
+                    total: features.length,
+                    noun: t("scienceCount"),
+                    filtering: sourceFilter !== "all" || Boolean(query.trim()),
+                  })}
             </span>
           )}
         </div>
@@ -169,6 +269,7 @@ export default function SciencePanel({
               key={s.id}
               type="button"
               data-testid={`science-filter-${s.id}`}
+              ref={s.id === "all" ? allSourcesRef : undefined}
               onClick={() => setSourceFilter(s.id)}
               aria-pressed={sourceFilter === s.id}
               className={`min-h-7 px-2 text-[12px] leading-4 border rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${
@@ -181,6 +282,29 @@ export default function SciencePanel({
             </button>
           ))}
         </div>
+        {viewBbox && (
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <button
+              type="button"
+              data-testid="science-follow-map"
+              ref={followRef}
+              onClick={() => setFollowMap((on) => !on)}
+              aria-pressed={followMap}
+              className={`min-h-7 px-2 text-[12px] leading-4 border rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent ${
+                followMap
+                  ? "border-m-line-strong bg-m-selected text-m-fg"
+                  : "border-m-line text-m-fg2 hover:text-m-fg hover:bg-m-raised"
+              }`}
+            >
+              {t("scienceFollowMap")}
+            </button>
+            {followMap && query.trim() && (
+              <span className="text-[11px] leading-4 text-m-fg3">
+                {t("scienceSearchEverywhere")}
+              </span>
+            )}
+          </div>
+        )}
         {onToggleWms && (
           <>
             <div role="group" aria-label="EMODnet" className="flex flex-wrap gap-1">
@@ -209,7 +333,12 @@ export default function SciencePanel({
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full shrink-0" style={{ background: COLOR }} />
               <span className="text-[12px] leading-4 text-m-fg2">{t("legendScienceDataset")}</span>
-              <span className="ml-auto shrink-0 text-right text-m-fg3 m-num">{datasetCount}</span>
+              <span
+                className="ml-auto shrink-0 text-right text-m-fg3 m-num"
+                data-testid="science-legend-datasets"
+              >
+                {datasetCount}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <span
@@ -217,12 +346,22 @@ export default function SciencePanel({
                 style={{ borderColor: COLOR, background: "rgba(167,139,250,0.2)" }}
               />
               <span className="text-[12px] leading-4 text-m-fg2">{t("legendScienceArgo")}</span>
-              <span className="ml-auto shrink-0 text-right text-m-fg3 m-num">{argoCount}</span>
+              <span
+                className="ml-auto shrink-0 text-right text-m-fg3 m-num"
+                data-testid="science-legend-argo"
+              >
+                {argoCount}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-6 h-0.5 shrink-0" style={{ background: COLOR }} />
               <span className="text-[12px] leading-4 text-m-fg2">{t("legendScienceCruise")}</span>
-              <span className="ml-auto shrink-0 text-right text-m-fg3 m-num">{cruiseCount}</span>
+              <span
+                className="ml-auto shrink-0 text-right text-m-fg3 m-num"
+                data-testid="science-legend-cruises"
+              >
+                {cruiseCount}
+              </span>
             </div>
           </div>
         </Legend>
@@ -269,12 +408,39 @@ export default function SciencePanel({
             className="p-6 text-center text-[13px] leading-[18px] text-m-fg3"
             data-testid="science-filter-empty"
           >
-            <p>{t(query.trim() ? "scienceNoMatch" : "scienceSourceEmpty")}</p>
+            <p>
+              {t(
+                query.trim()
+                  ? "scienceNoMatch"
+                  : byView
+                    ? sourceFilter !== "all"
+                      ? "scienceSourceNoneInView"
+                      : "scienceNoneInView"
+                    : "scienceSourceEmpty",
+              )}
+            </p>
+            {byView && (
+              <button
+                type="button"
+                data-testid="science-show-everywhere"
+                onClick={() => {
+                  setFollowMap(false);
+                  // The button goes away with the empty state: keep focus on the toggle.
+                  followRef.current?.focus();
+                }}
+                className="mt-3 min-h-7 px-2 text-[12px] leading-4 border border-m-line rounded-md text-m-fg2 hover:text-m-fg hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
+              >
+                {t("scienceShowEverywhere")}
+              </button>
+            )}
             {sourceFilter !== "all" && (
               <button
                 type="button"
                 data-testid="science-filter-empty-show-all"
-                onClick={() => setSourceFilter("all")}
+                onClick={() => {
+                  setSourceFilter("all");
+                  allSourcesRef.current?.focus();
+                }}
                 className="mt-3 min-h-7 px-2 text-[12px] leading-4 border border-m-line rounded-md text-m-fg2 hover:text-m-fg hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
               >
                 {t("scienceShowAllSources")}
