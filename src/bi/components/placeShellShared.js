@@ -9,6 +9,7 @@ export const PLACE_STRINGS = {
     climo: "Climatology cell",
     mpa: "Marine protected area",
     exact: "Exact location",
+    areaCentre: "Centre of the dataset area (approximate)",
     sampled: "Climatology sample · nearest 0.25°",
     snapshot: "Snapshot",
     bundledSnapshot: "Bundled snapshot",
@@ -66,6 +67,7 @@ export const PLACE_STRINGS = {
     climo: "Cellule climatologique",
     mpa: "Aire marine protégée",
     exact: "Position exacte",
+    areaCentre: "Centre de la zone du jeu de données (approximatif)",
     sampled: "Échantillon climatologique · 0,25° le plus proche",
     snapshot: "Instantané",
     bundledSnapshot: "Instantané intégré",
@@ -173,6 +175,9 @@ export const placeTypeLabel = (place, s) => {
  * section. toBridgedPlace gives every other bridged kind (Science, Climatology)
  * the "port" type too, so only plain ports and ports of entry count.
  */
+/** Label over the card's coordinates: a dataset-area centre is not an exact place. */
+export const placeCoordsLabel = (place, s) => (place?.areaCentre ? s.areaCentre : s.exact);
+
 export const isOfficialPortCard = (place) =>
   place?.type === "port" && (!place.bridgeKind || place.bridgeKind === "eez-port");
 

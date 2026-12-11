@@ -134,6 +134,79 @@ describe("saltwater intrusion relay", () => {
       false,
     );
   });
+  it("returns structured 200 for La Rochelle (outside USGS/CO-OPS coverage)", async () => {
+    const laRochelle = `${app}/api/salt-intrusion?lat=46.1574929&lon=-1.2044388`;
+    const fetcher = vi.fn(async (target: string) => {
+      const url = new URL(String(target));
+      // All upstream calls return empty/not found for non-US coordinates
+      if (url.pathname.endsWith("/latest-continuous/items")) return Response.json({ features: [] });
+      if (url.pathname.endsWith("/field-measurements/items"))
+        return Response.json({ features: [] });
+      if (url.pathname.endsWith("/monitoring-locations/items"))
+        return Response.json({ features: [] });
+      // waterservices IV answers 404 "No sites found" outside its coverage.
+      if (url.hostname === "waterservices.usgs.gov")
+        return new Response("No sites found matching all criteria", { status: 404 });
+      if (url.pathname.endsWith("/stations.json")) return Response.json({ stations: [] });
+      return Response.json({});
+    });
+    const response = await relayWith(fetcher)(new Request(laRochelle));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.coops.used).toBe(false);
+    expect(body.coops.reason).toBe("no_data");
+    expect(body.readings).toEqual([]);
+    expect(body.sourceStatus.latestContinuous).toBe("ok");
+    expect(body.sourceStatus.coopsStations).toBe("ok");
+    expect(body.sourceStatus.ivWells).toBe("ok");
+    expect(body.incomplete).toBe(false);
+  });
+
+  it("reads a USGS IV 404 as no sites (200, no data), not as an outage", async () => {
+    const fetcher = vi.fn(async (target: string) =>
+      new URL(String(target)).hostname === "waterservices.usgs.gov"
+        ? new Response("No sites found matching all criteria", { status: 404 })
+        : Response.json(fixtureFor(String(target))),
+    );
+    const response = await relayWith(fetcher)(new Request(sanJuan));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.sourceStatus.ivWells).toBe("ok");
+    expect(body.sourceStatus.ivSeries).not.toBe("error");
+    expect(body.incomplete).toBe(false);
+    expect(body.cache.ttlSeconds).toBe(600);
+  });
+
+  it("keeps a 404 from the USGS OGC collections or CO-OPS as a source error", async () => {
+    const fetcher = vi.fn(async (target: string) => {
+      const url = new URL(String(target));
+      if (
+        url.pathname.endsWith("/field-measurements/items") ||
+        url.pathname.endsWith("/datagetter")
+      )
+        return new Response("not found", { status: 404 });
+      return Response.json(fixtureFor(String(target)));
+    });
+    const response = await relayWith(fetcher)(new Request(sanJuan));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.sourceStatus.fieldMeasurements).toBe("error");
+    expect(body.sourceStatus.coopsWaterLevel).toBe("error");
+    expect(body.incomplete).toBe(true);
+  });
+
+  it("answers 502 when every source returns 5xx and does not cache it", async () => {
+    const down = vi.fn(async () => new Response("down", { status: 503 }));
+    const relay = relayWith(down);
+    const first = await relay(new Request(sanJuan));
+    expect(first.status).toBe(502);
+    expect((await first.json()).error.code).toBe("UPSTREAM_OUTAGE");
+    const calls = down.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+    const second = await relay(new Request(sanJuan));
+    expect(second.status).toBe(502);
+    expect(down.mock.calls.length).toBe(calls * 2);
+  });
 
   it("returns 429 once the request budget is spent and 504 when the fan-out hangs", async () => {
     const fetcher = vi.fn(async (target: string) => Response.json(fixtureFor(String(target))));

@@ -638,6 +638,19 @@ describe("M6 MATLAB and CSV exports", () => {
     );
     expect(without).not.toContain("10.1073/pnas.1620325114");
   });
+
+  it("escapes each M6 CSV cell exactly once", () => {
+    const base = buildM6Synthesis(fixture, { asOfUtc: AS_OF });
+    const row = base.rows.find((item) => item.moduleId === "storm-surge");
+    if (!row) throw new Error("missing storm-surge row");
+    const quoted = { ...base, rows: [{ ...row, value: 'a, "b"', reasonEn: "=1+1" }] };
+    const csv = buildM6Csv(quoted as typeof base);
+    expect(csv).toContain(',"a, ""b""",');
+    expect(csv).not.toContain('"""a');
+    const surge = csv.trimEnd().split("\n").map(parseCsvLine)[1];
+    expect(surge?.[5]).toBe('a, "b"');
+    expect(surge?.[12]).toBe("'=1+1");
+  });
 });
 
 describe("M6 registration", () => {

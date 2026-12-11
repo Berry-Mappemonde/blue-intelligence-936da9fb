@@ -2,6 +2,7 @@
 import type { LedgerFact } from "./landfall-ledger";
 import { isCrwUpstreamHost } from "./bi-relay-policy";
 import { PartnerError, haversineKm } from "./geo-seismic";
+import { escapeCsvValue } from "./csv-escape";
 
 export const SCIENTIFIC_LIMIT = {
   en: "Scientific limit: 5 km satellite skin SST; coral bleaching is not coral mortality.",
@@ -1181,6 +1182,10 @@ export function m3FactToLedger(fact: M3Fact): LedgerFact {
   return ledger;
 }
 
+/** Missing or non-finite values stay empty, never "NaN" and never an error. */
+function csvCell(value: number | null): string {
+  return value === null || !Number.isFinite(value) ? "" : escapeCsvValue(value);
+}
 export function buildCrwCsv(rows: CrwRow[]): string {
   const lines = [
     "date,sst_min_c,sst_max_c,sst_90th_c,ssta_90th_c,hotspot_c,dhw_published_c_weeks,dhw_recomputed_c_weeks,baa_7day_max",
@@ -1201,10 +1206,6 @@ export function buildCrwCsv(rows: CrwRow[]): string {
     );
   });
   return `${lines.join("\n")}\n`;
-}
-
-function csvCell(value: number | null): string {
-  return value === null || !Number.isFinite(value) ? "" : String(value);
 }
 
 export function buildMhwDhwMatlab(rows: CrwRow[]): string {

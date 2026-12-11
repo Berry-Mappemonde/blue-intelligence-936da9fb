@@ -1,8 +1,24 @@
 import type { OfficeV3Fields } from "./bi-certified";
-import { officeName, officePhone, officeVhf } from "./office-contact";
+import { officeName, officePhone, officeVhf, officeHasContact } from "./office-contact";
 
 /** English fallback for an office the source left unnamed; matches the map bubble's text. */
 export const UNNAMED_OFFICE_EN = "Harbour office (unnamed)";
+
+/**
+ * Rank for harbormaster selection: named (especially curated with contact) first,
+ * then unnamed with contact, then the rest. Lower is better.
+ */
+function harbormasterRank(props: Record<string, unknown>): number {
+  const name = officeName(props);
+  const hasContact = officeHasContact(props);
+  const isCurated = String(props?.["source"] || "").includes("curated");
+  if (name && isCurated && hasContact) return 0;
+  if (name && isCurated) return 1;
+  if (name && hasContact) return 2;
+  if (name) return 3;
+  if (hasContact) return 4;
+  return 5;
+}
 
 export interface GeoPoint {
   lat: number;
@@ -60,12 +76,18 @@ export function findNearestHarbormaster(
 ): NearestHarbormasterMatch | null {
   if (!target || !Array.isArray(records) || records.length === 0) return null;
   let best: NearestHarbormasterMatch | null = null;
+  let bestRank = Number.POSITIVE_INFINITY;
+  let bestDist = Number.POSITIVE_INFINITY; // raw, not the 2-decimal distanceKm
   for (const rec of records) {
     if (!rec || !Number.isFinite(rec.lat) || !Number.isFinite(rec.lon)) continue;
     const dist = haversineDistanceKm(target, { lat: rec.lat, lon: rec.lon });
-    if (dist <= maxRadiusKm && (!best || dist < best.distanceKm)) {
-      const props = rec as unknown as Record<string, unknown>;
-      const name = officeName(props);
+    if (dist > maxRadiusKm) continue;
+    const props = rec as unknown as Record<string, unknown>;
+    const rank = harbormasterRank(props);
+    const name = officeName(props);
+    if (!best || rank < bestRank || (rank === bestRank && dist < bestDist)) {
+      bestRank = rank;
+      bestDist = dist;
       best = {
         record: rec,
         name: name ?? UNNAMED_OFFICE_EN,
@@ -117,6 +139,19 @@ export function scienceWideArea(props: { bbox?: unknown } | null | undefined): S
 }
 
 /**
+ * True when a science record's bbox has any extent (west != east or south !=
+ * north): its lat/lon is then the centre of a dataset area, not a measured point.
+ */
+export function scienceHasBox(props: { bbox?: unknown } | null | undefined): boolean {
+  const bbox = props?.bbox;
+  if (!Array.isArray(bbox) || bbox.length !== 4) return false;
+  if (bbox.some((v) => v == null || v === "")) return false;
+  const [west, south, east, north] = bbox.map(Number);
+  if (![west, south, east, north].every(Number.isFinite)) return false;
+  return west !== east || south !== north;
+}
+
+/**
  * "lat -90 to 90, lon 7.83 to 180" (FR: "lat -90 à 90, lon 7,83 à 180"): the area
  * a wide record covers, from its bbox.
  */
@@ -154,6 +189,8 @@ export interface BridgedPlaceInput {
    * Null means this record has no ProtectedSeas link.
    */
   sourceUrl?: string | null;
+  /** The lat/lon is the centre of a dataset's area, not a measured point. */
+  areaCentre?: boolean;
 }
 
 /** Public ProtectedSeas Navigator catalogue. */
@@ -274,6 +311,7 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
     vhf: input.vhf || null,
     phone: input.phone || null,
     ...(mpa ?? {}),
+    ...(input.areaCentre ? { areaCentre: true } : {}),
   };
 }
 

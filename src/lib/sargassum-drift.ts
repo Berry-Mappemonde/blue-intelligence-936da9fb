@@ -3,6 +3,7 @@
 
 import type { SeedParticle } from "./sargassum-afai";
 import { SMOC_GRID_DEG, type ForcingField, type Vec2 } from "./sargassum-forcing";
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export type { Vec2 };
 
@@ -461,11 +462,6 @@ export function runDrift(input: DriftInput): DriftResult {
     dtSeconds: DRIFT_DT_SECONDS,
     hours: DRIFT_HOURS,
   };
-}
-
-function csvCell(value: string): string {
-  if (/[",\n\r]/u.test(value)) return `"${value.replace(/"/gu, '""')}"`;
-  return value;
 }
 
 export function particlesCsv(result: DriftResult): string {

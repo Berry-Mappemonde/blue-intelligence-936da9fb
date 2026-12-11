@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { circleOpts, POPUP_OPTS } from "./points";
-import { formatScienceArea, scienceWideArea } from "../../../lib/bi-bridges";
+import { scienceWideArea } from "../../../lib/bi-bridges";
 
 const esc = (value) =>
   String(value ?? "")
@@ -66,12 +66,6 @@ function popupHtml(p, t, { isArgo, isCruise }) {
     !isArgo && !isCruise && p.date
       ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#94a3b8;border:1px solid #33415555;padding:2px 6px;border-radius:2px;">${esc(String(p.date).slice(0, 10))}</span>`
       : "";
-  const area = !isArgo && !isCruise ? scienceWideArea(p) : null;
-  const areaRow = area
-    ? `<div style="font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.45;" data-testid="science-popup-wide-area">${esc(
-        t("scienceWideAreaDot").replace("{area}", formatScienceArea(area, t.lang)),
-      )}</div>`
-    : "";
   const portalBtn = p.url
     ? `<a href="${esc(p.url)}" target="_blank" rel="noreferrer" data-testid="popup-science-portal"
          style="font-size:10px;font-weight:600;color:#fff;background:rgba(167,139,250,0.18);border:1px solid rgba(167,139,250,0.45);border-radius:2px;padding:3px 10px;text-decoration:none;">
@@ -85,7 +79,6 @@ function popupHtml(p, t, { isArgo, isCruise }) {
       <span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#94a3b8;border:1px solid #33415555;padding:2px 6px;border-radius:2px;">${esc(srcLabel)}</span>
       ${dateChip}
     </div>
-    ${areaRow}
     ${providerRow}
     ${argoRows}
     ${cruiseRows}
@@ -95,6 +88,17 @@ function popupHtml(p, t, { isArgo, isCruise }) {
       ${portalBtn}
     </div>
   </div>`;
+}
+
+/** [lat, lon] of a Point geometry, or null when a coordinate is missing (never 0). */
+export function pointLatLng(geometry) {
+  const coords = geometry?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) return null;
+  const [rawLon, rawLat] = coords;
+  if (rawLon == null || rawLat == null || rawLon === "" || rawLat === "") return null;
+  const lon = Number(rawLon);
+  const lat = Number(rawLat);
+  return Number.isFinite(lat) && Number.isFinite(lon) ? [lat, lon] : null;
 }
 
 function sourceOf(p) {
@@ -173,7 +177,13 @@ export default function useScienceLayer({
         if (markersById?.current) markersById.current.set(p.id, line);
         return;
       }
-      const [lon, lat] = f.geometry?.coordinates || [0, 0];
+      // A wide-area record has only the centre of its box as a point: drawing a
+      // dot there would put it somewhere it is not (Azur Buoy on the equator).
+      // It stays in the Science list, which shows the area instead.
+      if (!isArgo && !isCruise && scienceWideArea(p)) return;
+      const at = pointLatLng(f.geometry);
+      if (!at) return;
+      const [lat, lon] = at;
       const fill = isArgo ? 0.25 : isCruise ? 0.45 : 0.85;
       const m = L.circleMarker(
         [lat, lon],

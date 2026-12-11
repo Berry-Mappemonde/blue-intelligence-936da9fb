@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { toBridgedPlace } from "../../../lib/bi-bridges";
-import { isOfficialPortCard, PLACE_STRINGS, placeTypeLabel } from "../placeShellShared";
+import {
+  isOfficialPortCard,
+  PLACE_STRINGS,
+  placeCoordsLabel,
+  placeTypeLabel,
+} from "../placeShellShared";
 
 const science = toBridgedPlace({ kind: "science", id: "s1", name: "Buoy", lat: 43.4, lon: 7.8 });
 const climo = toBridgedPlace({ kind: "climo", lat: 46.1, lon: -1.2 });
@@ -29,5 +34,26 @@ describe("place card type label", () => {
     expect(isOfficialPortCard(science)).toBe(false);
     expect(isOfficialPortCard(climo)).toBe(false);
     expect(isOfficialPortCard({ type: "port", bridgeKind: "something-new" })).toBe(false);
+  });
+});
+
+describe("place card coordinates label", () => {
+  it("calls the centre of a dataset's box approximate, not exact", () => {
+    const boxed = toBridgedPlace({
+      kind: "science",
+      id: "b1",
+      name: "Bay survey",
+      lat: 46.5,
+      lon: -2.5,
+      areaCentre: true,
+    });
+    expect(placeCoordsLabel(boxed, PLACE_STRINGS.en)).toBe(
+      "Centre of the dataset area (approximate)",
+    );
+    expect(placeCoordsLabel(boxed, PLACE_STRINGS.fr)).toBe(
+      "Centre de la zone du jeu de données (approximatif)",
+    );
+    expect(placeCoordsLabel(science, PLACE_STRINGS.en)).toBe("Exact location");
+    expect(placeCoordsLabel(port, PLACE_STRINGS.fr)).toBe("Position exacte");
   });
 });

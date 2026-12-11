@@ -16,6 +16,7 @@ import {
   shouldUnlockWahl2015Cascade,
 } from "./eo-coastal";
 import { M6_MATLAB_HELPERS } from "./multi-hazard-matlab";
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 export { M6_MATLAB_HELPERS };
 
@@ -713,10 +714,7 @@ export function renderWatchBriefing(
   return `BRIEFING_TRUNCATED\n${fallback.text}`;
 }
 
-function csvCell(value: string): string {
-  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
-
+/** Plain text for a value; buildM6Csv escapes every cell once with csvCell. */
 function csvValue(value: number | string | null): string {
   if (value === null) return "";
   return formatLedgerNumber(value);

@@ -82,7 +82,7 @@ it("default view loads the complete /projects catalogue and agrees with funders 
   expect(get.mock.calls.some(([path]) => path.includes("/projects/runs"))).toBe(false);
   expect(view.getByTestId("selected-run").textContent).toBe("live");
   expect(view.getByTestId("projects-count").textContent).toBe("4463 projects");
-  expect(view.getByTestId("org-filter-select").options[0].textContent).toBe(
+  expect(view.getByTestId("org-filter-select").textContent).toBe(
     "All organisations (4463 projects)",
   );
   expect(view.queryByTestId("projects-dataset-note")).toBeNull();

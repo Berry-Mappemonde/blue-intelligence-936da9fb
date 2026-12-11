@@ -2,11 +2,7 @@ import { matlabNumber, matlabString } from "./matlab-export";
 import { PLUME_RESPONSE_MATLAB } from "./plume-matlab";
 import type { PlumeSample } from "./plume-response";
 import { SITE_ORIGIN } from "./site-config";
-
-function csvCell(value: string): string {
-  if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-}
+import { escapeCsvCell as csvCell } from "./csv-escape";
 
 /** Source rows only. A null value is an empty cell plus its reason, never a filled number. */
 export function plumeCsv(samples: readonly PlumeSample[]): string {

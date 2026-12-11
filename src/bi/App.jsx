@@ -36,6 +36,7 @@ import { FIT_TYPE_BY_MODE } from "./components/map/dataFit";
 import { DEFAULT_SCIENCE_WMS } from "./components/mapLayersShared";
 import { BASEMAP_CYCLE, DEFAULT_BASEMAP } from "./components/map/basemaps";
 import { DEFAULT_SAFETY_M } from "./components/map/safetyIsobathSpec";
+import { parseMapView } from "./lib/mapView";
 import {
   notForNavAcceptanceText,
   readNotForNavAccepted,
@@ -130,6 +131,8 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [marinaQuery, setMarinaQuery] = useState("");
   const [marinaBbox, setMarinaBbox] = useState(null);
+  // Visible bounds + zoom ("w,s,e,n,z"), sent on moveend only while the Offices list needs it.
+  const [mapViewKey, setMapViewKey] = useState(null);
   const [worldMarinas, setWorldMarinas] = useState(null);
   const [openPlace, setOpenPlace] = useState(null);
   const [status, setStatus] = useState(null);
@@ -141,7 +144,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [storedBasemap, setStoredBasemap] = useState(readInitialBasemap);
   const [scienceSourceFilter, setScienceSourceFilter] = useState("all");
-  const [overlayOn, setOverlayOn] = useState(true);
+  const [overlayOn, setOverlayOn] = useState(false);
   const [overlayNotice, setOverlayNotice] = useState(null);
   const [noaaEmpty, setNoaaEmpty] = useState(false);
   const [showReview, setShowReviewRaw] = useState(false);
@@ -309,6 +312,7 @@ export default function App() {
     setView("map");
     select();
   };
+  const mapView = useMemo(() => parseMapView(mapViewKey), [mapViewKey]);
   const presetMarinas = shell.snapshots.marina;
   const presetPorts = shell.snapshots.port;
   const presetMpas = shell.snapshots.mpa;
@@ -832,8 +836,8 @@ export default function App() {
     setFlyToCapitainerie({ id, lat, lon, ts: Date.now() });
   };
 
-  const handleFlyToScience = useCallback((id, lat, lon) => {
-    setFlyToScience({ id, lat, lon, ts: Date.now() });
+  const handleFlyToScience = useCallback((id, lat, lon, area = null) => {
+    setFlyToScience({ id, lat, lon, area, ts: Date.now() });
   }, []);
 
   useEffect(() => {
@@ -1011,6 +1015,7 @@ export default function App() {
               onRefresh={fetchCapitaineries}
               loading={capitaineriesInFlight || !capitaineriesLoaded}
               error={capitaineriesError}
+              mapView={mapView}
             />
           )}
           {view !== "review" && mode === "formalities" && (
@@ -1181,6 +1186,7 @@ export default function App() {
               onClimoCoverage={setClimoCoverage}
               climoReload={climoReload}
               onMarinaViewport={setMarinaBbox}
+              onMapView={mode === "capitaineries" ? setMapViewKey : undefined}
               ampLfpFilter={ampLfpFilter}
               anchorages={shownAnchorages}
               showAnchorages={anchorageView === "ready" && showAnchorages}
