@@ -5,7 +5,8 @@ vi.mock("../../api", () => ({
 }));
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
-import SargassumDrift, { oldFieldCaveat } from "../SargassumDrift";
+import { oldFieldCaveat } from "../../lib/oldFieldCaveat";
+import SargassumDrift from "../SargassumDrift";
 import PlaceCard from "../PlaceShell";
 import { parseAfaiGrid, summarizeAfai } from "@/lib/sargassum-afai";
 import { formatForcingWhen, sargassumCopy } from "../../i18n/landfall/sargassum";

@@ -12,7 +12,6 @@ const empty = { type: "FeatureCollection", features: [] };
 const emptySnapshots = { port: empty, marina: empty, mpa: empty };
 const loadingStates = { port: "loading", marina: "loading", mpa: "loading" };
 const typesByMode = { formalities: "port", marinas: "marina", amp: "mpa" };
-export { BUNDLED_AFTER_MS };
 
 export default function usePlaces(setMode, mode, projectsSettled) {
   const search = route.useSearch();

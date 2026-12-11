@@ -3,7 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import nyPorts from "../../../public/data/places-v1/ny-floodnet/port.json";
 import nyProtectedAreas from "../../../public/data/places-v1/ny-floodnet/mpa.json";
 import { SNAPSHOT_CACHE_GEN } from "@/lib/place-snapshots";
-import usePlaces, { BUNDLED_AFTER_MS } from "./usePlaces";
+import { BUNDLED_AFTER_MS } from "./placeSnapshotRequests";
+import usePlaces from "./usePlaces";
 
 const snapshotParams = (preset, type) => ({ preset, type, gen: SNAPSHOT_CACHE_GEN });
 

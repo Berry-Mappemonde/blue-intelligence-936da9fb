@@ -13,7 +13,8 @@ import { csvHasMeasurements } from "@/lib/place-csv-bundle";
 import { noteModuleScope, placeCsvScope, setPlaceModuleCsv } from "@/lib/place-module-csv";
 import AccordionSection from "../../AccordionSection";
 import { portCallCopy } from "../../i18n/ops/port-call";
-import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../../lib/sourceLoad";
+import { SourceLine } from "../../lib/SourceLine";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 import { sourceErrorText } from "../../lib/sourceErrorText";
 
 import { CertifiedClearance, MarinaDetails, OfficeDetails } from "../CertifiedFields";

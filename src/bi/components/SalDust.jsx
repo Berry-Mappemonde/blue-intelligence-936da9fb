@@ -17,7 +17,8 @@ import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { formatDegrees } from "../lib/formatDegrees";
 import { sourceErrorText } from "../lib/sourceErrorText";
 import { parseDraftNumber } from "../lib/useDraftNumber";
-import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../lib/sourceLoad";
+import { SourceLine } from "../lib/SourceLine";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 
 const ND_WINDOW = { start: "2026-11-01", end: "2026-12-31" };
 const JUNE_WINDOW = { start: "2020-06-01", end: "2020-06-30" };
