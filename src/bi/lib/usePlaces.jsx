@@ -23,7 +23,10 @@ export default function usePlaces(setMode, mode, projectsSettled) {
   // re-fits the preset even when the URL does not change.
   const [presetFitKey, setPresetFitKey] = useState(0);
   const [stopFitKey, setStopFitKey] = useState(0);
-  const stopId = /^escale:([a-z0-9-]+)$/.exec(search.place)?.[1];
+  // The carousel click must know the stop before the URL search commits.
+  const [pendingStopId, setPendingStopId] = useState(null);
+  const urlStopId = /^escale:([a-z0-9-]+)$/.exec(search.place)?.[1] ?? null;
+  const stopId = pendingStopId ?? urlStopId;
   const requestKey = `${preset}:${revision}`;
   const [result, setResult] = useState(null);
   const snapshots = result?.key === requestKey ? result.snapshots : emptySnapshots;
@@ -117,6 +120,10 @@ export default function usePlaces(setMode, mode, projectsSettled) {
   }, [projectsSettled, loadSnapshot, requestKey]);
 
   useEffect(() => {
+    if (pendingStopId && urlStopId === pendingStopId) setPendingStopId(null);
+  }, [pendingStopId, urlStopId]);
+
+  useEffect(() => {
     setPlaceError(false);
     if (!selection) {
       setPlace(null);
@@ -167,6 +174,7 @@ export default function usePlaces(setMode, mode, projectsSettled) {
     (feature, type, source = "map", clicked) => {
       const next = createPlace(feature, type, source, clicked);
       if (!next) return;
+      setPendingStopId(null);
       setPlace(next);
       setPlaceError(false);
       navigate({
@@ -178,6 +186,7 @@ export default function usePlaces(setMode, mode, projectsSettled) {
   );
   const choosePreset = useCallback(
     (value) => {
+      setPendingStopId(null);
       setPlace(null);
       setPresetFitKey((k) => k + 1);
       navigate({ search: (prev) => ({ ...prev, preset: value, place: "" }), replace: false });
@@ -186,14 +195,15 @@ export default function usePlaces(setMode, mode, projectsSettled) {
   );
   const chooseStop = useCallback(
     (id) => {
+      setPendingStopId(id);
       setPlace(null);
-      if (stopId === id) setStopFitKey((k) => k + 1);
+      if (urlStopId === id) setStopFitKey((k) => k + 1);
       navigate({
         search: (prev) => ({ ...prev, preset: "world", place: `escale:${id}` }),
         replace: false,
       });
     },
-    [navigate, stopId],
+    [navigate, urlStopId],
   );
   const chooseBasemap = useCallback(
     (basemap) => {
@@ -201,10 +211,10 @@ export default function usePlaces(setMode, mode, projectsSettled) {
     },
     [navigate],
   );
-  const close = useCallback(
-    () => navigate({ search: (prev) => ({ ...prev, place: "" }) }),
-    [navigate],
-  );
+  const close = useCallback(() => {
+    setPendingStopId(null);
+    navigate({ search: (prev) => ({ ...prev, place: "" }) });
+  }, [navigate]);
   return {
     preset,
     presetFitKey,

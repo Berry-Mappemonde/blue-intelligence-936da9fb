@@ -706,7 +706,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
     });
     return () => removeFact(NASA_IMERG_FACT_ID);
   }, [nasa.data, removeFact, upsertFact]);
-  const Icon = icons[place.type];
+  const Icon = icons[place.type] ?? MapPin;
   const scienceModules = orderedScienceModules();
   const moduleOpen = (id) => scienceModules.find((m) => m.id === id)?.defaultOpen !== false;
 

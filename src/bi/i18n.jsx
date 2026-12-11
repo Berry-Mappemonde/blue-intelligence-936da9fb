@@ -315,6 +315,7 @@ export const DICT = {
     routeSegmentMaritime: "Maritime segment",
     routeSegmentOverland: "Overland segment",
     routeWaypointEscale: "Stopover",
+    routeOpenCoastalCard: "Open coastal card",
     routeWaypointIntermediate: "Waypoint",
     routeAttribution: "Naviguide — Berry-Mappemonde (official route)",
     // Marinas mode (Phase 2)
@@ -1168,6 +1169,7 @@ export const DICT = {
     routeSegmentMaritime: "Segment maritime",
     routeSegmentOverland: "Segment terrestre",
     routeWaypointEscale: "Escale",
+    routeOpenCoastalCard: "Ouvrir la fiche côtière",
     routeWaypointIntermediate: "Point de passage",
     routeAttribution: "Naviguide — Berry-Mappemonde (route officielle)",
     // Marinas mode (Phase 2)

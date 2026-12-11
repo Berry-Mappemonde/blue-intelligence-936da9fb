@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import L from "leaflet";
+import { expeditionStopId } from "../../lib/expeditionRoute";
 import {
   ESCALE_FILL,
   ESCALE_RADIUS,
@@ -20,7 +21,9 @@ import { POPUP_OPTS } from "./points";
  * (dark casing + light stroke) in the "route" pane (under clusters),
  * silent intermediate points and clickable stopovers.
  */
-export default function useRouteLayer(mapObj, tRef, route) {
+export default function useRouteLayer(mapObj, tRef, route, onOpenStopover) {
+  const openRef = useRef(onOpenStopover);
+  openRef.current = onOpenStopover;
   useEffect(() => {
     const map = mapObj.current;
     if (!map || !route) return;
@@ -90,15 +93,28 @@ export default function useRouteLayer(mapObj, tRef, route) {
         fillOpacity: 1,
         pane: "route",
       });
+      const stopId = expeditionStopId(String(w.name || "").split(" (")[0]);
       m.bindPopup(
         () => `<div style="min-width:200px;">
           <div style="font-size:12px;color:rgb(var(--m-fg-3));">${escH(tRef.current("routeLayer"))} · ${escH(tRef.current("routeWaypointEscale"))}</div>
           <div style="font-weight:700;font-size:14px;color:rgb(var(--m-fg));line-height:1.3;margin-top:4px;">${escH(
             w.name || "",
           )}</div>
+          <button type="button" data-testid="route-open-coastal-card" style="margin-top:8px;font-size:12px;font-weight:600;color:#38bdf8;background:none;border:0;padding:0;cursor:pointer;">${escH(
+            tRef.current("routeOpenCoastalCard"),
+          )}</button>
         </div>`,
         { ...POPUP_OPTS, maxWidth: 260 },
       );
+      m.on("popupopen", (event) => {
+        const button = event.popup
+          ?.getElement()
+          ?.querySelector("[data-testid='route-open-coastal-card']");
+        button?.addEventListener("click", (clickEvent) => {
+          clickEvent.preventDefault();
+          openRef.current?.(stopId);
+        });
+      });
       m.addTo(group);
     });
     group.addTo(map);
