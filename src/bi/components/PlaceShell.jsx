@@ -33,9 +33,11 @@ import { MarinaDetails, OfficeDetails } from "./CertifiedFields";
 import {
   PLACE_STRINGS,
   featuredPorts,
+  placeCoordsLabel,
   isUnnamed,
   placeTitle,
   placeTypeLabel,
+  isOfficialPortCard,
   portsSearchEmptyMessage,
   snapshotDetails,
   snapshotSummary,
@@ -724,7 +726,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
         cmems={cmems.data}
       />
       <ClimatologyLedgerSync status={climate.status} point={climate.data} />
-      {place.type === "port" && opsView !== "science" ? (
+      {isOfficialPortCard(place) && opsView !== "science" ? (
         <ClearanceLedgerSync props={placeProps} />
       ) : null}
       <div className="bi-sheet-handle" aria-hidden="true" />
@@ -761,7 +763,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
         {opsView === "science" ? (
           <>
-            {place.type === "port" && <ClearanceSection props={placeProps} lang={lang} />}
+            {isOfficialPortCard(place) && <ClearanceSection props={placeProps} lang={lang} />}
             {place.bridgeKind === "capitainerie" ? (
               <OfficeDetails properties={placeProps} lang={lang} showContact />
             ) : (
@@ -780,7 +782,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
             >
               <div className="text-xs space-y-2 text-m-fg2 pt-2">
                 <p>
-                  {s.exact}
+                  {placeCoordsLabel(place, s)}
                   <br />
                   <span className="tabular-nums text-m-fg" data-testid="place-exact">
                     {formatDegrees(place.lat)}°, {formatDegrees(place.lon)}°
@@ -1203,7 +1205,7 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               <div className="pt-2">
                 <PlaceExports
                   place={place}
-                  placeProps={place.type === "port" ? placeProps : null}
+                  placeProps={isOfficialPortCard(place) ? placeProps : null}
                   preset={preset}
                   lang={lang}
                   month={month}

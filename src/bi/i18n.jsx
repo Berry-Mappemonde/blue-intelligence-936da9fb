@@ -1707,5 +1707,6 @@ export function makeT(lang) {
     Number.isFinite(Number(n))
       ? Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")
       : String(n);
+  t.lang = lang;
   return t;
 }

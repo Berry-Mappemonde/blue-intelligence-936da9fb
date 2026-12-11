@@ -1,7 +1,12 @@
 import Legend from "./Legend";
 import { ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { toBridgedPlace } from "../../lib/bi-bridges";
+import {
+  formatScienceArea,
+  scienceHasBox,
+  scienceWideArea,
+  toBridgedPlace,
+} from "../../lib/bi-bridges";
 import { mapLayersHelp } from "../i18n/mapLayersHelp";
 import { listCount } from "../lib/listCount";
 
@@ -297,6 +302,10 @@ export default function SciencePanel({
           const rawLon = p.lon ?? pointLon;
           const lat = rawLat == null || rawLat === "" ? NaN : Number(rawLat);
           const lon = rawLon == null || rawLon === "" ? NaN : Number(rawLon);
+          // A record for a wide area has only the centre of its box as a point.
+          const area = !isArgo && !isCruise ? scienceWideArea(p) : null;
+          // Any box with extent: lat/lon is its centre, so it is approximate.
+          const boxCentre = !isArgo && !isCruise && scienceHasBox(p);
           const place = toBridgedPlace({
             kind: "science",
             id: p.id ?? f.id,
@@ -304,6 +313,7 @@ export default function SciencePanel({
             lat,
             lon,
             source: p.provider || p.source,
+            areaCentre: boxCentre,
           });
           const sub = isArgo
             ? [
@@ -317,15 +327,17 @@ export default function SciencePanel({
               : p.provider ||
                 (p.date
                   ? String(p.date).slice(0, 10)
-                  : place
-                    ? `${lat.toFixed(2)}, ${lon.toFixed(2)}`
-                    : "");
+                  : area
+                    ? `${lang === "fr" ? "Zone" : "Area"} ${formatScienceArea(area, lang)}`
+                    : place
+                      ? `${boxCentre ? "≈ " : ""}${lat.toFixed(2)}, ${lon.toFixed(2)}`
+                      : "");
           return (
             <div key={p.id ?? f.id} className="border-b border-m-line-soft">
               <button
                 type="button"
                 data-testid={`science-row-${p.id}`}
-                onClick={() => onFlyTo?.(p.id, lat, lon)}
+                onClick={() => onFlyTo?.(p.id, lat, lon, area)}
                 disabled={!place}
                 className="w-full text-left px-4 py-2.5 hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent"
                 title={t("scienceFlyTo")}
@@ -372,14 +384,24 @@ export default function SciencePanel({
                   {lang === "fr" ? "Catalogue de l’agence" : "Agency catalogue"}
                 </a>
               )}
-              {place && onOpenPlaceAt && (
+              {place && onOpenPlaceAt && !area && (
                 <button
                   type="button"
                   className="m-link ml-4 mb-2 min-h-7 text-xs"
                   onClick={() => onOpenPlaceAt(place)}
                 >
-                  {lang === "fr" ? "Ouvrir la fiche cotiere ici" : "Open coastal card here"}
+                  {lang === "fr" ? "Ouvrir la fiche côtière ici" : "Open coastal card here"}
                 </button>
+              )}
+              {area && (
+                <p
+                  className="ml-4 mb-2 text-[11px] leading-4 text-m-fg3"
+                  data-testid={`science-wide-area-${p.id}`}
+                >
+                  {lang === "fr"
+                    ? `Zone étendue (${formatScienceArea(area, "fr")}) : pas de point unique pour une fiche côtière.`
+                    : `Wide area (${formatScienceArea(area)}): no single point for a coastal card.`}
+                </p>
               )}
             </div>
           );

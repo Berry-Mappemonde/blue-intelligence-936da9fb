@@ -84,4 +84,90 @@ describe("Science sidebar", () => {
     expect(screen.getByTestId("science-filter-empty")).toHaveTextContent(t("scienceNoMatch"));
     expect(screen.queryByTestId("science-filter-empty-show-all")).toBeNull();
   });
+
+  it("does not offer a coastal card for a record that covers a wide area", () => {
+    const azur = {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [93.915, 0] },
+      properties: {
+        id: "azur",
+        name: "0-250 m ocean temperature, mooring line, Azur Buoy",
+        source: "sextant",
+        kind: "dataset",
+        bbox: [7.83, -90, 180, 90],
+        lat: 0,
+        lon: 93.915,
+      },
+    };
+    const onOpenPlaceAt = vi.fn();
+    render(
+      <SciencePanel
+        t={t}
+        science={{ type: "FeatureCollection", features: [azur, feature("s1", "sextant")] }}
+        onOpenPlaceAt={onOpenPlaceAt}
+      />,
+    );
+    expect(screen.getByTestId("science-wide-area-azur")).toHaveTextContent(
+      "Wide area (lat -90 to 90, lon 7.83 to 180): no single point for a coastal card.",
+    );
+    // Only the point record keeps its button.
+    const buttons = screen.getAllByText("Open coastal card here");
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    expect(onOpenPlaceAt).toHaveBeenCalledWith(expect.objectContaining({ id: "science:s1" }));
+  });
+  it("shows a wide record's area, not its box centre, and fits the map to the box", () => {
+    const azur = {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [93.915, 0] },
+      properties: { id: "azur", name: "Azur Buoy", kind: "dataset", bbox: [7.83, -90, 180, 90] },
+    };
+    const onFlyTo = vi.fn();
+    render(
+      <SciencePanel
+        t={t}
+        lang="en"
+        science={{ type: "FeatureCollection", features: [azur] }}
+        onFlyTo={onFlyTo}
+      />,
+    );
+    const row = screen.getByTestId("science-row-azur");
+    expect(row).toHaveTextContent("Area lat -90 to 90, lon 7.83 to 180");
+    expect(row).not.toHaveTextContent("0.00, 93.92");
+    fireEvent.click(row);
+    expect(onFlyTo).toHaveBeenCalledWith("azur", 0, 93.915, {
+      west: 7.83,
+      south: -90,
+      east: 180,
+      north: 90,
+    });
+  });
+
+  it("marks the centre of a small dataset box as approximate on the row and the card", () => {
+    const bay = {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [-2.5, 46.5] },
+      properties: { id: "bay", name: "Bay survey", kind: "dataset", bbox: [-3, 46, -2, 47] },
+    };
+    const onOpenPlaceAt = vi.fn();
+    render(
+      <SciencePanel
+        t={makeT("fr")}
+        lang="fr"
+        science={{ type: "FeatureCollection", features: [bay, feature("s1", "sextant")] }}
+        onOpenPlaceAt={onOpenPlaceAt}
+      />,
+    );
+    expect(screen.getByTestId("science-row-bay")).toHaveTextContent("≈ 46.50, -2.50");
+    expect(screen.getByTestId("science-row-s1")).toHaveTextContent("18.00, -66.00");
+    expect(screen.getByTestId("science-row-s1")).not.toHaveTextContent("≈");
+    const buttons = screen.getAllByText("Ouvrir la fiche côtière ici");
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[0]);
+    expect(onOpenPlaceAt).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: "science:bay", areaCentre: true }),
+    );
+    fireEvent.click(buttons[1]);
+    expect(onOpenPlaceAt.mock.lastCall[0].areaCentre).toBeUndefined();
+  });
 });

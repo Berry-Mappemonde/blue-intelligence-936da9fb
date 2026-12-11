@@ -836,8 +836,8 @@ export default function App() {
     setFlyToCapitainerie({ id, lat, lon, ts: Date.now() });
   };
 
-  const handleFlyToScience = useCallback((id, lat, lon) => {
-    setFlyToScience({ id, lat, lon, ts: Date.now() });
+  const handleFlyToScience = useCallback((id, lat, lon, area = null) => {
+    setFlyToScience({ id, lat, lon, area, ts: Date.now() });
   }, []);
 
   useEffect(() => {

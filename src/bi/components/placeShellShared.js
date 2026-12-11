@@ -5,8 +5,11 @@ export const PLACE_STRINGS = {
     port: "Port of entry",
     marina: "Marina",
     capitainerie: "Harbour office",
+    science: "Science dataset point",
+    climo: "Climatology cell",
     mpa: "Marine protected area",
     exact: "Exact location",
+    areaCentre: "Centre of the dataset area (approximate)",
     sampled: "Climatology sample · nearest 0.25°",
     snapshot: "Snapshot",
     bundledSnapshot: "Bundled snapshot",
@@ -60,8 +63,11 @@ export const PLACE_STRINGS = {
     port: "Port d’entrée",
     marina: "Marina",
     capitainerie: "Capitainerie",
+    science: "Point d’un jeu de données scientifique",
+    climo: "Cellule climatologique",
     mpa: "Aire marine protégée",
     exact: "Position exacte",
+    areaCentre: "Centre de la zone du jeu de données (approximatif)",
     sampled: "Échantillon climatologique · 0,25° le plus proche",
     snapshot: "Instantané",
     bundledSnapshot: "Instantané intégré",
@@ -152,9 +158,28 @@ export function portsSearchEmptyMessage(snapshot, s) {
   return s.portsSearchNoMatchPartial;
 }
 
-/** Card type label: a harbour office opened from the Offices tab says so, not "Marina". */
-export const placeTypeLabel = (place, s) =>
-  place.bridgeKind === "capitainerie" ? s.capitainerie : s[place.type];
+/**
+ * Card type label: a harbour office opened from the Offices tab says so, not
+ * "Marina"; a card opened from a Science item or a Climatology cell is not a
+ * "Port of entry".
+ */
+export const placeTypeLabel = (place, s) => {
+  if (place.bridgeKind === "capitainerie") return s.capitainerie;
+  if (place.bridgeKind === "science") return s.science;
+  if (place.bridgeKind === "climo") return s.climo;
+  return s[place.type];
+};
+
+/**
+ * A port-type card that is an actual port, so it has an official clearance
+ * section. toBridgedPlace gives every other bridged kind (Science, Climatology)
+ * the "port" type too, so only plain ports and ports of entry count.
+ */
+/** Label over the card's coordinates: a dataset-area centre is not an exact place. */
+export const placeCoordsLabel = (place, s) => (place?.areaCentre ? s.areaCentre : s.exact);
+
+export const isOfficialPortCard = (place) =>
+  place?.type === "port" && (!place.bridgeKind || place.bridgeKind === "eez-port");
 
 /** Card title: the source's name, or the translated "unnamed" fallback for its kind. */
 export function placeTitle(place, s) {

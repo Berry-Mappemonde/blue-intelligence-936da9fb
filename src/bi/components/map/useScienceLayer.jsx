@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { circleOpts, POPUP_OPTS } from "./points";
+import { scienceHidesMapDot } from "../../../lib/bi-bridges";
 
 const esc = (value) =>
   String(value ?? "")
@@ -89,6 +90,17 @@ function popupHtml(p, t, { isArgo, isCruise }) {
   </div>`;
 }
 
+/** [lat, lon] of a Point geometry, or null when a coordinate is missing (never 0). */
+export function pointLatLng(geometry) {
+  const coords = geometry?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) return null;
+  const [rawLon, rawLat] = coords;
+  if (rawLon == null || rawLat == null || rawLon === "" || rawLat === "") return null;
+  const lon = Number(rawLon);
+  const lat = Number(rawLat);
+  return Number.isFinite(lat) && Number.isFinite(lon) ? [lat, lon] : null;
+}
+
 function sourceOf(p) {
   return p.source || (p.kind === "argo_float" ? "argo" : p.kind === "cruise" ? "csr" : "");
 }
@@ -165,7 +177,14 @@ export default function useScienceLayer({
         if (markersById?.current) markersById.current.set(p.id, line);
         return;
       }
-      const [lon, lat] = f.geometry?.coordinates || [0, 0];
+      // An ocean- or globe-scale box has only its centre as a point: drawing a dot
+      // there would put it somewhere it is not (Azur Buoy on the equator). It stays
+      // in the Science list, which shows the area instead. Smaller boxes keep
+      // their dot; the list and card call it the approximate centre.
+      if (!isArgo && !isCruise && scienceHidesMapDot(p)) return;
+      const at = pointLatLng(f.geometry);
+      if (!at) return;
+      const [lat, lon] = at;
       const fill = isArgo ? 0.25 : isCruise ? 0.45 : 0.85;
       const m = L.circleMarker(
         [lat, lon],

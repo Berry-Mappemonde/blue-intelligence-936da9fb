@@ -105,6 +105,84 @@ export function findNearestHarbormaster(
   return best;
 }
 
+/**
+ * A catalogue record whose bounding box spans more than this (in degrees of
+ * latitude or longitude) describes an area, not a point. Its map position is
+ * only the centre of that box, so it must not open a coastal card there.
+ */
+export const SCIENCE_POINT_MAX_SPAN_DEG = 1;
+
+export interface ScienceArea {
+  south: number;
+  north: number;
+  west: number;
+  east: number;
+}
+
+/**
+ * The area a science record covers, when its bbox ([west, south, east, north])
+ * is wider or taller than SCIENCE_POINT_MAX_SPAN_DEG. Null for a true point or a
+ * small box. Example: the Azur Buoy record sends [7.83, -90, 180, 90], so its
+ * centre (0°, 93.915°) is on the equator, nowhere near the buoy.
+ */
+export function scienceWideArea(props: { bbox?: unknown } | null | undefined): ScienceArea | null {
+  const bbox = props?.bbox;
+  if (!Array.isArray(bbox) || bbox.length !== 4) return null;
+  const west = Number(bbox[0]);
+  const south = Number(bbox[1]);
+  const east = Number(bbox[2]);
+  const north = Number(bbox[3]);
+  if (![west, south, east, north].every(Number.isFinite)) return null;
+  const tall = Math.abs(north - south) > SCIENCE_POINT_MAX_SPAN_DEG;
+  const wide = Math.abs(east - west) > SCIENCE_POINT_MAX_SPAN_DEG;
+  return tall || wide ? { south, north, west, east } : null;
+}
+
+/**
+ * Boxes wider or taller than this are ocean- or globe-scale (e.g. the Azur Buoy
+ * record's [7.83, -90, 180, 90]): their centre says nothing about where the data
+ * is, so the map draws no dot for them. Smaller boxes keep their dot, which the
+ * list and card label as the approximate centre of the dataset area.
+ */
+export const SCIENCE_MAP_HIDE_SPAN_DEG = 45;
+
+/** True when a record's box is too large for its centre to be drawn as a map dot. */
+export function scienceHidesMapDot(props: { bbox?: unknown } | null | undefined): boolean {
+  const area = scienceWideArea(props);
+  if (!area) return false;
+  return (
+    Math.abs(area.north - area.south) > SCIENCE_MAP_HIDE_SPAN_DEG ||
+    Math.abs(area.east - area.west) > SCIENCE_MAP_HIDE_SPAN_DEG
+  );
+}
+
+/**
+ * True when a science record's bbox has any extent (west != east or south !=
+ * north): its lat/lon is then the centre of a dataset area, not a measured point.
+ */
+export function scienceHasBox(props: { bbox?: unknown } | null | undefined): boolean {
+  const bbox = props?.bbox;
+  if (!Array.isArray(bbox) || bbox.length !== 4) return false;
+  if (bbox.some((v) => v == null || v === "")) return false;
+  const [west, south, east, north] = bbox.map(Number);
+  if (![west, south, east, north].every(Number.isFinite)) return false;
+  return west !== east || south !== north;
+}
+
+/**
+ * "lat -90 to 90, lon 7.83 to 180" (FR: "lat -90 à 90, lon 7,83 à 180"): the area
+ * a wide record covers, from its bbox.
+ */
+export function formatScienceArea(area: ScienceArea, lang: string = "en"): string {
+  const fr = lang === "fr";
+  const n = (v: number) => {
+    const text = String(Number(v.toFixed(2)));
+    return fr ? text.replace(".", ",") : text;
+  };
+  const to = fr ? "à" : "to";
+  return `lat ${n(area.south)} ${to} ${n(area.north)}, lon ${n(area.west)} ${to} ${n(area.east)}`;
+}
+
 export type BridgeSourceKind =
   "capitainerie" | "anchorage" | "science" | "climo" | "eez-port" | "mpa";
 
@@ -129,6 +207,8 @@ export interface BridgedPlaceInput {
    * Null means this record has no ProtectedSeas link.
    */
   sourceUrl?: string | null;
+  /** The lat/lon is the centre of a dataset's area, not a measured point. */
+  areaCentre?: boolean;
 }
 
 /** Public ProtectedSeas Navigator catalogue. */
@@ -249,6 +329,7 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
     vhf: input.vhf || null,
     phone: input.phone || null,
     ...(mpa ?? {}),
+    ...(input.areaCentre ? { areaCentre: true } : {}),
   };
 }
 
