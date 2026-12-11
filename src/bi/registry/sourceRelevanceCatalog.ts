@@ -1116,15 +1116,20 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
  * EXPORTS
  * --------------------------------------------------------------------------- */
 
-export const SCIENCE_MODULE_CATALOG: ReadonlyMap<ScienceModuleId, RelevanceEntry<ScienceModuleId>> =
-  new Map(SCIENCE_MODULE_ENTRIES.map((e) => [e.id, e]));
+export const SCIENCE_MODULE_CATALOG: ReadonlyMap<
+  ScienceModuleId,
+  RelevanceEntry<ScienceModuleId>
+> = new Map(SCIENCE_MODULE_ENTRIES.map((e) => [e.id, e]));
 
 export const DATA_SOURCE_CATALOG: ReadonlyMap<DataSourceId, RelevanceEntry<DataSourceId>> = new Map(
   DATA_SOURCE_ENTRIES.map((e) => [e.id, e]),
 );
 
 /** All catalogue entries combined (modules first, then sources). */
-export const FULL_CATALOG: ReadonlyMap<string, AnyRelevanceEntry> = new Map<string, AnyRelevanceEntry>([
+export const FULL_CATALOG: ReadonlyMap<string, AnyRelevanceEntry> = new Map<
+  string,
+  AnyRelevanceEntry
+>([
   ...SCIENCE_MODULE_ENTRIES.map((e) => [e.id, e] as [string, AnyRelevanceEntry]),
   ...DATA_SOURCE_ENTRIES.map((e) => [e.id, e] as [string, AnyRelevanceEntry]),
 ]);

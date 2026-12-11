@@ -1,6 +1,8 @@
 import { buildEoWmtsCatalog, defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { mapLayersHelp } from "../i18n/mapLayersHelp";
 import { SAFETY_DEPTHS_M } from "./map/safetyIsobathSpec";
+import { rankForJourneyContext } from "../lib/journeyRelevance";
+import { useExpeditionRoute } from "../lib/expeditionRoute";
 
 const WMS_LAYERS = [
   { id: "bathymetry", labelKey: "scienceWmsBathymetry" },
@@ -9,6 +11,11 @@ const WMS_LAYERS = [
 ];
 
 import { TSUNAMI_LEGEND } from "./mapLayersShared";
+
+const RECOMMENDED_BADGE_EN = "Recommended here";
+const RECOMMENDED_BADGE_FR = "Recommandé ici";
+const APPLY_JOURNEY_LAYERS_EN = "Apply journey layers";
+const APPLY_JOURNEY_LAYERS_FR = "Activer les couches de l'étape";
 
 function LegendMark({ mark, color }) {
   if (mark === "circle")
@@ -65,9 +72,71 @@ export default function MapLayersSidebar({
   onToggleTsunami,
   overlayNotice = null,
   noaaEmpty = false,
+  // Journey relevance context (optional)
+  place = null,
+  preset = "world",
+  month = 6,
+  opsView = "science",
+  vesselDraftM,
+  signalStates = {},
 }) {
   const eoCatalog = buildEoWmtsCatalog(eoDateUtc);
   const help = mapLayersHelp(lang);
+  const { route: expeditionRoute } = useExpeditionRoute();
+
+  // Compute journey relevance ranking for layer recommendations
+  const ranking = place
+    ? rankForJourneyContext({
+        lat: place.lat,
+        lon: place.lon,
+        stopId: place.stopId,
+        placeType: place.type,
+        month,
+        opsView,
+        vesselDraftM,
+        signalStates,
+        routeGeoJson: expeditionRoute,
+      })
+    : null;
+
+  // Get primary tier source/module IDs for badge display
+  const primaryIds = new Set();
+  if (ranking) {
+    ranking.modules.filter((m) => m.tier === "primary").forEach((m) => primaryIds.add(m.id));
+    ranking.sources.filter((s) => s.tier === "primary").forEach((s) => primaryIds.add(s.id));
+  }
+
+  // Map layer IDs to relevance catalog IDs for badge matching
+  const layerToCatalogId = {
+    // BI overlay
+    "bi-overlay": "copernicus-cmems-cdse",
+    // Safety isobath / Bathymetry
+    "safety-isobath": ["emodnet-bathy", "etopo-2022", "noaa-dart-slab2", "copernicus-cmems-cdse"],
+    // Tsunami hazard
+    "tsunami-hazard": ["noaa-dart-slab2", "neamthm18", "copernicus-cmems-cdse"],
+    // NOAA Aids
+    "noaa-aids": "cbp-poe",
+    // EMODnet WMS
+    bathymetry: "emodnet-bathy",
+    substrate: "emodnet-bathy",
+    cables: "copernicus-cmems-cdse",
+    // Copernicus Marine / NASA GIBS layers
+    // These are dynamic from eoCatalog, we check by provider
+  };
+
+  // Helper to check if a layer (or its providers) has primary relevance
+  const isLayerRecommended = (layerId, provider) => {
+    const catalogIds = layerToCatalogId[layerId];
+    if (!catalogIds) {
+      // For dynamic EO layers, check by provider
+      if (provider === "cmems") return primaryIds.has("copernicus-cmems-cdse");
+      if (provider === "nasa-gibs")
+        return primaryIds.has("nasa-aeronet-cams") || primaryIds.has("noaa-aoml-afai");
+      return false;
+    }
+    const ids = Array.isArray(catalogIds) ? catalogIds : [catalogIds];
+    return ids.some((id) => primaryIds.has(id));
+  };
   // Only while the box is ticked: an unticked switch has nothing to explain.
   const overlayCopy = !overlayOn
     ? null
@@ -76,10 +145,57 @@ export default function MapLayersSidebar({
       : overlayNotice === "unavailable"
         ? help.biOverlayUnavailable
         : null;
+
+  // Journey layers toggle handler
+  const applyJourneyLayers = () => {
+    if (!ranking || !onToggleOverlay || !onToggleWms || !onToggleEoLayer || !onToggleTsunami)
+      return;
+
+    // Enable BI overlay
+    onToggleOverlay(true);
+
+    // Enable primary-tier EMODnet WMS layers
+    WMS_LAYERS.forEach((layer) => {
+      if (isLayerRecommended(layer.id)) {
+        onToggleWms(layer.id, true);
+      }
+    });
+
+    // Enable primary-tier EO layers
+    eoCatalog.forEach((layer) => {
+      if (isLayerRecommended(layer.id, layer.provider)) {
+        onToggleEoLayer(layer.id, true);
+      }
+    });
+
+    // Enable tsunami if primary
+    if (isLayerRecommended("tsunami-hazard")) {
+      onToggleTsunami(true);
+    }
+
+    // Enable NOAA aids if primary (and visible)
+    if (showNoaa && onToggleNoaaAids && isLayerRecommended("noaa-aids")) {
+      onToggleNoaaAids(true);
+    }
+  };
+
   return (
     <section data-testid="map-layers-sidebar" className="space-y-2">
       <div>
-        <h4 className={HEADING}>{t("mapLayersOnMap")}</h4>
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <h4 className={HEADING}>{t("mapLayersOnMap")}</h4>
+          {ranking && (
+            <button
+              type="button"
+              data-testid="apply-journey-layers-btn"
+              className="bi-chip h-7 px-2 text-xs leading-7 border border-m-line rounded-md transition-colors text-m-fg2 hover:text-m-fg hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-m-accent"
+              onClick={applyJourneyLayers}
+              aria-label={lang === "fr" ? APPLY_JOURNEY_LAYERS_FR : APPLY_JOURNEY_LAYERS_EN}
+            >
+              {lang === "fr" ? APPLY_JOURNEY_LAYERS_FR : APPLY_JOURNEY_LAYERS_EN}
+            </button>
+          )}
+        </div>
         <label className={ROW}>
           <input
             type="checkbox"
@@ -88,7 +204,17 @@ export default function MapLayersSidebar({
             checked={!!overlayOn}
             onChange={(e) => onToggleOverlay && onToggleOverlay(e.target.checked)}
           />
-          <span>{t("overlayBiToggle")}</span>
+          <span className="flex items-center gap-1.5">
+            {t("overlayBiToggle")}
+            {ranking && isLayerRecommended("bi-overlay") && (
+              <span
+                data-testid="layer-recommended-badge"
+                className="inline-flex items-center px-1.5 py-0.5 text-[10px] leading-4 font-medium rounded bg-emerald-400/10 border border-emerald-400/30 text-emerald-400"
+              >
+                {lang === "fr" ? RECOMMENDED_BADGE_FR : RECOMMENDED_BADGE_EN}
+              </span>
+            )}
+          </span>
         </label>
         {overlayCopy ? (
           <p
@@ -99,7 +225,17 @@ export default function MapLayersSidebar({
           </p>
         ) : null}
         <label className={`${ROW} justify-between`}>
-          <span>{t("safetyIsobath")}</span>
+          <span className="flex items-center gap-1.5">
+            {t("safetyIsobath")}
+            {ranking && isLayerRecommended("safety-isobath") && (
+              <span
+                data-testid="layer-recommended-badge"
+                className="inline-flex items-center px-1.5 py-0.5 text-[10px] leading-4 font-medium rounded bg-emerald-400/10 border border-emerald-400/30 text-emerald-400"
+              >
+                {lang === "fr" ? RECOMMENDED_BADGE_FR : RECOMMENDED_BADGE_EN}
+              </span>
+            )}
+          </span>
           <select
             data-testid="safety-isobath"
             value={safetyM}
@@ -121,7 +257,17 @@ export default function MapLayersSidebar({
             checked={!!tsunamiOn}
             onChange={(e) => onToggleTsunami && onToggleTsunami(e.target.checked)}
           />
-          <span>{t("tsunamiHazardToggle")}</span>
+          <span className="flex items-center gap-1.5">
+            {t("tsunamiHazardToggle")}
+            {ranking && isLayerRecommended("tsunami-hazard") && (
+              <span
+                data-testid="layer-recommended-badge"
+                className="inline-flex items-center px-1.5 py-0.5 text-[10px] leading-4 font-medium rounded bg-emerald-400/10 border border-emerald-400/30 text-emerald-400"
+              >
+                {lang === "fr" ? RECOMMENDED_BADGE_FR : RECOMMENDED_BADGE_EN}
+              </span>
+            )}
+          </span>
         </label>
         {tsunamiOn && (
           <ul className="mb-1 ml-[22px] mt-0.5" data-testid="tsunami-legend">
@@ -156,7 +302,17 @@ export default function MapLayersSidebar({
                 checked={!!noaaAidsOn}
                 onChange={(e) => onToggleNoaaAids && onToggleNoaaAids(e.target.checked)}
               />
-              <span>{t("noaaAidsToggle")}</span>
+              <span className="flex items-center gap-1.5">
+                {t("noaaAidsToggle")}
+                {ranking && isLayerRecommended("noaa-aids") && (
+                  <span
+                    data-testid="layer-recommended-badge"
+                    className="inline-flex items-center px-1.5 py-0.5 text-[10px] leading-4 font-medium rounded bg-emerald-400/10 border border-emerald-400/30 text-emerald-400"
+                  >
+                    {lang === "fr" ? RECOMMENDED_BADGE_FR : RECOMMENDED_BADGE_EN}
+                  </span>
+                )}
+              </span>
             </label>
             <p
               data-testid="noaa-aids-us-only"
@@ -182,6 +338,7 @@ export default function MapLayersSidebar({
         </p>
         {WMS_LAYERS.map((layer) => {
           const on = !!(scienceWms && scienceWms[layer.id]);
+          const recommended = ranking && isLayerRecommended(layer.id);
           return (
             <label key={layer.id} className={ROW}>
               <input
@@ -191,7 +348,17 @@ export default function MapLayersSidebar({
                 checked={on}
                 onChange={(e) => onToggleWms && onToggleWms(layer.id, e.target.checked)}
               />
-              <span>{t(layer.labelKey)}</span>
+              <span className="flex items-center gap-1.5 truncate">
+                {t(layer.labelKey)}
+                {recommended && (
+                  <span
+                    data-testid="layer-recommended-badge"
+                    className="inline-flex items-center px-1.5 py-0.5 text-[10px] leading-4 font-medium rounded bg-emerald-400/10 border border-emerald-400/30 text-emerald-400 shrink-0"
+                  >
+                    {lang === "fr" ? RECOMMENDED_BADGE_FR : RECOMMENDED_BADGE_EN}
+                  </span>
+                )}
+              </span>
             </label>
           );
         })}
@@ -213,6 +380,7 @@ export default function MapLayersSidebar({
               .filter((layer) => layer.provider === provider)
               .map((layer) => {
                 const label = lang === "fr" ? layer.labelFr : layer.labelEn;
+                const recommended = ranking && isLayerRecommended(layer.id, layer.provider);
                 return (
                   <label key={layer.id} className={ROW}>
                     <input
@@ -221,8 +389,16 @@ export default function MapLayersSidebar({
                       checked={eoLayerIds.includes(layer.id)}
                       onChange={(e) => onToggleEoLayer?.(layer.id, e.target.checked)}
                     />
-                    <span className="truncate" title={label}>
+                    <span className="flex items-center gap-1.5 truncate">
                       {label}
+                      {recommended && (
+                        <span
+                          data-testid="layer-recommended-badge"
+                          className="inline-flex items-center px-1.5 py-0.5 text-[10px] leading-4 font-medium rounded bg-emerald-400/10 border border-emerald-400/30 text-emerald-400 shrink-0"
+                        >
+                          {lang === "fr" ? RECOMMENDED_BADGE_FR : RECOMMENDED_BADGE_EN}
+                        </span>
+                      )}
                     </span>
                   </label>
                 );

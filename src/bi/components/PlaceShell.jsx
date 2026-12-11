@@ -1279,7 +1279,15 @@ function PlaceCardBody({ place, placeProps = null, preset, lang, t, onClose, mon
               rankingEntry={moduleRankingMap.get("m12")}
             >
               <Suspense fallback={<p className="text-xs text-m-fg2 pt-2">{s.loading}</p>}>
-                <FairBundle place={place} lang={lang} />
+                <FairBundle
+                  place={place}
+                  lang={lang}
+                  preset={preset}
+                  month={month}
+                  opsView={opsView}
+                  vesselDraftM={undefined}
+                  signalStates={{}}
+                />
               </Suspense>
             </AccordionSection>
             <SatelliteProvenance cdse={cdse} nasa={nasa} lang={lang} />

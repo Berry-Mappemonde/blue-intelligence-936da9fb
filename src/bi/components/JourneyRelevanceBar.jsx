@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { ChevronDown, ChevronUp, Brain, Database, Info } from "lucide-react";
 import { journeyRelevanceCopy } from "../i18n/ops/journey-relevance";
 import { rankForJourneyContext } from "../lib/journeyRelevance";
-import { expeditionRoute } from "../lib/expeditionRoute";
+import { useExpeditionRoute } from "../lib/expeditionRoute";
 
 const STORAGE_KEY = "bi:journey-relevance-mode"; // "smart" | "all"
 
@@ -35,6 +35,7 @@ export default function JourneyRelevanceBar({
   });
   const [expanded, setExpanded] = useState(false);
   const [ranking, setRanking] = useState(null);
+  const { route: expeditionRoute } = useExpeditionRoute();
 
   // Build context and rank
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function JourneyRelevanceBar({
     };
     const result = rankForJourneyContext(context);
     setRanking(result);
-  }, [place.lat, place.lon, place.stopId, place.type, month, opsView, vesselDraftM, signalStates]);
+  }, [place.lat, place.lon, place.stopId, place.type, month, opsView, vesselDraftM, signalStates, expeditionRoute]);
 
   const toggleMode = useCallback(() => {
     const next = mode === "smart" ? "all" : "smart";

@@ -54,7 +54,10 @@ export interface JourneyContext {
   /** Vessel draft in metres (triggers bathymetric bonus when >= 1.8). */
   vesselDraftM?: number;
   /** Signal availability states per source/module ID: "measured" | "computed" | "pending" | "unknown" | "empty" | "unavailable". */
-  signalStates?: Record<string, "measured" | "computed" | "pending" | "unknown" | "empty" | "unavailable">;
+  signalStates?: Record<
+    string,
+    "measured" | "computed" | "pending" | "unknown" | "empty" | "unavailable"
+  >;
   /** Optional expedition route GeoJSON (for segment proximity). */
   routeGeoJson?: FeatureCollection<Geometry, GeoJsonProperties>;
 }
@@ -175,7 +178,7 @@ function distanceToSegmentKm(
   const projX = x1 + t * dx;
   const projY = y1 + t * dy;
   const dLat = (projY - y) * (180 / Math.PI);
-  const dLon = (projX - x) / Math.cos(latMid) * (180 / Math.PI);
+  const dLon = ((projX - x) / Math.cos(latMid)) * (180 / Math.PI);
   return haversineKm(lat, lon, lat + dLat, lon + dLon);
 }
 
@@ -189,7 +192,13 @@ export function findNearestRouteContext(
   nearestSegment: { from: string; to: string; distanceKm: number } | null;
 } {
   const stops = extractExpeditionStops(route);
-  let nearestStop: { id: string; name: string; lat: number; lon: number; distanceKm: number } | null = null;
+  let nearestStop: {
+    id: string;
+    name: string;
+    lat: number;
+    lon: number;
+    distanceKm: number;
+  } | null = null;
   let minStopDist = Infinity;
 
   for (const stop of stops) {
@@ -228,12 +237,24 @@ export function findNearestRouteContext(
       for (let i = 0; i < coords.length - 1; i++) {
         const coord1 = coords[i];
         const coord2 = coords[i + 1];
-        if (!Array.isArray(coord1) || !Array.isArray(coord2) || coord1.length < 2 || coord2.length < 2) continue;
+        if (
+          !Array.isArray(coord1) ||
+          !Array.isArray(coord2) ||
+          coord1.length < 2 ||
+          coord2.length < 2
+        )
+          continue;
         const lon1 = coord1[0] as number;
         const lat1 = coord1[1] as number;
         const lon2 = coord2[0] as number;
         const lat2 = coord2[1] as number;
-        if (!Number.isFinite(lon1) || !Number.isFinite(lat1) || !Number.isFinite(lon2) || !Number.isFinite(lat2)) continue;
+        if (
+          !Number.isFinite(lon1) ||
+          !Number.isFinite(lat1) ||
+          !Number.isFinite(lon2) ||
+          !Number.isFinite(lat2)
+        )
+          continue;
         const d = distanceToSegmentKm(lat, lon, lat1, lon1, lat2, lon2);
         if (d < minSegDist) {
           minSegDist = d;
@@ -370,13 +391,33 @@ const SEASONAL_MODULATORS: ReadonlyArray<{
   delta: number; // added to regimePoints (can be negative)
 }> = [
   // Sargassum: peak Apr–Aug in Caribbean
-  { regime: "tropical_tradewind_caribbean", moduleId: "sargassum", months: [4, 5, 6, 7, 8], delta: 5 },
-  { regime: "tropical_tradewind_caribbean", moduleId: "sargassum", months: [11, 12, 1, 2, 3], delta: -10 },
+  {
+    regime: "tropical_tradewind_caribbean",
+    moduleId: "sargassum",
+    months: [4, 5, 6, 7, 8],
+    delta: 5,
+  },
+  {
+    regime: "tropical_tradewind_caribbean",
+    moduleId: "sargassum",
+    months: [11, 12, 1, 2, 3],
+    delta: -10,
+  },
   // SAL Dust: peak Jun–Aug
   { regime: "tropical_tradewind_caribbean", moduleId: "sal-dust", months: [6, 7, 8], delta: 5 },
-  { regime: "tropical_tradewind_caribbean", moduleId: "sal-dust", months: [11, 12, 1, 2, 3, 4], delta: -10 },
+  {
+    regime: "tropical_tradewind_caribbean",
+    moduleId: "sal-dust",
+    months: [11, 12, 1, 2, 3, 4],
+    delta: -10,
+  },
   // Storm surge / cyclones: Jun–Nov in tropical Atlantic
-  { regime: "tropical_tradewind_caribbean", moduleId: "storm-surge", months: [6, 7, 8, 9, 10, 11], delta: 5 },
+  {
+    regime: "tropical_tradewind_caribbean",
+    moduleId: "storm-surge",
+    months: [6, 7, 8, 9, 10, 11],
+    delta: 5,
+  },
   { regime: "mediterranean", moduleId: "storm-surge", months: [9, 10, 11, 12, 1], delta: 3 }, // Medicanes autumn/winter
   { regime: "river_estuary", moduleId: "storm-surge", months: [6, 7, 8, 9, 10, 11], delta: 5 }, // Hurricane season affects estuaries too
   { regime: "cold_nw_atlantic", moduleId: "storm-surge", months: [6, 7, 8, 9, 10, 11], delta: 5 },
@@ -442,7 +483,9 @@ export function computeRolePoints(
 
 export function computeSignalPoints(
   entryId: string,
-  signalStates: Record<string, "measured" | "computed" | "pending" | "unknown" | "empty" | "unavailable"> | undefined,
+  signalStates:
+    | Record<string, "measured" | "computed" | "pending" | "unknown" | "empty" | "unavailable">
+    | undefined,
 ): number {
   if (!signalStates) return 12; // Default: unknown/pending -> 12
   const state = signalStates[entryId];
@@ -471,7 +514,10 @@ const REGIME_LABELS: Record<CoastalRegime, { en: string; fr: string }> = {
   mediterranean: { en: "Mediterranean regime", fr: "Régime méditerranéen" },
   tropical_tradewind_caribbean: { en: "Caribbean trade-wind regime", fr: "Régime alizés caraïbes" },
   cold_nw_atlantic: { en: "Cold NW Atlantic regime", fr: "Régime Atlantique NW froid" },
-  indo_pacific_reef_atoll: { en: "Indo-Pacific reef/atoll regime", fr: "Régime récifs/atolls Indo-Pacifique" },
+  indo_pacific_reef_atoll: {
+    en: "Indo-Pacific reef/atoll regime",
+    fr: "Régime récifs/atolls Indo-Pacifique",
+  },
   open_ocean: { en: "Open ocean regime", fr: "Régime haute mer" },
 };
 

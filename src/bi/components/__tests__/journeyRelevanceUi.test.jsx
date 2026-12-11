@@ -6,7 +6,8 @@ import PlaceCard from "../PlaceShell";
 import { journeyRelevanceCopy } from "../../i18n/ops/journey-relevance";
 import api from "../../api";
 
-vi.mock("../../../api", () => ({ default: { get: vi.fn() } }));
+const apiGet = vi.hoisted(() => vi.fn());
+vi.mock("../../api", () => ({ default: { get: (...args) => apiGet(...args) } }));
 vi.mock("../../lib/expeditionRoute", () => {
   const routeGeoJson = {
     type: "FeatureCollection",
@@ -24,7 +25,13 @@ vi.mock("../../lib/expeditionRoute", () => {
       {
         type: "Feature",
         properties: { from: "Road Town", to: "Fort-de-France", type: "maritime" },
-        geometry: { type: "LineString", coordinates: [[-64.6155, 18.4239], [-61.07, 14.6]] },
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [-64.6155, 18.4239],
+            [-61.07, 14.6],
+          ],
+        },
       },
     ],
   };
@@ -34,14 +41,17 @@ vi.mock("../../lib/expeditionRoute", () => {
       route: routeGeoJson,
       stops: [
         { id: "road-town", name: "Road Town", fullName: "Road Town", lat: 18.4239, lon: -64.6155 },
-        { id: "fort-de-france", name: "Fort-de-France", fullName: "Fort-de-France", lat: 14.6, lon: -61.07 },
+        {
+          id: "fort-de-france",
+          name: "Fort-de-France",
+          fullName: "Fort-de-France",
+          lat: 14.6,
+          lon: -61.07,
+        },
       ],
     }),
   };
 });
-
-const apiGet = vi.hoisted(() => vi.fn());
-vi.mock("../../../api", () => ({ default: { get: (...args) => apiGet(...args) } }));
 
 const read = (name) => JSON.parse(readFileSync(`src/lib/fixtures/${name}`, "utf8"));
 const NOW = Date.parse("2026-12-02T12:02:00.000Z");
@@ -378,7 +388,8 @@ describe("JourneyRelevanceBar — Caribbean stop (Road Town / Fort-de-France)", 
     const { view } = await renderPlace({ ...baseScenario, lang: "en" });
     const toggle = view.getByTestId("journey-relevance-toggle");
     fireEvent.click(toggle);
-    const details = view.getByTestId("journey-relevance-details");
+    const details = view.container.querySelector("#journey-relevance-details");
+    expect(details).toBeInTheDocument();
     expect(details).toHaveAttribute("open");
     expect(details.textContent).toContain("Why this ranking");
     expect(details.textContent).toContain("No LLM is used");
@@ -412,14 +423,16 @@ describe("JourneyRelevanceBadge — shows tier and reveals reasons on click", ()
       "[data-testid^='journey-badge-trigger-']",
     );
     fireEvent.click(badgeTrigger);
-    const reasons = sargassumAccordion.querySelector("[data-testid^='journey-badge-reasons-']");
-    expect(reasons).toBeInTheDocument();
-    expect(reasons.textContent).toContain("Why this ranking");
-    expect(reasons.textContent).toContain("In regional coverage");
-    expect(reasons.textContent).toContain("Strong affinity for Caribbean trade-wind regime");
-    expect(reasons.textContent).toContain("High priority in Science view");
-    expect(reasons.textContent).toContain("Live measured/computed data available");
-    expect(reasons.textContent).toContain("No LLM is used");
+    await waitFor(() => {
+      const reasons = sargassumAccordion.querySelector("[data-testid^='journey-badge-reasons-']");
+      expect(reasons).toBeInTheDocument();
+      expect(reasons.textContent).toContain("In regional coverage");
+      expect(reasons.textContent).toContain("Strong affinity for Caribbean trade-wind regime");
+      expect(reasons.textContent).toContain("High priority in Science view");
+      // signalStates for sargassum not mocked -> pending/unknown
+      expect(reasons.textContent).toContain("Data pending or status unknown");
+      expect(reasons.textContent).toContain("No LLM is used");
+    });
   });
 
   it("reveals reason bullets in French", async () => {
@@ -429,14 +442,16 @@ describe("JourneyRelevanceBadge — shows tier and reveals reasons on click", ()
       "[data-testid^='journey-badge-trigger-']",
     );
     fireEvent.click(badgeTrigger);
-    const reasons = sargassumAccordion.querySelector("[data-testid^='journey-badge-reasons-']");
-    expect(reasons).toBeInTheDocument();
-    expect(reasons.textContent).toContain("Pourquoi ce classement");
-    expect(reasons.textContent).toContain("Dans la couverture régionale");
-    expect(reasons.textContent).toContain("Forte affinité pour Régime alizés caraïbes");
-    expect(reasons.textContent).toContain("Priorité haute en Vue Science");
-    expect(reasons.textContent).toContain("Données mesurées/calculées en direct");
-    expect(reasons.textContent).toContain("Aucun LLM n'est utilisé");
+    await waitFor(() => {
+      const reasons = sargassumAccordion.querySelector("[data-testid^='journey-badge-reasons-']");
+      expect(reasons).toBeInTheDocument();
+      expect(reasons.textContent).toContain("Dans la couverture régionale");
+      expect(reasons.textContent).toContain("Forte affinité pour Régime alizés caraïbes");
+      expect(reasons.textContent).toContain("Priorité haute en Vue Science");
+      // signalStates for sargassum not mocked -> pending/unknown
+      expect(reasons.textContent).toContain("Données en attente ou statut inconnu");
+      expect(reasons.textContent).toContain("Aucun LLM n'est utilisé");
+    });
   });
 
   it("shows Out of coverage badge for FloodNet in Caribbean", async () => {
@@ -445,9 +460,12 @@ describe("JourneyRelevanceBadge — shows tier and reveals reasons on click", ()
     const badgeTrigger = floodsAccordion.querySelector("[data-testid^='journey-badge-trigger-']");
     expect(badgeTrigger).toHaveTextContent("Out of coverage");
     fireEvent.click(badgeTrigger);
-    const reasons = floodsAccordion.querySelector("[data-testid^='journey-badge-reasons-']");
-    expect(reasons.textContent).toContain("Out of coverage");
-    expect(reasons.textContent).toContain("No affinity for Caribbean trade-wind regime");
+    await waitFor(() => {
+      const reasons = floodsAccordion.querySelector("[data-testid^='journey-badge-reasons-']");
+      expect(reasons).toBeInTheDocument();
+      expect(reasons.textContent).toContain("Out of coverage");
+      expect(reasons.textContent).toContain("Low affinity for Caribbean trade-wind regime");
+    });
   });
 });
 

@@ -51,6 +51,13 @@ export default function SettingsPanel({
   onToggleTsunami,
   overlayNotice = null,
   noaaEmpty = false,
+  // Journey relevance context (optional)
+  place = null,
+  preset = "world",
+  month = 6,
+  opsView = "science",
+  vesselDraftM,
+  signalStates = {},
 }) {
   // Escape closes the panel; App's onClose returns focus to the Map layers button.
   // It leaves Escape alone while the visitor types in a field, or while a dialog,
@@ -114,6 +121,12 @@ export default function SettingsPanel({
           onToggleTsunami={onToggleTsunami}
           overlayNotice={overlayNotice}
           noaaEmpty={noaaEmpty}
+          place={place}
+          preset={preset}
+          month={month}
+          opsView={opsView}
+          vesselDraftM={vesselDraftM}
+          signalStates={signalStates}
         />
       </div>
       <footer className="mt-auto shrink-0 border-t border-white/10 px-3 pb-2 pt-2">

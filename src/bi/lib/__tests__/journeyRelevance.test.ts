@@ -30,38 +30,284 @@ const MOCK_ROUTE: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
   features: [
     // Stops (escale points)
-    { type: "Feature", properties: { name: "La Rochelle", point_type: "escale" }, geometry: { type: "Point", coordinates: [-1.167, 46.1541] } },
-    { type: "Feature", properties: { name: "Ajaccio (Corse)", point_type: "escale" }, geometry: { type: "Point", coordinates: [8.7386, 41.9192] } },
-    { type: "Feature", properties: { name: "Fort-de-France (Martinique)", point_type: "escale" }, geometry: { type: "Point", coordinates: [-61.0731, 14.5887] } },
-    { type: "Feature", properties: { name: "Pointe-à-Pitre (Guadeloupe)", point_type: "escale" }, geometry: { type: "Point", coordinates: [-61.5381, 16.2365] } },
-    { type: "Feature", properties: { name: "Gustavia (Saint-Barthélemy)", point_type: "escale" }, geometry: { type: "Point", coordinates: [-62.8548, 17.8912] } },
-    { type: "Feature", properties: { name: "Marigot (Saint-Martin)", point_type: "escale" }, geometry: { type: "Point", coordinates: [-63.0922, 18.0829] } },
-    { type: "Feature", properties: { name: "Cayenne (Guyane)", point_type: "escale" }, geometry: { type: "Point", coordinates: [-52.3533, 4.9333] } },
-    { type: "Feature", properties: { name: "Saint-Pierre (Saint-Pierre-et-Miquelon)", point_type: "escale" }, geometry: { type: "Point", coordinates: [-56.1628, 46.7761] } },
-    { type: "Feature", properties: { name: "Papeete (Polynésie française)", point_type: "escale" }, geometry: { type: "Point", coordinates: [-149.5685, -17.5116] } },
-    { type: "Feature", properties: { name: "Mata-Utu (Wallis-et-Futuna)", point_type: "escale" }, geometry: { type: "Point", coordinates: [-176.2036, -13.2725] } },
-    { type: "Feature", properties: { name: "Nouméa (Nouvelle-Calédonie)", point_type: "escale" }, geometry: { type: "Point", coordinates: [166.4572, -22.2958] } },
-    { type: "Feature", properties: { name: "Dzaoudzi (Mayotte)", point_type: "escale" }, geometry: { type: "Point", coordinates: [45.27, -12.7921] } },
-    { type: "Feature", properties: { name: "Tromelin (TAAF)", point_type: "escale" }, geometry: { type: "Point", coordinates: [54.525, -15.89] } },
-    { type: "Feature", properties: { name: "Saint-Gilles (La Réunion)", point_type: "escale" }, geometry: { type: "Point", coordinates: [55.2242, -21.0594] } },
-    { type: "Feature", properties: { name: "Europa (TAAF)", point_type: "escale" }, geometry: { type: "Point", coordinates: [40.3476, -22.3685] } },
-    { type: "Feature", properties: { name: "La Rochelle", point_type: "escale" }, geometry: { type: "Point", coordinates: [-1.167, 46.1541] } },
+    {
+      type: "Feature",
+      properties: { name: "La Rochelle", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-1.167, 46.1541] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Ajaccio (Corse)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [8.7386, 41.9192] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Fort-de-France (Martinique)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-61.0731, 14.5887] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Pointe-à-Pitre (Guadeloupe)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-61.5381, 16.2365] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Gustavia (Saint-Barthélemy)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-62.8548, 17.8912] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Marigot (Saint-Martin)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-63.0922, 18.0829] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Cayenne (Guyane)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-52.3533, 4.9333] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Saint-Pierre (Saint-Pierre-et-Miquelon)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-56.1628, 46.7761] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Papeete (Polynésie française)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-149.5685, -17.5116] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Mata-Utu (Wallis-et-Futuna)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-176.2036, -13.2725] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Nouméa (Nouvelle-Calédonie)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [166.4572, -22.2958] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Dzaoudzi (Mayotte)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [45.27, -12.7921] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Tromelin (TAAF)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [54.525, -15.89] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Saint-Gilles (La Réunion)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [55.2242, -21.0594] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Europa (TAAF)", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [40.3476, -22.3685] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "La Rochelle", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-1.167, 46.1541] },
+    },
     // Key maritime segments
-    { type: "Feature", properties: { from: "La Rochelle", to: "Ajaccio (Corse)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[-1.167, 46.1541], [8.7386, 41.9192]] } },
-    { type: "Feature", properties: { from: "Ajaccio (Corse)", to: "Fort-de-France (Martinique)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[8.7386, 41.9192], [-61.0731, 14.5887]] } },
-    { type: "Feature", properties: { from: "Fort-de-France (Martinique)", to: "Pointe-à-Pitre (Guadeloupe)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[-61.0731, 14.5887], [-61.5381, 16.2365]] } },
-    { type: "Feature", properties: { from: "Pointe-à-Pitre (Guadeloupe)", to: "Gustavia (Saint-Barthélemy)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[-61.5381, 16.2365], [-62.8548, 17.8912]] } },
-    { type: "Feature", properties: { from: "Gustavia (Saint-Barthélemy)", to: "Marigot (Saint-Martin)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[-62.8548, 17.8912], [-63.0922, 18.0829]] } },
-    { type: "Feature", properties: { from: "Marigot (Saint-Martin)", to: "Cayenne (Guyane)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[-63.0922, 18.0829], [-52.3533, 4.9333]] } },
-    { type: "Feature", properties: { from: "Cayenne (Guyane)", to: "Saint-Pierre (Saint-Pierre-et-Miquelon)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[-52.3533, 4.9333], [-56.1628, 46.7761]] } },
-    { type: "Feature", properties: { from: "Saint-Pierre (Saint-Pierre-et-Miquelon)", to: "Papeete (Polynésie française)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[-56.1628, 46.7761], [-149.5685, -17.5116]] } },
-    { type: "Feature", properties: { from: "Papeete (Polynésie française)", to: "Mata-Utu (Wallis-et-Futuna)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[-149.5685, -17.5116], [-176.2036, -13.2725]] } },
-    { type: "Feature", properties: { from: "Mata-Utu (Wallis-et-Futuna)", to: "Nouméa (Nouvelle-Calédonie)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[-176.2036, -13.2725], [166.4572, -22.2958]] } },
-    { type: "Feature", properties: { from: "Nouméa (Nouvelle-Calédonie)", to: "Dzaoudzi (Mayotte)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[166.4572, -22.2958], [45.27, -12.7921]] } },
-    { type: "Feature", properties: { from: "Dzaoudzi (Mayotte)", to: "Tromelin (TAAF)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[45.27, -12.7921], [54.525, -15.89]] } },
-    { type: "Feature", properties: { from: "Tromelin (TAAF)", to: "Saint-Gilles (La Réunion)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[54.525, -15.89], [55.2242, -21.0594]] } },
-    { type: "Feature", properties: { from: "Saint-Gilles (La Réunion)", to: "Europa (TAAF)", type: "maritime" }, geometry: { type: "LineString", coordinates: [[55.2242, -21.0594], [40.3476, -22.3685]] } },
-    { type: "Feature", properties: { from: "Europa (TAAF)", to: "La Rochelle", type: "maritime" }, geometry: { type: "LineString", coordinates: [[40.3476, -22.3685], [-1.167, 46.1541]] } },
+    {
+      type: "Feature",
+      properties: { from: "La Rochelle", to: "Ajaccio (Corse)", type: "maritime" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-1.167, 46.1541],
+          [8.7386, 41.9192],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: { from: "Ajaccio (Corse)", to: "Fort-de-France (Martinique)", type: "maritime" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [8.7386, 41.9192],
+          [-61.0731, 14.5887],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: {
+        from: "Fort-de-France (Martinique)",
+        to: "Pointe-à-Pitre (Guadeloupe)",
+        type: "maritime",
+      },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-61.0731, 14.5887],
+          [-61.5381, 16.2365],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: {
+        from: "Pointe-à-Pitre (Guadeloupe)",
+        to: "Gustavia (Saint-Barthélemy)",
+        type: "maritime",
+      },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-61.5381, 16.2365],
+          [-62.8548, 17.8912],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: {
+        from: "Gustavia (Saint-Barthélemy)",
+        to: "Marigot (Saint-Martin)",
+        type: "maritime",
+      },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-62.8548, 17.8912],
+          [-63.0922, 18.0829],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: { from: "Marigot (Saint-Martin)", to: "Cayenne (Guyane)", type: "maritime" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-63.0922, 18.0829],
+          [-52.3533, 4.9333],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: {
+        from: "Cayenne (Guyane)",
+        to: "Saint-Pierre (Saint-Pierre-et-Miquelon)",
+        type: "maritime",
+      },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-52.3533, 4.9333],
+          [-56.1628, 46.7761],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: {
+        from: "Saint-Pierre (Saint-Pierre-et-Miquelon)",
+        to: "Papeete (Polynésie française)",
+        type: "maritime",
+      },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-56.1628, 46.7761],
+          [-149.5685, -17.5116],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: {
+        from: "Papeete (Polynésie française)",
+        to: "Mata-Utu (Wallis-et-Futuna)",
+        type: "maritime",
+      },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-149.5685, -17.5116],
+          [-176.2036, -13.2725],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: {
+        from: "Mata-Utu (Wallis-et-Futuna)",
+        to: "Nouméa (Nouvelle-Calédonie)",
+        type: "maritime",
+      },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-176.2036, -13.2725],
+          [166.4572, -22.2958],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: {
+        from: "Nouméa (Nouvelle-Calédonie)",
+        to: "Dzaoudzi (Mayotte)",
+        type: "maritime",
+      },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [166.4572, -22.2958],
+          [45.27, -12.7921],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: { from: "Dzaoudzi (Mayotte)", to: "Tromelin (TAAF)", type: "maritime" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [45.27, -12.7921],
+          [54.525, -15.89],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: { from: "Tromelin (TAAF)", to: "Saint-Gilles (La Réunion)", type: "maritime" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [54.525, -15.89],
+          [55.2242, -21.0594],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: { from: "Saint-Gilles (La Réunion)", to: "Europa (TAAF)", type: "maritime" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [55.2242, -21.0594],
+          [40.3476, -22.3685],
+        ],
+      },
+    },
+    {
+      type: "Feature",
+      properties: { from: "Europa (TAAF)", to: "La Rochelle", type: "maritime" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [40.3476, -22.3685],
+          [-1.167, 46.1541],
+        ],
+      },
+    },
   ],
 };
 
@@ -73,7 +319,11 @@ function findSource(result: ReturnType<typeof rankForJourneyContext>, id: DataSo
   return result.sources.find((s) => s.id === id);
 }
 
-function assertPrimaryModule(result: ReturnType<typeof rankForJourneyContext>, id: ScienceModuleId, label: string) {
+function assertPrimaryModule(
+  result: ReturnType<typeof rankForJourneyContext>,
+  id: ScienceModuleId,
+  label: string,
+) {
   const entry = findModule(result, id);
   expect(entry, `${label} (${id}) should be primary`).toBeDefined();
   expect(entry!.tier).toBe("primary");
@@ -82,7 +332,11 @@ function assertPrimaryModule(result: ReturnType<typeof rankForJourneyContext>, i
   expect(entry!.reasons.fr.length).toBeGreaterThan(0);
 }
 
-function assertPrimarySource(result: ReturnType<typeof rankForJourneyContext>, id: DataSourceId, label: string) {
+function assertPrimarySource(
+  result: ReturnType<typeof rankForJourneyContext>,
+  id: DataSourceId,
+  label: string,
+) {
   const entry = findSource(result, id);
   expect(entry, `${label} (${id}) should be primary`).toBeDefined();
   expect(entry!.tier).toBe("primary");
@@ -91,27 +345,47 @@ function assertPrimarySource(result: ReturnType<typeof rankForJourneyContext>, i
   expect(entry!.reasons.fr.length).toBeGreaterThan(0);
 }
 
-function assertOutOfDomainModule(result: ReturnType<typeof rankForJourneyContext>, id: ScienceModuleId, label: string) {
+function assertOutOfDomainModule(
+  result: ReturnType<typeof rankForJourneyContext>,
+  id: ScienceModuleId,
+  label: string,
+) {
   const entry = findModule(result, id);
   expect(entry, `${label} (${id}) should exist`).toBeDefined();
   expect(entry!.tier).toBe("out_of_domain");
   expect(entry!.score).toBe(0);
   expect(entry!.domainFactor).toBe(0);
-  expect(entry!.reasons.en.some((r) => r.includes("Out of coverage") || r.includes("Out of domain"))).toBe(true);
-  expect(entry!.reasons.fr.some((r) => r.includes("Hors couverture") || r.includes("Hors domaine"))).toBe(true);
+  expect(
+    entry!.reasons.en.some((r) => r.includes("Out of coverage") || r.includes("Out of domain")),
+  ).toBe(true);
+  expect(
+    entry!.reasons.fr.some((r) => r.includes("Hors couverture") || r.includes("Hors domaine")),
+  ).toBe(true);
 }
 
-function assertOutOfDomainSource(result: ReturnType<typeof rankForJourneyContext>, id: DataSourceId, label: string) {
+function assertOutOfDomainSource(
+  result: ReturnType<typeof rankForJourneyContext>,
+  id: DataSourceId,
+  label: string,
+) {
   const entry = findSource(result, id);
   expect(entry, `${label} (${id}) should exist`).toBeDefined();
   expect(entry!.tier).toBe("out_of_domain");
   expect(entry!.score).toBe(0);
   expect(entry!.domainFactor).toBe(0);
-  expect(entry!.reasons.en.some((r) => r.includes("Out of coverage") || r.includes("Out of domain"))).toBe(true);
-  expect(entry!.reasons.fr.some((r) => r.includes("Hors couverture") || r.includes("Hors domaine"))).toBe(true);
+  expect(
+    entry!.reasons.en.some((r) => r.includes("Out of coverage") || r.includes("Out of domain")),
+  ).toBe(true);
+  expect(
+    entry!.reasons.fr.some((r) => r.includes("Hors couverture") || r.includes("Hors domaine")),
+  ).toBe(true);
 }
 
-function assertContextualModule(result: ReturnType<typeof rankForJourneyContext>, id: ScienceModuleId, label: string) {
+function assertContextualModule(
+  result: ReturnType<typeof rankForJourneyContext>,
+  id: ScienceModuleId,
+  label: string,
+) {
   const entry = findModule(result, id);
   expect(entry, `${label} (${id}) should exist`).toBeDefined();
   expect(entry!.tier).toBe("contextual");
@@ -119,7 +393,11 @@ function assertContextualModule(result: ReturnType<typeof rankForJourneyContext>
   expect(entry!.score).toBeGreaterThan(0);
 }
 
-function assertContextualSource(result: ReturnType<typeof rankForJourneyContext>, id: DataSourceId, label: string) {
+function assertContextualSource(
+  result: ReturnType<typeof rankForJourneyContext>,
+  id: DataSourceId,
+  label: string,
+) {
   const entry = findSource(result, id);
   expect(entry, `${label} (${id}) should exist`).toBeDefined();
   expect(entry!.tier).toBe("contextual");
@@ -257,7 +535,9 @@ describe("journeyRelevance - Case 2: New York Bight (40.7, -74.0)", () => {
 
   it("detects river_estuary or cold_nw_atlantic or temperate_shelf regime", () => {
     // NYC is at the boundary; river_estuary bbox matches Hudson/Raritan
-    expect(["river_estuary", "cold_nw_atlantic", "temperate_shelf"]).toContain(result.contextMeta.regime);
+    expect(["river_estuary", "cold_nw_atlantic", "temperate_shelf"]).toContain(
+      result.contextMeta.regime,
+    );
   });
 
   it("ranks floodnet-nyc as primary (NYC Bight coverage)", () => {
@@ -365,7 +645,9 @@ describe("journeyRelevance - Case 4: Papeete / Tromelin (Indo-Pacific reef/atoll
     const m = findModule(result, "mhw")!;
     expect(m.regimePoints).toBe(40); // max affinity for this regime
     // February gets seasonal boost in Indo-Pacific
-    expect(m.reasons.en.some((r) => r.includes("Indo-Pacific") || r.includes("reef/atoll"))).toBe(true);
+    expect(m.reasons.en.some((r) => r.includes("Indo-Pacific") || r.includes("reef/atoll"))).toBe(
+      true,
+    );
   });
 
   it("ranks obis-mpa as primary (strong in reef/atoll regime)", () => {
@@ -416,10 +698,12 @@ describe("journeyRelevance - Case 5: Operational view change on same stop (Fort-
 
   it("Captain view: depth, noaa-dart-slab2, copernicus-cmems-cdse get draft bonus", () => {
     for (const id of ["depth", "noaa-dart-slab2", "copernicus-cmems-cdse"] as const) {
-      const m = findModule(captainResult, id as ScienceModuleId) ?? findSource(captainResult, id as DataSourceId);
+      const m =
+        findModule(captainResult, id as ScienceModuleId) ??
+        findSource(captainResult, id as DataSourceId);
       expect(m, `${id} should have draft bonus in captain view`).toBeDefined();
-      if (m && (m as any).draftBonusApplied !== undefined) {
-        expect((m as any).draftBonusApplied).toBe(true);
+      if (m && "draftBonusApplied" in m && m.draftBonusApplied !== undefined) {
+        expect(m.draftBonusApplied).toBe(true);
       }
     }
     // emodnet-bathy is out_of_domain in Caribbean, so no bonus
@@ -485,11 +769,11 @@ describe("journeyRelevance - Signal states integration", () => {
     month: 6,
     opsView: "science",
     signalStates: {
-      "sargassum": "measured",
+      sargassum: "measured",
       "noaa-aoml-afai": "measured",
       "floodnet-nyc": "unavailable",
       "usgs-water": "pending",
-      "mhw": "empty",
+      mhw: "empty",
     },
     routeGeoJson: MOCK_ROUTE,
   };
@@ -511,7 +795,11 @@ describe("journeyRelevance - Signal states integration", () => {
   it("empty/unavailable -> signalPoints 0", () => {
     const s = findSource(result, "floodnet-nyc")!;
     expect(s.signalPoints).toBe(0);
-    expect(s.reasons.en.some((r) => r.includes("No data") || r.includes("empty") || r.includes("unavailable"))).toBe(true);
+    expect(
+      s.reasons.en.some(
+        (r) => r.includes("No data") || r.includes("empty") || r.includes("unavailable"),
+      ),
+    ).toBe(true);
   });
 
   it("missing signalState defaults to 12 (unknown)", () => {
@@ -554,7 +842,7 @@ describe("journeyRelevance - Score bounds and tier thresholds", () => {
       month: 6,
       opsView: "captain",
       vesselDraftM: 2.5,
-      signalStates: { "sargassum": "measured", "noaa-aoml-afai": "measured" },
+      signalStates: { sargassum: "measured", "noaa-aoml-afai": "measured" },
       routeGeoJson: MOCK_ROUTE,
     };
     const result = rankForJourneyContext(ctx);

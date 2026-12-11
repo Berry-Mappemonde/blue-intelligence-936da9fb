@@ -2,6 +2,8 @@ import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { buildFairBundle, fairFactViews } from "@/lib/fair-bundle";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
+import { rankForJourneyContext } from "@bi/lib/journeyRelevance";
+import { useExpeditionRoute } from "@bi/lib/expeditionRoute";
 import { m12Copy } from "../../i18n/landfall/m12";
 
 function formatValue(value, lang) {
@@ -26,11 +28,36 @@ function downloadZip(filename, bytes) {
   URL.revokeObjectURL(url);
 }
 
-export default function FairBundle({ place, lang = "en" }) {
+export default function FairBundle({
+  place,
+  lang = "en",
+  preset = "world",
+  month = 6,
+  opsView = "science",
+  vesselDraftM,
+  signalStates = {},
+}) {
   const copy = m12Copy(lang);
   const ledger = useLandfallLedgerOptional();
   const [filename, setFilename] = useState("");
   const [error, setError] = useState("");
+  const { route: expeditionRoute } = useExpeditionRoute();
+
+  // Compute journey relevance for the FAIR manifest
+  const journeyRelevance = place
+    ? rankForJourneyContext({
+        lat: place.lat,
+        lon: place.lon,
+        stopId: place.stopId,
+        placeType: place.type,
+        month,
+        opsView,
+        vesselDraftM,
+        signalStates,
+        routeGeoJson: expeditionRoute,
+      })
+    : null;
+
   if (!ledger) {
     return (
       <p className="pt-2 text-xs text-m-fg2" data-testid="fair-outside-ledger">
@@ -63,7 +90,12 @@ export default function FairBundle({ place, lang = "en" }) {
   function onDownload() {
     try {
       const generatedAt = new Date().toISOString();
-      const built = buildFairBundle({ place: placeInput, facts: ledger.facts, generatedAt });
+      const built = buildFairBundle({
+        place: placeInput,
+        facts: ledger.facts,
+        generatedAt,
+        journeyRelevance,
+      });
       setFilename(built.filename);
       setError("");
       downloadZip(built.filename, built.zip);

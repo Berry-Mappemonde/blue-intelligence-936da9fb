@@ -14,6 +14,8 @@ import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
 import { OKADA85_MATLAB } from "./okada85-matlab";
 import { buildHollandSurgeMatlab } from "./storm-surge";
 import { buildStoredZip, parseStoredZip } from "./zip-store";
+import type { JourneyRankingResult, RankedEntry } from "../bi/lib/journeyRelevance";
+import type { ScienceModuleId, DataSourceId } from "../bi/registry/sourceRelevanceCatalog";
 
 export { FAIR_BUNDLE_PATHS };
 
@@ -180,6 +182,8 @@ export interface FairBundleInput {
   facts: readonly FairFact[];
   /** UTC timestamp. The same facts and the same string rebuild a byte-identical ZIP. */
   generatedAt: string;
+  /** Optional journey relevance ranking for the place (deterministic, no LLM). */
+  journeyRelevance?: JourneyRankingResult | null;
 }
 
 export interface FairFactView {
@@ -287,7 +291,13 @@ export function buildFairBundle(input: FairBundleInput): FairBundleBuilt {
   assertFairGeneratedAt(input.generatedAt);
   const facts = normalizeFacts(input.facts);
   const filename = fairBundleFilename(input.place.name, input.generatedAt);
-  const files = bundleFiles(input.place, input.generatedAt, filename, facts);
+  const files = bundleFiles(
+    input.place,
+    input.generatedAt,
+    filename,
+    facts,
+    input.journeyRelevance,
+  );
   const paths = files.map((file) => file.path);
   if (paths.join("\n") !== [...FAIR_BUNDLE_PATHS].join("\n")) {
     throw new Error("FAIR bundle paths drifted from FAIR_BUNDLE_PATHS");
@@ -320,6 +330,7 @@ function bundleFiles(
   generatedAt: string,
   filename: string,
   facts: NormFact[],
+  journeyRelevance?: JourneyRankingResult | null,
 ): FairTextFile[] {
   const notebook = {
     placeName: place.name,
@@ -329,7 +340,10 @@ function bundleFiles(
   };
   const byFile = (file: LicenceFile) => facts.filter((fact) => fact.licenceFile === file);
   const texts = new Map<string, string>([
-    ["metadata.jsonld", stableJson(buildJsonLd(place, generatedAt, filename, facts))],
+    [
+      "metadata.jsonld",
+      stableJson(buildJsonLd(place, generatedAt, filename, facts, journeyRelevance)),
+    ],
     ["datapackage.json", stableJson(buildDataPackage(place, generatedAt, facts))],
     ["paper.qmd", buildPaper(place, generatedAt, filename, facts)],
     ["PROVENANCE.md", buildProvenance(place, generatedAt, filename, facts)],
@@ -822,6 +836,7 @@ function buildJsonLd(
   generatedAt: string,
   filename: string,
   facts: NormFact[],
+  journeyRelevance?: JourneyRankingResult | null,
 ): Record<string, unknown> {
   const variableMeasured = facts.map((fact) => {
     const entry: Record<string, unknown> = {
@@ -857,7 +872,102 @@ function buildJsonLd(
       name: fact.sourceLabelEn,
     });
   }
-  return {
+
+  // Build journey_relevance metadata if available
+  let journeyRelevanceMetadata: Record<string, unknown> | undefined;
+  if (journeyRelevance) {
+    const { contextMeta, modules, sources } = journeyRelevance;
+    const primaryModules = modules
+      .filter((m) => m.tier === "primary")
+      .map((m: RankedEntry<ScienceModuleId>) => ({
+        id: m.id,
+        labelEn: m.labelEn,
+        labelFr: m.labelFr,
+        score: m.score,
+        reasonsEn: m.reasons.en,
+        reasonsFr: m.reasons.fr,
+      }));
+    const contextualModules = modules
+      .filter((m) => m.tier === "contextual")
+      .map((m: RankedEntry<ScienceModuleId>) => ({
+        id: m.id,
+        labelEn: m.labelEn,
+        labelFr: m.labelFr,
+        score: m.score,
+      }));
+    const outOfDomainModules = modules
+      .filter((m) => m.tier === "out_of_domain")
+      .map((m: RankedEntry<ScienceModuleId>) => ({
+        id: m.id,
+        labelEn: m.labelEn,
+        labelFr: m.labelFr,
+        score: m.score,
+      }));
+    const primarySources = sources
+      .filter((s) => s.tier === "primary")
+      .map((s: RankedEntry<DataSourceId>) => ({
+        id: s.id,
+        labelEn: s.labelEn,
+        labelFr: s.labelFr,
+        score: s.score,
+        reasonsEn: s.reasons.en,
+        reasonsFr: s.reasons.fr,
+      }));
+    const contextualSources = sources
+      .filter((s) => s.tier === "contextual")
+      .map((s: RankedEntry<DataSourceId>) => ({
+        id: s.id,
+        labelEn: s.labelEn,
+        labelFr: s.labelFr,
+        score: s.score,
+      }));
+    const outOfDomainSources = sources
+      .filter((s) => s.tier === "out_of_domain")
+      .map((s: RankedEntry<DataSourceId>) => ({
+        id: s.id,
+        labelEn: s.labelEn,
+        labelFr: s.labelFr,
+        score: s.score,
+      }));
+
+    journeyRelevanceMetadata = {
+      context: {
+        regime: contextMeta.regime,
+        opsView: contextMeta.opsView,
+        nearestStop: contextMeta.nearestStop
+          ? {
+              id: contextMeta.nearestStop.id,
+              name: contextMeta.nearestStop.name,
+              distanceKm: Math.round(contextMeta.nearestStop.distanceKm * 10) / 10,
+            }
+          : null,
+        nearestSegment: contextMeta.nearestSegment
+          ? {
+              from: contextMeta.nearestSegment.from,
+              to: contextMeta.nearestSegment.to,
+              distanceKm: Math.round(contextMeta.nearestSegment.distanceKm * 10) / 10,
+            }
+          : null,
+        vesselDraftM: contextMeta.vesselDraftM,
+        month: contextMeta.month,
+      },
+      modules: {
+        primary: primaryModules,
+        contextual: contextualModules,
+        out_of_domain: outOfDomainModules,
+      },
+      sources: {
+        primary: primarySources,
+        contextual: contextualSources,
+        out_of_domain: outOfDomainSources,
+      },
+      formula:
+        "score = round(domainFactor × (regimePoints + rolePoints + signalPoints)) clamped 0–100; tier: primary ≥60, contextual 1–59, out_of_domain when domainFactor=0",
+      noLlmUsed: true,
+    };
+  }
+
+  const result: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Dataset",
     name: `Blue Intelligence Landfall Ledger FAIR bundle — ${place.name}`,
@@ -877,6 +987,12 @@ function buildJsonLd(
     },
     distribution: { "@type": "DataDownload", encodingFormat: "application/zip", name: filename },
   };
+
+  if (journeyRelevanceMetadata) {
+    result["journey_relevance"] = journeyRelevanceMetadata;
+  }
+
+  return result;
 }
 
 function jsonLicences(facts: NormFact[]): Record<string, unknown>[] {

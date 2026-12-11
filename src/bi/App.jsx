@@ -1308,6 +1308,11 @@ export default function App() {
               setShowSettings(false);
               document.getElementById("bi-map-layers-toggle")?.focus();
             }}
+            // Journey relevance context for layer recommendations
+            place={shownPlace}
+            preset={shell.preset}
+            month={climoMonth}
+            opsView={mode}
           />
         )}
       </div>
