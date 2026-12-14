@@ -5,6 +5,11 @@ export { SENTINEL2_COASTAL_EVALSCRIPT } from "./eo-coastal";
 
 export const MIN_VALID_WATER_FRACTION = 0.2;
 
+/** Public CDSE STAC search. Same endpoint as the Copernicus notebook and search_stac.py. */
+export const CDSE_STAC_SEARCH_URL = "https://stac.dataspace.copernicus.eu/v1/search";
+const STAC_LOOKBACK_MS = 90 * 86_400_000;
+const STAC_SEARCH_LIMIT = 20;
+
 export interface CdseCoastalSummary {
   status: "ok" | "unavailable";
   reason?:
@@ -159,6 +164,104 @@ async function fetchWaterStats(
   };
 }
 
+interface StacFeature {
+  id?: string;
+  collection?: string;
+  properties?: {
+    datetime?: string;
+    "eo:cloud_cover"?: number;
+    "sar:polarizations"?: string[];
+  };
+}
+
+function finiteNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function latestStacFeature(features: StacFeature[], collection: string): StacFeature | undefined {
+  let best: StacFeature | undefined;
+  let bestTime = Number.NEGATIVE_INFINITY;
+  for (const feature of features) {
+    if (!feature || feature.collection !== collection) continue;
+    const observed = Date.parse(feature.properties?.datetime ?? "");
+    const stamp = Number.isFinite(observed) ? observed : Number.NEGATIVE_INFINITY;
+    if (!best || stamp > bestTime) {
+      best = feature;
+      bestTime = stamp;
+    }
+  }
+  return best;
+}
+
+function stacSearchHeaders(token: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: "application/geo+json",
+    "Content-Type": "application/json",
+  };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  return headers;
+}
+
+async function searchCdseStac(
+  fetchImpl: typeof fetch,
+  token: string,
+  bbox: number[],
+  fromIso: string,
+  toIso: string,
+): Promise<Response> {
+  const body = JSON.stringify({
+    bbox,
+    collections: ["sentinel-2-l2a", "sentinel-1-grd"],
+    datetime: `${fromIso}/${toIso}`,
+    limit: STAC_SEARCH_LIMIT,
+    sortby: [{ field: "properties.datetime", direction: "desc" }],
+  });
+  const request = (accessToken: string | null) =>
+    fetchImpl(CDSE_STAC_SEARCH_URL, {
+      method: "POST",
+      headers: stacSearchHeaders(accessToken),
+      body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+    });
+  const authed = await request(token);
+  // A Sentinel Hub client token is not a catalogue token. STAC search is public.
+  if (authed.status !== 401 && authed.status !== 403) return authed;
+  return request(null);
+}
+
+function unavailableCdseSummary(
+  reason: NonNullable<CdseCoastalSummary["reason"]>,
+): CdseCoastalSummary {
+  return {
+    status: "unavailable",
+    reason,
+    provenanceMode: "live",
+    sentinel2Optical: {
+      sceneId: null,
+      observedAtUtc: null,
+      validWaterFraction: null,
+      cloudCoverPct: null,
+      ndtiP50: null,
+      ndciP50: null,
+      faiP90: null,
+    },
+    sentinel1Sar: {
+      sceneId: null,
+      observedAtUtc: null,
+      polarization: null,
+      allWeatherSurfaceNote: null,
+    },
+    sentinel3And5p: {
+      olciTsmNnGPerM3: null,
+      tropomiAerAi: null,
+      tropomiNo2MolPerM2: null,
+      observedAtUtc: null,
+    },
+    glofasContext: null,
+  };
+}
+
 export async function queryCdseCoastalSummary(
   lat: number,
   lon: number,
@@ -181,82 +284,80 @@ export async function queryCdseCoastalSummary(
         Math.min(90, lat + d),
       ];
       const now = new Date();
-      const from = new Date(now.getTime() - 10 * 86_400_000).toISOString();
+      const from = new Date(now.getTime() - STAC_LOOKBACK_MS).toISOString();
       const to = now.toISOString();
-      const catRes = await fetchImpl(
-        "https://sh.dataspace.copernicus.eu/api/v1/catalog/1.0.0/search",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${auth.accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            bbox,
-            datetime: `${from}/${to}`,
-            collections: ["sentinel-2-l2a", "sentinel-1-grd"],
-            limit: 6,
-          }),
-          redirect: "manual",
-          signal: AbortSignal.timeout(8000),
-        },
-      );
-      if (catRes.ok) {
-        const fc = (await catRes.json()) as {
-          features?: Array<{
-            id?: string;
-            collection?: string;
-            properties?: {
-              datetime?: string;
-              "eo:cloud_cover"?: number;
-              "sar:polarizations"?: string[];
-            };
-          }>;
-        };
-        const features = Array.isArray(fc.features) ? fc.features : [];
-        const s2 = features.find((f) => f.collection === "sentinel-2-l2a");
-        const s1 = features.find((f) => f.collection === "sentinel-1-grd");
-        const cloud = s2?.properties?.["eo:cloud_cover"] ?? null;
-        const observedAtUtc = s2?.properties?.datetime ?? null;
-        const stats = observedAtUtc
+      const catRes = await searchCdseStac(fetchImpl, auth.accessToken, bbox, from, to);
+      if (!catRes.ok) {
+        return unavailableCdseSummary(
+          catRes.status === 401 || catRes.status === 403
+            ? "upstream_auth_failed"
+            : "upstream_error",
+        );
+      }
+      const fc = (await catRes.json()) as { features?: StacFeature[] };
+      const features = Array.isArray(fc.features) ? fc.features : [];
+      const s2 = latestStacFeature(features, "sentinel-2-l2a");
+      const s1 = latestStacFeature(features, "sentinel-1-grd");
+      const cloud = finiteNumber(s2?.properties?.["eo:cloud_cover"]);
+      const observedAtUtc =
+        typeof s2?.properties?.datetime === "string" ? s2.properties.datetime : null;
+      const sceneId = typeof s2?.id === "string" ? s2.id : null;
+      // Statistics need a Sentinel Hub OAuth client. A cdse-public password token cannot call them.
+      const stats =
+        auth.mode === "client_credentials" && observedAtUtc
           ? await fetchWaterStats(fetchImpl, auth.accessToken, bbox, observedAtUtc).catch(
               () => null,
             )
           : null;
-        const checked = evaluateOpticalWaterQuality({
-          validWaterFraction: stats?.validWaterFraction ?? null,
-          cloudCoverPct: cloud,
-          ndtiP50: stats?.ndtiP50 ?? null,
-          ndciP50: stats?.ndciP50 ?? null,
-          faiP90: stats?.faiP90 ?? null,
-          sceneId: s2?.id ?? null,
-          observedAtUtc,
-        });
-        const polarizations = s1?.properties?.["sar:polarizations"] ?? [];
-        const reason = !s2 ? "no_scene" : !stats ? "upstream_error" : checked.reason;
-        return {
-          status: checked.accepted || Boolean(s1) ? "ok" : "unavailable",
-          ...(reason !== undefined ? { reason } : {}),
-          provenanceMode: "live",
-          sentinel2Optical: checked.optical,
-          sentinel1Sar: {
-            sceneId: s1?.id ?? null,
-            observedAtUtc: s1?.properties?.datetime ?? null,
-            polarization:
-              polarizations.includes("VV") && polarizations.includes("VH") ? "VV+VH" : null,
-            allWeatherSurfaceNote: s1
-              ? "All-weather C-band SAR pass catalogued (undifferentiated roughness/slick context)."
-              : null,
-          },
-          sentinel3And5p: {
-            olciTsmNnGPerM3: null,
-            tropomiAerAi: null,
-            tropomiNo2MolPerM2: null,
-            observedAtUtc: null,
-          },
-          glofasContext: null,
-        };
-      }
+      const checked = stats
+        ? evaluateOpticalWaterQuality({
+            validWaterFraction: stats.validWaterFraction,
+            cloudCoverPct: cloud,
+            ndtiP50: stats.ndtiP50,
+            ndciP50: stats.ndciP50,
+            faiP90: stats.faiP90,
+            sceneId,
+            observedAtUtc,
+          })
+        : null;
+      const rawPolarizations = s1?.properties?.["sar:polarizations"];
+      const polarizations = Array.isArray(rawPolarizations) ? rawPolarizations : [];
+      if (!s2 && !s1) return unavailableCdseSummary("no_scene");
+      const blockedByCloud = Boolean(checked && !checked.accepted);
+      const reason = !s2 ? "no_scene" : blockedByCloud ? checked?.reason : undefined;
+      return {
+        status: blockedByCloud && !s1 ? "unavailable" : "ok",
+        ...(reason !== undefined ? { reason } : {}),
+        provenanceMode: "live",
+        sentinel2Optical: checked
+          ? checked.optical
+          : {
+              sceneId,
+              observedAtUtc,
+              validWaterFraction: null,
+              cloudCoverPct: cloud,
+              ndtiP50: null,
+              ndciP50: null,
+              faiP90: null,
+            },
+        sentinel1Sar: {
+          sceneId: typeof s1?.id === "string" ? s1.id : null,
+          observedAtUtc:
+            typeof s1?.properties?.datetime === "string" ? s1.properties.datetime : null,
+          polarization:
+            polarizations.includes("VV") && polarizations.includes("VH") ? "VV+VH" : null,
+          allWeatherSurfaceNote: s1
+            ? "All-weather C-band SAR pass catalogued (undifferentiated roughness/slick context)."
+            : null,
+        },
+        sentinel3And5p: {
+          olciTsmNnGPerM3: null,
+          tropomiAerAi: null,
+          tropomiNo2MolPerM2: null,
+          observedAtUtc: null,
+        },
+        glofasContext: null,
+      };
     } catch {
       // Fall through cleanly
     }
@@ -304,31 +405,5 @@ export async function queryCdseCoastalSummary(
     };
   }
 
-  return {
-    status: "unavailable",
-    reason: auth.ok ? "upstream_error" : auth.reason,
-    provenanceMode: "live",
-    sentinel2Optical: {
-      sceneId: null,
-      observedAtUtc: null,
-      validWaterFraction: null,
-      cloudCoverPct: null,
-      ndtiP50: null,
-      ndciP50: null,
-      faiP90: null,
-    },
-    sentinel1Sar: {
-      sceneId: null,
-      observedAtUtc: null,
-      polarization: null,
-      allWeatherSurfaceNote: null,
-    },
-    sentinel3And5p: {
-      olciTsmNnGPerM3: null,
-      tropomiAerAi: null,
-      tropomiNo2MolPerM2: null,
-      observedAtUtc: null,
-    },
-    glofasContext: null,
-  };
+  return unavailableCdseSummary(auth.ok ? "upstream_error" : auth.reason);
 }

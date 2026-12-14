@@ -542,6 +542,7 @@ export const EO_UPSTREAM_HOSTS = [
   "urs.earthdata.nasa.gov",
   "sh.dataspace.copernicus.eu",
   "catalogue.dataspace.copernicus.eu",
+  "stac.dataspace.copernicus.eu",
   "cmr.earthdata.nasa.gov",
   "eonet.gsfc.nasa.gov",
   "power.larc.nasa.gov",
