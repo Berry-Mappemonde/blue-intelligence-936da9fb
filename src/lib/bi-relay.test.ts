@@ -117,6 +117,18 @@ describe("read-only BI relay", () => {
     await Promise.all([relay(point()), relay(point())]);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+  it("remembers an upstream 429 in memory for 90 seconds", async () => {
+    let time = 0;
+    const fetcher = vi.fn<typeof fetch>(async () => new Response("slow", { status: 429 }));
+    const relay = createBiRelay(fetcher, () => time);
+    expect((await relay(point())).status).toBe(429);
+    time = 89_999;
+    expect((await relay(point())).status).toBe(429);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    time = 90_000;
+    expect((await relay(point())).status).toBe(429);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
   it("does not cache errors or malformed success", async () => {
     const fetcher = vi
       .fn<typeof fetch>()

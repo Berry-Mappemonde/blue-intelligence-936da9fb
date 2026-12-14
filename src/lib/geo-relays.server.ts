@@ -67,6 +67,8 @@ export const createStationRelay = (store: RelayStore, fetcher?: Fetcher, now?: (
 const GNSS_SOURCE = "EarthScope GNSS (UNAVCO web services)";
 export const GNSS_POSITION_SITES = 3;
 const DISCOVERY_GRACE_MS = 7 * 86400000;
+const GNSS_STATION_TIMEOUT_MS = 3_000;
+type LocalSites = Map<string, { ids: string[]; expires: number }>;
 function gnssError(error: PartnerError) {
   return Response.json(
     {
@@ -99,13 +101,21 @@ function discoveredGnssIds(entry: RelayEntry | undefined): string[] {
   }
   return ids;
 }
+function localApproved(local: LocalSites, lat: number, lon: number, site: string, now: number) {
+  const hit = local.get(gnssSitesCacheKey(lat, lon));
+  if (!hit || hit.expires <= now) return null;
+  return hit.ids.slice(0, GNSS_POSITION_SITES).includes(site) ? site : null;
+}
 async function approvedGnssSite(
   store: RelayStore,
   lat: number,
   lon: number,
   site: string,
   now: number,
+  local?: LocalSites,
 ) {
+  const remembered = local ? localApproved(local, lat, lon, site, now) : null;
+  if (remembered) return remembered;
   let entry: RelayEntry | undefined;
   try {
     entry = await store.get(gnssSitesCacheKey(lat, lon));
@@ -126,6 +136,7 @@ export const createGnssRelay = (
   now: () => number = Date.now,
   budget: RequestBudget = createRequestBudget(120, 60_000),
 ) => {
+  const local: LocalSites = new Map();
   const inner = createPartnerRelay(
     {
       source: GNSS_SOURCE,
@@ -151,6 +162,11 @@ export const createGnssRelay = (
             r.status === 404 || !r.text.trim()
               ? { total: 0, sites: [] }
               : parseGnssSites(r.text, q.lat, q.lon);
+          const ids = parsed.sites
+            .map((site) => site.id)
+            .filter((id): id is string => typeof id === "string" && /^[A-Z0-9]{4}$/.test(id))
+            .slice(0, GNSS_POSITION_SITES);
+          local.set(gnssSitesCacheKey(q.lat, q.lon), { ids, expires: now() + 86_400_000 });
           return {
             kind: "sites",
             ...parsed,
@@ -159,7 +175,7 @@ export const createGnssRelay = (
             attribution: "EarthScope Consortium GNSS web services",
           };
         }
-        const approved = await approvedGnssSite(store, q.lat, q.lon, q.site, now());
+        const approved = await approvedGnssSite(store, q.lat, q.lon, q.site, now(), local);
         if (!approved)
           throw new PartnerError(
             "STATION_NOT_ALLOWED",
@@ -216,6 +232,26 @@ export const createGnssRelay = (
     fetcher,
     now,
   );
+  const withStationCap = (run: () => Promise<Response>) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<Response>((resolve) => {
+      timer = setTimeout(() => {
+        resolve(gnssError(new PartnerError("TIMEOUT", 504, "GNSS station request timed out")));
+      }, GNSS_STATION_TIMEOUT_MS);
+    });
+    const work = run().then(
+      (response) => response,
+      (error) =>
+        gnssError(
+          error instanceof PartnerError
+            ? error
+            : new PartnerError("UPSTREAM_OUTAGE", 502, "GNSS station request failed"),
+        ),
+    );
+    return Promise.race([work, timeout]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  };
   return async (request: Request) => {
     let query: ReturnType<typeof normalizeGnssRequest>;
     try {
@@ -223,10 +259,15 @@ export const createGnssRelay = (
     } catch {
       return inner(request);
     }
-    if (query.kind === "position") {
+    if (query.kind !== "position") {
+      if (!budget.take(request, now()))
+        return gnssError(new PartnerError("RATE_LIMIT", 429, "Request budget exceeded"));
+      return inner(request);
+    }
+    return withStationCap(async () => {
       let approved: string | null;
       try {
-        approved = await approvedGnssSite(store, query.lat, query.lon, query.site, now());
+        approved = await approvedGnssSite(store, query.lat, query.lon, query.site, now(), local);
       } catch (error) {
         return gnssError(
           error instanceof PartnerError
@@ -245,10 +286,10 @@ export const createGnssRelay = (
           ),
         );
       }
-    }
-    if (!budget.take(request, now()))
-      return gnssError(new PartnerError("RATE_LIMIT", 429, "Request budget exceeded"));
-    return inner(request);
+      if (!budget.take(request, now()))
+        return gnssError(new PartnerError("RATE_LIMIT", 429, "Request budget exceeded"));
+      return inner(request);
+    });
   };
 };
 

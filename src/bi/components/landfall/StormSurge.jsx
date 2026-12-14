@@ -13,7 +13,8 @@ import {
 } from "@/lib/storm-surge";
 import { m2Copy } from "../../i18n/landfall/m2";
 import { parseDraftNumber } from "../../lib/useDraftNumber";
-import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "../../lib/sourceLoad";
+import { SourceLine } from "../../lib/SourceLine";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "../../lib/sourceLoad";
 
 const HURDAT = parseHurdatSubset(hurdatRaw);
 const TAG_KEY = { measured: "tagMeasured", derived: "tagDerived", absent: "tagAbsent" };

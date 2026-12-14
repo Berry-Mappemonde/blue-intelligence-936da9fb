@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import RiverPlumes, { formatPlumeDisplay } from "../RiverPlumes";
+import { formatPlumeDisplay } from "../../lib/formatPlumeDisplay";
+import RiverPlumes from "../RiverPlumes";
 import { SOURCE_TIMEOUT_MS } from "../../lib/sourceLoad";
 import { OpsViewShell } from "../PlaceShell";
 import { PLUMES } from "../../i18n/landfall/plumes";

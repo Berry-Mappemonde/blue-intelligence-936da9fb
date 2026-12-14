@@ -18,11 +18,21 @@ export const RELAY_PURGE_GRACE_MS = 8 * 86_400_000;
 const PURGE_EVERY_MS = 15 * 60_000;
 const MEMO_MAX_CHARS = 12_000_000;
 const MEMO_ENTRY_MAX_CHARS = 5_000_000;
+/** Postgres reads, writes and purges give up after this. A miss must not wait the old 8 s. */
+export const DB_TIMEOUT_MS = 1_500;
+/** After a Postgres failure or timeout, skip the database for this long. */
+export const DB_BREAKER_MS = 60_000;
 
 export interface CloudRelayStoreOptions {
   now?: () => number;
   memoMaxChars?: number;
   memoEntryMaxChars?: number;
+}
+
+function deadlineSignal(ms: number) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return { signal: controller.signal, clear: () => clearTimeout(timer) };
 }
 
 export function createCloudRelayStore(
@@ -36,6 +46,11 @@ export function createCloudRelayStore(
   // tables returned or accepted, never the memory fallback's.
   const memo = new Map<string, RelayEntry>();
   let memoChars = 0;
+  let dbCircuitOpenUntil = 0;
+  const circuitOpen = () => now() < dbCircuitOpenUntil;
+  const openBreaker = () => {
+    dbCircuitOpenUntil = now() + DB_BREAKER_MS;
+  };
   const forget = (key: string) => {
     const old = memo.get(key);
     if (!old) return;
@@ -71,6 +86,11 @@ export function createCloudRelayStore(
       scope = LOCAL_FALLBACK;
       return null;
     }
+    if (circuitOpen()) {
+      if (scope === "cloud") scope = LOCAL_FALLBACK;
+      return null;
+    }
+    const deadline = deadlineSignal(DB_TIMEOUT_MS);
     try {
       const headers = new Headers(init?.headers);
       headers.set("apikey", key);
@@ -79,29 +99,35 @@ export function createCloudRelayStore(
       const response = await fetch(`${origin}/rest/v1/${table(kind)}?${query}`, {
         ...init,
         headers,
-        signal: AbortSignal.timeout(8000),
+        signal: deadline.signal,
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as { code?: string };
         scope = body.code === "PGRST205" || body.code === "42P01" ? SCHEMA_PENDING : LOCAL_FALLBACK;
+        openBreaker();
         return null;
       }
       scope = "cloud";
       return response;
     } catch {
-      // Timeout, abort, or network failure. The caller still has the upstream.
+      // Timeout, abort, or network failure. The caller still has the local copy.
       scope = LOCAL_FALLBACK;
+      openBreaker();
       return null;
+    } finally {
+      deadline.clear();
     }
   };
   const memoryKey = (kind: "cache" | "snapshot", key: string) => `${kind}:${key}`;
   const purge = async (kind: "cache" | "snapshot") => {
+    if (circuitOpen()) return;
     const at = now();
     if (at - lastPurge[kind] < PURGE_EVERY_MS) return;
     lastPurge[kind] = at;
     const origin = process.env["SUPABASE_URL"],
       key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
     if (!origin || !key) return;
+    const deadline = deadlineSignal(DB_TIMEOUT_MS);
     try {
       const headers = new Headers({ apikey: key, Prefer: "return=minimal" });
       if (!key.startsWith("sb_")) headers.set("Authorization", `Bearer ${key}`);
@@ -109,10 +135,13 @@ export function createCloudRelayStore(
       await fetch(`${origin}/rest/v1/${table(kind)}?expires_at=lt.${encodeURIComponent(cutoff)}`, {
         method: "DELETE",
         headers,
-        signal: AbortSignal.timeout(3000),
+        signal: deadline.signal,
       });
     } catch {
       // Housekeeping only: a failed purge never changes the scope or the caller's answer.
+      openBreaker();
+    } finally {
+      deadline.clear();
     }
   };
   return {
@@ -120,31 +149,51 @@ export function createCloudRelayStore(
       return scope;
     },
     async get(key, kind = "cache") {
-      const warm = freshMemo(memoryKey(kind, key));
+      const id = memoryKey(kind, key);
+      const warm = freshMemo(id);
       if (warm) return warm;
+      let local: RelayEntry | undefined;
+      try {
+        local = await fallback.get(id);
+      } catch {
+        local = undefined;
+      }
+      if (local && local.expires > now()) return local;
+      if (circuitOpen()) {
+        if (scope === "cloud") scope = LOCAL_FALLBACK;
+        return local;
+      }
       try {
         const field = kind === "snapshot" ? "snapshot_key" : "cache_key";
         const response = await request(
           kind,
           `${field}=eq.${encodeURIComponent(key)}&select=body&order=expires_at.desc&limit=1`,
         );
-        if (!response) return fallback.get(memoryKey(kind, key));
+        if (!response) return local;
         const rows = (await response.json()) as { body: RelayEntry }[];
         if (!Array.isArray(rows)) {
           scope = LOCAL_FALLBACK;
-          return fallback.get(memoryKey(kind, key));
+          openBreaker();
+          return local;
         }
         const body = rows[0]?.body;
-        remember(memoryKey(kind, key), body);
+        remember(id, body);
         return body;
       } catch {
         scope = LOCAL_FALLBACK;
-        return fallback.get(memoryKey(kind, key));
+        openBreaker();
+        return local;
       }
     },
     async set(key, entry, kind = "cache") {
-      const keep = () => fallback.set(memoryKey(kind, key), entry);
-      const known = freshMemo(memoryKey(kind, key));
+      const id = memoryKey(kind, key);
+      const keep = () => fallback.set(id, entry);
+      if (circuitOpen()) {
+        if (scope === "cloud") scope = LOCAL_FALLBACK;
+        await keep();
+        return;
+      }
+      const known = freshMemo(id);
       if (
         known &&
         known.text === entry.text &&
@@ -169,15 +218,18 @@ export function createCloudRelayStore(
           body: JSON.stringify(row),
         });
         if (!response) {
-          forget(memoryKey(kind, key));
+          forget(id);
           await keep();
           return;
         }
-        remember(memoryKey(kind, key), entry);
-        await purge(kind);
+        remember(id, entry);
+        // A purge must not hold the HTTP response. The DELETE is started here;
+        // its 1.5 s cap lives inside purge, and a slow one opens the breaker.
+        void purge(kind);
       } catch {
         scope = LOCAL_FALLBACK;
-        forget(memoryKey(kind, key));
+        openBreaker();
+        forget(id);
         await keep();
       }
     },

@@ -28,12 +28,22 @@ describe("place card type label", () => {
     expect(placeTypeLabel(port, PLACE_STRINGS.en)).toBe("Port of entry");
   });
 
+  it("calls a Berry-Mappemonde stopover by its own name, in English and French", () => {
+    const stop = { type: "expedition", bridgeKind: "expedition", name: "Saint-Maur" };
+    expect(placeTypeLabel(stop, PLACE_STRINGS.en)).toBe("Berry-Mappemonde stopover");
+    expect(placeTypeLabel(stop, PLACE_STRINGS.fr)).toBe("Escale Berry-Mappemonde");
+    expect(placeTypeLabel(stop, PLACE_STRINGS.en)).not.toBe("Port of entry");
+    expect(placeTypeLabel(stop, PLACE_STRINGS.fr)).not.toBe("Port d’entrée");
+    expect(isOfficialPortCard(stop)).toBe(false);
+  });
+
   it("keeps the clearance section for real ports only", () => {
     expect(isOfficialPortCard(port)).toBe(true);
     expect(isOfficialPortCard({ type: "port", id: "snapshot-port" })).toBe(true);
     expect(isOfficialPortCard(science)).toBe(false);
     expect(isOfficialPortCard(climo)).toBe(false);
     expect(isOfficialPortCard({ type: "port", bridgeKind: "something-new" })).toBe(false);
+    expect(isOfficialPortCard({ type: "expedition", bridgeKind: "expedition" })).toBe(false);
   });
 });
 

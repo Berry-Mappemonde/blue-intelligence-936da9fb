@@ -30,6 +30,14 @@ export function getExpeditionRouteSync() {
   }
 }
 
+export function expeditionStopId(name) {
+  return String(name)
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+}
+
 export function expeditionStops(route) {
   const stops = new Map();
   for (const { properties, geometry } of route?.features ?? []) {
@@ -37,11 +45,7 @@ export function expeditionStops(route) {
     const [lon, lat] = geometry.coordinates;
     const name = properties.name?.split(" (")[0];
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    const id = name
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-");
+    const id = expeditionStopId(name);
     // The GeoJSON repeats La Rochelle at the end to close the route.
     if (!stops.has(id)) stops.set(id, { id, name, fullName: properties.name, lat, lon });
   }

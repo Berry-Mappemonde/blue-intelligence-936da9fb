@@ -7,10 +7,12 @@ import { defaultGibsUtcDate } from "@/lib/cmems-gibs-catalog";
 import { readStoredLang } from "./lib/initialLang";
 import usePlaces from "./lib/usePlaces";
 import { useExpeditionRoute } from "./lib/expeditionRoute";
+import { placeForStopover } from "./lib/stopoverPlace";
 import PlaceCard, { PresetBar, PortPlaceList } from "./components/PlaceShell";
 import { createPlace, parsePlaceLink, PLACE_MODE, PRESETS, containsPoint } from "@/lib/places";
 import { projectsErrorCode } from "./lib/projectsState";
-import { SOURCE_TIMEOUT_MS, SourceLine, withDeadline } from "./lib/sourceLoad";
+import { SourceLine } from "./lib/SourceLine";
+import { SOURCE_TIMEOUT_MS, withDeadline } from "./lib/sourceLoad";
 import { sourceErrorText } from "./lib/sourceErrorText";
 import { loadProjectCatalogue } from "./lib/projectCatalogue";
 import { Button } from "@/components/ui/button";
@@ -316,6 +318,21 @@ export default function App() {
   const presetMarinas = shell.snapshots.marina;
   const presetPorts = shell.snapshots.port;
   const presetMpas = shell.snapshots.mpa;
+  const selectStop = (id) => {
+    const stop = stops.find((item) => item.id === id);
+    chooseVoyageView(() => shell.chooseStop(id));
+    if (!stop) return;
+    const next = placeForStopover(stop, presetPorts?.features ?? []);
+    setShowSettings(false);
+    setOpenPlace({
+      place: next.place,
+      properties: next.properties,
+      mode,
+      preset: "world",
+      stopId: stop.id,
+      basePlace: null,
+    });
+  };
   const fitType = FIT_TYPE_BY_MODE[mode];
   const q = marinaQuery.trim();
   const bbox =
@@ -348,8 +365,9 @@ export default function App() {
   );
   const localPlace =
     openPlace?.mode === mode &&
-    openPlace.preset === shell.preset &&
-    openPlace.basePlace === shell.place
+    (openPlace.stopId
+      ? openPlace.stopId === shell.stopId
+      : openPlace.preset === shell.preset && openPlace.basePlace === shell.place)
       ? openPlace
       : null;
   const activePlace = localPlace?.place ?? (shell.stopId ? null : shell.place);
@@ -949,7 +967,7 @@ export default function App() {
         t={t}
         stops={stops}
         onWorld={() => chooseVoyageView(() => shell.choosePreset("world"))}
-        onStop={(id) => chooseVoyageView(() => shell.chooseStop(id))}
+        onStop={selectStop}
       />
       <div
         className="bi-workspace relative flex flex-1 min-h-0"
@@ -1153,6 +1171,7 @@ export default function App() {
               preset={shell.preset}
               presetFitKey={shell.presetFitKey}
               expeditionRoute={route}
+              onOpenStopover={selectStop}
               selectedStop={selectedStop}
               stopFitKey={shell.stopFitKey}
               fitKind={fitType || null}

@@ -225,6 +225,7 @@ export function normalizeRelayRequest(request: Request) {
   else if (path === "/api/depth") allowed = ["lat", "lon"];
   else if (path === "/api/marinas") allowed = ["bbox", "limit", "q"];
   else if (path === "/api/amp" || path === "/api/noaa/aids") allowed = ["bbox"];
+  else if (path === "/api/capitaineries") allowed = ["visible"];
   else if (path === "/api/projects" || path === "/api/funders") allowed = ["visible"];
   for (const key of params.keys()) {
     if (!allowed.includes(key) || params.getAll(key).length !== 1)
@@ -253,6 +254,9 @@ export function normalizeRelayRequest(request: Request) {
   if (params.has("bbox")) parseBbox(params.get("bbox") || "");
   if (path === "/api/noaa/aids" && !params.has("bbox"))
     throw new RelayError("INVALID_INPUT", 400, "bbox required");
+  // Review mode asks ?visible=true. The public relay only has published offices,
+  // so that flag is dropped instead of rejecting the catalogue with 400.
+  if (path === "/api/capitaineries" && params.get("visible") === "true") params.delete("visible");
   if (params.has("visible") && params.get("visible") !== "false")
     throw new RelayError("INVALID_INPUT", 400, "Only published records are available");
   if (

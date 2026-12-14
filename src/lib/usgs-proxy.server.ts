@@ -104,8 +104,9 @@ export function createUsgsProxy(
         let job = pending.get(q.key);
         if (!job) {
           job = (async () => {
+            const timeoutMs = q.collection === "monitoring-locations" ? 8_000 : TIMEOUT;
             const controller = new AbortController(),
-              timer = setTimeout(() => controller.abort(), TIMEOUT);
+              timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
               // Only server request execution reads the private optional key. It is never returned or logged.
               const key = process.env["USGS_API_KEY"];

@@ -64,6 +64,7 @@ export default function MapView({
   onSelectPlace,
   ampData,
   expeditionRoute,
+  onOpenStopover,
   selectedStop,
   stopFitKey,
   projects,
@@ -423,7 +424,7 @@ export default function MapView({
 
   useMarinaViewport(mapObj, onMarinaViewport);
   useMapView(mapObj, onMapView);
-  useRouteLayer(mapObj, tRef, expeditionRoute);
+  useRouteLayer(mapObj, tRef, expeditionRoute, onOpenStopover);
   useMarinasLayer({ mapObj, marinaClusterRef, marinaMarkersById, marinas, tRef, onSelectPlaceRef });
   useCapitaineriesLayer({
     mapObj,

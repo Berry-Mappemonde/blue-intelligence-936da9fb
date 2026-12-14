@@ -63,6 +63,22 @@ export function createBiRelay(
 ) {
   const pending = new Map<string, Promise<Entry>>();
   const sourcePending = new Map<string, Promise<Entry>>();
+  // Upstream 429/504 only. A malformed 200 stays uncached (see bi-relay tests).
+  const NEGATIVE_MS = 90_000;
+  const negative = new Map<string, { until: number; error: RelayError }>();
+  const negativeHit = (key: string) => {
+    const hit = negative.get(key);
+    if (!hit) return undefined;
+    if (hit.until <= now()) {
+      negative.delete(key);
+      return undefined;
+    }
+    return hit.error;
+  };
+  const rememberNegative = (key: string, error: RelayError) => {
+    if (error.status !== 429 && error.status !== 504) return;
+    negative.set(key, { until: now() + NEGATIVE_MS, error });
+  };
   let marinaIndex: ReturnType<typeof projectMarinas> | undefined;
   let marinaExpires = 0;
   let marinaPending: Promise<void> | undefined;
@@ -136,8 +152,12 @@ export function createBiRelay(
     }
   };
   return async (request: Request): Promise<Response> => {
+    let negativeKey: string | undefined;
     try {
       const normalized = normalizeRelayRequest(request);
+      const blocked = negativeHit(normalized.key);
+      if (blocked) throw blocked;
+      negativeKey = normalized.key;
       const { path, params } = normalized;
       if (path === "/api/place-snapshot") {
         const preset = params.get("preset") as PresetId,
@@ -496,6 +516,7 @@ export function createBiRelay(
         headers,
       });
     } catch (error) {
+      if (negativeKey && error instanceof RelayError) rememberNegative(negativeKey, error);
       return errorResponse(error);
     }
   };

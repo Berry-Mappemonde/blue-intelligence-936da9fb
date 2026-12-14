@@ -15,7 +15,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { PRESETS } from "@/lib/places";
 import api from "../api";
-import { SourceLine, noticeIfStillWaiting, relayErrorCode, useSource } from "../lib/sourceLoad";
+import { SourceLine } from "../lib/SourceLine";
+import { noticeIfStillWaiting, relayErrorCode, useSource } from "../lib/sourceLoad";
 import { sourceErrorText } from "../lib/sourceErrorText";
 import { PointCard } from "./ClimatologyPanel";
 import UsgsWater from "./UsgsWater";
@@ -776,7 +777,7 @@ function PlaceCardBody({
     });
     return () => removeFact(NASA_IMERG_FACT_ID);
   }, [nasa.data, removeFact, upsertFact]);
-  const Icon = icons[place.type];
+  const Icon = icons[place.type] ?? MapPin;
   const scienceModules = orderedScienceModules();
   const moduleOpen = (id) => scienceModules.find((m) => m.id === id)?.defaultOpen !== false;
   const [journeyMode, setJourneyMode] = useState(readJourneyMode);

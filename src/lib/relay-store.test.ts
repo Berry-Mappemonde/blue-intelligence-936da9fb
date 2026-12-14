@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCloudRelayStore, RELAY_PURGE_GRACE_MS } from "./relay-store.server";
+import {
+  createCloudRelayStore,
+  DB_BREAKER_MS,
+  DB_TIMEOUT_MS,
+  RELAY_PURGE_GRACE_MS,
+} from "./relay-store.server";
 import { createMemoryRelayStore, type RelayEntry } from "./relay-store";
 import { createBiRelay } from "./upstream-proxy.server";
 const entry: RelayEntry = {
@@ -103,6 +108,7 @@ describe("Cloud cache boundary", () => {
   it("returns to cloud after storage recovers", async () => {
     configure();
     let fail = true;
+    let clock = 1_700_000_000_000;
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (_url, init) => {
@@ -111,10 +117,12 @@ describe("Cloud cache boundary", () => {
         return Response.json([{ body: entry }]);
       }),
     );
-    const store = createCloudRelayStore();
+    const store = createCloudRelayStore(undefined, { now: () => clock });
     await store.set("climo", entry);
     expect(store.scope).toBe("process-local-fallback");
     fail = false;
+    // A Postgres failure holds the breaker open; the next read uses Cloud once it closes.
+    clock += DB_BREAKER_MS;
     expect(await store.get("climo")).toEqual(entry);
     expect(store.scope).toBe("cloud");
   });
@@ -238,11 +246,67 @@ describe("Cloud cache boundary", () => {
       );
       const store = createCloudRelayStore(undefined, { now: () => NOW });
       await store.set("climo", fresh());
-      vi.stubGlobal(
-        "fetch",
-        vi.fn<typeof fetch>(async () => Response.json([])),
-      );
-      expect(await store.get("climo")).toBeUndefined();
+      const fetcher = vi.fn<typeof fetch>(async () => Response.json([]));
+      vi.stubGlobal("fetch", fetcher);
+      // The failed Cloud write is not a Cloud hit. The fresh local copy is served
+      // without another Postgres read.
+      expect(await store.get("climo")).toEqual(fresh());
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(store.scope).toBe("process-local-fallback");
+    });
+
+    it("returns a fresh memory hit without querying Postgres", async () => {
+      configure();
+      const fetcher = cloud();
+      const store = createCloudRelayStore(undefined, { now: () => NOW });
+      const row = fresh();
+      await store.set("places", row);
+      fetcher.mockClear();
+      const start = performance.now();
+      expect(await store.get("places")).toEqual(row);
+      expect(performance.now() - start).toBeLessThan(5);
+      expect(calls(fetcher, "GET")).toHaveLength(0);
+      expect(calls(fetcher, "POST")).toHaveLength(0);
+    });
+
+    it("opens the Postgres breaker after a 1.5 s timeout and then skips the database", async () => {
+      configure();
+      vi.useFakeTimers();
+      try {
+        const fetcher = vi.fn<typeof fetch>(
+          (_url, init) =>
+            new Promise((_resolve, reject) => {
+              const signal = init?.signal;
+              if (signal?.aborted) {
+                reject(new DOMException("timed out", "TimeoutError"));
+                return;
+              }
+              signal?.addEventListener("abort", () =>
+                reject(new DOMException("timed out", "TimeoutError")),
+              );
+            }),
+        );
+        vi.stubGlobal("fetch", fetcher);
+        let clock = NOW;
+        const store = createCloudRelayStore(undefined, { now: () => clock });
+        const pending = store.get("places");
+        await vi.advanceTimersByTimeAsync(DB_TIMEOUT_MS);
+        expect(await pending).toBeUndefined();
+        expect(fetcher).toHaveBeenCalledTimes(1);
+        expect(store.scope).toBe("process-local-fallback");
+        fetcher.mockClear();
+        expect(await store.get("places")).toBeUndefined();
+        await store.set("places", fresh());
+        expect(fetcher).not.toHaveBeenCalled();
+        expect(await store.get("places")).toEqual(fresh());
+        clock += DB_BREAKER_MS;
+        const again = store.get("other");
+        await vi.advanceTimersByTimeAsync(DB_TIMEOUT_MS);
+        expect(await again).toBeUndefined();
+        expect(fetcher).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("purges only rows expired longer ago than every stale window, at most every 15 minutes", async () => {

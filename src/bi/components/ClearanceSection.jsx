@@ -1,6 +1,7 @@
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import api from "../api";
-import { SOURCE_TIMEOUT_MS, SourceLine, useSource, withDeadline } from "../lib/sourceLoad";
+import { SourceLine } from "../lib/SourceLine";
+import { SOURCE_TIMEOUT_MS, useSource, withDeadline } from "../lib/sourceLoad";
 import { publishedField, publishedHttpUrl } from "@/lib/bi-certified";
 import { CertifiedClearance } from "./CertifiedFields";
 import { SectionLedgerSync } from "./sectionLedger";

@@ -5,6 +5,7 @@ import NotForNavigationBanner from "./NotForNavigationBanner";
 import { startSargassumDrift } from "../sargassumRun";
 import { useLandfallLedgerOptional } from "@/lib/landfall-ledger";
 import { sourceErrorText } from "../lib/sourceErrorText";
+import { oldFieldCaveat } from "../lib/oldFieldCaveat";
 import { SOURCE_TIMEOUT_MS, withDeadline } from "../lib/sourceLoad";
 import {
   AFAI_HALF_DEG,
@@ -65,17 +66,6 @@ function formatNumber(lang, value) {
   return new Intl.NumberFormat(lang, { maximumSignificantDigits: 6, useGrouping: false }).format(
     value,
   );
-}
-
-/** Ledger caveat for risk facts computed from a stored or recorded (not live) forcing field. */
-export function oldFieldCaveat(used) {
-  const fieldStart =
-    used?.stale && used.start ? String(used.start).replace("T", " ").slice(0, 16) + " UTC" : null;
-  if (!fieldStart) return { en: "", fr: "" };
-  return {
-    en: ` Computed from a ${used.recorded ? "recorded" : "stored"} Open-Meteo field starting ${fieldStart}; arrival days count from that time, not from now.`,
-    fr: ` Calculé à partir d’un champ Open-Meteo ${used.recorded ? "enregistré" : "en cache"} commençant le ${fieldStart} ; les jours d’arrivée comptent depuis cette heure, pas depuis maintenant.`,
-  };
 }
 
 export default function SargassumDrift({ place, lang }) {

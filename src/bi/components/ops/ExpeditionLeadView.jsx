@@ -13,7 +13,8 @@ import {
 } from "../../lib/placeSnapshotRequests";
 import { PLACE_STRINGS, snapshotSummary, snapshotTooltip } from "../placeShellShared";
 import { formatDegrees } from "../../lib/formatDegrees";
-import { SOURCE_TIMEOUT_MS, SourceLine, useSource, withDeadline } from "../../lib/sourceLoad";
+import { SourceLine } from "../../lib/SourceLine";
+import { SOURCE_TIMEOUT_MS, useSource, withDeadline } from "../../lib/sourceLoad";
 import { rankForJourneyContext } from "../../lib/journeyRelevance";
 import JourneyRelevanceBadge from "../JourneyRelevanceBadge";
 

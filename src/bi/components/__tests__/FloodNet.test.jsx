@@ -131,6 +131,25 @@ it("badges an inactive station with its last measurement date in English and Fre
   expect(french.getByTestId("floodnet-credit").textContent).toContain("capteurs communautaires");
 });
 
+it("treats Albany as outside FloodNet coverage immediately", () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const albany = { lat: 42.65, lon: -73.75, name: "Albany" };
+  const english = render(
+    <FloodNet place={albany} preset="nyc" lang="en" title="Floods (FloodNet)" />,
+  );
+  expect(english.getByTestId("place-section-floods").dataset.state).toBe("no-data");
+  expect(english.getByText(/outside that coverage/)).toBeTruthy();
+  expect(fetcher).not.toHaveBeenCalled();
+  cleanup();
+  const french = render(
+    <FloodNet place={albany} preset="nyc" lang="fr" title="Inondations (FloodNet)" />,
+  );
+  expect(french.getByTestId("place-section-floods").dataset.state).toBe("no-data");
+  expect(french.getByText(/en dehors de cette couverture/)).toBeTruthy();
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
 it("stays quiet outside New York and does not call a partner", async () => {
   const fetcher = vi.fn();
   vi.stubGlobal("fetch", fetcher);

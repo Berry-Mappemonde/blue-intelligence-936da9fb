@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { RefreshCw, Activity, ExternalLink, Radio, MoveVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ERR, statusOf, useRelay } from "./seismicShared";
+import { ERR, RELAY_DEADLINE_MS, statusOf, useRelay } from "./seismicShared";
 
 const S = {
   en: {
@@ -161,7 +161,10 @@ function Meta({ d, s }) {
 // The relay returns up to 25 stations, nearest first; the card opens on the nearest few.
 export const STATIONS_VISIBLE = 10;
 function Stations({ place, s, lang }) {
-  const r = useRelay(`/api/earthscope-stations?lat=${place.lat}&lon=${place.lon}`),
+  const r = useRelay(
+      `/api/earthscope-stations?lat=${place.lat}&lon=${place.lon}`,
+      RELAY_DEADLINE_MS,
+    ),
     st = statusOf(r, (d) => !d.stations.length);
   const [all, setAll] = useState(false);
   return (
@@ -217,7 +220,10 @@ function Stations({ place, s, lang }) {
 }
 
 function Velocity({ site, place, s, lang }) {
-  const r = useRelay(`/api/gnss-relay?site=${site.id}&lat=${place.lat}&lon=${place.lon}`);
+  const r = useRelay(
+    `/api/gnss-relay?site=${site.id}&lat=${place.lat}&lon=${place.lon}`,
+    RELAY_DEADLINE_MS,
+  );
   if (r.error)
     return (
       <p className="text-xs text-m-danger-fg" role="alert">
@@ -274,7 +280,7 @@ function Velocity({ site, place, s, lang }) {
   );
 }
 function Gnss({ place, s, lang }) {
-  const r = useRelay(`/api/gnss-relay?lat=${place.lat}&lon=${place.lon}`),
+  const r = useRelay(`/api/gnss-relay?lat=${place.lat}&lon=${place.lon}`, RELAY_DEADLINE_MS),
     st = statusOf(r, (d) => !d.sites.length);
   return (
     <Block id="gnss" icon={MoveVertical} title={s.gnss} status={st} r={r} s={s} lang={lang}>
@@ -319,7 +325,10 @@ function Gnss({ place, s, lang }) {
   );
 }
 function QuakeWindow({ place, days, s, lang }) {
-  const r = useRelay(`/api/usgs-quakes?lat=${place.lat}&lon=${place.lon}&days=${days}`),
+  const r = useRelay(
+      `/api/usgs-quakes?lat=${place.lat}&lon=${place.lon}&days=${days}`,
+      RELAY_DEADLINE_MS,
+    ),
     st = statusOf(r, (d) => !d.events.length);
   return (
     <Block
