@@ -9,7 +9,6 @@
  */
 
 import { EMODNET_EASTERN_CARIBBEAN, EMODNET_EUROPE } from "@/lib/bi-relay-policy";
-import { plottedCbpPorts } from "@/lib/cbp-ports";
 import { PRESETS } from "@/lib/places";
 import { AFAI_DOMAIN } from "@/lib/sargassum-afai";
 import { NEAMTHM18_EXTENT } from "@/lib/tsunami-live";
@@ -27,7 +26,8 @@ export type CoastalRegime =
   | "tropical_tradewind_caribbean"
   | "cold_nw_atlantic"
   | "indo_pacific_reef_atoll"
-  | "open_ocean";
+  | "open_ocean"
+  | "off_route";
 
 /** Data source identifiers (ledger + layer keys). */
 export type DataSourceId =
@@ -58,6 +58,11 @@ export interface CoverageDef {
   scope: "global" | "regional";
   /** Query or catalog extents with full regional weight. */
   bboxes: readonly Bbox[];
+  /** Visitor name of the extent. Raw boxes are not shown. */
+  labelEn?: string;
+  labelFr?: string;
+  /** Relevance envelope: the visitor text says "outside usual coverage", not a hard gap. */
+  envelope?: boolean;
 }
 
 /** Affinity weights per coastal regime (0–40). */
@@ -100,8 +105,8 @@ export interface RelevanceEntry<TId extends string> {
 export type AnyRelevanceEntry = RelevanceEntry<ScienceModuleId> | RelevanceEntry<DataSourceId>;
 
 /** Helper to create a regional coverage with one or more bboxes. */
-function regional(...bboxes: Bbox[]): CoverageDef {
-  return { scope: "regional", bboxes };
+function regional(labelEn: string, labelFr: string, ...bboxes: Bbox[]): CoverageDef {
+  return { scope: "regional", bboxes, labelEn, labelFr };
 }
 
 /** Helper to create a global coverage. */
@@ -109,22 +114,30 @@ function globalCoverage(...bboxes: Bbox[]): CoverageDef {
   return { scope: "global", bboxes };
 }
 
-const AFAI_COVERAGE = regional([
+const AFAI_COVERAGE = regional("NOAA AOML AFAI domain", "Domaine AFAI NOAA AOML", [
   AFAI_DOMAIN.lonMin,
   AFAI_DOMAIN.latMin,
   AFAI_DOMAIN.lonMax,
   AFAI_DOMAIN.latMax,
 ]);
-const FLOODNET_COVERAGE = regional(PRESETS.nyc.bbox);
+const FLOODNET_COVERAGE = regional("New York / FloodNet", "New York / FloodNet", PRESETS.nyc.bbox);
 // USGS publishes monitoring sites across US jurisdictions. The relay can query any
 // valid window, so these are relevance envelopes and do not guarantee a station.
-const USGS_WATER_COVERAGE = regional(
-  [-125, 24, -66, 50], // Contiguous US
-  PRESETS["pr-usvi"].bbox,
-  [-161, 18, -154, 23], // Main Hawaiian islands
-  [172, 51, -129, 72], // Alaska, including the Aleutians across the antimeridian
-);
+const USGS_WATER_COVERAGE: CoverageDef = {
+  scope: "regional",
+  envelope: true,
+  labelEn: "USGS water sites",
+  labelFr: "Sites hydrologiques USGS",
+  bboxes: [
+    [-125, 24, -66, 50], // Contiguous US
+    PRESETS["pr-usvi"].bbox,
+    [-161, 18, -154, 23], // Main Hawaiian islands
+    [172, 51, -129, 72], // Alaska, including the Aleutians across the antimeridian
+  ],
+};
 const EMODNET_COVERAGE = regional(
+  "EMODnet Europe and eastern Caribbean",
+  "EMODnet Europe et Caraïbe orientale",
   ...[EMODNET_EUROPE, EMODNET_EASTERN_CARIBBEAN].map(({ lonMin, latMin, lonMax, latMax }): Bbox => [
     lonMin,
     latMin,
@@ -133,12 +146,15 @@ const EMODNET_COVERAGE = regional(
   ]),
 );
 
-// Use the extent of the ports actually plotted in each jurisdiction.
-const cbpBounds = new Map<string, Bbox>();
-for (const { state, lat, lon } of plottedCbpPorts()) {
-  const [w, s, e, n] = cbpBounds.get(state) ?? [lon, lat, lon, lat];
-  cbpBounds.set(state, [Math.min(w, lon), Math.min(s, lat), Math.max(e, lon), Math.max(n, lat)]);
-}
+/**
+ * State extents of the plotted CBP ports (first-seen order in the committed list).
+ * Constants keep the port catalogue out of the journey-relevance chunk.
+ */
+export const CBP_STATE_BOUNDS: readonly Bbox[] = [
+  [-67.16458333333334, 17.9521922606916, -65.6311111, 18.45894444444445],
+  [-64.9258056, 17.7133, -64.69838888888889, 18.34830093383789],
+  [-78.87837205890786, 40.69, -73.44652665437842, 44.991441537204814],
+];
 
 /** ---------------------------------------------------------------------------
  * SCIENCE MODULE ENTRIES (13 modules from scienceModules.ts, order-preserving)
@@ -889,12 +905,16 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
     id: "neamthm18",
     labelEn: "NEAMTHM18 (NE Atlantic & Med tsunami)",
     labelFr: "NEAMTHM18 (Tsunami Atlantique NE + Méditerranée)",
-    coverage: regional([
-      NEAMTHM18_EXTENT.minLon,
-      NEAMTHM18_EXTENT.minLat,
-      NEAMTHM18_EXTENT.maxLon,
-      NEAMTHM18_EXTENT.maxLat,
-    ]),
+    coverage: regional(
+      "Northeast Atlantic and Mediterranean",
+      "Atlantique nord-est et Méditerranée",
+      [
+        NEAMTHM18_EXTENT.minLon,
+        NEAMTHM18_EXTENT.minLat,
+        NEAMTHM18_EXTENT.maxLon,
+        NEAMTHM18_EXTENT.maxLat,
+      ],
+    ),
     regimeWeights: {
       river_estuary: 5,
       temperate_shelf: 30,
@@ -1079,7 +1099,7 @@ const DATA_SOURCE_ENTRIES: readonly RelevanceEntry<DataSourceId>[] = [
     id: "cbp-poe",
     labelEn: "CBP ports of entry",
     labelFr: "Ports d’entrée du CBP",
-    coverage: regional(...cbpBounds.values()),
+    coverage: regional("CBP ports of entry", "Ports d'entrée du CBP", ...CBP_STATE_BOUNDS),
     regimeWeights: {
       river_estuary: 38,
       temperate_shelf: 30,

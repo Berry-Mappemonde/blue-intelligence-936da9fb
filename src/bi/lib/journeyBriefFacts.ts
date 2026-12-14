@@ -35,7 +35,9 @@ export function orderBriefFactsForJourney(
       signalStates[CATALOG_ID[fact.sourceId]] = "measured";
     }
   }
-  const { sources, modules } = rankForJourneyContext({ ...context, signalStates });
+  const ranking = rankForJourneyContext({ ...context, signalStates });
+  if (!ranking) return [...facts];
+  const { sources, modules } = ranking;
   const rankings = new Map([...sources, ...modules].map((entry) => [entry.id, entry]));
   const tierOrder = { primary: 0, contextual: 1, out_of_domain: 2 };
   return [...facts].sort((a, b) => {

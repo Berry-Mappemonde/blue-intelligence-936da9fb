@@ -1,16 +1,9 @@
 import { useId, useState } from "react";
-import {
-  ChevronRight,
-  ChevronDown,
-  Circle,
-  BadgeCheck,
-  MinusCircle,
-  AlertTriangle,
-} from "lucide-react";
+import { ChevronRight, ChevronDown, Circle, MinusCircle, AlertTriangle } from "lucide-react";
 import { journeyRelevanceCopy } from "../i18n/ops/journey-relevance";
 
 const TIER_ICONS = {
-  primary: BadgeCheck,
+  primary: Circle,
   contextual: MinusCircle,
   out_of_domain: AlertTriangle,
 };
@@ -74,7 +67,6 @@ export default function JourneyRelevanceBadge({ entry, lang, tierLabel, inAccord
               {tierLabelText}
             </span>
           </span>
-          <span className="block text-m-fg2 mb-1.5">{entry.score}/100</span>
           <span className="block space-y-1 border-t border-m-line pt-1.5">
             {entry.reasons[lang === "fr" ? "fr" : "en"].map((reason, i) => (
               <span key={`${entry.id}-${i}`} className="flex items-start gap-1.5">

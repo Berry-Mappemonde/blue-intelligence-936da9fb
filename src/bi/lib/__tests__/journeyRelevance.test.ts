@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { LedgerFact } from "@/lib/ai-brief";
 import { orderBriefFactsForJourney } from "../journeyBriefFacts";
 /**
@@ -21,9 +22,18 @@ import {
   computeSignalPoints,
   extractExpeditionStops,
   findNearestRouteContext,
+  ROUTE_REGIME_MAX_KM,
 } from "../journeyRelevance.js";
-import type { JourneyContext } from "../journeyRelevance.js";
+import type { JourneyContext, JourneyRankingResult } from "../journeyRelevance.js";
 import type { ScienceModuleId, DataSourceId } from "../../registry/sourceRelevanceCatalog.js";
+import { CBP_STATE_BOUNDS } from "../../registry/sourceRelevanceCatalog.js";
+import { plottedCbpPorts } from "@/lib/cbp-ports";
+
+function rank(context: JourneyContext): JourneyRankingResult {
+  const result = rankForJourneyContext(context);
+  if (!result) throw new Error("expected a ranking");
+  return result;
+}
 
 // Minimal mock route GeoJSON with the 16 Berry-Mappemonde stops and key segments
 // Note: La Rochelle appears twice (start/end), so 15 unique stops
@@ -313,19 +323,15 @@ const MOCK_ROUTE: GeoJSON.FeatureCollection = {
   ],
 };
 
-function findModule(result: ReturnType<typeof rankForJourneyContext>, id: ScienceModuleId) {
+function findModule(result: JourneyRankingResult, id: ScienceModuleId) {
   return result.modules.find((m) => m.id === id);
 }
 
-function findSource(result: ReturnType<typeof rankForJourneyContext>, id: DataSourceId) {
+function findSource(result: JourneyRankingResult, id: DataSourceId) {
   return result.sources.find((s) => s.id === id);
 }
 
-function assertPrimaryModule(
-  result: ReturnType<typeof rankForJourneyContext>,
-  id: ScienceModuleId,
-  label: string,
-) {
+function assertPrimaryModule(result: JourneyRankingResult, id: ScienceModuleId, label: string) {
   const entry = findModule(result, id);
   expect(entry, `${label} (${id}) should be primary`).toBeDefined();
   expect(entry!.tier).toBe("primary");
@@ -334,11 +340,7 @@ function assertPrimaryModule(
   expect(entry!.reasons.fr.length).toBeGreaterThan(0);
 }
 
-function assertPrimarySource(
-  result: ReturnType<typeof rankForJourneyContext>,
-  id: DataSourceId,
-  label: string,
-) {
+function assertPrimarySource(result: JourneyRankingResult, id: DataSourceId, label: string) {
   const entry = findSource(result, id);
   expect(entry, `${label} (${id}) should be primary`).toBeDefined();
   expect(entry!.tier).toBe("primary");
@@ -347,47 +349,45 @@ function assertPrimarySource(
   expect(entry!.reasons.fr.length).toBeGreaterThan(0);
 }
 
-function assertOutOfDomainModule(
-  result: ReturnType<typeof rankForJourneyContext>,
-  id: ScienceModuleId,
-  label: string,
-) {
+function assertOutOfDomainModule(result: JourneyRankingResult, id: ScienceModuleId, label: string) {
   const entry = findModule(result, id);
   expect(entry, `${label} (${id}) should exist`).toBeDefined();
   expect(entry!.tier).toBe("out_of_domain");
   expect(entry!.score).toBe(0);
   expect(entry!.domainFactor).toBe(0);
   expect(
-    entry!.reasons.en.some((r) => r.includes("Out of coverage") || r.includes("Out of domain")),
+    entry!.reasons.en.some(
+      (r) =>
+        r.includes("Out of coverage") ||
+        r.includes("Out of domain") ||
+        r.includes("Outside usual coverage"),
+    ),
   ).toBe(true);
   expect(
     entry!.reasons.fr.some((r) => r.includes("Hors couverture") || r.includes("Hors domaine")),
   ).toBe(true);
 }
 
-function assertOutOfDomainSource(
-  result: ReturnType<typeof rankForJourneyContext>,
-  id: DataSourceId,
-  label: string,
-) {
+function assertOutOfDomainSource(result: JourneyRankingResult, id: DataSourceId, label: string) {
   const entry = findSource(result, id);
   expect(entry, `${label} (${id}) should exist`).toBeDefined();
   expect(entry!.tier).toBe("out_of_domain");
   expect(entry!.score).toBe(0);
   expect(entry!.domainFactor).toBe(0);
   expect(
-    entry!.reasons.en.some((r) => r.includes("Out of coverage") || r.includes("Out of domain")),
+    entry!.reasons.en.some(
+      (r) =>
+        r.includes("Out of coverage") ||
+        r.includes("Out of domain") ||
+        r.includes("Outside usual coverage"),
+    ),
   ).toBe(true);
   expect(
     entry!.reasons.fr.some((r) => r.includes("Hors couverture") || r.includes("Hors domaine")),
   ).toBe(true);
 }
 
-function assertContextualModule(
-  result: ReturnType<typeof rankForJourneyContext>,
-  id: ScienceModuleId,
-  label: string,
-) {
+function assertContextualModule(result: JourneyRankingResult, id: ScienceModuleId, label: string) {
   const entry = findModule(result, id);
   expect(entry, `${label} (${id}) should exist`).toBeDefined();
   expect(entry!.tier).toBe("contextual");
@@ -395,11 +395,7 @@ function assertContextualModule(
   expect(entry!.score).toBeGreaterThan(0);
 }
 
-function assertContextualSource(
-  result: ReturnType<typeof rankForJourneyContext>,
-  id: DataSourceId,
-  label: string,
-) {
+function assertContextualSource(result: JourneyRankingResult, id: DataSourceId, label: string) {
   const entry = findSource(result, id);
   expect(entry, `${label} (${id}) should exist`).toBeDefined();
   expect(entry!.tier).toBe("contextual");
@@ -469,17 +465,27 @@ describe("journeyRelevance - route proximity helpers", () => {
 });
 
 describe("journeyRelevance - Case 1: Road Town / Fort-de-France (Caribbean trade-wind leg)", () => {
-  // Road Town ~ (18.43, -64.62) — near Fort-de-France, same regime
+  // Road Town is on this fixture route. The real track does not pass within 100 km.
   const ctx: JourneyContext = {
     lat: 18.43,
     lon: -64.62,
-    stopId: "fort-de-france",
+    stopId: "road-town",
     month: 6, // June: sargassum season
     opsView: "science",
-    routeGeoJson: MOCK_ROUTE,
+    routeGeoJson: {
+      type: "FeatureCollection",
+      features: [
+        ...MOCK_ROUTE.features,
+        {
+          type: "Feature",
+          properties: { name: "Road Town", point_type: "escale" },
+          geometry: { type: "Point", coordinates: [-64.62, 18.43] },
+        },
+      ],
+    },
   };
 
-  const result = rankForJourneyContext(ctx);
+  const result = rank(ctx);
 
   it("detects tropical_tradewind_caribbean regime", () => {
     expect(result.contextMeta.regime).toBe("tropical_tradewind_caribbean");
@@ -536,35 +542,32 @@ describe("journeyRelevance - Case 2: New York Bight (40.7, -74.0)", () => {
     routeGeoJson: MOCK_ROUTE,
   };
 
-  const result = rankForJourneyContext(ctx);
+  const result = rank(ctx);
 
-  it("detects river_estuary or cold_nw_atlantic or temperate_shelf regime", () => {
-    // NYC is at the boundary; river_estuary bbox matches Hudson/Raritan
-    expect(["river_estuary", "cold_nw_atlantic", "temperate_shelf"]).toContain(
-      result.contextMeta.regime,
-    );
+  it("does not name a regime off the expedition route", () => {
+    expect(result.contextMeta.regime).toBe("off_route");
+    expect(findSource(result, "floodnet-nyc")!.regimePoints).toBe(0);
+    expect(findModule(result, "storm-surge")!.regimePoints).toBe(0);
   });
 
-  it("ranks floodnet-nyc as primary (NYC Bight coverage)", () => {
-    assertPrimarySource(result, "floodnet-nyc", "FloodNet NYC");
+  it("keeps FloodNet in its New York coverage without calling it a quality score", () => {
     const s = findSource(result, "floodnet-nyc")!;
     expect(s.domainFactor).toBe(1.0);
+    expect(s.tier).not.toBe("out_of_domain");
     expect(s.reasons.en.some((r) => r.includes("regional coverage"))).toBe(true);
   });
 
-  it("ranks usgs-water as primary (US coverage)", () => {
-    assertPrimarySource(result, "usgs-water", "USGS Water");
+  it("keeps usgs-water inside US coverage", () => {
+    const s = findSource(result, "usgs-water")!;
+    expect(s.domainFactor).toBe(1);
+    expect(s.regimePoints).toBe(0);
   });
 
-  it("ranks M1 Compound coastal flooding as primary", () => {
-    assertPrimaryModule(result, "m1", "M1 Compound coastal flooding");
-  });
-
-  it("ranks storm-surge as primary (hurricane season boost)", () => {
-    assertPrimaryModule(result, "storm-surge", "Storm surge");
-    const m = findModule(result, "storm-surge")!;
-    // September gets seasonal boost in cold_nw_atlantic/temperate_shelf/river_estuary
-    expect(m.regimePoints).toBeGreaterThanOrEqual(30);
+  it("keeps M1 in domain with no regime points off the route", () => {
+    const m = findModule(result, "m1")!;
+    expect(m.domainFactor).toBeGreaterThan(0);
+    expect(m.regimePoints).toBe(0);
+    expect(m.tier).not.toBe("out_of_domain");
   });
 
   it("ranks neamthm18 as out_of_domain (NE Atlantic/Med only)", () => {
@@ -586,7 +589,7 @@ describe("journeyRelevance - Case 3: La Rochelle (46.15, -1.15)", () => {
     routeGeoJson: MOCK_ROUTE,
   };
 
-  const result = rankForJourneyContext(ctx);
+  const result = rank(ctx);
 
   it("detects temperate_shelf regime", () => {
     expect(result.contextMeta.regime).toBe("temperate_shelf");
@@ -639,7 +642,7 @@ describe("journeyRelevance - Case 4: Papeete / Tromelin (Indo-Pacific reef/atoll
     routeGeoJson: MOCK_ROUTE,
   };
 
-  const result = rankForJourneyContext(ctx);
+  const result = rank(ctx);
 
   it("detects indo_pacific_reef_atoll regime", () => {
     expect(result.contextMeta.regime).toBe("indo_pacific_reef_atoll");
@@ -691,15 +694,15 @@ describe("journeyRelevance - Case 5: Operational view change on same stop (Fort-
 
   // Captain view with deep draft (2.1 m) -> bathymetric/wave/port sources boosted
   const captainCtx: JourneyContext = { ...baseCtx, opsView: "captain", vesselDraftM: 2.1 };
-  const captainResult = rankForJourneyContext(captainCtx);
+  const captainResult = rank(captainCtx);
 
   // Port call view (draft irrelevant, but port-access sources prioritized)
   const portcallCtx: JourneyContext = { ...baseCtx, opsView: "portcall" };
-  const portcallResult = rankForJourneyContext(portcallCtx);
+  const portcallResult = rank(portcallCtx);
 
   // Expedition view (science + logistics balance)
   const expeditionCtx: JourneyContext = { ...baseCtx, opsView: "expedition" };
-  const expeditionResult = rankForJourneyContext(expeditionCtx);
+  const expeditionResult = rank(expeditionCtx);
 
   it("Captain view: depth, noaa-dart-slab2, copernicus-cmems-cdse get draft bonus", () => {
     for (const id of ["depth", "noaa-dart-slab2", "copernicus-cmems-cdse"] as const) {
@@ -783,7 +786,7 @@ describe("journeyRelevance - Signal states integration", () => {
     routeGeoJson: MOCK_ROUTE,
   };
 
-  const result = rankForJourneyContext(ctx);
+  const result = rank(ctx);
 
   it("measured/computed -> signalPoints 25", () => {
     const m = findModule(result, "sargassum")!;
@@ -807,30 +810,32 @@ describe("journeyRelevance - Signal states integration", () => {
     ).toBe(true);
   });
 
-  it("missing signalState defaults to 12 (unknown)", () => {
+  it("an unwired module keeps the default points and hides the signal line", () => {
     const m = findModule(result, "sal-dust")!;
     expect(m.signalPoints).toBe(12);
+    expect(m.reasons.en.some((r) => r.includes("pending") || r.includes("unknown"))).toBe(false);
+    expect(m.reasons.fr.some((r) => r.includes("en attente") || r.includes("inconnu"))).toBe(false);
   });
 });
 
 describe("journeyRelevance - Domain factor edge cases", () => {
   it("global source gets 0.75 domainFactor everywhere", () => {
     const ctx: JourneyContext = { lat: 0, lon: 0, opsView: "science" };
-    const result = rankForJourneyContext(ctx);
+    const result = rank(ctx);
     const s = findSource(result, "copernicus-cmems-cdse")!;
     expect(s.domainFactor).toBe(0.75);
   });
 
   it("regional source inside bbox gets 1.0", () => {
     const ctx: JourneyContext = { lat: 46.15, lon: -1.15, opsView: "science" }; // La Rochelle in EMODnet bbox
-    const result = rankForJourneyContext(ctx);
+    const result = rank(ctx);
     const s = findSource(result, "emodnet-bathy")!;
     expect(s.domainFactor).toBe(1.0);
   });
 
   it("regional source outside bbox gets 0.0 and out_of_domain", () => {
     const ctx: JourneyContext = { lat: -17.5, lon: -149.5, opsView: "science" }; // Papeete, outside EMODnet
-    const result = rankForJourneyContext(ctx);
+    const result = rank(ctx);
     const s = findSource(result, "emodnet-bathy")!;
     expect(s.domainFactor).toBe(0.0);
     expect(s.tier).toBe("out_of_domain");
@@ -850,7 +855,7 @@ describe("journeyRelevance - Score bounds and tier thresholds", () => {
       signalStates: { sargassum: "measured", "noaa-aoml-afai": "measured" },
       routeGeoJson: MOCK_ROUTE,
     };
-    const result = rankForJourneyContext(ctx);
+    const result = rank(ctx);
     for (const m of result.modules) {
       expect(m.score).toBeGreaterThanOrEqual(0);
       expect(m.score).toBeLessThanOrEqual(100);
@@ -863,14 +868,20 @@ describe("journeyRelevance - Score bounds and tier thresholds", () => {
 
   it("tier: out_of_domain when domainFactor === 0", () => {
     const ctx: JourneyContext = { lat: -17.5, lon: -149.5, opsView: "science" };
-    const result = rankForJourneyContext(ctx);
+    const result = rank(ctx);
     const s = findSource(result, "floodnet-nyc")!;
     expect(s.tier).toBe("out_of_domain");
   });
 
   it("tier: primary when score >= 60 and domainFactor > 0", () => {
-    const ctx: JourneyContext = { lat: 14.5887, lon: -61.0731, opsView: "science", month: 6 };
-    const result = rankForJourneyContext(ctx);
+    const ctx: JourneyContext = {
+      lat: 14.5887,
+      lon: -61.0731,
+      opsView: "science",
+      month: 6,
+      routeGeoJson: MOCK_ROUTE,
+    };
+    const result = rank(ctx);
     const m = findModule(result, "sargassum")!;
     expect(m.tier).toBe("primary");
     expect(m.score).toBeGreaterThanOrEqual(60);
@@ -878,13 +889,95 @@ describe("journeyRelevance - Score bounds and tier thresholds", () => {
 
   it("tier: contextual when 0 < score < 60 and domainFactor > 0", () => {
     // Find a module with low affinity but in domain (global coverage)
-    const ctx: JourneyContext = { lat: 14.5887, lon: -61.0731, opsView: "science", month: 6 };
-    const result = rankForJourneyContext(ctx);
+    const ctx: JourneyContext = {
+      lat: 14.5887,
+      lon: -61.0731,
+      opsView: "science",
+      month: 6,
+      routeGeoJson: MOCK_ROUTE,
+    };
+    const result = rank(ctx);
     const m = findModule(result, "m12")!; // FAIR bundle - low regime affinity, global coverage
     expect(m.tier).toBe("contextual");
     expect(m.score).toBeLessThan(60);
     expect(m.score).toBeGreaterThan(0);
     expect(m.domainFactor).toBe(0.75);
+  });
+});
+
+describe("journey relevance review guards", () => {
+  const sailed = JSON.parse(
+    readFileSync("public/data/expedition-route.geojson", "utf8"),
+  ) as GeoJSON.FeatureCollection;
+  const offRoute = [
+    ["Seattle", 47.6062, -122.3321],
+    ["Bordeaux", 44.8378, -0.5792],
+    ["Biarritz", 43.4832, -1.5586],
+    ["Varna", 43.2141, 27.9147],
+    ["Cape Town", -33.9249, 18.4241],
+    ["Sydney", -33.8688, 151.2093],
+    ["Valparaíso", -33.0472, -71.6127],
+    ["Lagos", 6.5244, 3.3792],
+    ["0,0", 0, 0],
+    ["Bergen", 60.3913, 5.3221],
+    ["Anchorage", 61.2181, -149.9003],
+  ] as const;
+
+  it.each(offRoute)("%s stays off the sailed route with 0 regime points", (_name, lat, lon) => {
+    const result = rank({ lat, lon, opsView: "science", routeGeoJson: sailed });
+    expect(result.contextMeta.regime).toBe("off_route");
+    expect(result.modules.every((entry) => entry.regimePoints === 0)).toBe(true);
+    expect(result.sources.every((entry) => entry.regimePoints === 0)).toBe(true);
+    expect(
+      result.modules.some((entry) => entry.reasons.en.some((line) => line.includes("["))),
+    ).toBe(false);
+  });
+
+  it("drops the latitude fallback and the Atlantic-wide Mediterranean box", () => {
+    expect(ROUTE_REGIME_MAX_KM).toBe(100);
+    expect(detectCoastalRegime(47.6062, -122.3321)).toBe("off_route");
+    expect(detectCoastalRegime(44.8378, -0.5792)).toBe("temperate_shelf");
+    expect(detectCoastalRegime(43.4832, -1.5586)).toBe("temperate_shelf");
+    expect(detectCoastalRegime(43.2141, 27.9147)).toBe("off_route");
+    expect(detectCoastalRegime(6.5244, 3.3792)).toBe("off_route");
+    expect(detectCoastalRegime(0, 0)).toBe("off_route");
+    expect(detectCoastalRegime(60.3913, 5.3221)).toBe("off_route");
+    expect(detectCoastalRegime(61.2181, -149.9003)).toBe("off_route");
+    expect(detectCoastalRegime(-33.9249, 18.4241)).not.toBe("open_ocean");
+    expect(detectCoastalRegime(-33.8688, 151.2093)).not.toBe("open_ocean");
+    expect(detectCoastalRegime(-33.0472, -71.6127)).not.toBe("open_ocean");
+  });
+
+  it("returns null for non-finite coordinates", () => {
+    expect(rankForJourneyContext({ lat: Number.NaN, lon: Number.NaN })).toBeNull();
+    expect(rankForJourneyContext({ lat: 14.6, lon: Number.POSITIVE_INFINITY })).toBeNull();
+  });
+
+  it("gives Land Safety Watch the Shore Watchroom role points", () => {
+    const place = { lat: 46.15, lon: -1.15, routeGeoJson: MOCK_ROUTE };
+    const shore = rank({ ...place, opsView: "shore" });
+    const watch = rank({ ...place, opsView: "land-watch" });
+    expect(findModule(watch, "depth")!.rolePoints).toBe(findModule(shore, "depth")!.rolePoints);
+    expect(findModule(watch, "depth")!.rolePoints).toBeGreaterThan(0);
+  });
+
+  it("keeps the CBP bounds equal to the plotted port extents", () => {
+    const bounds = new Map<string, number[]>();
+    for (const { state, lat, lon } of plottedCbpPorts()) {
+      const prev = bounds.get(state);
+      bounds.set(
+        state,
+        prev
+          ? [
+              Math.min(prev[0]!, lon),
+              Math.min(prev[1]!, lat),
+              Math.max(prev[2]!, lon),
+              Math.max(prev[3]!, lat),
+            ]
+          : [lon, lat, lon, lat],
+      );
+    }
+    expect(CBP_STATE_BOUNDS.map((box) => [...box])).toEqual([...bounds.values()]);
   });
 });
 

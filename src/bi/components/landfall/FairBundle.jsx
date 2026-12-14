@@ -30,7 +30,7 @@ function downloadZip(filename, bytes) {
 export default function FairBundle({
   place,
   lang = "en",
-  month = 6,
+  month,
   opsView = "science",
   vesselDraftM,
   signalStates,
@@ -89,7 +89,8 @@ export default function FairBundle({
             vesselDraftM,
             signalStates,
             routeGeoJson,
-          }),
+          }) ??
+          undefined,
       });
       setFilename(built.filename);
       setError("");

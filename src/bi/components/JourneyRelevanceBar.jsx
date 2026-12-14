@@ -121,7 +121,7 @@ export default function JourneyRelevanceBar({ ranking, mode, lang, onModeChange 
                 .slice(0, 8)
                 .map((entry) => (
                   <p key={entry.id} className="text-m-fg2">
-                    {lang === "fr" ? entry.labelFr : entry.labelEn} — {entry.score}
+                    {lang === "fr" ? entry.labelFr : entry.labelEn}
                   </p>
                 ))}
               {totalPrimary > 8 && (
@@ -143,7 +143,7 @@ export default function JourneyRelevanceBar({ ranking, mode, lang, onModeChange 
                 .slice(0, 8)
                 .map((entry) => (
                   <p key={entry.id} className="text-m-fg2">
-                    {lang === "fr" ? entry.labelFr : entry.labelEn} — {entry.score}
+                    {lang === "fr" ? entry.labelFr : entry.labelEn}
                   </p>
                 ))}
               {totalContextual > 8 && (

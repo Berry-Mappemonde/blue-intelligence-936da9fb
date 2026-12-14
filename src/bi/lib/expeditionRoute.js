@@ -1,35 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../api";
 
-/** Load the expedition route GeoJSON (for use in pure functions). */
-export async function loadExpeditionRoute() {
-  try {
-    const { data } = await api.get("/route");
-    if (!Array.isArray(data?.features) || !data.features.length) return null;
-    return data;
-  } catch {
-    try {
-      const response = await fetch("/data/expedition-route.geojson");
-      if (!response.ok) return null;
-      return response.json();
-    } catch {
-      return null;
-    }
-  }
-}
-
-/** Synchronous version using the preloaded GeoJSON from the public folder (for SSR/test). */
-export function getExpeditionRouteSync() {
-  if (typeof window === "undefined") return null;
-  try {
-    // This is a fallback - in practice the route is loaded via loadExpeditionRoute
-    // For pure functions, pass the route explicitly via context.
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export function expeditionStopId(name) {
   return String(name)
     .normalize("NFD")

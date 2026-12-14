@@ -679,12 +679,16 @@ function JourneyScienceModules({ mode, lang, children }) {
     else if (rank.tier === "out_of_domain") outside.push(section);
     else visible.push(section);
   }
+  if (coordsIndex < 0 || exportsIndex < 0) return sections;
   visible.sort((a, b) => {
     const first = a.props.rankingEntry;
     const second = b.props.rankingEntry;
+    // Coverage, regime and view only. A live signal must not move a section.
     return (
-      Number(second.tier === "primary") - Number(first.tier === "primary") ||
-      second.score - first.score
+      second.domainFactor - first.domainFactor ||
+      second.regimePoints - first.regimePoints ||
+      second.rolePoints - first.rolePoints ||
+      String(first.id).localeCompare(String(second.id))
     );
   });
 
@@ -842,9 +846,9 @@ function PlaceCardBody({
 
   const moduleRankingMap = useMemo(() => {
     const map = new Map();
-    journeyRanking.modules.forEach((m) => map.set(m.id, m));
+    journeyRanking?.modules.forEach((m) => map.set(m.id, m));
     return map;
-  }, [journeyRanking.modules]);
+  }, [journeyRanking]);
 
   return (
     <aside
@@ -899,12 +903,14 @@ function PlaceCardBody({
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
         {opsView === "science" ? (
           <JourneyScienceModules mode={journeyMode} lang={lang}>
-            <JourneyRelevanceBar
-              ranking={journeyRanking}
-              mode={journeyMode}
-              lang={lang}
-              onModeChange={chooseJourneyMode}
-            />
+            {journeyRanking ? (
+              <JourneyRelevanceBar
+                ranking={journeyRanking}
+                mode={journeyMode}
+                lang={lang}
+                onModeChange={chooseJourneyMode}
+              />
+            ) : null}
             {isOfficialPortCard(place) && <ClearanceSection props={placeProps} lang={lang} />}
             {place.bridgeKind === "capitainerie" ? (
               <OfficeDetails properties={placeProps} lang={lang} showContact />

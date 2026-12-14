@@ -5,8 +5,8 @@
  * No side effects, no I/O, no randomness. All weights come from sourceRelevanceCatalog.ts.
  *
  * The engine:
- * 1. Determines the closest Berry-Mappemonde stop/segment and coastal regime from coordinates
- *    (with geometric fallback by latitude/region for places outside the 16 stops).
+ * 1. Names a coastal regime only within 100 km of a route stop or sailed segment.
+ *    Elsewhere the regime is off_route and regime points are 0. No latitude fallback.
  * 2. Computes for each module and source:
  *    - domainFactor (0 outside regional bboxes, 0.75 global, 1.0 regional in coverage)
  *    - regimePoints (0–40, modulated by month for seasonal factors)
@@ -36,6 +36,7 @@ import {
   isScienceModuleEntry,
   isDataSourceEntry,
 } from "../registry/sourceRelevanceCatalog.js";
+import { expeditionStopId } from "./expeditionRoute.js";
 
 /** Input context for ranking. */
 export interface JourneyContext {
@@ -74,7 +75,7 @@ export interface RankedEntry<TId extends string> {
   score: number; // 0–100
   tier: "out_of_domain" | "primary" | "contextual";
   reasons: { en: string[]; fr: string[] };
-  /** Coastal regime used for regimePoints. */
+  /** Coastal regime used for regimePoints. off_route means the place is not near the route. */
   regime: CoastalRegime;
   /** Operational view used for rolePoints. */
   opsView: OpsViewId;
@@ -94,6 +95,10 @@ export interface JourneyRankingResult {
     nearestSegment: { from: string; to: string; distanceKm: number } | null;
     vesselDraftM: number | undefined;
     month: number | undefined;
+    /** Stop id declared by the caller, when the place carries one. */
+    stopId: string | null;
+    /** Place kind declared by the caller. It does not change the weights. */
+    placeType: JourneyContext["placeType"] | null;
   };
 }
 
@@ -127,11 +132,7 @@ export function extractExpeditionStops(
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
     const name = String(props["name"] ?? "").split(" (")[0];
     if (!name) continue;
-    const id = name
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-");
+    const id = expeditionStopId(name);
     if (!stops.has(id)) {
       stops.set(id, { id, name, fullName: String(props["name"]), lat, lon });
     }
@@ -223,16 +224,8 @@ export function findNearestRouteContext(
       if (!Array.isArray(coords)) continue;
       const fromName = String(props["from"] ?? "").split(" (")[0] ?? "";
       const toName = String(props["to"] ?? "").split(" (")[0] ?? "";
-      const fromId = fromName
-        .normalize("NFD")
-        .replace(/\p{M}/gu, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-");
-      const toId = toName
-        .normalize("NFD")
-        .replace(/\p{M}/gu, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-");
+      const fromId = expeditionStopId(fromName);
+      const toId = expeditionStopId(toName);
 
       for (let i = 0; i < coords.length - 1; i++) {
         const coord1 = coords[i];
@@ -305,7 +298,12 @@ const REGIME_BBOXES: ReadonlyArray<{ regime: CoastalRegime; bboxes: readonly Bbo
   },
   {
     regime: "mediterranean",
-    bboxes: [[-6, 30, 36, 46]], // Mediterranean Sea
+    // Gibraltar is the Atlantic boundary. North of 42.2° and west of 0° is the Bay of Biscay.
+    // East of 20° and north of 42.2° is the Black Sea, not the Mediterranean.
+    bboxes: [
+      [-5.6, 30, 36, 42.2],
+      [0, 42.2, 20, 45.8],
+    ],
   },
   {
     regime: "cold_nw_atlantic",
@@ -335,14 +333,26 @@ const REGIME_BBOXES: ReadonlyArray<{ regime: CoastalRegime; bboxes: readonly Bbo
   },
 ];
 
-/** Determine coastal regime from lat/lon (with optional stop/segment hint). */
+/** A place farther than this from the route is not given a coastal regime name. */
+export const ROUTE_REGIME_MAX_KM = 100;
+
+/** Determine coastal regime from lat/lon. A stop or segment hint limits the name to the route. */
 export function detectCoastalRegime(
   lat: number,
   lon: number,
-  _nearestStop: { id: string; name: string } | null = null,
-  _nearestSegment: { from: string; to: string } | null = null,
+  nearestStop: { id: string; name: string; distanceKm?: number } | null = null,
+  nearestSegment: { from: string; to: string; distanceKm?: number } | null = null,
 ): CoastalRegime {
-  // 1. Check explicit regime bboxes (ordered by specificity)
+  const hinted = nearestStop != null || nearestSegment != null;
+  if (hinted) {
+    const nearStop =
+      typeof nearestStop?.distanceKm === "number" && nearestStop.distanceKm <= ROUTE_REGIME_MAX_KM;
+    const nearSegment =
+      typeof nearestSegment?.distanceKm === "number" &&
+      nearestSegment.distanceKm <= ROUTE_REGIME_MAX_KM;
+    if (!nearStop && !nearSegment) return "off_route";
+  }
+
   for (const { regime, bboxes } of REGIME_BBOXES) {
     for (const [w, s, e, n] of bboxes) {
       const inLon = w <= e ? lon >= w && lon <= e : lon >= w || lon <= e;
@@ -350,13 +360,7 @@ export function detectCoastalRegime(
     }
   }
 
-  // 2. Geometric fallback by latitude bands, with longitude awareness for Pacific
-  const inPacific = lon < -100 || lon > 120; // Pacific basin (approximate)
-  if (lat >= 50) return "cold_nw_atlantic"; // High latitudes default to cold NW Atlantic regime
-  if (lat >= 30) return inPacific ? "indo_pacific_reef_atoll" : "temperate_shelf"; // Mid latitudes
-  if (lat >= -5) return inPacific ? "indo_pacific_reef_atoll" : "tropical_tradewind_caribbean"; // Tropical band
-  if (lat >= -30) return inPacific ? "indo_pacific_reef_atoll" : "temperate_shelf"; // Southern tropical / reef
-  return "open_ocean"; // Southern ocean / deep open ocean
+  return "off_route";
 }
 
 /** ---------------------------------------------------------------------------
@@ -462,7 +466,11 @@ export function computeRolePoints(
   opsView: OpsViewId,
   vesselDraftM?: number,
 ): { points: number; bonusApplied: boolean } {
-  let points = entry.opsViewWeights[opsView] ?? 0;
+  // Land Safety Watch had no weights of its own, so every role contribution was 0.
+  // It uses the Shore Watchroom weights: both are coastal-watch views.
+  const roleView: OpsViewId =
+    opsView === "land-watch" && entry.opsViewWeights["land-watch"] == null ? "shore" : opsView;
+  let points = entry.opsViewWeights[roleView] ?? 0;
   let bonusApplied = false;
 
   if (vesselDraftM !== undefined && vesselDraftM >= 1.8 && entry.draftBonus) {
@@ -518,6 +526,7 @@ const REGIME_LABELS: Record<CoastalRegime, { en: string; fr: string }> = {
     fr: "Régime récifs/atolls Indo-Pacifique",
   },
   open_ocean: { en: "Open ocean regime", fr: "Régime haute mer" },
+  off_route: { en: "Off the expedition route", fr: "Hors de la route de l'expédition" },
 };
 
 const OPSVIEW_LABELS: Record<OpsViewId, { en: string; fr: string }> = {
@@ -530,10 +539,6 @@ const OPSVIEW_LABELS: Record<OpsViewId, { en: string; fr: string }> = {
   "land-watch": { en: "Land Safety Watch", fr: "PC Sécurité Terre" },
 };
 
-function formatBbox(bbox: Bbox): string {
-  return `[${bbox[0].toFixed(2)}, ${bbox[1].toFixed(2)}, ${bbox[2].toFixed(2)}, ${bbox[3].toFixed(2)}]`;
-}
-
 export function generateReasons(
   entry: AnyRelevanceEntry,
   domainFactor: number,
@@ -544,16 +549,19 @@ export function generateReasons(
   rolePoints: number,
   signalPoints: number,
   bonusApplied: boolean,
+  signalWired: boolean,
 ): { en: string[]; fr: string[] } {
   const reasonsEn: string[] = [];
   const reasonsFr: string[] = [];
 
-  // Domain / coverage
+  // Domain / coverage. Region names only; raw boxes are not visitor text.
   if (domainFactor === 0) {
-    if (entry.coverage.bboxes.length > 0 && entry.coverage.bboxes.length <= 4) {
-      const bboxesStr = entry.coverage.bboxes.map(formatBbox).join("; ");
-      reasonsEn.push(`Out of coverage (${bboxesStr})`);
-      reasonsFr.push(`Hors couverture (${bboxesStr})`);
+    if (entry.coverage.envelope) {
+      reasonsEn.push("Outside usual coverage");
+      reasonsFr.push("Hors couverture habituelle");
+    } else if (entry.coverage.labelEn && entry.coverage.labelFr) {
+      reasonsEn.push(`Out of coverage (${entry.coverage.labelEn})`);
+      reasonsFr.push(`Hors couverture (${entry.coverage.labelFr})`);
     } else {
       reasonsEn.push("Out of coverage");
       reasonsFr.push("Hors couverture");
@@ -601,14 +609,14 @@ export function generateReasons(
     reasonsFr.push(`Bonus tirant d'eau (navire ≥ 1,8 m)`);
   }
 
-  // Signal
-  if (signalPoints === 25) {
-    reasonsEn.push("Live measured/computed data available");
-    reasonsFr.push("Données mesurées/calculées en direct");
-  } else if (signalPoints === 12) {
+  // Signal line only for a module the caller actually wired to a live read.
+  if (signalWired && signalPoints === 25) {
+    reasonsEn.push("Measured or computed data loaded");
+    reasonsFr.push("Données mesurées ou calculées chargées");
+  } else if (signalWired && signalPoints === 12) {
     reasonsEn.push("Data pending or status unknown");
     reasonsFr.push("Données en attente ou statut inconnu");
-  } else {
+  } else if (signalWired) {
     reasonsEn.push("No data available (empty/unavailable)");
     reasonsFr.push("Aucune donnée disponible (vide/indisponible)");
   }
@@ -622,7 +630,7 @@ export function generateReasons(
 
 const DEFAULT_OPS_VIEW: OpsViewId = "science";
 
-export function rankForJourneyContext(context: JourneyContext): JourneyRankingResult {
+export function rankForJourneyContext(context: JourneyContext): JourneyRankingResult | null {
   const {
     lat,
     lon,
@@ -635,17 +643,24 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
     routeGeoJson,
   } = context;
 
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+
   // 1. Resolve nearest stop/segment from route
   const { nearestStop, nearestSegment } = findNearestRouteContext(lat, lon, routeGeoJson);
+  const declaredStop = stopId
+    ? extractExpeditionStops(routeGeoJson).find((stop) => stop.id === stopId)
+    : undefined;
+  const declaredKm = declaredStop
+    ? haversineKm(lat, lon, declaredStop.lat, declaredStop.lon)
+    : Infinity;
+  const onRoute =
+    routeGeoJson != null &&
+    (declaredKm <= ROUTE_REGIME_MAX_KM ||
+      (nearestStop?.distanceKm ?? Infinity) <= ROUTE_REGIME_MAX_KM ||
+      (nearestSegment?.distanceKm ?? Infinity) <= ROUTE_REGIME_MAX_KM);
 
-  // If stopId provided, prefer it for regime detection (but still use actual lat/lon for coverage)
-  let regimeStop: { id: string; name: string } | null = null;
-  if (stopId && nearestStop && nearestStop.id === stopId) {
-    regimeStop = { id: nearestStop.id, name: nearestStop.name };
-  }
-
-  // 2. Detect coastal regime
-  const regime = detectCoastalRegime(lat, lon, regimeStop, nearestSegment);
+  // 2. Name a regime only on the route. Coverage still uses the real coordinates.
+  const regime = onRoute ? detectCoastalRegime(lat, lon, nearestStop, nearestSegment) : "off_route";
 
   // 3. Rank all modules
   const modules: RankedEntry<ScienceModuleId>[] = [];
@@ -657,6 +672,8 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
     const regimePoints = computeRegimePoints(entry, regime, month);
     const { points: rolePoints, bonusApplied } = computeRolePoints(entry, opsView, vesselDraftM);
     const signalPoints = computeSignalPoints(id, signalStates);
+    const signalWired =
+      signalStates != null && Object.prototype.hasOwnProperty.call(signalStates, id);
 
     const rawScore = domainFactor * (regimePoints + rolePoints + signalPoints);
     const score = Math.max(0, Math.min(100, Math.round(rawScore)));
@@ -676,6 +693,7 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
       rolePoints,
       signalPoints,
       bonusApplied,
+      signalWired,
     );
 
     modules.push({
@@ -705,6 +723,8 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
     const regimePoints = computeRegimePoints(entry, regime, month);
     const { points: rolePoints, bonusApplied } = computeRolePoints(entry, opsView, vesselDraftM);
     const signalPoints = computeSignalPoints(id, signalStates);
+    const signalWired =
+      signalStates != null && Object.prototype.hasOwnProperty.call(signalStates, id);
 
     const rawScore = domainFactor * (regimePoints + rolePoints + signalPoints);
     const score = Math.max(0, Math.min(100, Math.round(rawScore)));
@@ -724,6 +744,7 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
       rolePoints,
       signalPoints,
       bonusApplied,
+      signalWired,
     );
 
     sources.push({
@@ -758,6 +779,8 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
       nearestSegment,
       vesselDraftM,
       month,
+      stopId: stopId ?? null,
+      placeType: placeType ?? null,
     },
   };
 }
@@ -767,9 +790,9 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
  * --------------------------------------------------------------------------- */
 
 export function rankModulesForJourney(context: JourneyContext): RankedEntry<ScienceModuleId>[] {
-  return rankForJourneyContext(context).modules;
+  return rankForJourneyContext(context)?.modules ?? [];
 }
 
 export function rankSourcesForJourney(context: JourneyContext): RankedEntry<DataSourceId>[] {
-  return rankForJourneyContext(context).sources;
+  return rankForJourneyContext(context)?.sources ?? [];
 }

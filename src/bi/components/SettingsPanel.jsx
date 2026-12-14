@@ -53,7 +53,7 @@ export default function SettingsPanel({
   noaaEmpty = false,
   // Journey relevance context (optional)
   place = null,
-  month = 6,
+  month,
   opsView = "science",
   vesselDraftM,
   signalStates,

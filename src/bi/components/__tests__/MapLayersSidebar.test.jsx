@@ -46,6 +46,16 @@ describe("Apply journey layers", () => {
       t: makeT("fr"),
       lang: "fr",
       place: { lat: 46.15, lon: -1.15 },
+      routeGeoJson: {
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { name: "La Rochelle", point_type: "escale" },
+            geometry: { type: "Point", coordinates: [-1.15, 46.15] },
+          },
+        ],
+      },
       safetyM: 10,
       onToggleWms,
       onToggleEoLayer,

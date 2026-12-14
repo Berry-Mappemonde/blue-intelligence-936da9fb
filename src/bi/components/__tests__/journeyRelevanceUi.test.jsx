@@ -7,38 +7,40 @@ import { journeyRelevanceCopy } from "../../i18n/ops/journey-relevance";
 import api from "../../api";
 
 const apiGet = vi.hoisted(() => vi.fn());
+const journeyRoute = vi.hoisted(() => ({
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      properties: { name: "Road Town", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-64.6155, 18.4239] },
+    },
+    {
+      type: "Feature",
+      properties: { name: "Fort-de-France", point_type: "escale" },
+      geometry: { type: "Point", coordinates: [-61.07, 14.6] },
+    },
+    {
+      type: "Feature",
+      properties: { from: "Road Town", to: "Fort-de-France", type: "maritime" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-64.6155, 18.4239],
+          [-61.07, 14.6],
+        ],
+      },
+    },
+  ],
+}));
 vi.mock("../../api", () => ({ default: { get: (...args) => apiGet(...args) } }));
-vi.mock("../../lib/expeditionRoute", () => {
-  const routeGeoJson = {
-    type: "FeatureCollection",
-    features: [
-      {
-        type: "Feature",
-        properties: { name: "Road Town", point_type: "escale" },
-        geometry: { type: "Point", coordinates: [-64.6155, 18.4239] },
-      },
-      {
-        type: "Feature",
-        properties: { name: "Fort-de-France", point_type: "escale" },
-        geometry: { type: "Point", coordinates: [-61.07, 14.6] },
-      },
-      {
-        type: "Feature",
-        properties: { from: "Road Town", to: "Fort-de-France", type: "maritime" },
-        geometry: {
-          type: "LineString",
-          coordinates: [
-            [-64.6155, 18.4239],
-            [-61.07, 14.6],
-          ],
-        },
-      },
-    ],
-  };
+vi.mock("../../lib/expeditionRoute", async (importOriginal) => {
+  const actual = await importOriginal();
   return {
-    expeditionRoute: routeGeoJson,
+    ...actual,
+    expeditionRoute: journeyRoute,
     useExpeditionRoute: () => ({
-      route: routeGeoJson,
+      route: journeyRoute,
       stops: [
         { id: "road-town", name: "Road Town", fullName: "Road Town", lat: 18.4239, lon: -64.6155 },
         {
@@ -250,6 +252,7 @@ async function renderPlace(scenario) {
       onClose={() => undefined}
       month={scenario.month ?? 6}
       onMonth={() => undefined}
+      routeGeoJson={journeyRoute}
     />,
   );
   await waitFor(() => {
@@ -304,7 +307,7 @@ describe("JourneyRelevanceBar — Caribbean stop (Road Town / Fort-de-France)", 
     const { view } = await renderPlace({ ...baseScenario, lang: "en" });
     const bar = view.getByTestId("journey-relevance-bar");
     expect(bar).toBeInTheDocument();
-    expect(bar.textContent).toContain("Detected context for this stop");
+    expect(bar.textContent).toContain("Detected context for this place");
     expect(bar.textContent).toContain("Caribbean trade-wind regime");
     expect(bar.textContent).toContain("Science view");
   });
@@ -312,7 +315,7 @@ describe("JourneyRelevanceBar — Caribbean stop (Road Town / Fort-de-France)", 
   it("displays the regime label in French", async () => {
     const { view } = await renderPlace({ ...baseScenario, lang: "fr" });
     const bar = view.getByTestId("journey-relevance-bar");
-    expect(bar.textContent).toContain("Contexte détecté pour cette escale");
+    expect(bar.textContent).toContain("Contexte détecté pour ce lieu");
     expect(bar.textContent).toContain("Régime alizés caraïbes");
     expect(bar.textContent).toContain("Vue Science");
   });
@@ -338,7 +341,7 @@ describe("JourneyRelevanceBar — Caribbean stop (Road Town / Fort-de-France)", 
   it("shows summary with primary sources count", async () => {
     const { view } = await renderPlace({ ...baseScenario, lang: "en" });
     const summary = view.getByTestId("journey-relevance-summary");
-    expect(summary.textContent).toMatch(/primary/);
+    expect(summary.textContent).toMatch(/most relevant/);
   });
 
   it("marks Sargassum (sargassum module) as primary in Caribbean in June", async () => {
@@ -347,7 +350,7 @@ describe("JourneyRelevanceBar — Caribbean stop (Road Town / Fort-de-France)", 
     const sargassumAccordion = view.getByTestId("accordion-sargassum");
     const badge = sargassumAccordion.querySelector("[data-testid^='journey-relevance-badge-']");
     expect(badge).toBeInTheDocument();
-    expect(badge.textContent).toContain("Primary");
+    expect(badge.textContent).toContain("Most relevant here");
   });
 
   it("marks Slab2 (noaa-dart-slab2 source) as primary", async () => {
@@ -356,7 +359,7 @@ describe("JourneyRelevanceBar — Caribbean stop (Road Town / Fort-de-France)", 
     const tsunamiAccordion = view.getByTestId("accordion-tsunami");
     const badge = tsunamiAccordion.querySelector("[data-testid^='journey-relevance-badge-']");
     expect(badge).toBeInTheDocument();
-    expect(badge.textContent).toContain("Primary");
+    expect(badge.textContent).toContain("Most relevant here");
   });
 
   it("marks FloodNet (floodnet-nyc) as out of coverage in Caribbean", async () => {
@@ -364,7 +367,7 @@ describe("JourneyRelevanceBar — Caribbean stop (Road Town / Fort-de-France)", 
     const floodsAccordion = view.getByTestId("accordion-floods");
     const badge = floodsAccordion.querySelector("[data-testid^='journey-relevance-badge-']");
     expect(badge).toBeInTheDocument();
-    expect(badge.textContent).toContain("Out of coverage");
+    expect(badge.textContent).toContain("Outside usual coverage");
   });
 
   it("marks FloodNet as hors couverture in French", async () => {
@@ -421,7 +424,7 @@ describe("JourneyRelevanceBar — Caribbean stop (Road Town / Fort-de-France)", 
     expect(details).toBeInTheDocument();
     expect(details).toHaveAttribute("open");
     expect(details.textContent).toContain("Why this ranking");
-    expect(details.textContent).toContain("No LLM is used");
+    expect(details.textContent).toContain("says nothing about how accurate a source is");
   });
 });
 
@@ -441,7 +444,7 @@ describe("JourneyRelevanceBadge — shows tier and reveals reasons on click", ()
     const badgeTrigger = sargassumAccordion.querySelector(
       "[data-testid^='journey-badge-trigger-']",
     );
-    expect(badgeTrigger).toHaveTextContent("Primary");
+    expect(badgeTrigger).toHaveTextContent("Most relevant here");
     expect(badgeTrigger).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -458,9 +461,8 @@ describe("JourneyRelevanceBadge — shows tier and reveals reasons on click", ()
       expect(reasons.textContent).toContain("In regional coverage");
       expect(reasons.textContent).toContain("Strong affinity for Caribbean trade-wind regime");
       expect(reasons.textContent).toContain("High priority in Science view");
-      // signalStates for sargassum not mocked -> pending/unknown
-      expect(reasons.textContent).toContain("Data pending or status unknown");
-      expect(reasons.textContent).toContain("No LLM is used");
+      expect(reasons.textContent).not.toContain("Data pending or status unknown");
+      expect(reasons.textContent).toContain("says nothing about how accurate a source is");
     });
   });
 
@@ -477,9 +479,8 @@ describe("JourneyRelevanceBadge — shows tier and reveals reasons on click", ()
       expect(reasons.textContent).toContain("Dans la couverture régionale");
       expect(reasons.textContent).toContain("Forte affinité pour Régime alizés caraïbes");
       expect(reasons.textContent).toContain("Priorité haute en Vue Science");
-      // signalStates for sargassum not mocked -> pending/unknown
-      expect(reasons.textContent).toContain("Données en attente ou statut inconnu");
-      expect(reasons.textContent).toContain("Aucun LLM n'est utilisé");
+      expect(reasons.textContent).not.toContain("Données en attente ou statut inconnu");
+      expect(reasons.textContent).toContain("ne dit rien de l'exactitude d'une source");
     });
   });
 
@@ -487,7 +488,7 @@ describe("JourneyRelevanceBadge — shows tier and reveals reasons on click", ()
     const { view } = await renderPlace({ ...baseScenario, lang: "en" });
     const floodsAccordion = view.getByTestId("accordion-floods");
     const badgeTrigger = floodsAccordion.querySelector("[data-testid^='journey-badge-trigger-']");
-    expect(badgeTrigger).toHaveTextContent("Out of coverage");
+    expect(badgeTrigger).toHaveTextContent("Outside usual coverage");
     fireEvent.click(badgeTrigger);
     await waitFor(() => {
       const reasons = floodsAccordion.querySelector("[data-testid^='journey-badge-reasons-']");
@@ -518,7 +519,8 @@ describe("ExpeditionLeadView — Top sources for this leg section", () => {
     const topSourcesSection = view.getByTestId("top-sources-leg");
     expect(topSourcesSection).toBeInTheDocument();
     expect(topSourcesSection.textContent).toContain("Top sources for this leg");
-    // Should list 4 items
+    expect(topSourcesSection.textContent).not.toContain("Score:");
+    expect(topSourcesSection.textContent).not.toContain("Coordinates");
     const items = topSourcesSection.querySelectorAll("li");
     expect(items.length).toBeLessThanOrEqual(4);
   });
@@ -532,6 +534,8 @@ describe("ExpeditionLeadView — Top sources for this leg section", () => {
     });
     const topSourcesSection = view.getByTestId("top-sources-leg");
     expect(topSourcesSection.textContent).toContain("Sources clés pour ce tronçon");
+    expect(topSourcesSection.textContent).not.toContain("Score:");
+    expect(topSourcesSection.textContent).not.toContain("Coordonnées");
   });
 });
 

@@ -961,6 +961,10 @@ function buildJsonLd(
         contextual: contextualSources,
         out_of_domain: outOfDomainSources,
       },
+      description:
+        "Display order used by the Blue Intelligence interface; not a measurement or quality score.",
+      descriptionFr:
+        "Ordre d'affichage utilisé par l'interface Blue Intelligence ; ce n'est ni une mesure ni un score de qualité.",
       formula:
         "score = round(domainFactor × (regimePoints + rolePoints + signalPoints)) clamped 0–100; tier: primary ≥60, contextual 1–59, out_of_domain when domainFactor=0",
       noLlmUsed: true,
@@ -1225,8 +1229,8 @@ ${absentList}
 # 5 Data and code availability
 
 ${bilingual(
-  `${FAIR_DOI_NOTE_EN} The ZIP is built in the browser from the ledger. The same facts and the same generatedAt string (${generatedAt}) produce a byte-identical file. scripts/okada85.m is the shipped Okada (1985) function and is not evaluated here. scripts/ledger_facts.m copies every normalized fact; NaN means absent or a scrubbed sentinel.`,
-  `${FAIR_DOI_NOTE_FR} Le ZIP est construit dans le navigateur à partir du registre. Les mêmes faits et la même chaîne generatedAt (${generatedAt}) produisent un fichier identique octet par octet. scripts/okada85.m est la fonction Okada (1985) livrée et n'est pas évaluée ici. scripts/ledger_facts.m copie chaque fait normalisé ; NaN signifie absent ou sentinelle retirée.`,
+  `${FAIR_DOI_NOTE_EN} The ZIP is built in the browser from the ledger. The same facts and the same generatedAt string (${generatedAt}) produce a byte-identical file when metadata.jsonld has no journey_relevance block, or when that block is rebuilt from the same month, operational view, vessel draft, route and signal states. The block is a display order, not a measurement. scripts/okada85.m is the shipped Okada (1985) function and is not evaluated here. scripts/ledger_facts.m copies every normalized fact; NaN means absent or a scrubbed sentinel.`,
+  `${FAIR_DOI_NOTE_FR} Le ZIP est construit dans le navigateur à partir du registre. Les mêmes faits et la même chaîne generatedAt (${generatedAt}) produisent un fichier identique octet par octet lorsque metadata.jsonld n'a pas de bloc journey_relevance, ou lorsque ce bloc est reconstruit avec le même mois, la même vue opérationnelle, le même tirant d'eau, la même route et les mêmes états de signal. Ce bloc est un ordre d'affichage, pas une mesure. scripts/okada85.m est la fonction Okada (1985) livrée et n'est pas évaluée ici. scripts/ledger_facts.m copie chaque fait normalisé ; NaN signifie absent ou sentinelle retirée.`,
 )}
 
 # Competing interests
@@ -1292,7 +1296,7 @@ Selected place (operator context), not a new measurement: ${oneLine(place.name)}
 
 Ledger rows: ${facts.length}. Absent rows: ${absent.length}. Sentinel rows: ${sentinels.length}. These are row counts of this export.
 
-The same ledger facts and the same generatedAt string produce a byte-identical ZIP. DOS timestamps use the UTC clock of generatedAt, with seconds floored to the 2-second DOS step. JSON object keys are sorted. Each CSV record is one line.
+The same ledger facts and the same generatedAt string produce a byte-identical ZIP when metadata.jsonld has no journey_relevance block, or when that block is rebuilt from the same month, operational view, vessel draft, route and signal states. That block is a display order, not a measurement. Les mêmes faits et la même chaîne generatedAt produisent un ZIP identique octet par octet dans les mêmes conditions. DOS timestamps use the UTC clock of generatedAt, with seconds floored to the 2-second DOS step. JSON object keys are sorted. Each CSV record is one line.
 
 Absent facts:
 

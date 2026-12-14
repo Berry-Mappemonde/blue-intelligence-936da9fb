@@ -100,7 +100,7 @@ function canonical(ledger: PlaceLedger): string {
   return JSON.stringify({
     schema: ledger.schema,
     place: ledger.place,
-    facts: ledger.facts,
+    facts: [...ledger.facts].sort((a, b) => a.id.localeCompare(b.id)),
     untrustedText: [...ledger.untrustedText].sort((a, b) => a.id.localeCompare(b.id)),
   });
 }

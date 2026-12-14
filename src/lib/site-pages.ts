@@ -878,6 +878,15 @@ aiFr.sections.push({
 
 methodsEn.sections.push(
   {
+    heading: "Journey relevance order",
+    paragraphs: [
+      "The place card, the expedition list and Apply journey layers order sources with a fixed rule. The order is a display choice. It is not a measurement and it does not say how accurate a source is. The weights are choices recorded in the source relevance catalogue.",
+      "A place is given a coastal regime only when it is within 100 km of a Berry-Mappemonde route stop or of the sailed track. Otherwise the interface says the place is off the expedition route and the regime contribution is 0. There is no latitude fallback. The Mediterranean extent stops at the Strait of Gibraltar, excludes the Bay of Biscay, and excludes the Black Sea.",
+      "Coverage contributes a factor of 1 inside a source's declared region, 0.75 for a global source outside that region, and 0 outside a regional-only source. Regime affinity contributes 0 to 40. The operational view contributes 0 to 35. Land Safety Watch uses the Shore Watchroom view weights, because that view had none of its own. A vessel draft of at least 1.8 m adds the catalogue draft bonus on the Captain and Port Call views for the sources that declare one.",
+      "A loaded or pending signal changes the order number only for a module wired to a live read: approach depth and climatology on the place card, salinity and FloodNet on the expedition view. Other modules do not show a signal line. Sections stay in coverage, regime and view order, so a late response does not move them. Visitor labels are Most relevant here, Also relevant, and Outside usual coverage. The numeric order is not shown. A missing month is not replaced by June.",
+    ],
+  },
+  {
     anchor: "copernicus-eo",
     heading: "Copernicus coastal Earth observation",
     paragraphs: [
@@ -898,6 +907,15 @@ methodsEn.sections.push(
 );
 
 methodsFr.sections.push(
+  {
+    heading: "Ordre de pertinence du parcours",
+    paragraphs: [
+      "La fiche, la liste d'expédition et Activer les couches de l'étape classent les sources avec une règle fixe. Cet ordre est un choix d'affichage. Ce n'est pas une mesure et il ne dit rien de l'exactitude d'une source. Les poids sont des choix inscrits dans le catalogue de pertinence des sources.",
+      "Un lieu reçoit un régime côtier seulement s'il est à 100 km ou moins d'une escale Berry-Mappemonde ou de la trace naviguée. Sinon l'interface indique que le lieu est hors de la route de l'expédition et la contribution du régime est 0. Il n'y a pas de repli par la latitude. L'emprise méditerranéenne s'arrête au détroit de Gibraltar, exclut le golfe de Gascogne et exclut la mer Noire.",
+      "La couverture contribue un facteur 1 dans la région déclarée d'une source, 0,75 pour une source mondiale hors de cette région, et 0 hors d'une source seulement régionale. L'affinité au régime contribue de 0 à 40. La vue opérationnelle contribue de 0 à 35. PC Sécurité Terre reprend les poids de vue de PC Terre, parce que cette vue n'en avait pas. Un tirant d'eau d'au moins 1,8 m ajoute le bonus de tirant d'eau du catalogue sur les vues Capitaine et Escale, pour les sources qui le déclarent.",
+      "Un signal chargé ou en attente ne change le nombre d'ordre que pour un module branché sur une lecture en direct : profondeur d'approche et climatologie sur la fiche, salinité et FloodNet sur la vue expédition. Les autres modules n'affichent pas de ligne de signal. Les sections restent dans l'ordre couverture, régime et vue, donc une réponse tardive ne les déplace pas. Les libellés visibles sont Les plus pertinentes ici, Également pertinentes, et Hors couverture habituelle. L'ordre numérique n'est pas affiché. Un mois absent n'est pas remplacé par juin.",
+    ],
+  },
   {
     anchor: "copernicus-eo",
     heading: "Observation côtière Copernicus",

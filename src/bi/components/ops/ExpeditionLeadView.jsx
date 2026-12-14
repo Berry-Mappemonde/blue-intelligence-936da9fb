@@ -261,13 +261,21 @@ export default function ExpeditionLeadView({
 
   const topSources = useMemo(() => {
     if (!journeyRanking) return [];
-    // Combine modules and sources, sort by tier and score, take top 4
+    // Coordinates are place identity, not a data source for this leg.
     const all = [
-      ...journeyRanking.modules.map((m) => ({ ...m, type: "module" })),
+      ...journeyRanking.modules
+        .filter((m) => m.id !== "coords")
+        .map((m) => ({ ...m, type: "module" })),
       ...journeyRanking.sources.map((s) => ({ ...s, type: "source" })),
     ];
     const tierOrder = { primary: 0, contextual: 1, out_of_domain: 2 };
-    all.sort((a, b) => tierOrder[a.tier] - tierOrder[b.tier] || b.score - a.score);
+    all.sort(
+      (a, b) =>
+        tierOrder[a.tier] - tierOrder[b.tier] ||
+        b.domainFactor - a.domainFactor ||
+        b.regimePoints - a.regimePoints ||
+        b.rolePoints - a.rolePoints,
+    );
     return all.slice(0, 4);
   }, [journeyRanking]);
 
@@ -440,9 +448,7 @@ export default function ExpeditionLeadView({
 
       {topSources.length > 0 && (
         <section className="space-y-2" data-testid="top-sources-leg">
-          <h3 className="text-sm font-medium">
-            {lang === "fr" ? "Sources clés pour ce tronçon" : "Top sources for this leg"}
-          </h3>
+          <h3 className="text-sm font-medium">{jrCopy.bar.topSourcesTitle}</h3>
           <ul className="space-y-1.5">
             {topSources.map((entry) => (
               <li
@@ -453,10 +459,11 @@ export default function ExpeditionLeadView({
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">
                     {lang === "fr" ? entry.labelFr : entry.labelEn}
-                    <span className="ml-2 text-[10px] font-normal text-m-fg3">({entry.type})</span>
+                    <span className="ml-2 text-[10px] font-normal text-m-fg3">
+                      ({entry.type === "module" ? jrCopy.bar.kindModule : jrCopy.bar.kindSource})
+                    </span>
                   </p>
                   <p className="text-[11px] text-m-fg2 truncate">
-                    Score: {entry.score}/100 ·{" "}
                     {entry.reasons[lang === "fr" ? "fr" : "en"].slice(0, 2).join(" · ")}
                     {entry.reasons[lang === "fr" ? "fr" : "en"].length > 2 && " …"}
                   </p>
