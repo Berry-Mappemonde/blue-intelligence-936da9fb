@@ -458,11 +458,12 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
   const sar = cdse.data?.sentinel1Sar;
   const imerg = nasa.data?.powerAndPrecip;
   const format = new Intl.NumberFormat(fr ? "fr" : "en", { maximumFractionDigits: 4 });
-  const providerStatus = (state) => {
+  const providerStatus = (state, source) => {
     const reason = EO_REASONS[state.data?.reason];
     if (reason) return reason[fr ? 1 : 0];
     if (state.status === "loading") return PLACE_STRINGS[lang].loading;
     if (!state.data || state.data.status === "unavailable") return PLACE_STRINGS[lang].unavailable;
+    if (source === "cdse") return fr ? "Dernier passage catalogué" : "Latest catalogued pass";
     return fr ? "Données en direct" : "Live data";
   };
   const indices = [
@@ -484,7 +485,7 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
       <div className="text-xs text-m-fg2 space-y-2 pt-2">
         {cdse.status === "ok" ? (
           <p>
-            <strong>Copernicus CDSE</strong> · {providerStatus(cdse)}
+            <strong>Copernicus CDSE</strong> · {providerStatus(cdse, "cdse")}
           </p>
         ) : (
           <div className="space-y-1">
@@ -525,7 +526,7 @@ function SatelliteProvenance({ cdse, nasa, lang }) {
         )}
         {nasa.status === "ok" ? (
           <p>
-            <strong>NASA EOSDIS</strong> · {providerStatus(nasa)}
+            <strong>NASA EOSDIS</strong> · {providerStatus(nasa, "nasa")}
           </p>
         ) : (
           <div className="space-y-1">

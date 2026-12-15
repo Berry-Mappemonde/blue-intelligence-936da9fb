@@ -8,7 +8,8 @@ export const MIN_VALID_WATER_FRACTION = 0.2;
 /** Public CDSE STAC search. Same endpoint as the Copernicus notebook and search_stac.py. */
 export const CDSE_STAC_SEARCH_URL = "https://stac.dataspace.copernicus.eu/v1/search";
 const STAC_LOOKBACK_MS = 90 * 86_400_000;
-const STAC_SEARCH_LIMIT = 20;
+const STAC_COLLECTIONS = ["sentinel-2-l2a", "sentinel-1-grd"] as const;
+const STAC_SEARCH_LIMIT = 5;
 
 export interface CdseCoastalSummary {
   status: "ok" | "unavailable";
@@ -45,6 +46,8 @@ export interface CdseCoastalSummary {
     kind: "modeled_reanalysis";
     note: string;
   } | null;
+  /** Set when a Sentinel Hub statistics call failed. Stripped before the HTTP response. */
+  statisticsFailed?: true;
 }
 
 export function evaluateOpticalWaterQuality(input: {
@@ -202,32 +205,68 @@ function stacSearchHeaders(token: string | null): Record<string, string> {
   return headers;
 }
 
+function stacSearchBody(
+  collection: (typeof STAC_COLLECTIONS)[number],
+  bbox: number[],
+  fromIso: string,
+  toIso: string,
+): string {
+  return JSON.stringify({
+    bbox,
+    collections: [collection],
+    datetime: `${fromIso}/${toIso}`,
+    limit: STAC_SEARCH_LIMIT,
+    sortby: [{ field: "properties.datetime", direction: "desc" }],
+  });
+}
+
+async function searchOneCdseCollection(
+  fetchImpl: typeof fetch,
+  token: string | null,
+  collection: (typeof STAC_COLLECTIONS)[number],
+  bbox: number[],
+  fromIso: string,
+  toIso: string,
+): Promise<Response> {
+  return fetchImpl(CDSE_STAC_SEARCH_URL, {
+    method: "POST",
+    headers: stacSearchHeaders(token),
+    body: stacSearchBody(collection, bbox, fromIso, toIso),
+    redirect: "manual",
+    signal: AbortSignal.timeout(15000),
+  });
+}
+
 async function searchCdseStac(
   fetchImpl: typeof fetch,
   token: string,
   bbox: number[],
   fromIso: string,
   toIso: string,
-): Promise<Response> {
-  const body = JSON.stringify({
-    bbox,
-    collections: ["sentinel-2-l2a", "sentinel-1-grd"],
-    datetime: `${fromIso}/${toIso}`,
-    limit: STAC_SEARCH_LIMIT,
-    sortby: [{ field: "properties.datetime", direction: "desc" }],
-  });
-  const request = (accessToken: string | null) =>
-    fetchImpl(CDSE_STAC_SEARCH_URL, {
-      method: "POST",
-      headers: stacSearchHeaders(accessToken),
-      body,
-      redirect: "manual",
-      signal: AbortSignal.timeout(15000),
-    });
-  const authed = await request(token);
-  // A Sentinel Hub client token is not a catalogue token. STAC search is public.
-  if (authed.status !== 401 && authed.status !== 403) return authed;
-  return request(null);
+): Promise<{ ok: true; features: StacFeature[] } | { ok: false }> {
+  const features: StacFeature[] = [];
+  let catalogueToken: string | null = token;
+  let anyOk = false;
+  for (const collection of STAC_COLLECTIONS) {
+    let response = await searchOneCdseCollection(
+      fetchImpl,
+      catalogueToken,
+      collection,
+      bbox,
+      fromIso,
+      toIso,
+    );
+    // A Sentinel Hub client token is not a catalogue token. STAC search is public.
+    if (catalogueToken && (response.status === 401 || response.status === 403)) {
+      catalogueToken = null;
+      response = await searchOneCdseCollection(fetchImpl, null, collection, bbox, fromIso, toIso);
+    }
+    if (!response.ok) continue;
+    anyOk = true;
+    const fc = (await response.json()) as { features?: StacFeature[] };
+    if (Array.isArray(fc.features)) features.push(...fc.features);
+  }
+  return anyOk ? { ok: true, features } : { ok: false };
 }
 
 function unavailableCdseSummary(
@@ -286,16 +325,10 @@ export async function queryCdseCoastalSummary(
       const now = new Date();
       const from = new Date(now.getTime() - STAC_LOOKBACK_MS).toISOString();
       const to = now.toISOString();
-      const catRes = await searchCdseStac(fetchImpl, auth.accessToken, bbox, from, to);
-      if (!catRes.ok) {
-        return unavailableCdseSummary(
-          catRes.status === 401 || catRes.status === 403
-            ? "upstream_auth_failed"
-            : "upstream_error",
-        );
-      }
-      const fc = (await catRes.json()) as { features?: StacFeature[] };
-      const features = Array.isArray(fc.features) ? fc.features : [];
+      const catalogue = await searchCdseStac(fetchImpl, auth.accessToken, bbox, from, to);
+      // The identity server already accepted the login. A catalogue refusal is not an auth failure.
+      if (!catalogue.ok) return unavailableCdseSummary("upstream_error");
+      const features = catalogue.features;
       const s2 = latestStacFeature(features, "sentinel-2-l2a");
       const s1 = latestStacFeature(features, "sentinel-1-grd");
       const cloud = finiteNumber(s2?.properties?.["eo:cloud_cover"]);
@@ -309,6 +342,8 @@ export async function queryCdseCoastalSummary(
               () => null,
             )
           : null;
+      const statisticsFailed =
+        auth.mode === "client_credentials" && Boolean(observedAtUtc) && !stats;
       const checked = stats
         ? evaluateOpticalWaterQuality({
             validWaterFraction: stats.validWaterFraction,
@@ -357,6 +392,7 @@ export async function queryCdseCoastalSummary(
           observedAtUtc: null,
         },
         glofasContext: null,
+        ...(statisticsFailed ? { statisticsFailed: true as const } : {}),
       };
     } catch {
       // Fall through cleanly

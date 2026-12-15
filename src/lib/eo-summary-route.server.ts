@@ -8,13 +8,14 @@ const TTL_SECONDS = 24 * 60 * 60;
 const queries = { cdse: queryCdseCoastalSummary, nasa: queryNasaCoastalSummary };
 type Provider = keyof typeof queries;
 type Summary = Awaited<ReturnType<(typeof queries)[Provider]>>;
+type PublishedSummary = { body: Summary; cacheForSeconds: number | null };
 
 export function createEoSummaryRelay(
   provider: Provider,
   store: RelayStore,
   fetchImpl: typeof fetch = fetch,
 ) {
-  const pending = new Map<string, Promise<Summary>>();
+  const pending = new Map<string, Promise<PublishedSummary>>();
   const allowedFetch: typeof fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input);
     if (
@@ -67,29 +68,39 @@ export function createEoSummaryRelay(
     if (!work) {
       work = (async () => {
         const summary = await queries[provider](lat, lon, { fetchImpl: allowedFetch });
-        if (summary.status !== "unavailable" || summary.reason === "cloud_cover") {
+        const published = publishEoSummary(summary);
+        if (published.cacheForSeconds !== null) {
           await store.set(key, {
-            text: JSON.stringify(summary),
+            text: JSON.stringify(published.body),
             headers: [["Content-Type", "application/json"]],
             status: 200,
-            expires: Date.now() + TTL_SECONDS * 1000,
+            expires: Date.now() + published.cacheForSeconds * 1000,
           });
         }
-        return summary;
+        return published;
       })().finally(() => pending.delete(key));
       pending.set(key, work);
     }
-    const summary = await work;
-    return Response.json(summary, {
+    const published = await work;
+    return Response.json(published.body, {
       headers: {
         "Cache-Control":
-          summary.status !== "unavailable" || summary.reason === "cloud_cover"
-            ? `public, max-age=${TTL_SECONDS}`
+          published.cacheForSeconds !== null
+            ? `public, max-age=${published.cacheForSeconds}`
             : "no-store",
         "X-BI-Cache-Scope": store.scope,
       },
     });
   };
+}
+
+function publishEoSummary(summary: Summary): PublishedSummary {
+  const cacheable = summary.status !== "unavailable" || summary.reason === "cloud_cover";
+  if ("statisticsFailed" in summary && summary.statisticsFailed) {
+    const { statisticsFailed: _failed, ...body } = summary;
+    return { body, cacheForSeconds: null };
+  }
+  return { body: summary, cacheForSeconds: cacheable ? TTL_SECONDS : null };
 }
 
 const store = createCloudRelayStore();
