@@ -4,7 +4,11 @@ import { createEoSummaryRelay } from "./eo-summary-route.server";
 import { createMemoryRelayStore } from "./relay-store";
 import { underKeelClearance, type UnderKeelInput } from "./tide-window";
 import { assessChannelDepth } from "./port-resilience";
-import { evaluateOpticalWaterQuality, queryCdseCoastalSummary } from "./cdse-relay.server";
+import {
+  CDSE_STAC_SEARCH_URL,
+  evaluateOpticalWaterQuality,
+  queryCdseCoastalSummary,
+} from "./cdse-relay.server";
 import {
   NASA_COASTAL_COLLECTIONS,
   queryNasaCoastalSummary,
@@ -117,7 +121,156 @@ describe("CDSE + NASA relays & reproducibility notebooks", () => {
       },
     });
     await relay(new Request(url));
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+
+  it("returns the latest STAC scene when Sentinel Hub statistics are unavailable", async () => {
+    vi.stubEnv("CDSE_CLIENT_ID", "test-client");
+    vi.stubEnv("CDSE_CLIENT_SECRET", "test-only");
+    vi.stubEnv("CDSE_USERNAME", "");
+    vi.stubEnv("CDSE_PASSWORD", "");
+    let searches = 0;
+    const store = createMemoryRelayStore();
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.hostname === "identity.dataspace.copernicus.eu") {
+        return Response.json({ access_token: "test-token", expires_in: 600 });
+      }
+      if (url.href === CDSE_STAC_SEARCH_URL) {
+        searches += 1;
+        const headers = init?.headers as Record<string, string>;
+        const body = JSON.parse(String(init?.body)) as { collections: string[] };
+        expect(body.collections).toHaveLength(1);
+        if (searches === 1) {
+          expect(headers["Authorization"]).toBe("Bearer test-token");
+          return new Response("unauthorized", { status: 401 });
+        }
+        expect(headers["Authorization"]).toBeUndefined();
+        return Response.json({
+          features: [
+            {
+              id: "S2_OLDER",
+              collection: "sentinel-2-l2a",
+              properties: { datetime: "2026-11-01T12:00:00Z", "eo:cloud_cover": 4 },
+            },
+            {
+              id: "S2_LATEST",
+              collection: "sentinel-2-l2a",
+              properties: { datetime: "2026-12-12T15:06:59.024000Z", "eo:cloud_cover": 10.71 },
+            },
+            {
+              id: "S1_LATEST",
+              collection: "sentinel-1-grd",
+              properties: {
+                datetime: "2026-12-12T22:27:45.092133Z",
+                "sar:polarizations": ["VV", "VH"],
+              },
+            },
+          ],
+        });
+      }
+      expect(url.pathname).toBe("/api/v1/statistics");
+      return new Response("statistics failed", { status: 500 });
+    });
+    const relay = createEoSummaryRelay("cdse", store, fetchImpl);
+    const response = await relay(
+      new Request("https://app.test/api/cdse-summary?lat=18.4655&lon=-66.1057"),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      status: "ok",
+      provenanceMode: "live",
+      sentinel2Optical: {
+        sceneId: "S2_LATEST",
+        observedAtUtc: "2026-12-12T15:06:59.024000Z",
+        validWaterFraction: null,
+        cloudCoverPct: 10.71,
+        ndtiP50: null,
+        ndciP50: null,
+        faiP90: null,
+      },
+      sentinel1Sar: {
+        sceneId: "S1_LATEST",
+        observedAtUtc: "2026-12-12T22:27:45.092133Z",
+        polarization: "VV+VH",
+        allWeatherSurfaceNote:
+          "All-weather C-band SAR pass catalogued (undifferentiated roughness/slick context).",
+      },
+      sentinel3And5p: {
+        olciTsmNnGPerM3: null,
+        tropomiAerAi: null,
+        tropomiNo2MolPerM2: null,
+        observedAtUtc: null,
+      },
+      glofasContext: null,
+    });
+    expect(searches).toBe(3);
+    expect(await store.get("eo-summary-v1:cdse:18.4655:-66.1057")).toBeUndefined();
+    expect(fetchImpl.mock.calls.some((call) => String(call[0]).includes("/catalog/"))).toBe(false);
+  });
+
+  it("reports a public catalogue refusal as an upstream error, not a login failure", async () => {
+    vi.stubEnv("CDSE_CLIENT_ID", "test-client");
+    vi.stubEnv("CDSE_CLIENT_SECRET", "test-only");
+    vi.stubEnv("CDSE_USERNAME", "");
+    vi.stubEnv("CDSE_PASSWORD", "");
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === "identity.dataspace.copernicus.eu") {
+        return Response.json({ access_token: "test-token", expires_in: 600 });
+      }
+      return new Response("catalogue refused", { status: 403 });
+    });
+    expect(await queryCdseCoastalSummary(18.4655, -66.1057, { fetchImpl })).toMatchObject({
+      status: "unavailable",
+      reason: "upstream_error",
+      sentinel2Optical: { sceneId: null, cloudCoverPct: null, ndtiP50: null },
+      sentinel1Sar: { sceneId: null },
+    });
+  });
+
+  it("uses a cdse-public password token for STAC and does not invent optical indices", async () => {
+    vi.stubEnv("CDSE_CLIENT_ID", "");
+    vi.stubEnv("CDSE_CLIENT_SECRET", "");
+    vi.stubEnv("CDSE_USERNAME", "user@example.org");
+    vi.stubEnv("CDSE_PASSWORD", "test-only");
+    const collections: string[] = [];
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.hostname === "identity.dataspace.copernicus.eu") {
+        expect(String(init?.body)).toContain("grant_type=password");
+        expect(String(init?.body)).toContain("client_id=cdse-public");
+        return Response.json({ access_token: "test-token", expires_in: 600 });
+      }
+      expect(url.href).toBe(CDSE_STAC_SEARCH_URL);
+      const body = JSON.parse(String(init?.body)) as { collections: string[] };
+      collections.push(body.collections[0] ?? "");
+      return Response.json({
+        features: [
+          {
+            id: "S2_MRS",
+            collection: "sentinel-2-l2a",
+            properties: { datetime: "2026-12-14T10:33:49.024000Z", "eo:cloud_cover": 38.58 },
+          },
+        ],
+      });
+    });
+    expect(await queryCdseCoastalSummary(43.2965, 5.3698, { fetchImpl })).toMatchObject({
+      status: "ok",
+      provenanceMode: "live",
+      sentinel2Optical: {
+        sceneId: "S2_MRS",
+        observedAtUtc: "2026-12-14T10:33:49.024000Z",
+        validWaterFraction: null,
+        cloudCoverPct: 38.58,
+        ndtiP50: null,
+        ndciP50: null,
+        faiP90: null,
+      },
+    });
     expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(collections.sort()).toEqual(["sentinel-1-grd", "sentinel-2-l2a"]);
   });
 
   it("fails closed when credentials are missing", async () => {

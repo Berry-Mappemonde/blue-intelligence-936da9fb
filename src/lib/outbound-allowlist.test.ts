@@ -828,6 +828,7 @@ describe("Earth observation outbound allowlist", () => {
       "urs.earthdata.nasa.gov",
       "sh.dataspace.copernicus.eu",
       "catalogue.dataspace.copernicus.eu",
+      "stac.dataspace.copernicus.eu",
       "cmr.earthdata.nasa.gov",
       "eonet.gsfc.nasa.gov",
       "power.larc.nasa.gov",
