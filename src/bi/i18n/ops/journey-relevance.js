@@ -55,6 +55,7 @@ export const journeyRelevanceStrings = {
       indo_pacific_reef_atoll: "Indo-Pacific reef/atoll regime",
       open_ocean: "Open ocean regime",
       off_route: "Off the expedition route",
+      on_route_no_profile: "On the route, no regional profile",
     },
     opsViewLabels: {
       science: "Science view",
@@ -73,11 +74,11 @@ export const journeyRelevanceStrings = {
       activeLens: "Vue active",
       smartAtlas: "Atlas adaptatif (selon l'étape)",
       allSources: "Toutes les sources",
-      summaryPrimary: "{n} les plus pertinentes ici",
-      summaryContextual: "{n} également pertinentes",
+      summaryPrimary: "{n} sources très pertinentes ici",
+      summaryContextual: "{n} sources également pertinentes",
       summaryOutOfCoverage: "{n} hors couverture habituelle",
       sourcesPrioritized:
-        "{primary} les plus pertinentes · {contextual} également pertinentes · {outOfCoverage} repliées",
+        "{primary} sources très pertinentes · {contextual} sources également pertinentes · {outOfCoverage} repliées",
       topSourcesTitle: "Sources clés pour ce tronçon",
       kindModule: "module",
       kindSource: "source",
@@ -87,8 +88,8 @@ export const journeyRelevanceStrings = {
       noSources: "Aucune source classée pour ce contexte",
     },
     badge: {
-      primary: "Les plus pertinentes ici",
-      contextual: "Également pertinentes",
+      primary: "Très pertinent ici",
+      contextual: "Également pertinent",
       outOfCoverage: "Hors couverture habituelle",
       reasons: "Pourquoi ce classement",
       noLlm:
@@ -121,6 +122,7 @@ export const journeyRelevanceStrings = {
       indo_pacific_reef_atoll: "Régime récifs/atolls Indo-Pacifique",
       open_ocean: "Régime haute mer",
       off_route: "Hors de la route de l'expédition",
+      on_route_no_profile: "Sur la route, sans profil régional",
     },
     opsViewLabels: {
       science: "Vue Science",

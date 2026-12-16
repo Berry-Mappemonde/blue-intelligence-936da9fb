@@ -38,7 +38,7 @@ function rank(context: JourneyContext): JourneyRankingResult {
 // Minimal mock route GeoJSON with the 16 Berry-Mappemonde stops and key segments
 // Note: La Rochelle appears twice (start/end), so 15 unique stops
 // Stop IDs are normalized by splitting on " (" first, then slugifying
-const MOCK_ROUTE: GeoJSON.FeatureCollection = {
+export const MOCK_ROUTE: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
   features: [
     // Stops (escale points)
@@ -728,8 +728,8 @@ describe("journeyRelevance - Case 5: Operational view change on same stop (Fort-
   it("Port-call view: v3-harbour-offices and cbp-poe prioritized", () => {
     const portSource = findSource(portcallResult, "v3-harbour-offices")!;
     const cbpSource = findSource(portcallResult, "cbp-poe")!;
-    // cbp-poe is out_of_domain in Caribbean, v3-harbour-offices is contextual
-    expect(portSource.tier).toBe("contextual");
+    // cbp-poe is out_of_domain in Caribbean, v3-harbour-offices is primary (coverageScore 65 >= 60)
+    expect(portSource.tier).toBe("primary");
     expect(portSource.rolePoints).toBeGreaterThanOrEqual(30);
     expect(cbpSource.tier).toBe("out_of_domain");
   });
@@ -820,21 +820,21 @@ describe("journeyRelevance - Signal states integration", () => {
 
 describe("journeyRelevance - Domain factor edge cases", () => {
   it("global source gets 0.75 domainFactor everywhere", () => {
-    const ctx: JourneyContext = { lat: 0, lon: 0, opsView: "science" };
+    const ctx: JourneyContext = { lat: 0, lon: 0, opsView: "science", routeGeoJson: MOCK_ROUTE };
     const result = rank(ctx);
     const s = findSource(result, "copernicus-cmems-cdse")!;
     expect(s.domainFactor).toBe(0.75);
   });
 
   it("regional source inside bbox gets 1.0", () => {
-    const ctx: JourneyContext = { lat: 46.15, lon: -1.15, opsView: "science" }; // La Rochelle in EMODnet bbox
+    const ctx: JourneyContext = { lat: 46.15, lon: -1.15, opsView: "science", routeGeoJson: MOCK_ROUTE }; // La Rochelle in EMODnet bbox
     const result = rank(ctx);
     const s = findSource(result, "emodnet-bathy")!;
     expect(s.domainFactor).toBe(1.0);
   });
 
   it("regional source outside bbox gets 0.0 and out_of_domain", () => {
-    const ctx: JourneyContext = { lat: -17.5, lon: -149.5, opsView: "science" }; // Papeete, outside EMODnet
+    const ctx: JourneyContext = { lat: -17.5, lon: -149.5, opsView: "science", routeGeoJson: MOCK_ROUTE }; // Papeete, outside EMODnet
     const result = rank(ctx);
     const s = findSource(result, "emodnet-bathy")!;
     expect(s.domainFactor).toBe(0.0);
@@ -867,7 +867,7 @@ describe("journeyRelevance - Score bounds and tier thresholds", () => {
   });
 
   it("tier: out_of_domain when domainFactor === 0", () => {
-    const ctx: JourneyContext = { lat: -17.5, lon: -149.5, opsView: "science" };
+    const ctx: JourneyContext = { lat: -17.5, lon: -149.5, opsView: "science", routeGeoJson: MOCK_ROUTE };
     const result = rank(ctx);
     const s = findSource(result, "floodnet-nyc")!;
     expect(s.tier).toBe("out_of_domain");
@@ -1000,7 +1000,18 @@ describe("AI Brief fact relevance", () => {
       status: "observed",
     };
     const facts = [Object.freeze(outside), Object.freeze(local)];
-    const ordered = orderBriefFactsForJourney(facts, { lat: 18.43, lon: -64.62, month: 6 });
+    const routeWithRoadTown: GeoJSON.FeatureCollection = {
+      type: "FeatureCollection",
+      features: [
+        ...MOCK_ROUTE.features,
+        {
+          type: "Feature",
+          properties: { name: "Road Town", point_type: "escale" },
+          geometry: { type: "Point", coordinates: [-64.62, 18.43] },
+        },
+      ],
+    };
+    const ordered = orderBriefFactsForJourney(facts, { lat: 18.43, lon: -64.62, month: 6, routeGeoJson: routeWithRoadTown });
     expect(facts).toEqual([outside, local]);
     expect(ordered).toEqual([local, outside]);
     expect(ordered[0]).toBe(local);

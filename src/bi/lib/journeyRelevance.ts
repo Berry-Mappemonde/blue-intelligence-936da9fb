@@ -36,7 +36,7 @@ import {
   isScienceModuleEntry,
   isDataSourceEntry,
 } from "../registry/sourceRelevanceCatalog.js";
-import { expeditionStopId } from "./expeditionRoute.js";
+import { expeditionStopId } from "./expeditionRouteUtils.js";
 
 /** Input context for ranking. */
 export interface JourneyContext {
@@ -360,7 +360,9 @@ export function detectCoastalRegime(
     }
   }
 
-  return "off_route";
+  // If hinted (near the route) but no regional profile matches -> on_route_no_profile
+  // Otherwise (no route hint) -> off_route
+  return hinted ? "on_route_no_profile" : "off_route";
 }
 
 /** ---------------------------------------------------------------------------
@@ -527,6 +529,7 @@ const REGIME_LABELS: Record<CoastalRegime, { en: string; fr: string }> = {
   },
   open_ocean: { en: "Open ocean regime", fr: "Régime haute mer" },
   off_route: { en: "Off the expedition route", fr: "Hors de la route de l'expédition" },
+  on_route_no_profile: { en: "On the route, no regional profile", fr: "Sur la route, sans profil régional" },
 };
 
 const OPSVIEW_LABELS: Record<OpsViewId, { en: string; fr: string }> = {
@@ -645,6 +648,9 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
 
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
 
+  // If route is not loaded yet, return null so the bar and badges stay hidden
+  if (routeGeoJson == null) return null;
+
   // 1. Resolve nearest stop/segment from route
   const { nearestStop, nearestSegment } = findNearestRouteContext(lat, lon, routeGeoJson);
   const declaredStop = stopId
@@ -654,7 +660,6 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
     ? haversineKm(lat, lon, declaredStop.lat, declaredStop.lon)
     : Infinity;
   const onRoute =
-    routeGeoJson != null &&
     (declaredKm <= ROUTE_REGIME_MAX_KM ||
       (nearestStop?.distanceKm ?? Infinity) <= ROUTE_REGIME_MAX_KM ||
       (nearestSegment?.distanceKm ?? Infinity) <= ROUTE_REGIME_MAX_KM);
@@ -675,13 +680,26 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
     const signalWired =
       signalStates != null && Object.prototype.hasOwnProperty.call(signalStates, id);
 
-    const rawScore = domainFactor * (regimePoints + rolePoints + signalPoints);
+    // Coverage score (regime + view) without domainFactor, used for tier threshold
+    const coverageScore = regimePoints + rolePoints;
+    // Base score with domainFactor, used for display score and sorting stability
+    const baseRawScore = domainFactor * coverageScore;
+    const baseScore = Math.max(0, Math.min(100, Math.round(baseRawScore)));
+    // Full score with signal points, used for display order within tier
+    const rawScore = domainFactor * (coverageScore + signalPoints);
     const score = Math.max(0, Math.min(100, Math.round(rawScore)));
 
     let tier: "out_of_domain" | "primary" | "contextual";
-    if (domainFactor === 0) tier = "out_of_domain";
-    else if (score >= 60) tier = "primary";
-    else tier = "contextual";
+    if (domainFactor === 0) {
+      tier = "out_of_domain";
+    } else if (regime === "off_route") {
+      // Off the route: use coverage for tier. Regional source in its coverage = primary.
+      tier = domainFactor === 1.0 ? "primary" : "contextual";
+    } else if (coverageScore >= 60) {
+      tier = "primary";
+    } else {
+      tier = "contextual";
+    }
 
     const reasons = generateReasons(
       entry,
@@ -726,13 +744,26 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
     const signalWired =
       signalStates != null && Object.prototype.hasOwnProperty.call(signalStates, id);
 
-    const rawScore = domainFactor * (regimePoints + rolePoints + signalPoints);
+    // Coverage score (regime + view) without domainFactor, used for tier threshold
+    const coverageScore = regimePoints + rolePoints;
+    // Base score with domainFactor, used for display score and sorting stability
+    const baseRawScore = domainFactor * coverageScore;
+    const baseScore = Math.max(0, Math.min(100, Math.round(baseRawScore)));
+    // Full score with signal points, used for display order within tier
+    const rawScore = domainFactor * (coverageScore + signalPoints);
     const score = Math.max(0, Math.min(100, Math.round(rawScore)));
 
     let tier: "out_of_domain" | "primary" | "contextual";
-    if (domainFactor === 0) tier = "out_of_domain";
-    else if (score >= 60) tier = "primary";
-    else tier = "contextual";
+    if (domainFactor === 0) {
+      tier = "out_of_domain";
+    } else if (regime === "off_route") {
+      // Off the route: use coverage for tier. Regional source in its coverage = primary.
+      tier = domainFactor === 1.0 ? "primary" : "contextual";
+    } else if (coverageScore >= 60) {
+      tier = "primary";
+    } else {
+      tier = "contextual";
+    }
 
     const reasons = generateReasons(
       entry,
@@ -764,10 +795,24 @@ export function rankForJourneyContext(context: JourneyContext): JourneyRankingRe
     });
   }
 
-  // Sort: primary first, then contextual, then out_of_domain; within tier, score desc
+  // Sort: primary first, then contextual, then out_of_domain; within tier, by coverage, regime, view (stable, no signal)
   const tierOrder = { primary: 0, contextual: 1, out_of_domain: 2 };
-  modules.sort((a, b) => tierOrder[a.tier] - tierOrder[b.tier] || b.score - a.score);
-  sources.sort((a, b) => tierOrder[a.tier] - tierOrder[b.tier] || b.score - a.score);
+  modules.sort(
+    (a, b) =>
+      tierOrder[a.tier] - tierOrder[b.tier] ||
+      b.domainFactor - a.domainFactor ||
+      b.regimePoints - a.regimePoints ||
+      b.rolePoints - a.rolePoints ||
+      String(a.id).localeCompare(String(b.id)),
+  );
+  sources.sort(
+    (a, b) =>
+      tierOrder[a.tier] - tierOrder[b.tier] ||
+      b.domainFactor - a.domainFactor ||
+      b.regimePoints - a.regimePoints ||
+      b.rolePoints - a.rolePoints ||
+      String(a.id).localeCompare(String(b.id)),
+  );
 
   return {
     modules,

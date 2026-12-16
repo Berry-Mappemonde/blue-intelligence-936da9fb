@@ -27,7 +27,8 @@ export type CoastalRegime =
   | "cold_nw_atlantic"
   | "indo_pacific_reef_atoll"
   | "open_ocean"
-  | "off_route";
+  | "off_route"
+  | "on_route_no_profile";
 
 /** Data source identifiers (ledger + layer keys). */
 export type DataSourceId =

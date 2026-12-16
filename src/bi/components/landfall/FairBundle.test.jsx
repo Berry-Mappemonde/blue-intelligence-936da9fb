@@ -16,12 +16,13 @@ import {
   NOT_FOR_NAV_FR,
 } from "@/lib/fair-bundle";
 import { parseStoredZip } from "@/lib/zip-store";
+import { MOCK_ROUTE } from "../../lib/__tests__/journeyRelevance.test";
 import FairBundle from "./FairBundle";
 
 const fixture = JSON.parse(readFileSync("src/lib/fixtures/fair-bundle-ledger.json", "utf8"));
 const place = fixture.place;
 
-function Seed({ facts, lang }) {
+function Seed({ facts, lang, routeGeoJson }) {
   const { upsertFact } = useLandfallLedger();
   const [phase, setPhase] = useState(0);
   useEffect(() => {
@@ -31,7 +32,7 @@ function Seed({ facts, lang }) {
     }
     for (const fact of facts) upsertFact(fact);
   }, [phase, upsertFact, facts]);
-  return <FairBundle place={place} lang={lang} />;
+  return <FairBundle place={place} lang={lang} routeGeoJson={routeGeoJson} />;
 }
 
 describe("FAIR bundle panel", () => {
@@ -66,7 +67,7 @@ describe("FAIR bundle panel", () => {
   it("lists absent reasons, the demo vessel and both safety notes", async () => {
     render(
       <LandfallLedgerProvider place={{ type: place.type, id: place.id }}>
-        <Seed facts={fixture.facts} lang="en" />
+        <Seed facts={fixture.facts} lang="en" routeGeoJson={MOCK_ROUTE} />
       </LandfallLedgerProvider>,
     );
     expect(await screen.findByTestId("fair-absent-m1:gev")).toHaveTextContent(
