@@ -6,6 +6,9 @@ export const PLACE_STRINGS = {
     marina: "Marina",
     capitainerie: "Harbour office",
     mpa: "Marine protected area",
+    scienceDataset: "Science dataset",
+    scienceArgoFloat: "Argo float",
+    scienceCruise: "Science cruise",
     exact: "Exact location",
     sampled: "Climatology sample · nearest 0.25°",
     snapshot: "Snapshot",
@@ -61,6 +64,9 @@ export const PLACE_STRINGS = {
     marina: "Marina",
     capitainerie: "Capitainerie",
     mpa: "Aire marine protégée",
+    scienceDataset: "Jeu de données scientifique",
+    scienceArgoFloat: "Flotteur Argo",
+    scienceCruise: "Campagne scientifique",
     exact: "Position exacte",
     sampled: "Échantillon climatologique · 0,25° le plus proche",
     snapshot: "Instantané",
@@ -152,9 +158,22 @@ export function portsSearchEmptyMessage(snapshot, s) {
   return s.portsSearchNoMatchPartial;
 }
 
-/** Card type label: a harbour office opened from the Offices tab says so, not "Marina". */
-export const placeTypeLabel = (place, s) =>
-  place.bridgeKind === "capitainerie" ? s.capitainerie : s[place.type];
+/** Card type label: a harbour office opened from the Offices tab says so, not "Marina". Science items use their sub-kind. */
+export const placeTypeLabel = (place, s) => {
+  if (place.bridgeKind === "capitainerie") return s.capitainerie;
+  if (place.bridgeKind === "science") {
+    switch (place.scienceKind) {
+      case "argo_float":
+        return s.scienceArgoFloat;
+      case "cruise":
+        return s.scienceCruise;
+      case "dataset":
+      default:
+        return s.scienceDataset;
+    }
+  }
+  return s[place.type];
+};
 
 /** Card title: the source's name, or the translated "unnamed" fallback for its kind. */
 export function placeTitle(place, s) {

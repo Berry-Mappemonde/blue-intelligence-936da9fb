@@ -1,7 +1,8 @@
 import Legend from "./Legend";
-import { ExternalLink, FlaskConical, MapPin, Search } from "lucide-react";
+import { ExternalLink, FlaskConical, MapPin, Search, AlertCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toBridgedPlace } from "../../lib/bi-bridges";
+import { classifyScienceGeometry, getSciencePoint } from "../../lib/scienceGeometry";
 import { mapLayersHelp } from "../i18n/mapLayersHelp";
 import { listCount } from "../lib/listCount";
 
@@ -291,20 +292,31 @@ export default function SciencePanel({
           const p = f.properties || {};
           const isArgo = p.kind === "argo_float";
           const isCruise = p.kind === "cruise";
-          const [pointLon, pointLat] =
-            f.geometry?.type === "Point" ? (f.geometry.coordinates ?? []) : [];
-          const rawLat = p.lat ?? pointLat;
-          const rawLon = p.lon ?? pointLon;
-          const lat = rawLat == null || rawLat === "" ? NaN : Number(rawLat);
-          const lon = rawLon == null || rawLon === "" ? NaN : Number(rawLon);
-          const place = toBridgedPlace({
-            kind: "science",
-            id: p.id ?? f.id,
-            name: p.name,
-            lat,
-            lon,
-            source: p.provider || p.source,
-          });
+          const scienceKind =
+            p.kind === "dataset"
+              ? "dataset"
+              : isArgo
+                ? "argo_float"
+                : isCruise
+                  ? "cruise"
+                  : "dataset";
+          // Classify geometry: point/local vs broad bbox
+          const geomInfo = classifyScienceGeometry(f);
+          const isBroadBbox = geomInfo.kind === "broad_bbox";
+          const point = geomInfo.kind === "point" ? { lat: geomInfo.lat, lon: geomInfo.lon } : null;
+          const lat = point?.lat ?? NaN;
+          const lon = point?.lon ?? NaN;
+          const place = point
+            ? toBridgedPlace({
+                kind: "science",
+                id: p.id ?? f.id,
+                name: p.name,
+                lat: point.lat,
+                lon: point.lon,
+                source: p.provider || p.source,
+                scienceKind,
+              })
+            : null;
           const sub = isArgo
             ? [
                 p.wmo ? `WMO ${p.wmo}` : null,
@@ -317,18 +329,26 @@ export default function SciencePanel({
               : p.provider ||
                 (p.date
                   ? String(p.date).slice(0, 10)
-                  : place
-                    ? `${lat.toFixed(2)}, ${lon.toFixed(2)}`
-                    : "");
+                  : point
+                    ? `${point.lat.toFixed(2)}, ${point.lon.toFixed(2)}`
+                    : isBroadBbox && geomInfo.extentDescription
+                      ? `Extent: ${geomInfo.extentDescription}`
+                      : "");
           return (
             <div key={p.id ?? f.id} className="border-b border-m-line-soft">
               <button
                 type="button"
                 data-testid={`science-row-${p.id}`}
-                onClick={() => onFlyTo?.(p.id, lat, lon)}
-                disabled={!place}
+                onClick={() => {
+                  if (!isBroadBbox) onFlyTo?.(p.id, lat, lon);
+                }}
+                disabled={!place || isBroadBbox}
                 className="w-full text-left px-4 py-2.5 hover:bg-m-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-accent"
-                title={t("scienceFlyTo")}
+                title={isBroadBbox
+                  ? lang === "fr"
+                    ? "Emprise régionale/mondiale — pas de point pour centrer la carte"
+                    : "Regional/global extent — no point to center map on"
+                  : t("scienceFlyTo")}
               >
                 <div className="flex items-start gap-2">
                   <MapPin size={13} className="text-m-fg3 mt-0.5 shrink-0" aria-hidden="true" />
@@ -369,10 +389,20 @@ export default function SciencePanel({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {lang === "fr" ? "Catalogue de l’agence" : "Agency catalogue"}
+                  {lang === "fr" ? "Catalogue de l'agence" : "Agency catalogue"}
                 </a>
               )}
-              {place && onOpenPlaceAt && (
+              {isBroadBbox && geomInfo.extentDescription && (
+                <div className="ml-4 mb-2 text-xs text-m-fg3 flex items-center gap-1">
+                  <AlertCircle size={10} className="text-amberx shrink-0" aria-hidden="true" />
+                  <span>
+                    {lang === "fr"
+                      ? `Emprise régionale/mondiale (${geomInfo.extentDescription}) — pas de point unique pour la fiche côtière`
+                      : `Regional/global extent (${geomInfo.extentDescription}) — no single point for coastal card`}
+                  </span>
+                </div>
+              )}
+              {place && onOpenPlaceAt && !isBroadBbox && (
                 <button
                   type="button"
                   className="m-link ml-4 mb-2 min-h-7 text-xs"

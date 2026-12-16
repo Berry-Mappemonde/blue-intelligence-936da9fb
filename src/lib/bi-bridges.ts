@@ -107,6 +107,8 @@ export interface BridgedPlaceInput {
    * Null means this record has no ProtectedSeas link.
    */
   sourceUrl?: string | null;
+  /** Sub-kind for science items: "dataset" | "argo_float" | "cruise". */
+  scienceKind?: "dataset" | "argo_float" | "cruise";
 }
 
 /** Public ProtectedSeas Navigator catalogue. */
@@ -227,6 +229,7 @@ export function toBridgedPlace(input: BridgedPlaceInput) {
     vhf: input.vhf || null,
     phone: input.phone || null,
     ...(mpa ?? {}),
+    ...(input.kind === "science" && input.scienceKind ? { scienceKind: input.scienceKind } : {}),
   };
 }
 

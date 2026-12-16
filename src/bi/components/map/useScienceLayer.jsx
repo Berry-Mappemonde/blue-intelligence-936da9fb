@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { circleOpts, POPUP_OPTS } from "./points";
+import { classifyScienceGeometry } from "../../lib/scienceGeometry";
 
 const esc = (value) =>
   String(value ?? "")
@@ -165,6 +166,9 @@ export default function useScienceLayer({
         if (markersById?.current) markersById.current.set(p.id, line);
         return;
       }
+      // Skip broad bbox items - don't plot misleading centroid points
+      const geomInfo = classifyScienceGeometry(f);
+      if (geomInfo.kind === "broad_bbox") return;
       const [lon, lat] = f.geometry?.coordinates || [0, 0];
       const fill = isArgo ? 0.25 : isCruise ? 0.45 : 0.85;
       const m = L.circleMarker(

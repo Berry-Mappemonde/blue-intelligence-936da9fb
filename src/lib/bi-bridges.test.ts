@@ -148,4 +148,50 @@ describe("bi-bridges", () => {
     expect(port).not.toHaveProperty("designation");
     expect(port).not.toHaveProperty("managing_authority");
   });
+
+  it("includes scienceKind for science items", () => {
+    const dataset = toBridgedPlace({
+      kind: "science",
+      id: "ds1",
+      name: "Dataset",
+      lat: 43.5,
+      lon: 7.5,
+      source: "Sextant",
+      scienceKind: "dataset",
+    });
+    expect(dataset?.scienceKind).toBe("dataset");
+
+    const argo = toBridgedPlace({
+      kind: "science",
+      id: "argo1",
+      name: "Argo Float",
+      lat: 18.5,
+      lon: -66.1,
+      source: "Argo",
+      scienceKind: "argo_float",
+    });
+    expect(argo?.scienceKind).toBe("argo_float");
+
+    const cruise = toBridgedPlace({
+      kind: "science",
+      id: "cruise1",
+      name: "Cruise",
+      lat: 43.5,
+      lon: 7.5,
+      source: "CSR",
+      scienceKind: "cruise",
+    });
+    expect(cruise?.scienceKind).toBe("cruise");
+
+    // Without scienceKind, property should not be present
+    const noKind = toBridgedPlace({
+      kind: "science",
+      id: "nokind",
+      name: "No Kind",
+      lat: 43.5,
+      lon: 7.5,
+      source: "Sextant",
+    });
+    expect(noKind).not.toHaveProperty("scienceKind");
+  });
 });
