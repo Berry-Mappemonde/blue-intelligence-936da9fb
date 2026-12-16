@@ -16,6 +16,7 @@ import {
 import { buildPlaceCsvBundle } from "@/lib/place-csv-bundle";
 import { placeCsvScope, readPlaceModuleCsvs } from "@/lib/place-module-csv";
 import { placeExportCopy } from "../i18n/place-exports";
+import { orderBriefFactsForJourney } from "@bi/lib/journeyBriefFacts";
 import { sourceErrorText } from "../lib/sourceErrorText";
 
 const AI_BRIEF_TIMEOUT_MS = 12_000;
@@ -90,7 +91,7 @@ function downloadZip(filename, bytes) {
   URL.revokeObjectURL(url);
 }
 
-export default function PlaceExports({ place, placeProps, preset, lang, month }) {
+export default function PlaceExports({ place, placeProps, preset, lang, month, routeGeoJson }) {
   const s = COPY[lang] ?? COPY.en;
   const exportCopy = placeExportCopy(lang);
   const codes = BY_CODE[lang] ?? BY_CODE.en;
@@ -132,6 +133,7 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
       code === "TIMEOUT" ? `${s.unavailable} ${sourceErrorText("TIMEOUT", lang)}` : s[key],
     );
   };
+
   const runBrief = async () => {
     const run = ++briefRun.current;
     const controller = new AbortController();
@@ -143,10 +145,20 @@ export default function PlaceExports({ place, placeProps, preset, lang, month })
       const { ledger } = await collectPlaceLedger(place, preset, month, fetch, controller.signal);
       if (controller.signal.aborted)
         throw new DOMException("The AI brief timed out", "TimeoutError");
+
+      const facts = orderBriefFactsForJourney(ledger.facts, {
+        lat: place.lat,
+        lon: place.lon,
+        stopId: place.stopId,
+        placeType: place.type,
+        month,
+        routeGeoJson,
+      });
+
       const response = await fetch("/api/ai-brief", {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ lang: lang === "fr" ? "fr" : "en", ledger }),
+        body: JSON.stringify({ lang: lang === "fr" ? "fr" : "en", ledger: { ...ledger, facts } }),
         signal: controller.signal,
       });
       let payload = null;

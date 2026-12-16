@@ -23,14 +23,17 @@ describe("info pages navigation", () => {
       });
       const links = [...nav.querySelectorAll("a")];
       const eoAnchors = ["#copernicus-eo", "#nasa-eo"];
-      expect(links.filter((link) => !eoAnchors.includes(link.hash))).toHaveLength(13);
+      expect(links.filter((link) => !eoAnchors.includes(link.hash))).toHaveLength(15);
       expect(
         links.filter((link) => eoAnchors.includes(link.hash)).map((link) => link.hash),
       ).toEqual(eoAnchors);
       for (const link of links) {
         const target = document.getElementById(link.hash.slice(1));
         expect(target?.querySelector("h2")).toHaveTextContent(link.getAttribute("aria-label"));
-        if (!eoAnchors.includes(link.hash)) expect(target?.querySelector("code")).toBeTruthy();
+        const journeyAnchors = ["#journey-relevance-order", "#journey-weights"];
+        if (!eoAnchors.includes(link.hash) && !journeyAnchors.includes(link.hash)) {
+          expect(target?.querySelector("code")).toBeTruthy();
+        }
       }
     }
   });

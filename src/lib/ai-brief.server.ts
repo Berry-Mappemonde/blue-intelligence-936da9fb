@@ -366,7 +366,9 @@ export function createAiBriefHandler(
           failure: "rejected",
           response: failed(422, "VALIDATION_REJECTED", lang, undefined, verdict.code),
         };
-      const rendered = renderAcceptedBrief(ledger, verdict.factIds, lang);
+      const selected = new Set(verdict.factIds);
+      const factIds = ledger.facts.filter((fact) => selected.has(fact.id)).map((fact) => fact.id);
+      const rendered = renderAcceptedBrief(ledger, factIds, lang);
       if (!rendered.ok || leaks(rendered.brief)) {
         logRejection(provider, "render", rendered.ok ? "INVALID_OUTPUT" : rendered.code);
         return {
@@ -381,7 +383,7 @@ export function createAiBriefHandler(
           ),
         };
       }
-      return { ok: true, brief: rendered.brief, factIds: verdict.factIds };
+      return { ok: true, brief: rendered.brief, factIds };
     };
 
     const readCached = async (

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { expeditionCopy } from "../../i18n/ops/expedition";
+import { journeyRelevanceCopy } from "../../i18n/ops/journey-relevance";
 import NotForNavigationBanner from "../NotForNavigationBanner";
 import { DEMO_VESSEL_LABEL, LEOPARD_46_DEMO_PRESET } from "@/lib/demo-vessel";
 import { fieldkitRelayPath } from "@/lib/ai-brief-ledger";
@@ -14,6 +15,8 @@ import { PLACE_STRINGS, snapshotSummary, snapshotTooltip } from "../placeShellSh
 import { formatDegrees } from "../../lib/formatDegrees";
 import { SourceLine } from "../../lib/SourceLine";
 import { SOURCE_TIMEOUT_MS, useSource, withDeadline } from "../../lib/sourceLoad";
+import { rankForJourneyContext } from "../../lib/journeyRelevance";
+import JourneyRelevanceBadge from "../JourneyRelevanceBadge";
 
 export { SOURCE_TIMEOUT_MS };
 
@@ -186,8 +189,11 @@ export default function ExpeditionLeadView({
   m8,
   sources,
   vessel,
+  month,
+  routeGeoJson,
 }) {
   const copy = expeditionCopy(lang);
+  const jrCopy = journeyRelevanceCopy(lang);
   const [radius, setRadius] = useState(25);
   const [intake, setIntake] = useState("");
   const [product, setProduct] = useState("");
@@ -216,6 +222,62 @@ export default function ExpeditionLeadView({
         salt: liveSalt,
         fieldkit: fieldkitPath ? liveFieldkit : { status: "outside" },
       };
+
+  // Journey relevance ranking for expedition view
+  const journeyRanking = useMemo(() => {
+    const signalStates = {};
+    // We don't have full signal states here, but we can use what we know
+    if (loaded.salt.status === "ok") signalStates.salt = "measured";
+    else if (loaded.salt.status === "error") signalStates.salt = "unavailable";
+    else signalStates.salt = "pending";
+
+    if (loaded.fieldkit.status === "ok") signalStates["floodnet-nyc"] = "measured";
+    else if (loaded.fieldkit.status === "error") signalStates["floodnet-nyc"] = "unavailable";
+    else if (loaded.fieldkit.status === "outside") signalStates["floodnet-nyc"] = "empty";
+    else signalStates["floodnet-nyc"] = "pending";
+
+    return rankForJourneyContext({
+      lat: place.lat,
+      lon: place.lon,
+      stopId: place.stopId,
+      placeType: place.type,
+      month,
+      opsView: "expedition",
+      vesselDraftM: vessel?.draftM,
+      signalStates,
+      routeGeoJson,
+    });
+  }, [
+    place.lat,
+    place.lon,
+    place.stopId,
+    place.type,
+    loaded.salt.status,
+    loaded.fieldkit.status,
+    vessel?.draftM,
+    month,
+    routeGeoJson,
+  ]);
+
+  const topSources = useMemo(() => {
+    if (!journeyRanking) return [];
+    // Coordinates are place identity, not a data source for this leg.
+    const all = [
+      ...journeyRanking.modules
+        .filter((m) => m.id !== "coords")
+        .map((m) => ({ ...m, type: "module" })),
+      ...journeyRanking.sources.map((s) => ({ ...s, type: "source" })),
+    ];
+    const tierOrder = { primary: 0, contextual: 1, out_of_domain: 2 };
+    all.sort(
+      (a, b) =>
+        tierOrder[a.tier] - tierOrder[b.tier] ||
+        b.domainFactor - a.domainFactor ||
+        b.regimePoints - a.regimePoints ||
+        b.rolePoints - a.rolePoints,
+    );
+    return all.slice(0, 4);
+  }, [journeyRanking]);
 
   const harbours = harbourRows(
     place,
@@ -383,6 +445,34 @@ export default function ExpeditionLeadView({
           )}
         </div>
       </section>
+
+      {topSources.length > 0 && (
+        <section className="space-y-2" data-testid="top-sources-leg">
+          <h3 className="text-sm font-medium">{jrCopy.bar.topSourcesTitle}</h3>
+          <ul className="space-y-1.5">
+            {topSources.map((entry) => (
+              <li
+                key={`${entry.type}-${entry.id}`}
+                className="flex items-start gap-2 p-2 rounded border border-m-line bg-m-shell/40"
+              >
+                <JourneyRelevanceBadge entry={entry} lang={lang} />
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">
+                    {lang === "fr" ? entry.labelFr : entry.labelEn}
+                    <span className="ml-2 text-[10px] font-normal text-m-fg3">
+                      ({entry.type === "module" ? jrCopy.bar.kindModule : jrCopy.bar.kindSource})
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-m-fg2 truncate">
+                    {entry.reasons[lang === "fr" ? "fr" : "en"].slice(0, 2).join(" · ")}
+                    {entry.reasons[lang === "fr" ? "fr" : "en"].length > 2 && " …"}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section data-testid="demo-vessel">
         <h3 className="text-sm font-medium">{copy.vesselTitle}</h3>

@@ -948,7 +948,7 @@ describe("phone, desktop, and EN/FR release gate", () => {
       fieldkit: floodnetPayload(),
       tide,
     });
-    expect(french.view.getByText("Inondations (FloodNet)")).toBeTruthy();
+    expect(french.view.getByTestId("accordion-floods")).toHaveTextContent("Inondations (FloodNet)");
     expect(french.view.getByTestId("floodnet-care").textContent).toContain("CARE");
     expect(french.view.getByRole("button", { name: "Fermer le lieu" })).toBeTruthy();
     expect(french.view.getByText(makeT("fr")("notForNavTitle"))).toBeTruthy();

@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../api";
+import { expeditionStopId } from "./expeditionRouteUtils.js";
 
-export function expeditionStopId(name) {
-  return String(name)
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-");
-}
+export { expeditionStopId };
 
 export function expeditionStops(route) {
   const stops = new Map();

@@ -14,6 +14,8 @@ import type { LandfallFactKind, LedgerFact } from "./landfall-ledger";
 import { OKADA85_MATLAB } from "./okada85-matlab";
 import { buildHollandSurgeMatlab } from "./storm-surge";
 import { buildStoredZip, parseStoredZip } from "./zip-store";
+import type { JourneyRankingResult, RankedEntry } from "../bi/lib/journeyRelevance";
+import type { ScienceModuleId, DataSourceId } from "../bi/registry/sourceRelevanceCatalog";
 
 export { FAIR_BUNDLE_PATHS };
 
@@ -180,6 +182,8 @@ export interface FairBundleInput {
   facts: readonly FairFact[];
   /** UTC timestamp. The same facts and the same string rebuild a byte-identical ZIP. */
   generatedAt: string;
+  /** Optional journey relevance ranking for the place (deterministic, no LLM). */
+  journeyRelevance?: JourneyRankingResult | null;
 }
 
 export interface FairFactView {
@@ -287,7 +291,13 @@ export function buildFairBundle(input: FairBundleInput): FairBundleBuilt {
   assertFairGeneratedAt(input.generatedAt);
   const facts = normalizeFacts(input.facts);
   const filename = fairBundleFilename(input.place.name, input.generatedAt);
-  const files = bundleFiles(input.place, input.generatedAt, filename, facts);
+  const files = bundleFiles(
+    input.place,
+    input.generatedAt,
+    filename,
+    facts,
+    input.journeyRelevance,
+  );
   const paths = files.map((file) => file.path);
   if (paths.join("\n") !== [...FAIR_BUNDLE_PATHS].join("\n")) {
     throw new Error("FAIR bundle paths drifted from FAIR_BUNDLE_PATHS");
@@ -320,6 +330,7 @@ function bundleFiles(
   generatedAt: string,
   filename: string,
   facts: NormFact[],
+  journeyRelevance?: JourneyRankingResult | null,
 ): FairTextFile[] {
   const notebook = {
     placeName: place.name,
@@ -329,7 +340,10 @@ function bundleFiles(
   };
   const byFile = (file: LicenceFile) => facts.filter((fact) => fact.licenceFile === file);
   const texts = new Map<string, string>([
-    ["metadata.jsonld", stableJson(buildJsonLd(place, generatedAt, filename, facts))],
+    [
+      "metadata.jsonld",
+      stableJson(buildJsonLd(place, generatedAt, filename, facts, journeyRelevance)),
+    ],
     ["datapackage.json", stableJson(buildDataPackage(place, generatedAt, facts))],
     ["paper.qmd", buildPaper(place, generatedAt, filename, facts)],
     ["PROVENANCE.md", buildProvenance(place, generatedAt, filename, facts)],
@@ -822,6 +836,7 @@ function buildJsonLd(
   generatedAt: string,
   filename: string,
   facts: NormFact[],
+  journeyRelevance?: JourneyRankingResult | null,
 ): Record<string, unknown> {
   const variableMeasured = facts.map((fact) => {
     const entry: Record<string, unknown> = {
@@ -857,7 +872,106 @@ function buildJsonLd(
       name: fact.sourceLabelEn,
     });
   }
-  return {
+
+  // Build journey_relevance metadata if available
+  let journeyRelevanceMetadata: Record<string, unknown> | undefined;
+  if (journeyRelevance) {
+    const { contextMeta, modules, sources } = journeyRelevance;
+    const primaryModules = modules
+      .filter((m) => m.tier === "primary")
+      .map((m: RankedEntry<ScienceModuleId>) => ({
+        id: m.id,
+        labelEn: m.labelEn,
+        labelFr: m.labelFr,
+        score: m.score,
+        reasonsEn: m.reasons.en,
+        reasonsFr: m.reasons.fr,
+      }));
+    const contextualModules = modules
+      .filter((m) => m.tier === "contextual")
+      .map((m: RankedEntry<ScienceModuleId>) => ({
+        id: m.id,
+        labelEn: m.labelEn,
+        labelFr: m.labelFr,
+        score: m.score,
+      }));
+    const outOfDomainModules = modules
+      .filter((m) => m.tier === "out_of_domain")
+      .map((m: RankedEntry<ScienceModuleId>) => ({
+        id: m.id,
+        labelEn: m.labelEn,
+        labelFr: m.labelFr,
+        score: m.score,
+      }));
+    const primarySources = sources
+      .filter((s) => s.tier === "primary")
+      .map((s: RankedEntry<DataSourceId>) => ({
+        id: s.id,
+        labelEn: s.labelEn,
+        labelFr: s.labelFr,
+        score: s.score,
+        reasonsEn: s.reasons.en,
+        reasonsFr: s.reasons.fr,
+      }));
+    const contextualSources = sources
+      .filter((s) => s.tier === "contextual")
+      .map((s: RankedEntry<DataSourceId>) => ({
+        id: s.id,
+        labelEn: s.labelEn,
+        labelFr: s.labelFr,
+        score: s.score,
+      }));
+    const outOfDomainSources = sources
+      .filter((s) => s.tier === "out_of_domain")
+      .map((s: RankedEntry<DataSourceId>) => ({
+        id: s.id,
+        labelEn: s.labelEn,
+        labelFr: s.labelFr,
+        score: s.score,
+      }));
+
+    journeyRelevanceMetadata = {
+      context: {
+        regime: contextMeta.regime,
+        opsView: contextMeta.opsView,
+        nearestStop: contextMeta.nearestStop
+          ? {
+              id: contextMeta.nearestStop.id,
+              name: contextMeta.nearestStop.name,
+              distanceKm: Math.round(contextMeta.nearestStop.distanceKm * 10) / 10,
+            }
+          : null,
+        nearestSegment: contextMeta.nearestSegment
+          ? {
+              from: contextMeta.nearestSegment.from,
+              to: contextMeta.nearestSegment.to,
+              distanceKm: Math.round(contextMeta.nearestSegment.distanceKm * 10) / 10,
+            }
+          : null,
+        vesselDraftM: contextMeta.vesselDraftM,
+        month: contextMeta.month,
+      },
+      modules: {
+        primary: primaryModules,
+        contextual: contextualModules,
+        out_of_domain: outOfDomainModules,
+      },
+      sources: {
+        primary: primarySources,
+        contextual: contextualSources,
+        out_of_domain: outOfDomainSources,
+      },
+      description:
+        "Display order used by the Blue Intelligence interface; not a measurement or quality score.",
+      descriptionFr:
+        "Ordre d'affichage utilisé par l'interface Blue Intelligence ; ce n'est ni une mesure ni un score de qualité.",
+      formula:
+        "score = round(domainFactor × (regimePoints + rolePoints + signalPoints)) clamped 0–100; tier: primary ≥60, contextual 1–59, out_of_domain when domainFactor=0",
+      noLlmUsed: true,
+    };
+  }
+
+  const result: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Dataset",
     name: `Blue Intelligence Landfall Ledger FAIR bundle — ${place.name}`,
@@ -877,6 +991,12 @@ function buildJsonLd(
     },
     distribution: { "@type": "DataDownload", encodingFormat: "application/zip", name: filename },
   };
+
+  if (journeyRelevanceMetadata) {
+    result["journey_relevance"] = journeyRelevanceMetadata;
+  }
+
+  return result;
 }
 
 function jsonLicences(facts: NormFact[]): Record<string, unknown>[] {
@@ -1109,8 +1229,8 @@ ${absentList}
 # 5 Data and code availability
 
 ${bilingual(
-  `${FAIR_DOI_NOTE_EN} The ZIP is built in the browser from the ledger. The same facts and the same generatedAt string (${generatedAt}) produce a byte-identical file. scripts/okada85.m is the shipped Okada (1985) function and is not evaluated here. scripts/ledger_facts.m copies every normalized fact; NaN means absent or a scrubbed sentinel.`,
-  `${FAIR_DOI_NOTE_FR} Le ZIP est construit dans le navigateur à partir du registre. Les mêmes faits et la même chaîne generatedAt (${generatedAt}) produisent un fichier identique octet par octet. scripts/okada85.m est la fonction Okada (1985) livrée et n'est pas évaluée ici. scripts/ledger_facts.m copie chaque fait normalisé ; NaN signifie absent ou sentinelle retirée.`,
+  `${FAIR_DOI_NOTE_EN} The ZIP is built in the browser from the ledger. The same facts and the same generatedAt string (${generatedAt}) produce a byte-identical file when metadata.jsonld has no journey_relevance block, or when that block is rebuilt from the same month, operational view, vessel draft, route and signal states. The block is a display order, not a measurement. scripts/okada85.m is the shipped Okada (1985) function and is not evaluated here. scripts/ledger_facts.m copies every normalized fact; NaN means absent or a scrubbed sentinel.`,
+  `${FAIR_DOI_NOTE_FR} Le ZIP est construit dans le navigateur à partir du registre. Les mêmes faits et la même chaîne generatedAt (${generatedAt}) produisent un fichier identique octet par octet lorsque metadata.jsonld n'a pas de bloc journey_relevance, ou lorsque ce bloc est reconstruit avec le même mois, la même vue opérationnelle, le même tirant d'eau, la même route et les mêmes états de signal. Ce bloc est un ordre d'affichage, pas une mesure. scripts/okada85.m est la fonction Okada (1985) livrée et n'est pas évaluée ici. scripts/ledger_facts.m copie chaque fait normalisé ; NaN signifie absent ou sentinelle retirée.`,
 )}
 
 # Competing interests
@@ -1176,7 +1296,7 @@ Selected place (operator context), not a new measurement: ${oneLine(place.name)}
 
 Ledger rows: ${facts.length}. Absent rows: ${absent.length}. Sentinel rows: ${sentinels.length}. These are row counts of this export.
 
-The same ledger facts and the same generatedAt string produce a byte-identical ZIP. DOS timestamps use the UTC clock of generatedAt, with seconds floored to the 2-second DOS step. JSON object keys are sorted. Each CSV record is one line.
+The same ledger facts and the same generatedAt string produce a byte-identical ZIP when metadata.jsonld has no journey_relevance block, or when that block is rebuilt from the same month, operational view, vessel draft, route and signal states. That block is a display order, not a measurement. Les mêmes faits et la même chaîne generatedAt produisent un ZIP identique octet par octet dans les mêmes conditions. DOS timestamps use the UTC clock of generatedAt, with seconds floored to the 2-second DOS step. JSON object keys are sorted. Each CSV record is one line.
 
 Absent facts:
 

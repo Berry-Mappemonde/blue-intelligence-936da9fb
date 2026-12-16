@@ -1287,6 +1287,7 @@ export default function App() {
             onClose={closePlace}
             month={climoMonth}
             onMonth={changeClimoMonth}
+            routeGeoJson={route}
           />
         )}
         {showSettings && (
@@ -1327,6 +1328,10 @@ export default function App() {
               setShowSettings(false);
               document.getElementById("bi-map-layers-toggle")?.focus();
             }}
+            place={shownPlace ?? selectedStop}
+            month={climoMonth}
+            routeGeoJson={route}
+            nauticalAllowed={nauticalAllowed}
           />
         )}
       </div>

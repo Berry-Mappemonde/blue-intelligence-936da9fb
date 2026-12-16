@@ -33,7 +33,7 @@ export type PageId = "about" | "methods" | "data-licences" | "ai-disclosure";
 export interface PageSection {
   heading: string;
   paragraphs: string[];
-  anchor?: MethodAnchor | "copernicus-eo" | "nasa-eo";
+  anchor?: MethodAnchor | "copernicus-eo" | "nasa-eo" | "journey-relevance-order" | "journey-weights";
   formula?: ReturnType<typeof methodDetails>["formula"];
   links?: { href: string; label: string }[];
 }
@@ -878,6 +878,27 @@ aiFr.sections.push({
 
 methodsEn.sections.push(
   {
+    anchor: "journey-relevance-order",
+    heading: "Journey relevance order",
+    paragraphs: [
+      "The place card, the expedition list and Apply journey layers order sources with a fixed rule. The order is a display choice. It is not a measurement and it does not say how accurate a source is. The weights are choices recorded in the source relevance catalogue.",
+      "A place is given a coastal regime only when it is within 100 km of a Berry-Mappemonde route stop or of the sailed track. Otherwise the interface says the place is off the expedition route and the regime contribution is 0. There is no latitude fallback. The Mediterranean extent stops at the Strait of Gibraltar, excludes the Bay of Biscay, and excludes the Black Sea.",
+      "Coverage contributes a factor of 1 inside a source's declared region, 0.75 for a global source outside that region, and 0 outside a regional-only source. Regime affinity contributes 0 to 40. The operational view contributes 0 to 35. Land Safety Watch uses the Shore Watchroom view weights, because that view had none of its own. A vessel draft of at least 1.8 m adds the catalogue draft bonus on the Captain and Port Call views for the sources that declare one.",
+      "A loaded or pending signal changes the order number only for a module wired to a live read: approach depth and climatology on the place card, salinity and FloodNet on the expedition view. Other modules do not show a signal line. Sections stay in coverage, regime and view order, so a late response does not move them. Visitor labels are Most relevant here, Also relevant, and Outside usual coverage. The numeric order is not shown. A missing month is not replaced by June.",
+    ],
+  },
+  {
+    anchor: "journey-weights",
+    heading: "Journey relevance weight reasoning",
+    paragraphs: [
+      "Coverage (domain factor): 1.0 inside declared regional extent, 0.75 for global sources outside their region, 0 for regional-only sources outside their extent. This reflects that a source with local infrastructure (e.g., EMODnet in Europe) is more directly usable there than a global model.",
+      "Regime affinity (0–40): Higher where the physical process is most active or best observed. Depth gets 38 on temperate shelf (dense EMODnet coverage, complex bathymetry) vs 25 in open ocean (ETOPO only, lower resolution). Marine heatwaves get 40 in Indo-Pacific reefs (coral bleaching risk) and 38 in Mediterranean (Medicanes, high DHW). Sargassum gets 40 in Caribbean trade-wind regime (AFAI domain core) and 25 in open ocean (drift only). Tsunami hazard gets 40 in Indo-Pacific reef/atoll (subduction zones) and 38 in Mediterranean (NEAMTHM18 zone). Saltwater intrusion gets 38 in river estuaries (direct groundwater–sea interaction). Compound flooding gets 40 in river estuaries (river + surge interaction). Storm surge gets 40 in Caribbean (hurricane frequency). Coastal hypoxia gets 35 in river estuaries and temperate shelf (stratification + nutrients). Seismic/GNSS gets 35 in temperate shelf, Caribbean, Indo-Pacific (plate boundaries). FloodNet gets 40 in river estuary (urban flooding) and 30 in cold NW Atlantic (nor'easters). USGS water gets 40 in river estuaries (dense gauge networks). SAL dust gets 40 in Caribbean trade-wind (SAL corridor). Port resilience gets 35 on Captain/Port Call views (operational need). Multi-hazard synthesis gets 35–38 across regimes (integrated view).",
+      "Operational view (0–35): Science view prioritizes all science modules (35). Captain view prioritizes depth, storm surge, tsunami, port resilience (35). Expedition view prioritizes seismic, tsunami, storm surge, depth (35). Shore Watchroom prioritizes depth, climatology, tsunami, seismic, USGS water (30–35). Story Mode prioritizes papers, exports, climatology (30). Port Call view prioritizes depth, port resilience, harbour offices, storm surge (35). Land Safety Watch mirrors Shore Watchroom.",
+      "Draft bonus (+3 to +5): Applies on Captain and Port Call views for bathymetric sources (EMODnet, ETOPO, DART/SLAB2, CMEMS, Open-Meteo, harbour offices) when vessel draft ≥ 1.8 m, because under-keel clearance is safety-critical.",
+      "Signal state (0–25, not used for tier): Measured/computed = 25, pending/unknown = 12, empty/unavailable = 0. Only shown for modules wired to live reads (depth, climatology on place card; salinity, FloodNet on expedition view). Does not change the visitor tier, only the display order within the tier.",
+    ],
+  },
+  {
     anchor: "copernicus-eo",
     heading: "Copernicus coastal Earth observation",
     paragraphs: [
@@ -898,6 +919,27 @@ methodsEn.sections.push(
 );
 
 methodsFr.sections.push(
+  {
+    anchor: "journey-relevance-order",
+    heading: "Ordre de pertinence du parcours",
+    paragraphs: [
+      "La fiche, la liste d'expédition et Activer les couches de l'étape classent les sources avec une règle fixe. Cet ordre est un choix d'affichage. Ce n'est pas une mesure et il ne dit rien de l'exactitude d'une source. Les poids sont des choix inscrits dans le catalogue de pertinence des sources.",
+      "Un lieu reçoit un régime côtier seulement s'il est à 100 km ou moins d'une escale Berry-Mappemonde ou de la trace naviguée. Sinon l'interface indique que le lieu est hors de la route de l'expédition et la contribution du régime est 0. Il n'y a pas de repli par la latitude. L'emprise méditerranéenne s'arrête au détroit de Gibraltar, exclut le golfe de Gascogne et exclut la mer Noire.",
+      "La couverture contribue un facteur 1 dans la région déclarée d'une source, 0,75 pour une source mondiale hors de cette région, et 0 hors d'une source seulement régionale. L'affinité au régime contribue de 0 à 40. La vue opérationnelle contribue de 0 à 35. PC Sécurité Terre reprend les poids de vue de PC Terre, parce que cette vue n'en avait pas. Un tirant d'eau d'au moins 1,8 m ajoute le bonus de tirant d'eau du catalogue sur les vues Capitaine et Escale, pour les sources qui le déclarent.",
+      "Un signal chargé ou en attente ne change le nombre d'ordre que pour un module branché sur une lecture en direct : profondeur d'approche et climatologie sur la fiche, salinité et FloodNet sur la vue expédition. Les autres modules n'affichent pas de ligne de signal. Les sections restent dans l'ordre couverture, régime et vue, donc une réponse tardive ne les déplace pas. Les libellés visibles sont Très pertinent ici, Également pertinent, et Hors couverture habituelle. L'ordre numérique n'est pas affiché. Un mois absent n'est pas remplacé par juin.",
+    ],
+  },
+  {
+    anchor: "journey-weights",
+    heading: "Justification des poids de pertinence du parcours",
+    paragraphs: [
+      "Couverture (facteur de domaine) : 1,0 dans l'emprise régionale déclarée, 0,75 pour une source mondiale hors de sa région, 0 pour une source seulement régionale hors de son emprise. Cela reflète qu'une source avec une infrastructure locale (ex. EMODnet en Europe) est plus directement utilisable là qu'un modèle global.",
+      "Affinité au régime (0–40) : Plus élevée là où le processus physique est le plus actif ou le mieux observé. La profondeur obtient 38 sur plateau tempéré (couverture EMODnet dense, bathymétrie complexe) contre 25 en haute mer (ETOPO seulement, résolution moindre). Les canicules marines obtiennent 40 sur les récifs Indo-Pacifique (risque de blanchiment) et 38 en Méditerranée (médicanes, DHW élevé). Les sargasses obtiennent 40 aux alizés caraïbes (cœur du domaine AFAI) et 25 en haute mer (dérive seulement). Le risque tsunami obtient 40 sur les récifs/atolls Indo-Pacifique (zones de subduction) et 38 en Méditerranée (zone NEAMTHM18). L'intrusion saline obtient 38 en estuaire (interaction nappe–mer directe). La submersion composée obtient 40 en estuaire (interaction fleuve + surcote). La surcote cyclonique obtient 40 aux Caraïbes (fréquence ouragans). L'hypoxie côtière obtient 35 en estuaire et plateau tempéré (stratification + nutriments). Sismicité/GNSS obtient 35 sur plateau tempéré, Caraïbes, Indo-Pacifique (frontières de plaques). FloodNet obtient 40 en estuaire (inondation urbaine) et 30 dans l'Atlantique NW froid (tempêtes nordiques). L'eau USGS obtient 40 en estuaires (réseaux de jauge denses). La poussière SAL obtient 40 aux alizés caraïbes (couloir SAL). La résilience portuaire obtient 35 sur les vues Capitaine/Escale (besoin opérationnel). La synthèse multi-aléas obtient 35–38 selon les régimes (vue intégrée).",
+      "Vue opérationnelle (0–35) : La vue Science privilégie tous les modules scientifiques (35). La vue Capitaine privilégie profondeur, surcote, tsunami, résilience portuaire (35). La vue Expédition privilégie sismicité, tsunami, surcote, profondeur (35). PC Terre privilégie profondeur, climatologie, tsunami, sismicité, eau USGS (30–35). Carnet d'Étape privilégie publications, exports, climatologie (30). Vue Escale privilégie profondeur, résilience portuaire, capitaineries, surcote (35). PC Sécurité Terre reprend PC Terre.",
+      "Bonus tirant d'eau (+3 à +5) : S'applique sur les vues Capitaine et Escale pour les sources bathymétriques (EMODnet, ETOPO, DART/SLAB2, CMEMS, Open-Meteo, capitaineries) quand le tirant d'eau ≥ 1,8 m, car la marge sous quille est critique pour la sécurité.",
+      "État du signal (0–25, non utilisé pour le niveau) : Mesuré/calculé = 25, en attente/inconnu = 12, vide/indisponible = 0. Affiché seulement pour les modules branchés sur une lecture en direct (profondeur, climatologie sur la fiche ; salinité, FloodNet sur la vue expédition). Ne change pas le niveau visiteur, seulement l'ordre d'affichage à l'intérieur du niveau.",
+    ],
+  },
   {
     anchor: "copernicus-eo",
     heading: "Observation côtière Copernicus",

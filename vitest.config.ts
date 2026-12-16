@@ -17,6 +17,10 @@ export default defineConfig({
     },
   },
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+      "@bi": path.resolve(__dirname, "./src/bi"),
+    },
+    extensions: [".ts", ".tsx", ".js", ".jsx", ".json"],
   },
 });
